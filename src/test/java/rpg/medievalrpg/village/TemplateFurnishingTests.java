@@ -73,6 +73,44 @@ public final class TemplateFurnishingTests {
         helper.succeed();
     }
 
+    /** Each building is raised so the layer holding its street jigsaw sits at walking height, as CTOV intends. */
+    @GameTest(template = "rpg_platform")
+    public static void buildingsSitAtTheirStreetJigsaw(GameTestHelper helper) throws java.io.IOException {
+        var manager = helper.getLevel().getServer().getResourceManager();
+        var report = new StringBuilder();
+        for (var role : StarterVillagePlan.Role.values()) {
+            if (role == StarterVillagePlan.Role.PLAZA) continue;
+            for (int variant = 0; variant < 3; variant++) {
+                for (var definition : List.of(VillageTemplate.choose(role, variant), VillageTemplate.organic(role, variant))) {
+                    var file = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(definition.id().getNamespace(),
+                            "structure/" + definition.id().getPath() + ".nbt");
+                    net.minecraft.nbt.CompoundTag root;
+                    try (var input = manager.getResource(file).orElseThrow().open()) {
+                        root = net.minecraft.nbt.NbtIo.readCompressed(input, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                    }
+                    var palette = root.getList("palette", 10);
+                    int jigsawY = -1;
+                    for (var tag : root.getList("blocks", 10)) {
+                        var block = (net.minecraft.nbt.CompoundTag) tag;
+                        var state = palette.getCompound(block.getInt("state"));
+                        var orientation = state.getCompound("Properties").getString("orientation");
+                        if (state.getString("Name").equals("minecraft:jigsaw") && orientation.endsWith("_up")
+                                && !orientation.startsWith("up") && block.getCompound("nbt").getString("pool").equals("minecraft:empty")) {
+                            jigsawY = block.getList("pos", 3).getInt(1);
+                        }
+                    }
+                    check(jigsawY >= 0, definition.id() + " has no street jigsaw");
+                    int expected = 1 - jigsawY;
+                    int actual = StarterSettlement.entranceRise(role);
+                    if (actual != expected) report.append(role).append(' ').append(definition.id()).append(" rise ")
+                            .append(actual).append(" expected ").append(expected).append("; ");
+                }
+            }
+        }
+        check(report.isEmpty(), "buildings at the wrong height: " + report);
+        helper.succeed();
+    }
+
     private static void check(boolean condition, String message) {
         if (!condition) {
             throw new GameTestAssertException(message);

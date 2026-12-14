@@ -177,6 +177,15 @@ var foundationChecks = tasks.register('foundationChecks', JavaExec) {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
+// Development aid: ./gradlew villagePreview renders sample village layouts to build/village-preview.
+tasks.register('villagePreview', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'rpg.medievalrpg.village.VillagePreview'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    systemProperty 'java.awt.headless', 'true'
+    args layout.buildDirectory.dir('village-preview').get().asFile.path
+}
+
 tasks.named('check') {
     dependsOn foundationChecks
 }

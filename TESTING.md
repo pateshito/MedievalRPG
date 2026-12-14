@@ -305,6 +305,12 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 
 17 casos obligatorios pasan. `TemplateFurnishingTests.serviceBuildingsAreFurnished` coloca las plantillas reales de CTOV de los ocho edificios de servicio y la casa señorial sobre la zona de prueba. Comprueba que se sustituyen 8 bloques en el almacén y 1 en la taberna y el cuartel, que ningún otro edificio cambia, que al menos 5 trabajadores tienen cama dentro de su parcela y que la casa señorial tiene cabeceras de cama donde se asigna a la familia. Resultado: cama en herrería, taberna, gremio, ayuntamiento y almacén. La granja y la sastrería no tienen sitio. `OrganicVillageChecks` comprueba que la ladera costera conserva sus 49 edificios con como mucho tres casas señoriales, y que en terreno llano aparece al menos una.
 
+### Aldea más natural
+
+18 casos obligatorios pasan. `buildingsSitAtTheirStreetJigsaw` lee el NBT de CTOV de cada plantilla y comprueba que la elevación del edificio es igual a 1 menos la capa del conector de calle. `OrganicVillageChecks` comprueba en la ladera costera y en terreno llano que ninguna decoración pisa calles, edificios u otras decoraciones, que hay al menos 6 farolas y exactamente un pozo o fuente, y que se mantienen los 49 edificios conectados. `./gradlew villagePreview` genera planos de seis aldeas de ejemplo para revisarlos a ojo.
+
+No probado: la aldea construida en un mundo real (orientación de las farolas, pozo y jardines en el terreno, aspecto de las calles diagonales).
+
 No probado: el aspecto de las casas señoriales en una aldea real, ni que los trabajadores lleguen a dormir en su cama durante una noche en el cliente.
 
 No probado: que el cartel y el estandarte encuentren sitio libre en cada plantilla de CTOV de una aldea real, y el comportamiento de los trabajadores durante una noche completa en el cliente.

@@ -123,6 +123,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Los trabajadores de los edificios de servicio permanecen en la parcela de su edificio todo el día. Se cancelan los paseos, las reuniones y las visitas vanilla que saldrían de ella.
 - [x] Cartel con el nombre del oficio y estandarte propio en la entrada de cada edificio de servicio de las aldeas nuevas.
 - [x] Casas señoriales en aldeas nuevas, sustitución vanilla de bloques de mods ausentes y cama propia para los trabajadores con sitio en su edificio.
+- [x] Trazado orgánico con calles curvas, edificios públicos alrededor de la plaza, granjas en las afueras, jardines y decoración (farolas, pozo o fuente, parterres, bancos, hogueras).
+- [x] Altura de cada edificio según el conector de su plantilla, sin peldaños hundidos.
+- [ ] Revisar en el cliente una aldea nueva con el trazado orgánico y la decoración.
 - [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
 - [ ] Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.

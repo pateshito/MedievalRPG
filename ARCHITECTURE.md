@@ -100,6 +100,14 @@ Al poblar la aldea, cada residente de un edificio de servicio guarda la parcela 
 
 `ShopSigns` coloca, al construir la aldea, un cartel de abeto encerado con texto luminoso y un estandarte a ambos lados del camino de entrada, solo si esas celdas están libres. El texto del cartel es una clave traducible, así que cada cliente lo ve en su idioma. Las aldeas ya construidas no reciben carteles.
 
+## Trazado de la aldea
+
+`OrganicVillagePlan` crea la plaza y, desde ella, 3 o 4 calles principales hacia ángulos aleatorios. Cada calle pasa por dos puntos intermedios desplazados a un lado, y `routeTo` traza cada tramo desde toda la red con un Dijkstra en ocho direcciones que penaliza las pendientes. Después añade de 4 a 7 callejones que parten de puntos de las calles principales a más de 18 bloques del centro. Cada fachada guarda su distancia a la plaza y un ruido. `preferred` ordena las fachadas según el oficio: los edificios públicos lo más cerca posible, la herrería y el cuartel hacia los 32 bloques, las granjas lo más lejos y las casas cerca del centro con dispersión. Tres de cada cinco casas reservan un jardín de 5 bloques a un lado.
+
+`decorate` coloca después piezas vanilla de CTOV (`deco/`): un pozo o una fuente a entre 10 y 26 bloques del centro, una farola junto a la calzada como máximo cada 13 bloques, y un parterre, banco u hoguera en cada jardín. Cada pieza necesita suelo seco, libre y con un desnivel máximo de un bloque. El pozo se hunde tres capas, que forman su pozo. `StarterSettlement.placeDecoration` nivela la huella y coloca la plantilla conservando el aire.
+
+`StarterSettlement.entranceRise` eleva un bloque las plantillas cuyo conector de calle está en la capa inferior (casas, herrería, biblioteca, cartógrafo y pastor). Esa capa es un zócalo con peldaños de piedra ante la puerta. Las que tienen el conector una capa más arriba (granja, taberna, cuartel y almacén) tienen la capa inferior enterrada como cimiento. `./gradlew villagePreview` dibuja trazados de ejemplo en `build/village-preview`.
+
 ## Plantillas de edificios
 
 `VillageTemplate.organic` elige las plantillas de las aldeas nuevas. Sustituye la vivienda más sencilla (`med_2`) por la casa señorial `big_2`, con un máximo de tres por aldea. Si no cabe en ninguna fachada, `OrganicVillagePlan` prueba la vivienda normal de la misma variante antes de abrir calles nuevas. `StarterVillagePlan` sigue usando `choose`, de modo que las aldeas del formato anterior se reconstruyen con los mismos edificios.

@@ -39,6 +39,30 @@ public final class OrganicVillageChecks {
         require(layout.plan().plots().stream().map(StarterVillagePlan.Plot::rotation).distinct().count() == 4,
                 "Houses should face all four directions on this fixture");
 
+        for (var candidate : java.util.List.of(layout, open)) {
+            var taken = new HashSet<BlockPos>();
+            for (var plot : candidate.plan().plots()) {
+                for (int x = plot.west(); x < plot.west() + plot.width(); x++) {
+                    for (int z = plot.north(); z < plot.north() + plot.depth(); z++) taken.add(new BlockPos(x, 0, z));
+                }
+            }
+            int lamps = 0, squares = 0;
+            for (var decoration : candidate.decorations()) {
+                var path = decoration.template().getPath();
+                if (path.contains("lamp")) lamps++;
+                if (path.contains("well") || path.contains("fountain")) squares++;
+                for (int dx = 0; dx < decoration.footprintX(); dx++) {
+                    for (int dz = 0; dz < decoration.footprintZ(); dz++) {
+                        var column = new BlockPos(decoration.pos().getX() + dx, 0, decoration.pos().getZ() + dz);
+                        require(taken.add(column), "A decoration overlaps a building or another decoration at " + column);
+                        require(!candidate.roads().containsKey(column), "A decoration blocks a road at " + column);
+                    }
+                }
+            }
+            require(lamps >= 6, "Too few street lamps: " + lamps);
+            require(squares == 1, "Expected one well or fountain by the plaza, found " + squares);
+        }
+
         var visited = new HashSet<BlockPos>();
         var allRoads = new HashSet<>(layout.roads().keySet());
         var plaza = layout.plan().plots().getFirst();

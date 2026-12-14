@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Aldea más natural
+
+- Calles nuevas: 3 o 4 calles principales que serpentean desde la plaza y de 4 a 7 callejones que nacen de ellas, con trazado en ocho direcciones en vez de una estrella de 12 radios rectos.
+- Los edificios públicos (ayuntamiento, taberna, mercado, gremio, almacén) rodean la plaza, la herrería y el cuartel quedan a media distancia y las granjas en las afueras. Las casas se agrupan hacia el centro y algunas tienen un jardín lateral.
+- Decoración de CTOV: farolas a lo largo de las calles, un pozo o una fuente junto a la plaza, y parterres, bancos u hogueras en los jardines.
+- Corrige las escaleras de ladrillo de pizarra profunda hundidas bajo el suelo delante de la herrería, el gremio y el ayuntamiento: esos edificios se apoyan ahora sobre el terreno como sus plantillas esperan.
+
 ## Edificios más completos
 
 - Las aldeas nuevas incluyen hasta tres casas señoriales de CTOV (`house/big_2`), la plantilla de vivienda más amueblada: dos plantas, tres camas, cocina y almacén. Si no caben, se usa la casa normal de la misma variante.

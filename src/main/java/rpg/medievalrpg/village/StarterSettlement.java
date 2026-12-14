@@ -194,6 +194,10 @@ public final class StarterSettlement {
             placeTemplate(level, site, plot, y, templates.get(plot.template().id()));
         }
 
+        for (var decoration : site.decorations()) {
+            placeDecoration(level, site, decoration);
+        }
+
         var farms = new HashMap<BlockPos, List<BlockPos>>();
         for (var plot : plan.plots()) {
             if (plot.role() != StarterVillagePlan.Role.FARM) continue;
@@ -396,7 +400,7 @@ public final class StarterSettlement {
             var layout = new OrganicVillagePlan(cx, cz, terrain, level.getSeed(), offset.getX(), offset.getZ()).place();
             if (layout != null) {
                 return new BuildSite(layout.plan(), layout.gate(), layout.floors(), layout.roads(), ground,
-                        west, north, layout.patrol());
+                        west, north, layout.patrol(), layout.decorations());
             }
         }
         return reject(cx, cz, "not enough connected dry ground");
@@ -429,7 +433,8 @@ public final class StarterSettlement {
 
     private record BuildSite(StarterVillagePlan plan, BlockPos gate,
                              Map<StarterVillagePlan.Plot, Integer> floors, Map<BlockPos, Integer> roads, int[][] surfaces,
-                             int west, int north, List<BlockPos> patrol) {
+                             int west, int north, List<BlockPos> patrol,
+                             List<OrganicVillagePlan.Decoration> decorations) {
         int surface(int x, int z) {
             return surfaces[x - west][z - north];
         }
@@ -534,6 +539,28 @@ public final class StarterSettlement {
         }
     }
 
+    /** Lamps, wells, benches and flowerbeds: graded like a plot, then placed with air kept (the well shaft is open). */
+    private static void placeDecoration(ServerLevel level, BuildSite site, OrganicVillagePlan.Decoration decoration) {
+        var template = level.getStructureManager().get(decoration.template());
+        if (template.isEmpty()) {
+            LogUtils.getLogger().warn("Missing village decoration {}", decoration.template());
+            return;
+        }
+        var corner = decoration.pos();
+        for (int dx = 0; dx < decoration.footprintX(); dx++) {
+            for (int dz = 0; dz < decoration.footprintZ(); dz++) {
+                grade(level, site, corner.getX() + dx, corner.getZ() + dz, corner.getY(), Blocks.GRASS_BLOCK);
+            }
+        }
+        var far = new BlockPos(decoration.width() - 1, 0, decoration.depth() - 1).rotate(decoration.rotation());
+        var origin = new BlockPos(corner.getX() - Math.min(0, far.getX()), corner.getY() - decoration.sink(),
+                corner.getZ() - Math.min(0, far.getZ()));
+        var settings = new StructurePlaceSettings().setRotation(decoration.rotation()).setIgnoreEntities(true)
+                .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK)
+                .addProcessor(JigsawReplacementProcessor.INSTANCE);
+        template.get().placeInWorld(level, origin, origin, settings, level.getRandom(), FLAGS);
+    }
+
     private static void connectEntrance(ServerLevel level, BuildSite site, StarterVillagePlan.Plot plot,
                                         BlockPos start, Direction front, int plotGround, int width) {
         var side = front.getClockWise();
@@ -559,8 +586,17 @@ public final class StarterSettlement {
         }
     }
 
-    private static int entranceRise(StarterVillagePlan.Role role) {
-        return role == StarterVillagePlan.Role.HOME || role == StarterVillagePlan.Role.MARKET ? 1 : 0;
+    /**
+     * CTOV joins a building to its street through a jigsaw block. Where that block is on the template's bottom layer
+     * (houses, smithy, library, cartographer, shepherd) the bottom layer is a plinth that stands on the ground, with
+     * stone steps in front of the door; where it is one layer up (farm, tavern, barracks, warehouse) the bottom layer
+     * is a foundation sunk into the ground. Sinking a plinth buried those steps below the floor.
+     */
+    static int entranceRise(StarterVillagePlan.Role role) {
+        return switch (role) {
+            case HOME, MARKET, SMITHY, GUILD, TOWN_HALL -> 1;
+            default -> 0;
+        };
     }
 
     private static boolean inside(StarterVillagePlan.Plot plot, BlockPos pos) {
