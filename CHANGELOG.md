@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Senderos de tierra sin losas de piedra
+
+- Las subidas de un bloque en los senderos de tierra ya no llevan una losa de adoquín: el sendero sube un bloque entero. En el tramo empedrado se mantiene la losa del mismo pavimento.
+
 ## Edificios tudor y suizos
 
 - Las aldeas nuevas usan edificios de Towns and Towers. Hay casas tudor de entramado blanco y tejado de ladrillo y chalés suizos con balcones de flores. Cada oficio usa un edificio de uno de los dos estilos: herrería, biblioteca del gremio, templo como ayuntamiento, mercado, posada, cuartel, almacén y granja.

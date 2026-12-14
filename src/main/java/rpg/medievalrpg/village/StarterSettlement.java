@@ -524,14 +524,14 @@ public final class StarterSettlement {
         put(level, x, target - 1, z, Blocks.GRASS_BLOCK);
     }
 
-    /** A slab on a road cell next to one a block higher turns the full step into two half steps. */
+    /** On paved stretches, a slab of the paving on a road cell next to one a block higher halves the step. */
     private static void halfStep(ServerLevel level, BuildSite site, BlockPos road, int y) {
         for (var direction : Direction.Plane.HORIZONTAL) {
             if (Integer.valueOf(y + 1).equals(site.roads().get(road.relative(direction)))) {
                 var slab = slabFor(level.getBlockState(road.atY(y - 1)).getBlock());
-                // Earth and gravel have no slab: a cobblestone step reads as a stone set into the path.
-                if (slab == null) slab = Blocks.COBBLESTONE_SLAB;
-                if (level.getBlockState(road.atY(y)).isAir()) {
+                // Earth and gravel have no slab, and a stone slab on an earthen path looks out of place: the trail
+                // simply rises a block there.
+                if (slab != null && level.getBlockState(road.atY(y)).isAir()) {
                     level.setBlock(road.atY(y), slab.defaultBlockState(), FLAGS);
                 }
                 return;
