@@ -38,6 +38,7 @@ public final class FoundationChecks {
         checkTraining();
         checkStarterSurvey();
         checkVillagePlan();
+        checkGuiSprites();
         rpg.medievalrpg.village.OrganicVillageChecks.check();
         rpg.medievalrpg.client.skin.SkinDownloadChecks.check();
         System.out.println("Medieval RPG foundation checks passed.");
@@ -307,6 +308,27 @@ public final class FoundationChecks {
         }
         require(plan.fits((x, z) -> 64), "Flat plan failed");
         require(!plan.fits((x, z) -> x == 3 && z == 5 ? Integer.MIN_VALUE : 64), "Unsampled obstruction accepted");
+    }
+
+    private static void checkGuiSprites() throws Exception {
+        var loader = FoundationChecks.class.getClassLoader();
+        for (var sprite : rpg.medievalrpg.client.gui.MedievalGui.SPRITES) {
+            String base = "assets/" + sprite.getNamespace() + "/textures/gui/sprites/" + sprite.getPath() + ".png";
+            try (var png = loader.getResourceAsStream(base)) {
+                require(png != null, "missing GUI sprite " + base);
+                var image = javax.imageio.ImageIO.read(png);
+                try (var meta = loader.getResourceAsStream(base + ".mcmeta")) {
+                    if (meta == null) {
+                        continue;
+                    }
+                    var scaling = com.google.gson.JsonParser.parseString(new String(meta.readAllBytes(),
+                            java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonObject("gui")
+                            .getAsJsonObject("scaling");
+                    require(scaling.get("width").getAsInt() == image.getWidth()
+                            && scaling.get("height").getAsInt() == image.getHeight(), "GUI sprite size mismatch " + base);
+                }
+            }
+        }
     }
 
     private static void require(boolean condition, String message) {

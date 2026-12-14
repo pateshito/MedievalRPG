@@ -105,14 +105,11 @@ public final class ProgressionClient {
             return;
         }
         var text = progressText(snapshot);
-        int width = game.font.width(text) + 12;
-        graphics.fill(6, 6, 6 + width, 25, 0xDF30211B);
-        graphics.fill(6, 6, 6 + width, 7, 0xFFC29453);
-        graphics.drawString(game.font, text, 12, 10, 0xFFF7E3B8);
-        if (snapshot.nextLevelXp() > 0) {
-            int fill = (int) ((width - 2) * Math.min(1.0, (double) snapshot.state().xp() / snapshot.nextLevelXp()));
-            graphics.fill(7, 22, 7 + fill, 24, 0xFFD7A758);
-        }
+        int width = game.font.width(text) + 16;
+        graphics.blitSprite(rpg.medievalrpg.client.gui.MedievalGui.HUD, 4, 4, width, 26);
+        graphics.drawString(game.font, text, 12, 9, rpg.medievalrpg.client.gui.MedievalGui.CREAM, true);
+        double progress = snapshot.nextLevelXp() == 0 ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
+        rpg.medievalrpg.client.gui.MedievalGui.bar(graphics, 10, 20, width - 12, 5, progress);
     }
 
     @SubscribeEvent

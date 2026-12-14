@@ -340,3 +340,10 @@ No probado: que el cartel y el estandarte encuentren sitio libre en cada plantil
 No probado: el crecimiento acelerado del trigo mejorado (aleatorio), la ranura `back` con Curios instalado y el aspecto de las texturas y de la ranura en el cliente.
 
 Pendiente en el cliente: abrir la tienda de los tres oficios en una aldea nueva, comprar la bolsa con monedas físicas, comprobar el cambio y revisar el aspecto de la pantalla en español e inglés y con distintas escalas de interfaz.
+
+## Interfaz medieval
+
+`./gradlew --offline build` termina bien. `FoundationChecks` comprueba ahora que los 12 sprites de `MedievalGui.SPRITES` existen y que el tamaño declarado en cada `.mcmeta` coincide con el de la imagen. `./gradlew --offline runGameTestServer`: 22 casos obligatorios pasan. Las maquetas de los tres estilos y los sprites ampliados se revisaron como imágenes generadas con `tools/gui_art.py` (en `build/gui-mockups/`).
+
+No probado en el cliente: el aspecto de las pantallas nuevas (carta de personaje, libro del personaje, comercio, bolsa, árbol genealógico y Renacimiento), el HUD y las ranuras del inventario. Hay que revisar que no se solapen textos con escalas de interfaz 2, 3 y 4 y en español e inglés, que la cinta del título no se recorte en ventanas pequeñas, que la tienda se desplace con la rueda cuando un oficio vende 8 artículos y que los tooltips cambien de color solo en las pantallas del mod.
+

@@ -1,9 +1,10 @@
 package rpg.medievalrpg.client;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
+import rpg.medievalrpg.client.gui.MedievalButton;
+import rpg.medievalrpg.client.gui.MedievalEditBox;
+import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.client.gui.MedievalScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -15,27 +16,21 @@ import rpg.medievalrpg.player.progression.RpgAttribute;
 import java.util.List;
 import java.util.Locale;
 
-public final class CharacterCreationScreen extends Screen {
+public final class CharacterCreationScreen extends MedievalScreen {
     private static final String KEY = "creation.medievalrpg.";
-    private static final int HEIGHT = 190;
-    private static final int GOLD = 0xFFD5A85E;
-    private static final int CREAM = 0xFFF4E1BB;
-    private static final int INK = 0xFF37251B;
     static final CharacterCatalog CATALOG = CharacterCatalog.loadBuiltIn();
     private final List<ResourceLocation> races = CATALOG.races().keySet().stream().sorted().toList();
     private final List<ResourceLocation> classes = CATALOG.classes().keySet().stream().sorted().toList();
 
     private final IPayloadContext connection;
-    private EditBox name;
-    private Button raceSelector;
-    private Button classSelector;
-    private Button confirm;
+    private MedievalEditBox name;
+    private MedievalButton raceSelector;
+    private MedievalButton classSelector;
+    private MedievalButton[] arrows = new MedievalButton[0];
+    private MedievalButton confirm;
     private int raceIndex;
     private int classIndex;
     private boolean submitted;
-    private int left;
-    private int top;
-    private int panelWidth;
 
     CharacterCreationScreen(IPayloadContext connection) {
         super(Component.translatable(KEY + "title"));
@@ -44,28 +39,48 @@ public final class CharacterCreationScreen extends Screen {
 
     @Override
     protected void init() {
-        panelWidth = Math.min(width - 8, 360);
-        left = (width - panelWidth) / 2;
-        top = Math.max(0, (height - HEIGHT) / 2);
-        int sidebar = panelWidth / 2 - 20;
+        layout(360, 204);
+        int column = sidebar();
+        int x = left + 14;
         String draft = name == null ? "" : name.getValue();
-        name = addRenderableWidget(new EditBox(font, left + 14, top + 50, sidebar, 18,
-                Component.translatable(KEY + "name")));
+        name = addRenderableWidget(new MedievalEditBox(font, x, top + 31, column, 20, Component.translatable(KEY + "name")));
         name.setMaxLength(32);
         name.setValue(draft);
         name.setHint(Component.translatable(KEY + "name_hint"));
-        raceSelector = addRenderableWidget(Button.builder(raceName(), button -> {
-            raceIndex = (raceIndex + 1) % races.size();
-            button.setMessage(raceName());
-        }).bounds(left + 14, top + 82, sidebar, 20).build());
-        classSelector = addRenderableWidget(Button.builder(className(), button -> {
-            classIndex = (classIndex + 1) % classes.size();
-            button.setMessage(className());
-        }).bounds(left + 14, top + 114, sidebar, 20).build());
-        confirm = addRenderableWidget(Button.builder(Component.translatable(KEY + "confirm"), button -> submit())
-                .bounds(left + 14, top + 155, sidebar, 22).build());
+        raceSelector = selector(x, top + 71, () -> raceIndex = (raceIndex + 1) % races.size(),
+                () -> raceIndex = (raceIndex + races.size() - 1) % races.size(), this::raceName);
+        var raceArrows = arrows;
+        classSelector = selector(x, top + 111, () -> classIndex = (classIndex + 1) % classes.size(),
+                () -> classIndex = (classIndex + classes.size() - 1) % classes.size(), this::className);
+        arrows = new MedievalButton[] {raceArrows[0], raceArrows[1], arrows[0], arrows[1]};
+        confirm = button(Component.translatable(KEY + "confirm"), button -> submit(), x, top + panelHeight - 34, column, 20);
         setInitialFocus(name);
         refreshControls();
+    }
+
+    private int sidebar() {
+        return panelWidth / 2 - 24;
+    }
+
+    /** Selector con flechas a los lados; el botón central también avanza. */
+    private MedievalButton selector(int x, int y, Runnable next, Runnable previous,
+                                    java.util.function.Supplier<Component> label) {
+        int width = sidebar();
+        MedievalButton[] center = new MedievalButton[1];
+        var back = button(Component.literal("‹"), button -> {
+            previous.run();
+            center[0].setMessage(label.get());
+        }, x, y, 16, 20);
+        center[0] = button(label.get(), button -> {
+            next.run();
+            button.setMessage(label.get());
+        }, x + 18, y, width - 36, 20);
+        var forward = button(Component.literal("›"), button -> {
+            next.run();
+            center[0].setMessage(label.get());
+        }, x + width - 16, y, 16, 20);
+        arrows = new MedievalButton[] {back, forward};
+        return center[0];
     }
 
     private Component raceName() {
@@ -109,6 +124,9 @@ public final class CharacterCreationScreen extends Screen {
         name.setEditable(ready);
         raceSelector.active = ready;
         classSelector.active = ready;
+        for (var arrow : arrows) {
+            arrow.active = ready;
+        }
         confirm.active = ready && CharacterIdentity.validName(name.getValue().strip());
         confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving")));
     }
@@ -120,48 +138,44 @@ public final class CharacterCreationScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, width, height, 0xB515100C);
-        graphics.fill(left, top, left + panelWidth, top + HEIGHT, GOLD);
-        graphics.fill(left + 2, top + 2, left + panelWidth - 2, top + HEIGHT - 2, INK);
-        graphics.fill(left + 5, top + 5, left + panelWidth - 5, top + 29, 0xFF66352C);
-        int split = left + panelWidth / 2;
-        graphics.fill(split, top + 33, left + panelWidth - 8, top + HEIGHT - 8, 0xFFE5CAA0);
-        graphics.fill(split + 4, top + 35, left + panelWidth - 12, top + 36, 0xFFA2723E);
-    }
-
-    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        graphics.drawCenteredString(font, title, width / 2, top + 12, CREAM);
-        label(graphics, "name", left + 14, top + 39, CREAM);
-        label(graphics, "race", left + 14, top + 71, CREAM);
-        label(graphics, "class", left + 14, top + 103, CREAM);
-        label(graphics, "cycle", left + 14, top + 139, GOLD);
+        int x = left + 14;
+        label(graphics, "name", x, top + 20, MedievalGui.INK);
+        label(graphics, "race", x, top + 60, MedievalGui.INK);
+        label(graphics, "class", x, top + 100, MedievalGui.INK);
+        String hint = font.plainSubstrByWidth(Component.translatable(KEY + "cycle").getString(), sidebar());
+        graphics.drawString(font, hint, x, top + 137, MedievalGui.INK_SOFT, false);
         drawPreview(graphics);
     }
 
     private void drawPreview(GuiGraphics graphics) {
-        int x = left + panelWidth / 2 + 9;
-        int end = left + panelWidth - 16;
+        int boxLeft = left + panelWidth / 2 - 2;
+        int boxRight = left + panelWidth - 12;
+        int boxTop = top + 16;
+        MedievalGui.inset(graphics, boxLeft, boxTop, boxRight - boxLeft, panelHeight - 28);
+        int x = boxLeft + 8;
+        int end = boxRight - 8;
         var race = CATALOG.races().get(races.get(raceIndex));
         var archetype = CATALOG.classes().get(classes.get(classIndex));
-        label(graphics, "preview", x, top + 42, INK);
-        int y = top + 56;
+        MedievalGui.centered(graphics, font, Component.translatable(KEY + "preview"), (boxLeft + boxRight) / 2,
+                boxTop + 6, MedievalGui.CRIMSON);
+        MedievalGui.divider(graphics, x, boxTop + 16, end - x);
+        int y = boxTop + 25;
         var size = Component.translatable(KEY + "height", String.format(Locale.ROOT, "%.2f", race.standingHeight()));
-        graphics.drawString(font, size, x, y, INK, false);
-        y += 14;
+        graphics.drawString(font, size, x, y, MedievalGui.INK, false);
+        y += 13;
+        int barWidth = Math.max(16, (end - x) / 4);
         for (var attribute : RpgAttribute.values()) {
-            graphics.drawString(font, Component.translatable(attribute.translationKey()), x, y, INK, false);
-            String value = String.format(Locale.ROOT, "%.1f",
-                    RpgAttribute.BASE * race.multiplier(attribute) * archetype.multiplier(attribute));
-            graphics.drawString(font, value, end - font.width(value), y, INK, false);
-            y += 10;
+            double amount = RpgAttribute.BASE * race.multiplier(attribute) * archetype.multiplier(attribute);
+            String value = String.format(Locale.ROOT, "%.1f", amount);
+            int valueX = end - font.width("00.0");
+            int barX = valueX - barWidth - 5;
+            String label = font.plainSubstrByWidth(Component.translatable(attribute.translationKey()).getString(), barX - x - 3);
+            graphics.drawString(font, label, x, y, MedievalGui.INK, false);
+            MedievalGui.bar(graphics, barX, y + 1, barWidth, 6, amount / (RpgAttribute.BASE * 2.0));
+            graphics.drawString(font, value, end - font.width(value), y, MedievalGui.INK, false);
+            y += 11;
         }
         if (!archetype.skills().isEmpty()) {
             var skillId = archetype.skills().getFirst();
@@ -169,8 +183,9 @@ public final class CharacterCreationScreen extends Screen {
             var skillText = Component.translatable(KEY + "skill_preview",
                     Component.translatable("skill." + skillId.getNamespace() + "." + skillId.getPath()),
                     skill.unlockLevel());
+            MedievalGui.divider(graphics, x, y + 1, end - x);
             String line = font.plainSubstrByWidth(skillText.getString(), end - x);
-            graphics.drawString(font, line, x, top + 172, INK, false);
+            graphics.drawString(font, line, x, y + 10, MedievalGui.CRIMSON, false);
         }
     }
 

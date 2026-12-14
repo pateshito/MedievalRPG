@@ -28,7 +28,8 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Compilar y empaquetar con `./gradlew --offline build` mediante ejecución autorizada.
 - [x] Arrancar cliente gráfico y servidor dedicado de desarrollo.
 - [x] Usuario confirma que la fase funciona. Los registros confirman conexión y recepción del perfil en servidor dedicado.
-- [ ] Refinar el aspecto del menú. El usuario confirmó su funcionamiento y señaló que el diseño visual es demasiado simple.
+- [x] Refinar el aspecto del menú. El usuario señaló que el diseño era demasiado simple y eligió el estilo «madera y pergamino», que ya usan todas las pantallas del mod, el HUD y las ranuras del inventario.
+- [ ] Revisar en el cliente el aspecto de las pantallas nuevas con distintas escalas de interfaz y en los dos idiomas.
 
 Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 

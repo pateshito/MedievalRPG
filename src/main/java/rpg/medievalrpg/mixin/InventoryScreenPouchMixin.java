@@ -29,8 +29,6 @@ abstract class InventoryScreenPouchMixin extends AbstractContainerScreen<Invento
 
     @org.spongepowered.asm.mixin.Unique
     private static void medievalrpg$slotFrame(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFF373737);
-        graphics.fill(x, y, x + 17, y + 17, 0xFFFFFFFF);
-        graphics.fill(x, y, x + 16, y + 16, 0xFF8B8B8B);
+        graphics.blitSprite(rpg.medievalrpg.client.gui.MedievalGui.SLOT, x - 1, y - 1, 18, 18);
     }
 }

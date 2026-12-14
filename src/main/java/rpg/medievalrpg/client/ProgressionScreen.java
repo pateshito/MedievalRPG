@@ -1,9 +1,10 @@
 package rpg.medievalrpg.client;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
+import rpg.medievalrpg.client.gui.MedievalButton;
+import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.client.gui.MedievalScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.ProgressionPackets;
@@ -14,12 +15,12 @@ import rpg.medievalrpg.registry.ModAttachments;
 import java.util.EnumMap;
 import java.util.Locale;
 
-final class ProgressionScreen extends Screen {
+final class ProgressionScreen extends MedievalScreen {
     private static final String KEY = "progression.medievalrpg.";
-    private static final int PANEL_HEIGHT = 218;
-    private static final int PAPER = 0xFFEDD6AA;
-    private static final int INK = 0xFF37251D;
-    private static final int MAROON = 0xFF65392D;
+    private static final int INK = MedievalGui.INK;
+    private static final int MAROON = MedievalGui.CRIMSON;
+    private static final int TABLE = 58;
+    private static final int ROW = 13;
     private static final RpgAttribute[] ATTRIBUTES = RpgAttribute.values();
     private final EnumMap<RpgAttribute, Integer> draft = new EnumMap<>(RpgAttribute.class);
     private final EnumMap<RpgAttribute, Button> increase = new EnumMap<>(RpgAttribute.class);
@@ -29,9 +30,6 @@ final class ProgressionScreen extends Screen {
     private int waitTicks;
     private long submittedRevision;
     private boolean showDerived;
-    private int left;
-    private int top;
-    private int panelWidth;
     private Button confirm;
     private Button clear;
 
@@ -41,9 +39,7 @@ final class ProgressionScreen extends Screen {
 
     @Override
     protected void init() {
-        panelWidth = Math.min(width - 6, 312);
-        left = (width - panelWidth) / 2;
-        top = (height - PANEL_HEIGHT) / 2;
+        layout(312, 228);
         if (snapshot == null) {
             snapshot = ProgressionClient.snapshot(minecraft);
         }
@@ -53,30 +49,30 @@ final class ProgressionScreen extends Screen {
                 button -> {
                     showDerived = !showDerived;
                     rebuildWidgets();
-                }).bounds(left + panelWidth - 110, top + 34, 100, 16).build(LedgerButton::new));
+                }).bounds(left + panelWidth - 110, top + 37, 98, 16).build(MedievalButton::new));
         if (!showDerived) {
             for (int index = 0; index < ATTRIBUTES.length; index++) {
                 var attribute = ATTRIBUTES[index];
-                int y = top + 68 + index * 13;
+                int y = top + TABLE + 16 + index * ROW;
                 var name = Component.translatable(attribute.translationKey());
                 decrease.put(attribute, addRenderableWidget(Button.builder(Component.literal("−"),
                                 button -> change(attribute, -1)).createNarration(
                                 ignored -> Component.translatable(KEY + "subtract_point", name))
-                        .bounds(left + panelWidth - 45, y, 15, 12).build(LedgerButton::new)));
+                        .bounds(left + panelWidth - 46, y, 15, 12).build(MedievalButton::new)));
                 increase.put(attribute, addRenderableWidget(Button.builder(Component.literal("+"),
                                 button -> change(attribute, 1)).createNarration(
                                 ignored -> Component.translatable(KEY + "add_point", name))
-                        .bounds(left + panelWidth - 27, y, 15, 12).build(LedgerButton::new)));
+                        .bounds(left + panelWidth - 29, y, 15, 12).build(MedievalButton::new)));
             }
             confirm = addRenderableWidget(Button.builder(Component.translatable(KEY + "confirm"), button -> submit())
-                    .bounds(left + 10, top + 190, 92, 18).build(LedgerButton::new));
+                    .bounds(left + 12, top + panelHeight - 28, 90, 18).build(MedievalButton::new));
             clear = addRenderableWidget(Button.builder(Component.translatable(KEY + "cancel"), button -> {
                 draft.clear();
                 refreshButtons();
-            }).bounds(left + 106, top + 190, 92, 18).build(LedgerButton::new));
+            }).bounds(left + 106, top + panelHeight - 28, 90, 18).build(MedievalButton::new));
         }
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(left + panelWidth - 84, top + 190, 74, 18).build(LedgerButton::new));
+                .bounds(left + panelWidth - 86, top + panelHeight - 28, 74, 18).build(MedievalButton::new));
         refreshButtons();
     }
 
@@ -135,36 +131,39 @@ final class ProgressionScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        graphics.fill(0, 0, width, height, 0xA019120E);
-        graphics.fill(left, top, left + panelWidth, top + PANEL_HEIGHT, INK);
-        graphics.fill(left + 2, top + 2, left + panelWidth - 2, top + PANEL_HEIGHT - 2, 0xFFBA8D54);
-        graphics.fill(left + 4, top + 4, left + panelWidth - 4, top + PANEL_HEIGHT - 4, PAPER);
-        graphics.fill(left + 4, top + 4, left + panelWidth - 4, top + 29, MAROON);
-        graphics.fill(left + 4, top + 28, left + panelWidth - 4, top + 29, 0xFFBA8D54);
+    protected Component heading() {
+        if (minecraft == null || minecraft.player == null) {
+            return title;
+        }
+        return minecraft.player.getData(ModAttachments.CHARACTER_STATUS).identity()
+                .<Component>map(identity -> Component.translatable("command.medievalrpg.character.info", identity.name(),
+                        CharacterCreationScreen.optionName("races", identity.race()),
+                        CharacterCreationScreen.optionName("classes", identity.archetype())))
+                .orElse(title);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        var heading = minecraft.player == null ? title : minecraft.player.getData(ModAttachments.CHARACTER_STATUS)
-                .identity().map(identity -> Component.translatable("command.medievalrpg.character.info", identity.name(),
-                        CharacterCreationScreen.optionName("races", identity.race()),
-                        CharacterCreationScreen.optionName("classes", identity.archetype())))
-                .orElseGet(() -> title.copy());
-        String fittedHeading = font.plainSubstrByWidth(heading.getString(), panelWidth - 20);
-        graphics.drawCenteredString(font, fittedHeading, width / 2, top + 12, PAPER);
         if (snapshot == null) {
-            graphics.drawString(font, Component.translatable(KEY + "unavailable"), left + 10, top + 56, INK, false);
+            MedievalGui.ink(graphics, font, Component.translatable(KEY + "unavailable"), left + 12, top + 56);
             return;
         }
-        graphics.drawString(font, ProgressionClient.progressText(snapshot), left + 10, top + 37, INK, false);
-        graphics.drawString(font, Component.translatable(KEY + "points", remaining()), left + 10, top + 51, INK, false);
+        MedievalGui.ink(graphics, font, ProgressionClient.progressText(snapshot), left + 12, top + 17);
+        double progress = snapshot.nextLevelXp() == 0 ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
+        MedievalGui.bar(graphics, left + 12, top + 28, panelWidth - 24, 6, progress);
+        int remaining = remaining();
+        MedievalGui.ink(graphics, font, Component.translatable(KEY + "points", remaining), left + 12, top + 41,
+                remaining > 0 ? MAROON : INK);
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        super.renderBackground(graphics, mouseX, mouseY, delta);
+        MedievalGui.inset(graphics, left + 10, top + TABLE, panelWidth - 20, panelHeight - TABLE - 34);
+        if (snapshot == null) {
+            return;
+        }
         if (showDerived) {
             drawDerived(graphics);
         } else {
@@ -176,15 +175,16 @@ final class ProgressionScreen extends Screen {
         int baseX = left + panelWidth - 142;
         int investedX = left + panelWidth - 109;
         int totalX = left + panelWidth - 73;
-        drawColumn(graphics, "base", baseX, top + 60);
-        drawColumn(graphics, "invested", investedX, top + 60);
-        drawColumn(graphics, "effective", totalX, top + 60);
+        drawColumn(graphics, "base", baseX, top + TABLE + 5);
+        drawColumn(graphics, "invested", investedX, top + TABLE + 5);
+        drawColumn(graphics, "effective", totalX, top + TABLE + 5);
         for (int index = 0; index < ATTRIBUTES.length; index++) {
             var attribute = ATTRIBUTES[index];
-            int y = top + 69 + index * 13;
+            int y = top + TABLE + 16 + index * ROW;
+            MedievalGui.stripe(graphics, left + 12, y - 1, panelWidth - 24, ROW, index);
             int spent = snapshot.state().pointsIn(attribute);
             int pending = draft.getOrDefault(attribute, 0);
-            graphics.drawString(font, Component.translatable(attribute.translationKey()), left + 10, y + 2, INK, false);
+            graphics.drawString(font, Component.translatable(attribute.translationKey()), left + 16, y + 2, INK, false);
             drawValue(graphics, Integer.toString(RpgAttribute.BASE), baseX, y + 2, INK);
             drawValue(graphics, pending == 0 ? Integer.toString(spent) : spent + "+" + pending, investedX, y + 2, INK);
             drawValue(graphics, String.format(Locale.ROOT, "%.1f", effective(attribute)), totalX, y + 2,
@@ -210,9 +210,9 @@ final class ProgressionScreen extends Screen {
     private void drawDerived(GuiGraphics graphics) {
         var stats = DerivedAttributes.calculate(attribute ->
                 effective(attribute) - RpgAttribute.BASE);
-        int x = left + 10;
-        int y = top + 65;
-        int gap = 10;
+        int x = left + 16;
+        int y = top + TABLE + 7;
+        int gap = 11;
         drawStat(graphics, "health", stats.healthBonus(), x, y);
         drawStat(graphics, "damage", stats.physicalDamageBonus(), x, y + gap);
         drawStat(graphics, "armor", stats.armorBonus(), x, y + gap * 2);
@@ -229,23 +229,5 @@ final class ProgressionScreen extends Screen {
     private void drawStat(GuiGraphics graphics, String key, double value, int x, int y) {
         String number = String.format(Locale.ROOT, "%.1f", value);
         graphics.drawString(font, Component.translatable(KEY + key, number), x, y, INK, false);
-    }
-
-    private static final class LedgerButton extends Button {
-        private LedgerButton(Builder builder) {
-            super(builder);
-        }
-
-        @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            int x = getX();
-            int y = getY();
-            int border = isHoveredOrFocused() && active ? 0xFFEAC47E : 0xFF94683D;
-            int background = active ? MAROON : 0xFF745D49;
-            graphics.fill(x, y, x + getWidth(), y + getHeight(), border);
-            graphics.fill(x + 1, y + 1, x + getWidth() - 1, y + getHeight() - 1, background);
-            graphics.drawCenteredString(Minecraft.getInstance().font, getMessage(), x + getWidth() / 2,
-                    y + (getHeight() - 8) / 2, active ? PAPER : 0xFFD2B994);
-        }
     }
 }

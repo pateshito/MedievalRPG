@@ -3,13 +3,15 @@ package rpg.medievalrpg.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
+import rpg.medievalrpg.client.gui.MedievalEditBox;
+import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.client.gui.MedievalScreen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.networking.PouchPackets;
 
-final class PouchScreen extends Screen {
+final class PouchScreen extends MedievalScreen {
     private static final String KEY = "pouch.medievalrpg.";
     private static final Currency[] COINS = Currency.values();
     private PouchPackets.Snapshot snapshot;
@@ -34,23 +36,26 @@ final class PouchScreen extends Screen {
 
     @Override
     protected void init() {
-        int x = width / 2;
-        int y = height / 2;
+        layout(236, 128);
         String previous = amount == null ? "1" : amount.getValue();
-        amount = addRenderableWidget(new EditBox(font, x + 57, y - 1, 44, 20, Component.translatable(KEY + "amount")));
+        int fieldX = left + panelWidth - 64;
+        amount = addRenderableWidget(new MedievalEditBox(font, fieldX, top + 62, 52, 20, Component.translatable(KEY + "amount")));
         amount.setMaxLength(2);
         amount.setFilter(value -> value.matches("[0-9]{0,2}"));
         amount.setValue(previous);
-        addRenderableWidget(Button.builder(coinName(), button -> {
-            denomination = (denomination + 1) % COINS.length;
-            button.setMessage(coinName());
-        }).bounds(x - 101, y - 1, 140, 20).build());
-        withdraw = addRenderableWidget(Button.builder(Component.translatable(KEY + "withdraw_button"), button -> request())
-                .bounds(x - 101, y + 27, 110, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(x + 21, y + 27, 80, 20).build());
+        button(Component.literal("‹"), button -> cycle(-1), left + 12, top + 62, 16, 20);
+        button(coinName(), button -> cycle(1), left + 30, top + 62, fieldX - left - 56, 20);
+        button(Component.literal("›"), button -> cycle(1), fieldX - 24, top + 62, 16, 20);
+        withdraw = button(Component.translatable(KEY + "withdraw_button"), button -> request(),
+                left + 12, top + panelHeight - 32, 110, 20);
+        button(Component.translatable("gui.done"), button -> onClose(), left + panelWidth - 92, top + panelHeight - 32, 80, 20);
         setInitialFocus(amount);
         tick();
+    }
+
+    private void cycle(int delta) {
+        denomination = (denomination + delta + COINS.length) % COINS.length;
+        rebuildWidgets();
     }
 
     private Component coinName() {
@@ -75,30 +80,30 @@ final class PouchScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        int x = width / 2;
-        int y = height / 2;
-        graphics.fill(0, 0, width, height, 0xA81B120C);
-        graphics.fill(x - 112, y - 61, x + 112, y + 56, 0xFFD3A35D);
-        graphics.fill(x - 110, y - 59, x + 110, y + 54, 0xFFE9D0A4);
-        graphics.fill(x - 110, y - 59, x + 110, y - 35, 0xFF61352A);
+        super.renderBackground(graphics, mouseX, mouseY, delta);
+        MedievalGui.inset(graphics, left + 12, top + 17, panelWidth - 24, 24);
+        MedievalGui.divider(graphics, left + 12, top + 45, panelWidth - 24);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        int x = width / 2;
-        int y = height / 2;
-        graphics.drawCenteredString(font, title, x, y - 51, 0xFFF8E6C5);
         long balance = snapshot.balance();
-        var total = Component.translatable(KEY + "balance", Currency.GOLD.units(balance),
-                Currency.SILVER.units(balance % Currency.GOLD.copperValue()), balance % Currency.SILVER.copperValue());
-        graphics.drawString(font, total, x - 101, y - 28, 0xFF37251D, false);
-        graphics.drawString(font, Component.translatable(KEY + "amount"), x + 57, y - 12, 0xFF37251D, false);
+        int x = left + 18;
+        for (var coin : new Currency[] {Currency.GOLD, Currency.SILVER, Currency.COPPER}) {
+            long units = switch (coin) {
+                case GOLD -> Currency.GOLD.units(balance);
+                case SILVER -> Currency.SILVER.units(balance % Currency.GOLD.copperValue());
+                default -> balance % Currency.SILVER.copperValue();
+            };
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("medievalrpg", coin.id() + "_coin"));
+            graphics.renderItem(new net.minecraft.world.item.ItemStack(item), x, top + 21);
+            graphics.drawString(font, Long.toString(units), x + 19, top + 25, MedievalGui.INK, false);
+            x += (panelWidth - 36) / 3;
+        }
+        MedievalGui.ink(graphics, font, Component.translatable(KEY + "amount"), left + panelWidth - 64, top + 52,
+                MedievalGui.INK_SOFT);
     }
 }

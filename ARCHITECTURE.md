@@ -119,3 +119,14 @@ Tras colocar una plantilla, `TemplateFurnishing.replaceMissingBlocks` lee la pal
 ## Accesorios
 
 `Accessories` gestiona la ranura de espalda propia: un `Slot` respaldado por el adjunto `equipped_back`, como la bolsa de monedas, que se conserva al morir con `keepInventory` y si no se suelta. Admite los objetos de la etiqueta `medievalrpg:back_accessories`. Cuando `ModList` informa de `curios`, la ranura propia se desactiva y su contenido vuelve al inventario. Los efectos se consultan mediante `CuriosCompat`, la única clase que referencia la API de Curios, y solo se carga en ese caso. La API se compila como `compileOnly` y el JAR no la incluye. Los datos `curios/tags/item/back.json` y `curios/entities/player.json` registran la capa y la ranura `back` del jugador. Otros mods de accesorios con capa de compatibilidad con Curios deberían aprovechar la misma ruta, pero no se ha probado.
+
+## Interfaz gráfica
+
+Todas las pantallas del cliente heredan de `client/gui/MedievalScreen`. La clase oscurece el mundo, centra la ventana con `layout(ancho, alto)`, dibuja el panel y pone el título en una cinta que se puede cambiar con `heading()`. Los elementos comunes están en `client/gui`:
+
+- `MedievalGui`: sprites, colores (tinta, carmesí, dorado, crema) y utilidades para dibujar el panel, el hueco hundido, la cinta, el separador, la barra, las filas alternas, los párrafos y los importes con iconos de monedas.
+- `MedievalButton`: botón de madera tallada con estados normal, resaltado e inactivo. Con `selected(true)`, una pestaña activa conserva el ribete dorado.
+- `MedievalEditBox`: casilla de texto escrita a tinta sobre un hueco de pergamino.
+- `MedievalTooltips`: tiñe los tooltips mediante `RenderTooltipEvent.Color`, solo dentro de las pantallas del mod. En 1.21.1 el fondo del tooltip no admite sprites.
+
+Los sprites están en `assets/medievalrpg/textures/gui/sprites` y usan el escalado de GUI de 1.21 (`nine_slice` o `tile` en el `.png.mcmeta`). Son pixel art original y se generan con `python3 tools/gui_art.py sprites madera <carpeta>`. El mismo script genera las maquetas de comparación con `mockup <estilo> <archivo.png>`, y conserva las paletas de los estilos descartados («piedra» y «codice»). El HUD de nivel y las ranuras de bolsa y espalda del inventario usan los sprites `hud` y `slot`. `FoundationChecks` comprueba que existe cada sprite de `MedievalGui.SPRITES` y que el tamaño declarado en su `.mcmeta` coincide con el de la imagen.

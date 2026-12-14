@@ -4,7 +4,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
+import rpg.medievalrpg.client.gui.MedievalButton;
+import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.client.gui.MedievalScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -14,15 +16,17 @@ import rpg.medievalrpg.networking.TradePackets;
 
 import java.util.List;
 
-final class TradeScreen extends Screen {
+final class TradeScreen extends MedievalScreen {
     private static final String KEY = "trade.medievalrpg.";
-    private static final int WIDTH = 264;
-    private static final int HEIGHT = 222;
+    private static final int WIDTH = 272;
     private static final int ROW = 20;
+    private static final int MAX_ROWS = 8;
+    private static final int LIST = 47;
     private TradePackets.Offer offer;
     private boolean buying = true;
     private int quantity = 1;
     private boolean waiting;
+    private int scroll;
 
     TradeScreen(TradePackets.Offer offer) {
         super(Component.translatable(KEY + "title"));
@@ -41,33 +45,59 @@ final class TradeScreen extends Screen {
 
     @Override
     protected void init() {
-        int left = (width - WIDTH) / 2;
-        int top = (height - HEIGHT) / 2;
-        var buyTab = addRenderableWidget(Button.builder(Component.translatable(KEY + "tab_buy"), button -> switchTab(true))
-                .bounds(left + 8, top + 26, 80, 18).build());
-        var sellTab = addRenderableWidget(Button.builder(Component.translatable(KEY + "tab_sell"), button -> switchTab(false))
-                .bounds(left + 90, top + 26, 80, 18).build());
-        buyTab.active = !buying;
-        sellTab.active = buying;
-        addRenderableWidget(Button.builder(Component.literal("−"), button -> changeQuantity(-step()))
-                .bounds(left + 186, top + 26, 18, 18).build());
-        addRenderableWidget(Button.builder(Component.literal("+"), button -> changeQuantity(step()))
-                .bounds(left + 238, top + 26, 18, 18).build());
+        layout(WIDTH, LIST + 52 + MAX_ROWS * ROW);
+        scroll = Math.clamp(scroll, 0, maxScroll());
+        button(Component.translatable(KEY + "tab_buy"), button -> switchTab(true), left + 12, top + 17, 72, 18)
+                .selected(buying).active = !buying;
+        button(Component.translatable(KEY + "tab_sell"), button -> switchTab(false), left + 88, top + 17, 72, 18)
+                .selected(!buying).active = buying;
+        button(Component.literal("−"), button -> changeQuantity(-step()), left + panelWidth - 82, top + 17, 18, 18);
+        button(Component.literal("+"), button -> changeQuantity(step()), left + panelWidth - 30, top + 17, 18, 18);
 
         var entries = entries();
-        for (int index = 0; index < entries.size(); index++) {
+        for (int row = 0; row < shownRows(); row++) {
+            int index = scroll + row;
             var entry = entries.get(index);
-            int row = index;
             long total = entry.price() * quantity;
             var label = Component.translatable(KEY + (buying ? "buy_button" : "sell_button"), money(total));
-            var button = addRenderableWidget(Button.builder(label, pressed -> request(row))
-                    .bounds(left + WIDTH - 94, top + 50 + row * ROW, 86, 18).build());
+            var button = button(label, pressed -> request(index), left + panelWidth - 98, rowY(row) + 1, 84, 18);
             button.active = !waiting && allowed(entry);
             var reason = reason(entry);
             if (reason != null) button.setTooltip(Tooltip.create(reason));
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(left + WIDTH - 88, top + HEIGHT - 26, 80, 18).build());
+        button(Component.translatable("gui.done"), button -> onClose(), left + panelWidth - 86, top + panelHeight - 30, 74, 18);
+    }
+
+    private int rowY(int row) {
+        return top + LIST + 4 + row * ROW;
+    }
+
+    private int visibleRows() {
+        return Math.max(1, (panelHeight - LIST - 52) / ROW);
+    }
+
+    private int shownRows() {
+        return Math.min(entries().size() - scroll, visibleRows());
+    }
+
+    private int maxScroll() {
+        return Math.max(0, entries().size() - visibleRows());
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int next = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
+        if (next != scroll) {
+            scroll = next;
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    protected Component heading() {
+        return Component.translatable(KEY + "heading", offer.merchant(), Component.translatable(KEY + "role." + offer.role()));
     }
 
     private List<TradePackets.Entry> entries() {
@@ -76,6 +106,7 @@ final class TradeScreen extends Screen {
 
     private void switchTab(boolean toBuying) {
         buying = toBuying;
+        scroll = 0;
         rebuildWidgets();
     }
 
@@ -136,53 +167,55 @@ final class TradeScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
-
-    @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        int left = (width - WIDTH) / 2;
-        int top = (height - HEIGHT) / 2;
-        graphics.fill(0, 0, width, height, 0xA81B120C);
-        graphics.fill(left - 2, top - 2, left + WIDTH + 2, top + HEIGHT + 2, 0xFFD3A35D);
-        graphics.fill(left, top, left + WIDTH, top + HEIGHT, 0xFFE9D0A4);
-        graphics.fill(left, top, left + WIDTH, top + 22, 0xFF61352A);
-        for (int row = 0; row < entries().size(); row++) {
-            int y = top + 49 + row * ROW;
-            graphics.fill(left + 6, y, left + WIDTH - 6, y + ROW - 1, row % 2 == 0 ? 0x22000000 : 0x11000000);
+        super.renderBackground(graphics, mouseX, mouseY, delta);
+        MedievalGui.inset(graphics, left + panelWidth - 62, top + 17, 30, 18);
+        MedievalGui.divider(graphics, left + 12, top + 39, panelWidth - 24);
+        for (int row = 0; row < shownRows(); row++) {
+            int y = rowY(row);
+            MedievalGui.stripe(graphics, left + 10, y, panelWidth - 20, ROW, row);
+            MedievalGui.inset(graphics, left + 12, y + 1, 18, 18);
         }
+        MedievalGui.divider(graphics, left + 12, top + panelHeight - 45, panelWidth - 24);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
-        int left = (width - WIDTH) / 2;
-        int top = (height - HEIGHT) / 2;
-        var heading = Component.translatable(KEY + "heading", offer.merchant(),
-                Component.translatable(KEY + "role." + offer.role()));
-        graphics.drawCenteredString(font, heading, left + WIDTH / 2, top + 7, 0xFFF8E6C5);
-        graphics.drawCenteredString(font, Component.literal("×" + quantity), left + 221, top + 31, 0xFF37251D);
+        MedievalGui.centered(graphics, font, Component.literal("×" + quantity), left + panelWidth - 47, top + 22,
+                MedievalGui.INK);
 
         var entries = entries();
         if (entries.isEmpty()) {
-            graphics.drawString(font, Component.translatable(KEY + (buying ? "nothing_for_sale" : "buys_nothing")),
-                    left + 10, top + 56, 0xFF5A4030, false);
+            MedievalGui.ink(graphics, font, Component.translatable(KEY + (buying ? "nothing_for_sale" : "buys_nothing")),
+                    left + 14, top + LIST + 10, MedievalGui.INK_SOFT);
         }
-        for (int row = 0; row < entries.size(); row++) {
-            var entry = entries.get(row);
-            int y = top + 50 + row * ROW;
-            graphics.renderItem(entry.item(), left + 10, y + 1);
-            graphics.drawString(font, entry.item().getHoverName(), left + 30, y + 1, 0xFF37251D, false);
+        int textWidth = panelWidth - 98 - 38;
+        for (int row = 0; row < shownRows(); row++) {
+            var entry = entries.get(scroll + row);
+            int y = rowY(row);
+            graphics.renderItem(entry.item(), left + 13, y + 2);
+            graphics.renderItemDecorations(font, entry.item(), left + 13, y + 2);
+            String name = font.plainSubstrByWidth(entry.item().getHoverName().getString(), textWidth);
+            graphics.drawString(font, name, left + 34, y + 2, MedievalGui.INK, false);
             var detail = Component.translatable(KEY + (buying ? "unit_stock" : "unit_wanted"), money(entry.price()), entry.available());
-            graphics.drawString(font, detail, left + 30, y + 10, 0xFF6B5040, false);
-            if (mouseX >= left + 10 && mouseX < left + 26 && mouseY >= y + 1 && mouseY < y + 17) {
+            graphics.drawString(font, font.plainSubstrByWidth(detail.getString(), textWidth), left + 34, y + 11,
+                    MedievalGui.INK_SOFT, false);
+            if (mouseX >= left + 13 && mouseX < left + 29 && mouseY >= y + 2 && mouseY < y + 18) {
                 graphics.renderTooltip(font, entry.item(), mouseX, mouseY);
             }
         }
-        graphics.drawString(font, Component.translatable(KEY + "funds", money(offer.funds())),
-                left + 10, top + HEIGHT - 32, 0xFF37251D, false);
-        graphics.drawString(font, Component.translatable(KEY + "capital", money(offer.capital())),
-                left + 10, top + HEIGHT - 20, 0xFF37251D, false);
+        if (maxScroll() > 0) {
+            String arrows = (scroll > 0 ? "▲" : " ") + (scroll < maxScroll() ? "▼" : " ");
+            graphics.drawString(font, arrows, left + panelWidth - 14 - font.width(arrows), top + panelHeight - 54,
+                    MedievalGui.INK_SOFT, false);
+        }
+        int fundsY = top + panelHeight - 36;
+        var funds = Component.translatable(KEY + "funds", "");
+        MedievalGui.ink(graphics, font, funds, left + 14, fundsY + 1);
+        MedievalGui.coins(graphics, font, offer.funds(), left + 14 + font.width(funds), fundsY, MedievalGui.INK);
+        var capital = Component.translatable(KEY + "capital", "");
+        MedievalGui.ink(graphics, font, capital, left + 14, fundsY + 14, MedievalGui.INK_SOFT);
+        MedievalGui.coins(graphics, font, offer.capital(), left + 14 + font.width(capital), fundsY + 13, MedievalGui.INK_SOFT);
     }
 }

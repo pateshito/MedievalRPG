@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Interfaz medieval de madera y pergamino
+
+- Todas las pantallas del mod comparten un estilo nuevo: marco de roble con remaches de hierro, interior de pergamino, cinta carmesí con el título, botones de madera tallada, separadores dorados y barras de hierro con relleno dorado. El estilo se eligió entre tres maquetas (madera y pergamino, piedra y heráldica, códice iluminado).
+- Pantallas rediseñadas: carta de personaje, libro del personaje (atributos y estadísticas), comercio con los PNJ, bolsa de monedas, árbol genealógico y pergamino de Renacimiento.
+- La carta de personaje tiene flechas ‹ › para recorrer razas y clases en los dos sentidos, y la vista previa muestra cada atributo con una barra.
+- El libro del personaje muestra la XP con una barra y resalta en carmesí los puntos pendientes.
+- La tienda muestra los importes con los iconos de las monedas de oro, plata y cobre, marca la pestaña activa con un ribete dorado y, si hay más artículos de los que caben, se desplaza con la rueda del ratón.
+- La bolsa muestra el saldo con los iconos de las monedas y permite elegir la moneda en los dos sentidos.
+- El HUD de nivel usa un marco de madera con barra de XP, y las ranuras de bolsa y de espalda del inventario tienen un aro de hierro con remaches.
+- Los tooltips de las pantallas del mod son de cuero oscuro con ribete dorado.
+
 ## Menos muros de tierra en ladera
 
 - Cada parcela se asienta a la altura media de su terreno, en vez de a la del punto más alto. Así se rellena y se recorta a partes iguales y los terraplenes son mucho más bajos.
