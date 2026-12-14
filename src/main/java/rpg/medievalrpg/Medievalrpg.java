@@ -98,6 +98,7 @@ public final class Medievalrpg {
         var life = new NpcLife(villagers, catalog);
         gameBus.addListener(EventPriority.LOW, life::onJoin);
         gameBus.addListener(life::onTick);
+        gameBus.addListener(life::onVillagerTick);
         gameBus.addListener(NpcGuards::onTick);
         gameBus.addListener(EventPriority.LOWEST, life::onDeath);
         gameBus.addListener(life::onDamage);

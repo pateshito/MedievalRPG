@@ -65,7 +65,7 @@ Los nacimientos requieren adultos emparejados, seis panes entre ambos y una cama
 
 ## Comercio
 
-Haz clic derecho con la mano vacía sobre el herrero, el granjero o el sastre del mercado para abrir su tienda. Elige la pestaña **Comprar** o **Vender**, ajusta la cantidad con **−** y **+** (Mayús cambia de 10 en 10) y confirma. Si llevas una bolsa equipada, el pago sale primero de ella y el cambio vuelve a ella. Si no, se usan las monedas del inventario.
+Cada tienda se reconoce por el cartel con su nombre y el estandarte de la entrada: herrería (gris y naranja), granja (amarillo y verde), sastrería (púrpura y blanco), taberna (rojo y naranja) y gremio (azul y dorado). El comerciante siempre está dentro de su edificio. Haz clic derecho con la mano vacía sobre el herrero, el granjero, el sastre, el tabernero o el maestro del gremio para abrir su tienda. Elige la pestaña **Comprar** o **Vender**, ajusta la cantidad con **−** y **+** (Mayús cambia de 10 en 10) y confirma. Si llevas una bolsa equipada, el pago sale primero de ella y el cambio vuelve a ella. Si no, se usan las monedas del inventario.
 
 Los comerciantes solo venden lo que tienen y compran mientras tengan dinero y espacio. Fabrican su mercancía en el puesto de trabajo con los materiales que les vendes. Para conseguir las primeras monedas, vende hierro, carbón o pedernal al herrero, o cuero, hilo o lana al sastre. Los precios y las recetas se configuran en `trade.json`; consulta [CONFIGURATION.md](CONFIGURATION.md).
 

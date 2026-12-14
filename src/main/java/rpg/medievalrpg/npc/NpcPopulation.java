@@ -65,6 +65,8 @@ final class NpcPopulation extends SavedData {
                 member.work = row.contains("work", Tag.TAG_LONG) ? BlockPos.of(row.getLong("work")) : null;
                 member.role = row.getString("role");
                 member.capital = row.contains("capital", Tag.TAG_LONG) ? Math.max(0, row.getLong("capital")) : -1;
+                var area = row.getIntArray("work_area");
+                member.workArea = area.length == 4 ? area : null;
                 var relationships = row.getList("relationships", Tag.TAG_COMPOUND);
                 for (int i = 0; i < Math.min(32, relationships.size()); i++) {
                     var relation = relationships.getCompound(i);
@@ -94,6 +96,7 @@ final class NpcPopulation extends SavedData {
             row.putLong("village", resident.village.asLong());
             row.putString("role", resident.role);
             if (resident.capital >= 0) row.putLong("capital", resident.capital);
+            if (resident.workArea != null) row.putIntArray("work_area", resident.workArea);
             if (resident.home != null) row.putLong("home", resident.home.asLong());
             if (resident.household != null) row.putLong("household", resident.household.asLong());
             if (resident.work != null) row.putLong("work", resident.work.asLong());
@@ -133,6 +136,8 @@ final class NpcPopulation extends SavedData {
         String role = "";
         /** Copper owned by the resident's shop; -1 until the shop opens for the first time. */
         long capital = -1;
+        /** Ground the worker keeps to: {minX, minZ, maxX, maxZ}, the plot of its building. */
+        int[] workArea;
         UUID partner;
         UUID parentA;
         UUID parentB;

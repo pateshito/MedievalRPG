@@ -529,6 +529,7 @@ public final class StarterSettlement {
         } else {
             var front = placement.rotation().rotate(definition.front());
             connectEntrance(level, site, plot, placement.at(definition.entrance()), front, y, definition.pathWidth());
+            ShopSigns.place(level, plot.role(), placement.at(definition.entrance()), front, definition.pathWidth(), y);
         }
     }
 
@@ -596,8 +597,10 @@ public final class StarterSettlement {
                 var assignment = layout.at(i == 0 ? template.assignment() : template.secondBed());
                 BlockPos household = plot.role() == StarterVillagePlan.Role.HOME
                         ? new BlockPos(plot.west(), 0, plot.north()) : null;
+                int[] workArea = plot.role() == StarterVillagePlan.Role.HOME ? null : new int[]{plot.west(), plot.north(),
+                        plot.west() + plot.width() - 1, plot.north() + plot.depth() - 1};
                 if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
-                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE))) {
+                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE), workArea)) {
                     count++;
                 }
             }

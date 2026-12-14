@@ -292,6 +292,17 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 | `farmGoodsHealAndPlant` | La ración cura al instante y las semillas mejoradas plantan el cultivo mejorado. |
 | `cloakWornInBackSlotGivesSpeed` | La ranura de espalda rechaza una espada. Mayús + clic equipa y quita la capa, y la bonificación de velocidad aparece y desaparece con ella. |
 
+### Tiendas reconocibles y trabajadores en su edificio
+
+16 casos obligatorios pasan. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/WorkerHomeTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `workersStayInsideTheirPlot` | Se cancela un paseo fuera de la parcela, se mantiene uno dentro, un herrero fuera vuelve a su puesto, el guardia no queda confinado y la parcela se guarda. |
+| `shopsHaveSignAndBanner` | La taberna recibe un cartel encerado y luminoso con su nombre traducible y un estandarte con emblema. Una vivienda no recibe nada. |
+
+No probado: que el cartel y el estandarte encuentren sitio libre en cada plantilla de CTOV de una aldea real, y el comportamiento de los trabajadores durante una noche completa en el cliente.
+
 No probado: el crecimiento acelerado del trigo mejorado (aleatorio), la ranura `back` con Curios instalado y el aspecto de las texturas y de la ranura en el cliente.
 
 Pendiente en el cliente: abrir la tienda de los tres oficios en una aldea nueva, comprar la bolsa con monedas físicas, comprobar el cambio y revisar el aspecto de la pantalla en español e inglés y con distintas escalas de interfaz.

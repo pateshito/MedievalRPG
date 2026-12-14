@@ -199,5 +199,21 @@
   "item.medievalrpg.honey_mead": "Hidromiel",
   "item.medievalrpg.honey_mead.tooltip": "Absorción y resistencia durante 2 min",
   "trade.medievalrpg.role.inn": "Tabernero",
-  "trade.medievalrpg.role.guild": "Maestro del gremio"
+  "trade.medievalrpg.role.guild": "Maestro del gremio",
+  "sign.medievalrpg.smithy": "Herrería",
+  "sign.medievalrpg.smithy.motto": "Armas y arreglos",
+  "sign.medievalrpg.farm": "Granja",
+  "sign.medievalrpg.farm.motto": "Semillas y víveres",
+  "sign.medievalrpg.market": "Sastrería",
+  "sign.medievalrpg.market.motto": "Capas y bolsas",
+  "sign.medievalrpg.inn": "Taberna",
+  "sign.medievalrpg.inn.motto": "Estofado e hidromiel",
+  "sign.medievalrpg.guild": "Gremio",
+  "sign.medievalrpg.guild.motto": "Pergaminos",
+  "sign.medievalrpg.town_hall": "Ayuntamiento",
+  "sign.medievalrpg.town_hall.motto": "Asuntos del pueblo",
+  "sign.medievalrpg.barracks": "Cuartel",
+  "sign.medievalrpg.barracks.motto": "Guardia del pueblo",
+  "sign.medievalrpg.storehouse": "Almacén",
+  "sign.medievalrpg.storehouse.motto": "Provisiones"
 }

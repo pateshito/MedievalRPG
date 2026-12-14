@@ -11,6 +11,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.neoforge.event.EventHooks;
 import net.minecraft.core.NonNullList;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.village.StarterSettlement;
 
@@ -18,6 +20,46 @@ final class NpcWork {
     private static final String NEXT_TASK = "medievalrpg:next_work";
 
     private NpcWork() {}
+
+    /** Roles that live and work in their building and never leave its plot. Guards patrol, so they are not here. */
+    static final java.util.Set<String> CONFINED_ROLES = java.util.Set.of("smithy", "farm", "market", "inn", "guild",
+            "town_hall", "storehouse");
+    private static final int LEGACY_AREA_RADIUS = 7;
+
+    static boolean confined(NpcPopulation.Resident resident) {
+        return resident.work != null && CONFINED_ROLES.contains(resident.role);
+    }
+
+    /** The building's plot, or a square around the station for residents registered before plots were stored. */
+    static int[] area(NpcPopulation.Resident resident) {
+        if (resident.workArea != null) return resident.workArea;
+        var work = resident.work;
+        return new int[]{work.getX() - LEGACY_AREA_RADIUS, work.getZ() - LEGACY_AREA_RADIUS,
+                work.getX() + LEGACY_AREA_RADIUS, work.getZ() + LEGACY_AREA_RADIUS};
+    }
+
+    static boolean inside(NpcPopulation.Resident resident, BlockPos pos) {
+        var area = area(resident);
+        return pos.getX() >= area[0] && pos.getZ() >= area[1] && pos.getX() <= area[2] && pos.getZ() <= area[3];
+    }
+
+    /** Cancels walks that leave the plot and sends a worker found outside back to its station. */
+    static boolean confine(NpcPopulation.Resident resident, Villager villager) {
+        if (!confined(resident) || villager.isPassenger() || villager.isLeashed()) return false;
+        var brain = villager.getBrain();
+        var walk = brain.getMemory(MemoryModuleType.WALK_TARGET);
+        boolean changed = false;
+        if (walk.isPresent() && !inside(resident, walk.get().getTarget().currentBlockPosition())) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+            brain.eraseMemory(MemoryModuleType.PATH);
+            changed = true;
+        }
+        if (!inside(resident, villager.blockPosition()) && brain.getMemory(MemoryModuleType.WALK_TARGET).isEmpty()) {
+            brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(resident.work, 0.6F, 1));
+            changed = true;
+        }
+        return changed;
+    }
 
     static BlockPos work(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
         BlockPos station = resident.work;

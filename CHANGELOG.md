@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Tiendas reconocibles y trabajadores en su edificio
+
+- Cada edificio de servicio de una aldea nueva tiene en la entrada un cartel luminoso con su nombre y un estandarte con un color y un emblema propios.
+- Los trabajadores (herrero, granjero, sastre, tabernero, maestro del gremio, ayuntamiento y almacén) viven en la parcela de su edificio y no salen de ella, ni de día ni de noche. Los guardias siguen patrullando.
+
 ## Fase 11 — Mercancías exclusivas y accesorios
 
 - Cada comerciante vende objetos propios del mod sin receta de fabricación. El herrero vende la piedra de afilar y el kit de reparación. El granjero vende semillas de trigo mejoradas y la ración de campaña. El sastre vende la capa de viajero. El maestro del gremio vende el pergamino de renacimiento por 10 platas, y el tabernero vende el estofado contundente y el hidromiel.

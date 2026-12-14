@@ -94,6 +94,12 @@ El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías 
 
 Cada tienda puede declarar recetas `production`. `NpcWork.produce` usa la primera receta con materiales suficientes y con espacio en el inventario, siempre bajo el límite `max_stock`. Simula el resultado sobre una copia antes de consumir y respeta la espera de la receta. Las mercancías exclusivas no tienen receta de fabricación ni botín, así que solo entran al mundo por este camino. La piedra de afilar guarda en el arma el componente `sharpened_until`, y `WeaponEffects` suma el daño en `LivingIncomingDamageEvent` solo para ataques cuerpo a cuerpo directos.
 
+## Trabajadores y tiendas
+
+Al poblar la aldea, cada residente de un edificio de servicio guarda la parcela de su edificio (`work_area`: mínimos y máximos de X y Z) en sus datos y en `NpcPopulation`. `NpcLife.onVillagerTick` llama cada 5 ticks a `NpcWork.confine` para los oficios de `CONFINED_ROLES`. Si el destino de un paseo cae fuera de la parcela, borra `WALK_TARGET` y `PATH`. Si el trabajador está fuera, lo devuelve a su puesto. La rutina diaria sustituye cualquier destino exterior (plaza, taberna, noche) por el puesto. Los guardias no están confinados. Los residentes registrados antes de este cambio usan un cuadrado de 7 bloques alrededor de su puesto.
+
+`ShopSigns` coloca, al construir la aldea, un cartel de abeto encerado con texto luminoso y un estandarte a ambos lados del camino de entrada, solo si esas celdas están libres. El texto del cartel es una clave traducible, así que cada cliente lo ve en su idioma. Las aldeas ya construidas no reciben carteles.
+
 ## Accesorios
 
 `Accessories` gestiona la ranura de espalda propia: un `Slot` respaldado por el adjunto `equipped_back`, como la bolsa de monedas, que se conserva al morir con `keepInventory` y si no se suelta. Admite los objetos de la etiqueta `medievalrpg:back_accessories`. Cuando `ModList` informa de `curios`, la ranura propia se desactiva y su contenido vuelve al inventario. Los efectos se consultan mediante `CuriosCompat`, la única clase que referencia la API de Curios, y solo se carga en ese caso. La API se compila como `compileOnly` y el JAR no la incluye. Los datos `curios/tags/item/back.json` y `curios/entities/player.json` registran la capa y la ranura `back` del jugador. Otros mods de accesorios con capa de compatibilidad con Curios deberían aprovechar la misma ruta, pero no se ha probado.

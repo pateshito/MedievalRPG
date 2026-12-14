@@ -199,5 +199,21 @@
   "item.medievalrpg.honey_mead": "Honey Mead",
   "item.medievalrpg.honey_mead.tooltip": "Absorption and resistance for 2 min",
   "trade.medievalrpg.role.inn": "Innkeeper",
-  "trade.medievalrpg.role.guild": "Guild Master"
+  "trade.medievalrpg.role.guild": "Guild Master",
+  "sign.medievalrpg.smithy": "Smithy",
+  "sign.medievalrpg.smithy.motto": "Arms & repairs",
+  "sign.medievalrpg.farm": "Farm",
+  "sign.medievalrpg.farm.motto": "Seeds & rations",
+  "sign.medievalrpg.market": "Tailor",
+  "sign.medievalrpg.market.motto": "Cloaks & pouches",
+  "sign.medievalrpg.inn": "Tavern",
+  "sign.medievalrpg.inn.motto": "Stew & mead",
+  "sign.medievalrpg.guild": "Guild",
+  "sign.medievalrpg.guild.motto": "Scrolls",
+  "sign.medievalrpg.town_hall": "Town Hall",
+  "sign.medievalrpg.town_hall.motto": "Village affairs",
+  "sign.medievalrpg.barracks": "Barracks",
+  "sign.medievalrpg.barracks.motto": "Village watch",
+  "sign.medievalrpg.storehouse": "Storehouse",
+  "sign.medievalrpg.storehouse.motto": "Provisions"
 }

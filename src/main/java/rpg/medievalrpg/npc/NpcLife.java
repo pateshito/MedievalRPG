@@ -35,6 +35,7 @@ public final class NpcLife {
     static final String VILLAGE = "medievalrpg:starter_village";
     static final String ROLE = "medievalrpg:village_role";
     static final String ASSIGNMENT = "medievalrpg:village_assignment";
+    static final String WORK_AREA = "medievalrpg:work_area";
     static final String HOUSEHOLD = "medievalrpg:household";
     static final String PARENT_A = "medievalrpg:parent_a";
     static final String PARENT_B = "medievalrpg:parent_b";
@@ -103,6 +104,8 @@ public final class NpcLife {
         resident.home = residential ? assignment : null;
         resident.work = residential ? null : assignment;
         resident.role = role;
+        var area = tag.getIntArray(WORK_AREA);
+        resident.workArea = area.length == 4 ? area : null;
         if (tag.hasUUID(PARENT_A)) {
             resident.parentA = tag.getUUID(PARENT_A);
             resident.parentB = tag.hasUUID(PARENT_B) ? tag.getUUID(PARENT_B) : null;
@@ -168,6 +171,18 @@ public final class NpcLife {
             population.died(resident);
         }
         population.setDirty();
+    }
+
+    /** Keeps workers inside their building's plot, overriding vanilla wandering, gossip and meeting points. */
+    public void onVillagerTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
+        if (!(event.getEntity() instanceof Villager villager) || villager.tickCount % 5 != 0
+                || !(villager.level() instanceof ServerLevel level) || !villager.getPersistentData().contains(ROLE)) {
+            return;
+        }
+        var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (resident != null && resident.alive && resident.adult()) {
+            NpcWork.confine(resident, villager);
+        }
     }
 
     public void onTick(LevelTickEvent.Post event) {
@@ -259,6 +274,14 @@ public final class NpcLife {
         } else {
             target = resident.village;
         }
+        if (NpcWork.confined(resident) && !NpcWork.inside(resident, target)) {
+            // Workers live at their workplace: off-hours and evenings are spent inside the building too.
+            target = resident.work;
+        }
+        walkTo(level, villager, brain, target);
+    }
+
+    private static void walkTo(ServerLevel level, Villager villager, net.minecraft.world.entity.ai.Brain<Villager> brain, BlockPos target) {
         if (level.hasChunkAt(target) && target.distSqr(villager.blockPosition()) > 4
                 && brain.getMemory(MemoryModuleType.WALK_TARGET)
                         .filter(walk -> walk.getTarget().currentBlockPosition().equals(target)).isEmpty()) {

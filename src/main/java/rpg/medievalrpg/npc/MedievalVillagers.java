@@ -38,17 +38,18 @@ public final class MedievalVillagers {
     }
 
     public boolean spawn(ServerLevel level, BlockPos pos, boolean child) {
-        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE);
+        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE, null);
     }
 
     public boolean spawnResident(ServerLevel level, BlockPos pos, BlockPos center, BlockPos assignment, String role,
-                                 BlockPos household, int residentIndex, VillagerProfession profession) {
+                                 BlockPos household, int residentIndex, VillagerProfession profession, int[] workArea) {
         boolean child = household != null && residentIndex == 1 && NpcLife.foundingFamily(household) < 2;
-        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession);
+        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea);
     }
 
     private boolean spawn(ServerLevel level, BlockPos pos, boolean child, BlockPos center, BlockPos assignment,
-                          BlockPos household, String role, int residentIndex, VillagerProfession profession) {
+                          BlockPos household, String role, int residentIndex, VillagerProfession profession,
+                          int[] workArea) {
         Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return false;
@@ -87,6 +88,9 @@ public final class MedievalVillagers {
             villager.getPersistentData().putLong(NpcLife.ASSIGNMENT, assignment.asLong());
             if (household != null) {
                 villager.getPersistentData().putLong(NpcLife.HOUSEHOLD, household.asLong());
+            }
+            if (workArea != null) {
+                villager.getPersistentData().putIntArray(NpcLife.WORK_AREA, workArea);
             }
             villager.setVillagerData(villager.getVillagerData().setProfession(profession));
         }

@@ -120,6 +120,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] El guardia del cuartel patrulla alrededor de la plaza por turnos y combate monstruos en el distrito con un límite de persecución.
 - [x] El sastre del mercado cose una bolsa de monedas con un cuero y dos hilos en su barril de trabajo.
 - [x] Recetas de producción configurables por oficio en `trade.json`. Herrero, granjero, sastre, tabernero y maestro del gremio fabrican su mercancía en el puesto con materiales de su inventario.
+- [x] Los trabajadores de los edificios de servicio permanecen en la parcela de su edificio todo el día. Se cancelan los paseos, las reuniones y las visitas vanilla que saldrían de ella.
+- [x] Cartel con el nombre del oficio y estandarte propio en la entrada de cada edificio de servicio de las aldeas nuevas.
 - [ ] Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
 
