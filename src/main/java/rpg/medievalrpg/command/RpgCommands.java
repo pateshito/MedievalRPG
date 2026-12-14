@@ -1,0 +1,167 @@
+package rpg.medievalrpg.command;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import rpg.medievalrpg.config.ServerSettings;
+import rpg.medievalrpg.networking.ProfileSnapshot;
+import rpg.medievalrpg.player.PlayerProfile;
+import rpg.medievalrpg.player.PlayerProfiles;
+import rpg.medievalrpg.player.progression.ProgressionService;
+
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.resources.ResourceLocation;
+import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.npc.VillagerSkinSettings;
+import rpg.medievalrpg.registry.ModAttachments;
+
+import java.time.Instant;
+import net.minecraft.core.BlockPos;
+import rpg.medievalrpg.village.StarterSiteSurvey;
+import rpg.medievalrpg.village.StarterVillagePlan;
+import rpg.medievalrpg.village.StarterPlaza;
+import java.util.Set;
+
+import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.Commands.argument;
+
+public final class RpgCommands {
+    private final ServerSettings settings;
+    private final PlayerProfiles profiles;
+
+    private final ProgressionService progression;
+    private final CharacterCatalog catalog;
+    private final VillagerSkinSettings villagerSkins;
+
+    public RpgCommands(ServerSettings settings, PlayerProfiles profiles, ProgressionService progression, CharacterCatalog catalog, VillagerSkinSettings villagerSkins) {
+        this.settings = settings;
+        this.profiles = profiles;
+        this.progression = progression;
+        this.catalog = catalog;
+        this.villagerSkins = villagerSkins;
+    }
+
+    public void register(RegisterCommandsEvent event) {
+        event.getDispatcher().register(literal("rpg")
+                .then(literal("player").then(literal("info").executes(context -> {
+                    var source = context.getSource();
+                    var firstLogin = profiles.synchronize(source.getPlayerOrException());
+                    if (firstLogin.isEmpty()) {
+                        source.sendFailure(Component.translatable("command.medievalrpg.profile.unavailable"));
+                        return 0;
+                    }
+                    String date = Instant.ofEpochMilli(firstLogin.getAsLong()).toString();
+                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.profile.info", date), false);
+                    return 1;
+                })).then(literal("addxp").requires(source -> source.hasPermission(2))
+                        .then(argument("player", EntityArgument.player())
+                                .then(argument("amount", IntegerArgumentType.integer(1, 1_000_000))
+                                        .executes(context -> {
+                                            var player = EntityArgument.getPlayer(context, "player");
+                                            int amount = IntegerArgumentType.getInteger(context, "amount");
+                                            if (!progression.awardXp(player, amount)) {
+                                                context.getSource().sendFailure(Component.translatable("command.medievalrpg.addxp.unavailable"));
+                                                return 0;
+                                            }
+                                            context.getSource().sendSuccess(() -> Component.translatable(
+                                                    "command.medievalrpg.addxp.success", amount, player.getDisplayName()), true);
+                                            return 1;
+                                        })))))
+                .then(literal("character").then(literal("options").executes(context -> {
+                    var source = context.getSource();
+                    source.sendSuccess(() -> options("races", catalog.races().keySet()), false);
+                    source.sendSuccess(() -> options("classes", catalog.classes().keySet()), false);
+                    return 1;
+                }))
+                        .then(literal("info").executes(this::characterInfo)))
+                .then(literal("skin").requires(source -> source.hasPermission(2))
+                        .then(literal("reload").executes(context -> {
+                            var source = context.getSource();
+                            if (villagerSkins.reload()) {
+                                source.sendSuccess(() -> Component.translatable("skin.medievalrpg.reloaded"), false);
+                                return 1;
+                            }
+                            source.sendFailure(Component.translatable("skin.medievalrpg.reload_failed"));
+                            return 0;
+                        })))
+                .then(literal("village").requires(source -> source.hasPermission(2))
+                        .then(literal("survey").executes(context -> surveyVillage(context.getSource())))
+                        .then(literal("build_plaza").requires(source -> source.hasPermission(4))
+                                .executes(context -> buildPlaza(context.getSource()))))
+                .then(literal("debug").requires(source -> source.hasPermission(2))
+                        .executes(context -> debug(context.getSource())))
+                .then(literal("reload").requires(source -> source.hasPermission(2))
+                        .executes(context -> reload(context.getSource()))));
+    }
+
+    private int characterInfo(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        var source = context.getSource();
+        var character = source.getPlayerOrException().getData(ModAttachments.PLAYER_PROFILE).character();
+        if (character.isEmpty()) {
+            source.sendFailure(Component.translatable("command.medievalrpg.character.missing"));
+            return 0;
+        }
+        var identity = character.orElseThrow();
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.character.info", identity.name(),
+                optionName("races", identity.race()), optionName("classes", identity.archetype())), false);
+        return 1;
+    }
+
+    private static Component optionName(String category, ResourceLocation id) {
+        return Component.translatable("character." + id.getNamespace() + "." + category + "." + id.getPath());
+    }
+
+    private static Component options(String category, Set<ResourceLocation> ids) {
+        var names = ids.stream().sorted().map(id -> optionName(category, id)).toList();
+        return Component.translatable("command.medievalrpg.character." + category, ComponentUtils.formatList(names, name -> name));
+    }
+
+    private int surveyVillage(CommandSourceStack source) {
+        var result = StarterSiteSurvey.find(source.getLevel(), BlockPos.containing(source.getPosition()));
+        if (result.isEmpty()) {
+            source.sendFailure(Component.translatable("command.medievalrpg.village.no_candidate"));
+            return 0;
+        }
+        var site = result.orElseThrow();
+        var plan = StarterVillagePlan.at(site.center());
+        if (!plan.fits((x, z) -> StarterSiteSurvey.sample(source.getLevel(), x, z))) {
+            source.sendFailure(Component.translatable("command.medievalrpg.village.plan_blocked"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.village.candidate",
+                site.center().getX(), site.center().getY(), site.center().getZ(), plan.plots().size()), false);
+        return 1;
+    }
+
+    private int buildPlaza(CommandSourceStack source) {
+        var result = StarterPlaza.build(source.getLevel(), BlockPos.containing(source.getPosition()));
+        if (result.isEmpty()) {
+            source.sendFailure(Component.translatable("command.medievalrpg.village.plaza_refused"));
+            return 0;
+        }
+        var center = result.orElseThrow();
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.village.plaza_built",
+                center.getX(), center.getY(), center.getZ()), true);
+        return 1;
+    }
+
+    private int debug(CommandSourceStack source) {
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.debug",
+                PlayerProfile.SCHEMA_VERSION, ProfileSnapshot.PROTOCOL,
+                Boolean.toString(settings.logPlayerSync())), false);
+        return 1;
+    }
+
+    private int reload(CommandSourceStack source) {
+        if (!settings.reload()) {
+            source.sendFailure(Component.translatable("command.medievalrpg.reload.failed"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.reload.success"), true);
+        return 1;
+    }
+}

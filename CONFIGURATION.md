@@ -1,0 +1,64 @@
+# Configuración
+
+En el primer arranque del servidor lógico se crea `config/medieval_rpg/settings.json` si falta. En desarrollo, la carpeta de configuración queda bajo `run/`. Esto se aplica tanto al servidor dedicado como al servidor integrado al abrir un mundo.
+
+```json
+{
+  "schema_version": 1,
+  "log_player_sync": false
+}
+```
+
+`schema_version` es un entero y debe valer `1`. `log_player_sync` habilita en el registro del servidor una entrada de diagnóstico con el UUID del jugador por cada envío del perfil. Los dos campos son obligatorios y se rechazan claves desconocidas y duplicadas.
+
+Ejecuta `/rpg reload` como operador para aplicar el archivo sin reiniciar. Si falla, el servidor mantiene el último valor válido y registra la causa y el archivo. En el arranque con un archivo inválido usa el valor predeterminado. El archivo inválido se conserva para que el administrador pueda corregirlo.
+
+El TOML de ejemplo de la plantilla contenía parámetros de demostración. Si existe en una instancia anterior, este cambio no lo migra ni lo sobrescribe. El archivo de skins y las definiciones de cada sistema se incorporan en sus fases.
+
+## Progresión
+
+En el arranque del servidor se lee `config/medieval_rpg/progression.json` y se genera si falta.
+
+```json
+{
+  "schema_version": 1,
+  "max_level": 50,
+  "first_level_xp": 100,
+  "extra_xp_per_level": 25,
+  "points_per_level": 5
+}
+```
+
+| Campo | Rango |
+|---|---|
+| `schema_version` | 1 |
+| `max_level` | 1–500 |
+| `first_level_xp` | 1–1.000.000 |
+| `extra_xp_per_level` | 1–100.000 |
+| `points_per_level` | 1–100 |
+
+Se necesitan `first_level_xp + extra_xp_per_level × nivel actual` puntos de XP para subir. El excedente pasa al siguiente nivel y se descarta al alcanzar el máximo. Un archivo inválido se conserva y se registran los errores al arrancar con los valores predeterminados. Todos los campos son obligatorios.
+
+Los cambios requieren reiniciar el servidor lógico. Los niveles y puntos ya ganados se conservan. Reducir el máximo suspende las nuevas ganancias para perfiles en el máximo o por encima. El siguiente premio aplica la nueva curva a los jugadores que aún pueden subir.
+
+## Skins de aldeanos
+
+`config/medieval_rpg/villager_skins.json` contiene exactamente cuatro listas: `male`, `female`, `boy` y `girl`. Cada entrada es una URL HTTPS directa en el puerto 443. En una instalación nueva, el archivo se genera con la skin adulta validada en las categorías `male` y `female`. Las categorías infantiles empiezan vacías y usan apariencias locales. El servidor selecciona una URL al crear al aldeano y la conserva con su identidad. El comando administrativo `/rpg skin reload` valida y recarga las listas para nuevas selecciones.
+
+El cliente intenta descargar la skin seleccionada por el servidor automáticamente y usa una apariencia local cuando no hay URL o la descarga falla. Para desactivar las descargas, añade `-Dmedievalrpg.remoteSkins=false` a los argumentos de Java del cliente. El proveedor de la skin puede ver la IP del cliente cuando descarga una imagen. Se admiten PNG de 64 × 64 y 64 × 32.
+
+Opcionalmente, crea `config/medieval_rpg/skin_allowed_hosts.txt` con un dominio exacto por línea. Con una lista de dominios, solo se aceptan nuevas URL de esos orígenes. Los NPC que ya existen conservan su referencia al recargar.
+
+Usa skins dibujadas para **Slim** en `female` y `girl`, y para el modelo clásico en `male` y `boy`. El modelo se elige por la identidad del aldeano.
+
+## Vida de los NPC
+
+NeoForge crea `config/medievalrpg-server.toml` en la instancia del servidor o del cliente de desarrollo.
+
+| Opción | Predeterminado | Efecto |
+|---|---:|---|
+| `daysPerYear` | 7 | Días de Minecraft por año de vida. |
+| `populationLimit` | 120 | Límite para nacimientos en la aldea inicial. |
+| `birthCooldownDays` | 14 | Días mínimos entre nacimientos de la misma madre. |
+| `naturalDeath` | `true` | Fallecimiento al alcanzar la longevidad de la raza. |
+| `births` | `true` | Nacimientos de residentes gestionados por el mod. |

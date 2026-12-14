@@ -1,0 +1,34 @@
+package rpg.medievalrpg.player.training;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.StringRepresentable;
+
+import java.util.Locale;
+
+public enum TrainingTrack implements StringRepresentable {
+    MINING, WOODCUTTING, SWORDS, AXES;
+
+    public static final Codec<TrainingTrack> CODEC = StringRepresentable.fromEnum(TrainingTrack::values);
+
+    @Override
+    public String getSerializedName() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public boolean profession() {
+        return this == MINING || this == WOODCUTTING;
+    }
+
+    public ResourceLocation id() {
+        return ResourceLocation.fromNamespaceAndPath("medievalrpg", getSerializedName());
+    }
+
+    public int experience(int base, double multiplier) {
+        return (int) Math.round(base * multiplier);
+    }
+
+    public int rank(int xp) {
+        return xp / 100;
+    }
+}

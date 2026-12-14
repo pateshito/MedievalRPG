@@ -1,0 +1,26 @@
+package rpg.medievalrpg.registry;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.economy.Currency;
+
+public final class ModComponents {
+    private static final DeferredRegister.DataComponents TYPES =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Medievalrpg.MODID);
+    public static final java.util.function.Supplier<net.minecraft.core.component.DataComponentType<Long>> POUCH_BALANCE =
+            TYPES.registerComponentType("pouch_balance", builder -> builder
+                    .persistent(Codec.LONG.validate(value -> value >= 0 && value <= Currency.MAX_BALANCE
+                            ? com.mojang.serialization.DataResult.success(value)
+                            : com.mojang.serialization.DataResult.error(() -> "Coin pouch balance out of range")))
+                    .networkSynchronized(ByteBufCodecs.VAR_LONG));
+
+    private ModComponents() {}
+
+    public static void register(IEventBus bus) {
+        TYPES.register(bus);
+    }
+}

@@ -1,0 +1,125 @@
+package rpg.medievalrpg.player.character;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.ResourceLocation;
+import rpg.medievalrpg.player.progression.RpgAttribute;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.List;
+
+public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLocation, Archetype> classes, Map<ResourceLocation, Skill> skills) {
+    private static final String RESOURCE = "/data/medievalrpg/character/catalog.json";
+    private static final Codec<Map<RpgAttribute, Double>> MULTIPLIERS =
+            Codec.unboundedMap(RpgAttribute.CODEC, Codec.doubleRange(0.25, 4));
+    private static final Codec<Map<ResourceLocation, Double>> AFFINITIES =
+            Codec.unboundedMap(ResourceLocation.CODEC, Codec.doubleRange(0.25, 4));
+
+    private static final Codec<CharacterCatalog> CODEC = RecordCodecBuilder.<CharacterCatalog>create(instance -> instance.group(
+            Codec.unboundedMap(ResourceLocation.CODEC, Race.CODEC).fieldOf("races").forGetter(CharacterCatalog::races),
+            Codec.unboundedMap(ResourceLocation.CODEC, Archetype.CODEC).fieldOf("classes").forGetter(CharacterCatalog::classes),
+            Codec.unboundedMap(ResourceLocation.CODEC, Skill.CODEC).fieldOf("skills").forGetter(CharacterCatalog::skills)
+    ).apply(instance, CharacterCatalog::new)).validate(catalog -> {
+        var human = catalog.races.get(ResourceLocation.fromNamespaceAndPath("medievalrpg", "human"));
+        var dwarf = catalog.races.get(ResourceLocation.fromNamespaceAndPath("medievalrpg", "dwarf"));
+        if (human == null || human.standingScale != 1 || dwarf == null || dwarf.standingHeight() >= 1
+                || dwarf.standingWidth() >= 1 || catalog.classes.isEmpty()) {
+            return DataResult.error(() -> "Catalog must include classes, a vanilla-sized human and a dwarf that fits in 1 × 1");
+        }
+        for (var entry : catalog.classes.entrySet()) {
+            var skills = entry.getValue().skills();
+            if (skills.stream().distinct().count() != skills.size() || !catalog.skills.keySet().containsAll(skills)) {
+                return DataResult.error(() -> "Duplicate or unknown skill in " + entry.getKey());
+            }
+        }
+        return DataResult.success(catalog);
+    });
+
+    public CharacterCatalog {
+        races = Map.copyOf(races);
+        classes = Map.copyOf(classes);
+        skills = Map.copyOf(skills);
+    }
+
+    public double multiplier(CharacterIdentity identity, RpgAttribute attribute) {
+        var race = races.get(identity.race());
+        var archetype = classes.get(identity.archetype());
+        return (race == null ? 1 : race.multiplier(attribute)) * (archetype == null ? 1 : archetype.multiplier(attribute));
+    }
+
+    public static CharacterCatalog loadBuiltIn() {
+        var stream = CharacterCatalog.class.getResourceAsStream(RESOURCE);
+        if (stream == null) {
+            throw new IllegalStateException("Missing " + RESOURCE);
+        }
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                    .getOrThrow(message -> new IllegalStateException(RESOURCE + ": " + message));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot read " + RESOURCE, ex);
+        }
+    }
+
+    public record Race(double standingScale, int lifeExpectancy, double spawnWeight,
+                       Map<RpgAttribute, Double> multipliers,
+                       Map<ResourceLocation, Double> professionAffinities,
+                       Map<ResourceLocation, Double> masteryAffinities) {
+        static final Codec<Race> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.doubleRange(0.25, 2).fieldOf("standing_scale").forGetter(Race::standingScale),
+                Codec.intRange(1, 1000).fieldOf("life_expectancy").forGetter(Race::lifeExpectancy),
+                Codec.doubleRange(0, 100).fieldOf("spawn_weight").forGetter(Race::spawnWeight),
+                MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Race::multipliers),
+                AFFINITIES.optionalFieldOf("profession_xp_multipliers", Map.of()).forGetter(Race::professionAffinities),
+                AFFINITIES.optionalFieldOf("mastery_xp_multipliers", Map.of()).forGetter(Race::masteryAffinities)
+        ).apply(instance, Race::new));
+
+        public Race {
+            multipliers = Map.copyOf(multipliers);
+            professionAffinities = Map.copyOf(professionAffinities);
+            masteryAffinities = Map.copyOf(masteryAffinities);
+        }
+
+        public double standingHeight() {
+            return 1.8 * standingScale;
+        }
+
+        public double standingWidth() {
+            return 0.6 * standingScale;
+        }
+
+        public double multiplier(RpgAttribute attribute) {
+            return multipliers.getOrDefault(attribute, 1.0);
+        }
+    }
+
+    public record Archetype(Map<RpgAttribute, Double> multipliers, List<ResourceLocation> skills) {
+        static final Codec<Archetype> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Archetype::multipliers),
+                ResourceLocation.CODEC.listOf().fieldOf("skills").forGetter(Archetype::skills)
+        ).apply(instance, Archetype::new));
+
+        public Archetype {
+            multipliers = Map.copyOf(multipliers);
+            skills = List.copyOf(skills);
+        }
+
+        public double multiplier(RpgAttribute attribute) {
+            return multipliers.getOrDefault(attribute, 1.0);
+        }
+    }
+
+    public record Skill(String kind, int unlockLevel) {
+        static final Codec<Skill> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.validate(kind -> kind.equals("active") || kind.equals("passive")
+                        ? DataResult.success(kind) : DataResult.error(() -> "Unknown skill kind: " + kind))
+                        .fieldOf("kind").forGetter(Skill::kind),
+                Codec.intRange(0, 500).fieldOf("unlock_level").forGetter(Skill::unlockLevel)
+        ).apply(instance, Skill::new));
+    }
+}

@@ -1,0 +1,270 @@
+# Verificación
+
+## Fase 1
+
+Entorno de esta revisión: Linux x86-64, OpenJDK 21.0.13.1, Gradle 8.8 y artefactos mapeados de NeoForge 21.1.268 disponibles localmente.
+
+| Comprobación | Resultado |
+|---|---|
+| `./gradlew --version` | Correcto. Arrancó el wrapper 8.8 con Java 21. |
+| `javac --release 21 -proc:none` con el JAR mapeado y las dependencias de ModDevGradle | Correcto tras ajustar el códec de `long` a la API de 1.21.1. Compilaron las fuentes principales y de prueba. |
+| `java -cp … rpg.medievalrpg.networking.FoundationChecks` | Correcto. Creación de defaults, recarga válida y rechazos de JSON inválido sin sobrescribir el archivo, serialización de perfil y preservación de NBT inválido o futuro, codificación y decodificación del paquete. Los errores de configuración en el registro eran parte de la prueba. |
+| `./gradlew build` y `./gradlew --offline build` | Bloqueados antes de ejecutar tareas. Gradle devuelve `Could not determine a usable wildcard IP for this machine`. Un intento de daemon de un solo uso devuelve `SocketException: Operation not permitted`. |
+| `./gradlew --offline runClient` y `./gradlew --offline runServer` | Bloqueados por el mismo error de Gradle. El entorno denegó crear sockets AF_INET. |
+| Arranque directo de NeoForge con los artefactos ModDevGradle de la caché | El servidor dedicado cargó el mod hasta la apertura del puerto, donde Netty falló con `SocketException: Operation not permitted`. El cliente falló en `glfwInit`. El entorno también denegó la conexión a X11 y Wayland. |
+| Servidor de GameTest iniciado directamente con un caso de prueba temporal | Correcto. El mundo arrancó y el servidor terminó con una prueba obligatoria superada. Se verificaron la creación del JSON, permisos y resultados de `rpg debug` y `rpg reload`, rechazo de JSON inválido, serialización y carga del attachment mediante Minecraft, y copia al clonar un jugador simulado. |
+| JAR disponible en `build/libs/` | Revisados la integridad del archivo, los metadatos de Minecraft y NeoForge, las clases y las traducciones. Esta revisión no incluye el registro del build que lo generó. |
+| Localización | Las ocho claves coinciden entre idiomas y existen las referencias utilizadas por los comandos. |
+
+La tarea `./gradlew foundationChecks` se incluye en `check` y en `build`. En esta revisión las mismas comprobaciones se ejecutaron directamente con Java. El caso temporal de GameTest ejercitó un jugador simulado en un mundo. Quedan pendientes el build mediante Gradle y el ciclo completo con un cliente real conectado.
+
+## Pruebas de juego pendientes
+
+1. Arrancar el cliente con `./gradlew runClient`, crear un mundo y ejecutar `/rpg player info`. Revisar el mensaje en inglés y español y buscar `Applied Medieval RPG profile snapshot` en el registro de depuración del cliente.
+2. Arrancar `./gradlew runServer` con NeoForge y el mod, y conectar un cliente con la misma versión. Validar que carga sin integraciones (T36). Confirmar que `/rpg player info` funciona para un jugador sin permisos elevados y que el operador o la consola pueden usar `rpg debug` y `rpg reload`.
+3. Registrar el primer ingreso que devuelve el comando. Salir, volver, morir, reaparecer, cambiar de dimensión y reiniciar el servidor. Comparar el valor y revisar que el cliente aplica el snapshot después de cada transición (parte de T29).
+4. Cambiar `log_player_sync` a `true`, aplicar `/rpg reload` y comprobar que se registra el siguiente envío. Introducir JSON inválido y repetir la recarga. El comando debe fallar con un error descriptivo y conservar el ajuste vigente (parte de T35).
+
+## Fase 2
+
+El usuario confirmó el funcionamiento de la fase 1. Los registros del cliente local muestran que el servidor integrado arrancó y que el mismo perfil llegó varias veces al cliente.
+
+| Comprobación | Resultado |
+|---|---|
+| Compilación directa con `javac --release 21`, fuentes principales y de prueba contra NeoForge 21.1.268 | Correcta. |
+| `FoundationChecks` con Java 21 | Pasaron la curva y el tope, los saltos de varios niveles, la estabilidad de atributos al ganar XP, la asignación válida, negativa, excesiva y repetida, la lectura de perfiles previos y la conservación de NBT futuro. También pasaron los códecs y los casos de configuración predeterminada, válida e inválida. |
+| Servidor NeoForge de GameTest con un caso temporal | Una prueba obligatoria superada. Verificó el registro del comando, nivel inicial, independencia de XP vanilla, ganancia de dos niveles sin alterar la vida máxima, asignación manual de vitalidad sin curación, conservación de salud y puntos por NBT o clonación, y rechazo de una revisión repetida. |
+| Recursos de idioma | 49 claves consistentes entre inglés y español. |
+| `./gradlew --offline build` | Correcto con ejecución autorizada fuera del sandbox. Se ejecutaron `foundationChecks` y `check` y se generó el JAR de la fase 2. |
+| Arranques con `runClient` y `runServer` | Cliente gráfico inicializado y servidor dedicado listo en un mundo temporal aislado, escuchando solo en localhost. El cliente se conectó y recibió el perfil. Falta comprobar visualmente el HUD y la interacción con la pantalla de atributos. |
+
+### Prueba con cliente
+
+1. Ejecutar `./gradlew build` y `./gradlew runClient` desde la raíz. Abrir un mundo con comandos habilitados y pulsar **P**. Comprobar nivel RPG 0, XP 0 y la barra vanilla.
+2. Con la configuración predeterminada, ejecutar `/rpg player addxp @s 225`. El libro debe mostrar nivel RPG 2, XP 0, 10 puntos disponibles y todos los atributos base intactos. Dar XP vanilla mediante `/experience add @s 10 points` y comprobar que los valores RPG siguen iguales.
+3. Preparar 4 puntos de vitalidad y 2 de fuerza. Revisar la vista previa y pulsar **Borrar cambios**. Repetir y confirmar. Deben quedar 4 puntos disponibles, +2 de vida máxima y +0,4 de daño físico. Los clics repetidos de confirmación solo deben aplicar el borrador una vez.
+4. En supervivencia, derrotar cuerpo a cuerpo a un monstruo generado de forma natural. Comprobar +10 de XP RPG. Un monstruo de huevo, comando o generador carece del origen válido para esta recompensa.
+5. Cambiar de dimensión, morir, reconectar y reiniciar el mundo. Comparar XP, puntos restantes e inversiones. Repetir en servidor dedicado con la misma versión del mod en ambos extremos y revisar `/rpg player addxp` con y sin permisos.
+6. Probar **P**, **O**, las pestañas y el borrador con español e inglés en varias escalas de GUI.
+
+El usuario confirmó el funcionamiento de la fase 2 y autorizó continuar. Quedó registrada su observación sobre el diseño básico del menú.
+
+## Fase 3 — Catálogo inicial
+
+`./gradlew --offline build` completó correctamente. `foundationChecks` cargó el catálogo del classpath y verificó el número de opciones, el tamaño humano de referencia, las dimensiones objetivo y afinidades del enano y los multiplicadores del mago. La comprobación geométrica es sobre las definiciones. El paso en un túnel y las colisiones siguen pendientes en Minecraft.
+
+Tras reiniciar el cliente o servidor con el nuevo build, `/rpg character options` debe listar seis razas y diez clases en el idioma del jugador. La ejecución del comando dentro del juego sigue pendiente.
+
+### Identidad de personaje
+
+`./gradlew --offline build` pasó con las comprobaciones de nombre inválido, creación duplicada, persistencia NBT, conservación del progreso y preservación de un bloque de identidad inválido. Está pendiente ejecutar los comandos de creación y consulta en un cliente con este build y repetir la consulta tras reconectar.
+
+### Creación visual
+
+`./gradlew --offline build` pasó con los códecs de creación y estado del personaje. Un cliente con protocolo 3 se conectó al servidor de prueba. Tras la confirmación del usuario, se comprobó que el archivo NBT contenía los campos de nombre, raza y clase. Queda pendiente observar una reconexión y comprobar que muestra el libro sin volver a abrir la creación.
+
+El menú de creación se redujo de 224 a 190 píxeles de GUI y reserva espacio superior para el aviso vanilla cuando cabe. `./gradlew --offline build` pasó. Queda por observar el resultado en Minecraft con el tutorial visible.
+
+La captura de la prueba mostró que el aviso de chat y el tutorial podían apilarse. Se reemplazó la reserva de espacio por un mixin de cliente que aplaza el renderizado de avisos vanilla durante la creación, sin vaciar la cola ni cambiar las preferencias. El build completo pasó.
+
+### Aplicación de identidad
+
+`./gradlew --offline build` pasó. Queda pendiente verificar en cliente y servidor la cámara, hitbox y movimiento en un túnel de un bloque de alto, además de la reaplicación al morir y reconectar. La creación previa a la aparición en el mundo sigue pendiente.
+
+### Creación previa a la aparición
+
+`./gradlew --offline build` pasó para el protocolo 4. Se inició un servidor temporal solo en localhost. Para la comprobación visual, abrir el menú con el perfil nuevo, confirmar un enano y revisar en tercera persona la escala frente a bloques de un metro. Después, volver a entrar y comprobar que se omite la creación. La prueba de tránsito por un túnel 1 × 1 sigue pendiente.
+
+En la prueba local con un perfil nuevo, el cliente inició la conexión a las 19:19:50 y el servidor registró su incorporación al mundo a las 19:20:00. Los mixins de incorporación se cargaron correctamente y el cliente recibió el perfil al entrar. La medición de la hitbox y la reconexión siguen pendientes.
+
+La reconexión del perfil de prueba conservó la identidad de enano paladín y la marca de primer ingreso. El registro mostró conexión e incorporación normal sin nueva confirmación. Esta prueba no midió la hitbox.
+
+Se compiló el catálogo de habilidades con `./gradlew --offline build`. Las comprobaciones verificaron que hay diez definiciones y que la habilidad del mago está vinculada al requisito de nivel 5. La disponibilidad de la vista previa durante creación sigue pendiente de revisión visual.
+
+## Fase 4 — Pergamino de Renacimiento
+
+`./gradlew --offline build` pasó. La prueba automatizada confirmó el reintegro de puntos invertidos, la conservación de los disponibles y de nivel/XP, y el rechazo de revisiones antiguas o repetidas. Falta probar dentro de Minecraft el flujo visual y el consumo único.
+
+En un mundo de prueba con puntos invertidos, obtén el pergamino desde Herramientas y utilidades en creativo y úsalo con clic derecho. Cancelar debe conservar el objeto y los puntos. Confirma tras abrirlo de nuevo y comprueba en el libro que los atributos quedaron sin inversiones y que se descontó un solo pergamino.
+
+## Fase 5 — Monedas y depósito de inventario
+
+`./gradlew --offline build` pasó con comprobaciones de equivalencias 100:1 y límites del saldo. Los modelos y texturas están incluidos en el JAR. Queda probar el flujo de inventario y la persistencia dentro de Minecraft.
+
+Para la prueba, toma monedas y una bolsa desde Herramientas y utilidades. Pon la bolsa en una ranura y haz clic derecho sobre ella con monedas en el cursor para depositar. Con el cursor vacío, haz clic derecho para retirar una pila de la denominación mayor disponible. Comprueba que el saldo total se conserva y que los sobrantes se quedan en el cursor si la bolsa alcanza su capacidad.
+
+### Ranura de bolsa equipada
+
+El build con Gradle pasó. La ranura se coloca debajo de la cuadrícula de fabricación en el inventario de supervivencia. El inventario creativo sirve para obtener el objeto. Cambia a supervivencia para comprobar el equipamiento.
+
+Pruebas pendientes con cliente real: arrastra la bolsa a la ranura, prueba que rechace cualquier otro objeto y alterna equipar/desequipar con Mayús+clic. Repite tras reconectar, al morir con `keepInventory` y al morir sin esa regla. En el último caso debe caer una única bolsa con el mismo saldo.
+
+### Retirada desde la bolsa equipada
+
+`./gradlew --offline build` pasó. Las comprobaciones abarcaron saldo exacto, saldo insuficiente, límite de 64, denominaciones y serialización del paquete.
+
+Con la bolsa equipada, pulsa **B**, elige una denominación y retira una cantidad de 1 a 64. Repite con el inventario lleno, una pila que admite la cantidad y un saldo insuficiente. Verifica que cada operación exitosa entregue exactamente la cantidad elegida y que el saldo se mantenga si la retirada falla. Quedan pendientes estas acciones y las pruebas de persistencia dentro de Minecraft.
+
+## Verificación conjunta de fases 5–7
+
+El build con Gradle pasó y el servidor dedicado aislado llegó a `Done`. Se cargó el mixin de cosecha y se generó `villager_skins.json` con las cuatro categorías. Las pruebas automatizadas comprobaron las conversiones de la bolsa y las afinidades enanas de minería, tala y hachas. Queda reproducir en juego la retirada con inventario lleno, la obtención de XP mediante acciones reales y el guardado de un aldeano creado con la ficha.
+
+La ficha de aldeano está en Huevos generadores del inventario creativo. El prototipo usa el modelo y comportamiento del aldeano vanilla. La validación de skins se limita al formato y esquema HTTPS. La descarga, caché, variantes visuales y validación efectiva de destinos quedan pendientes.
+
+### Identidad, apariencias y navegación de NPC
+
+`./gradlew --offline build` pasó. Las pruebas de skins cubren esquemas no permitidos, credenciales, puertos, IP privadas o reservadas, formatos PNG y dimensiones. Se probó en GameTest una hitbox de 0,90 bloques y la conservación de nombre, edad, raza, rasgo, URL y escala tras guardar y cargar NBT. Con el cerebro aislado y la navegación vanilla activa, el NPC cruzó un túnel de cuatro bloques de longitud, de ancho y alto de un bloque, y llegó a su salida. Con el cerebro activo, el aldeano encontró una ruta y avanzó, pero no completó el recorrido en el escenario de prueba. Queda pendiente comprobar el recorrido autónomo y una descarga y renderizado de skin real.
+
+## Fase 8 — Generación de la aldea inicial
+
+- `./gradlew --offline clean build` y `./gradlew --offline build` finalizaron correctamente. Las pruebas de base cubren la selección de terreno, el plano y los límites de protección.
+- El servidor dedicado generó automáticamente 49 parcelas y 87 residentes en un mundo plano con semilla 54 y en un mundo natural con semilla 34231. Se comprobaron los registros persistentes de ambos mundos y las 87 entidades guardadas del mundo natural.
+- Al reiniciar el mundo plano, el servidor inició sin generar ni poblar de nuevo la aldea.
+- Un GameTest temporal comprobó que dos jugadores de prueba reciben el mismo punto seguro de aparición y que una segunda generación se rechaza. El JAR final incluye el plano y excluye el GameTest temporal.
+- Queda verificar recorridos en el cliente con todas las razas y probar más semillas con terrenos extremos.
+
+### Nivelación por parcelas
+
+- La compilación y las pruebas de base pasaron con `./gradlew --offline build`.
+- La semilla superplana 54 generó las 49 parcelas y los 87 residentes con la plaza en Y=-60, a la altura original del suelo.
+- La semilla natural 34231 agotó la búsqueda de emplazamientos con el nuevo límite de nivelación. La generación anterior en esa semilla correspondía a la versión con plataforma. La garantía de aparición sigue pendiente para este caso.
+- Falta una revisión visual en el cliente.
+
+### Variedad de edificios y accesos
+
+- Un GameTest en un mundo temporal confirmó 49 parcelas, 87 residentes y 46 puertas completas, repartidas entre las cuatro orientaciones y tres maderas. Verificó el espacio sobre las puertas y el paso libre frente a cada entrada.
+- La inspección del asentamiento generado confirmó la ausencia de carteles. También pasó la prueba de aparición inicial en la plaza y el rechazo de una segunda generación.
+- La compilación final pasó con `./gradlew --offline build`. La revisión estética en el cliente sigue pendiente.
+
+### Molde residencial del mundo CASAS
+
+- Un GameTest superplano generó 49 parcelas y 87 residentes. Contó 39 pares de puertas de abeto distribuidos en las cuatro orientaciones, 78 mitades de cofres y 78 camas. Comprobó que no se colocó el concreto negro ni rojo de referencia.
+- El JAR incluye la plantilla extraída de 24 × 10 × 12 bloques. El mundo CASAS se leyó para extraer la plantilla.
+- Falta comprobar visualmente el trazado y la selección de emplazamientos naturales con la huella ampliada.
+
+### Parcelas ajustadas a las estructuras
+
+- Las pruebas de base comprueban que cada lote residencial mide 26 × 14 o 14 × 26 y queda dentro de la red de calles.
+- El GameTest superplano verificó 49 parcelas, 87 residentes y las 39 copias del molde con sus puertas, camas y cofres en el nuevo trazado. La compilación pasó.
+
+### Aldea con plantillas existentes
+
+- Un GameTest superplano generó 49 parcelas y 87 residentes con las plantillas de llanura cargadas por `StructureTemplate`. Comprobó al menos 78 camas, 46 puertas, la campana y la ausencia de conectores de jigsaw sin procesar.
+- La prueba verificó una posición libre compartida junto a la plaza para jugadores nuevos y que la aldea no se genera dos veces. La compilación final pasó con `./gradlew --offline build`.
+- Queda por revisar el trazado en el cliente y ampliar las pruebas en terreno natural.
+
+### Plantillas de CTOV y altura de las entradas
+
+- Servidor dedicado con CTOV 3.6.3 y Lithostitched 1.8.1. En superplano se generaron 49 parcelas y 87 residentes.
+- El GameTest verificó que las puertas principales de las 39 casas coincidieran con el nivel de su terreno. También verificó camas, campana, aparición segura y rechazo de una segunda generación.
+- La compilación pasó con `./gradlew --offline build`.
+- La semilla natural 34231 volvió a agotar la búsqueda sin encontrar un emplazamiento admisible. La limitación sigue abierta.
+
+### Cimientos, puertas y caminos de tres bloques
+
+- Un GameTest superplano confirmó que las puertas principales de las 39 viviendas están un bloque por encima del nivel de la parcela, con sus cimientos apoyados en el terreno. Verificó la orientación invertida y tres peldaños de andesita en cada acceso residencial.
+- El mismo test confirmó tres columnas pavimentadas a lo largo del camino perimetral oeste y la presencia de andesita, diorita y grava. La compilación pasó con `./gradlew --offline build`.
+
+### Accesos de viviendas con puerta doble
+
+- En superplano, el GameTest verificó los cuatro peldaños de las viviendas CTOV con puerta doble, los tres de las viviendas con puerta simple y las tres columnas pavimentadas del perímetro.
+
+### Viviendas alpinas y generación de aldeas vanilla
+
+- Un GameTest superplano comprobó las 39 entradas alpinas a la altura del camino, con el acceso libre de bloques y pavimentado en tres o cuatro columnas según la puerta. También confirmó 49 parcelas y 87 residentes.
+- El registro cargado en Minecraft confirmó que la frecuencia del conjunto `minecraft:villages` es cero. La compilación final pasó.
+
+### Conjunto de taiga de CTOV
+
+- El GameTest generó las 49 parcelas y los 87 residentes con el conjunto unificado. Verificó las 39 entradas residenciales, los anchos de tres y cuatro bloques, el punto libre de aparición y la frecuencia cero de las aldeas vanilla. Pasó la compilación final. Queda pendiente la revisión estética en el cliente.
+
+### Viviendas elevadas y senderos de pizarra profunda
+
+- En superplano el GameTest verificó las 39 puertas residenciales un bloque por encima de sus parcelas, los descansillos oscuros y sus losas de acceso, con el ancho de tres y cuatro columnas según la vivienda. También comprobó los materiales de las vías perimetrales. La compilación pasó.
+
+### Calles oscuras y acceso al cuartel
+
+- El GameTest superplano comprobó el sendero de cuatro bloques frente al cuartel, tres columnas de pizarra profunda en la vía perimetral y descansillos de ladrillos con losas de ladrillos en las 39 viviendas. La compilación final pasó.
+
+### Altura del mercado
+
+- El GameTest superplano comprobó la puerta del mercado un bloque sobre la parcela y su conexión de ladrillos y losa de pizarra profunda. La compilación final pasó.
+
+## Fase 9 — Vida de los NPC
+
+- Un GameTest con CTOV generó 87 residentes y verificó hogares con padres e hijos y con hermanos. Probó crecimiento a adulto, un nacimiento con cama y consumo de pan, bloqueo de reproducción vanilla, cooldown de nacimiento y afinidad.
+- El mismo test comprobó el guardado y la recarga de vínculos y afinidad y la conservación del registro al fallecer un progenitor.
+- En una copia temporal de una aldea existente se migraron 43 residentes en el primer arranque. Tras reiniciar y cargar el distrito completo, el guardado contenía 87 residentes vivos y 156 antepasados, con 243 UUID distintos.
+- Pasó la compilación final con `./gradlew --offline build`. Queda por verificar en el cliente la pantalla familiar y observar trayectos y horarios autónomos.
+
+## Regresión de carga al 100 % en mundos normales
+
+- Cliente integrado con el generador normal, CTOV y una copia del `level.dat` de la partida afectada (semilla `1450343240220128257`). La prueba abrió la pantalla de creación, escribió un nombre y pulsó confirmar mientras se elegía el terreno. Se construyeron 49 parcelas y 87 residentes en la plaza (-184, 68, -552). El cliente situó al personaje en (-185, 69, -552). La preparación inicial de la aldea tardó aproximadamente entre 35 y 40 segundos en estas ejecuciones.
+- En una primera prueba se pidió el cierre directo de la aplicación apenas apareció el personaje. El servidor integrado siguió descargando chunks y fue necesario detener esa copia temporal. En la repetición se jugó durante 20 segundos y se salió por el flujo de desconexión de Minecraft. El cliente confirmó el guardado de todas las dimensiones y terminó correctamente.
+- En servidor dedicado, un guardado temporal que contenía `failed=true` se recuperó al reabrirlo. También se generaron las 49 parcelas y los 87 residentes en un mundo normal nuevo con la semilla `34231` y en superplano con la semilla `54`. Tras el cierre se verificaron `complete=true` y los 87 habitantes en el NBT de los tres servidores.
+- Pasaron `./gradlew --offline build` y los controles de base del proyecto. Las partidas de desarrollo del usuario se utilizaron solo para leer los parámetros del caso de prueba.
+
+## Regresión de desconexión tras descartar 12 emplazamientos
+
+- En `New World (5)`, con la semilla normal `9085157040438699125`, el generador anterior descartó los 12 emplazamientos por desniveles, lava o volumen de tierra. Guardó `failed=true` y desconectó al jugador.
+- Se reabrió una copia completa del guardado con el nuevo generador. El cliente confirmó el personaje y entró en (551, 70, -168), junto al centro de la plaza (552, 69, -168). El servidor construyó la aldea en terrazas con 49 parcelas y 87 residentes. La salida por el menú completó el guardado de las tres dimensiones.
+- Se generaron desde cero dos mundos normales en servidor dedicado con CTOV y Lithostitched. Con la semilla afectada se obtuvo la misma plaza. Con la semilla `6504` se construyó en (-840, 67, 168). Ambos servidores registraron 49 parcelas y guardaron `complete=true` e `inhabitants=87`.
+- Se reinició el servidor de la semilla afectada. El registro NBT de la aldea coincidió byte por byte con el del primer guardado y el registro de arranque confirmó que no se repitió la construcción.
+
+## Aldea sobre la superficie y coste de preparación
+
+- Se compararon dos arranques dedicados desde cero con la semilla de `New World (6)`, `-2063142754349497841`, los mismos mods y cinco procesadores disponibles para la JVM. Desde la preparación del spawn hasta la aldea lista se midieron 13,79 s en la versión anterior (dos sitios inspeccionados) y 5,83 s en la final (uno). El registro de la versión final desglosó 4,66 s de búsqueda y carga de chunks y 1,13 s de construcción. El lugar elegido cambió. Son medidas de esta semilla en el servidor local.
+- Un comprobador temporal registró el terreno antes de colocar bloques. En el mundo normal y en una repetición con el bioma fijado a llanura nevada y generación de relieve normal, comparó las 28 224 columnas del distrito, el borde de cimentación de las 49 parcelas y las 668 columnas del perímetro. En ambos casos obtuvo cero columnas de suelo excavadas, cero bordes de parcela bajos y cero columnas perimetrales por debajo de la superficie exterior. En la llanura nevada midió rellenos localizados de hasta 13 bloques en el perímetro con respecto al terreno original de la columna.
+- Una ladera de prueba con capas de nieve de uno a siete niveles verificó los cuatro lados, con cero bloques de vía hundidos y cero columnas de suelo excavadas. La generación conservó las 49 parcelas y los 87 residentes. La semilla de regresión `9085157040438699125` también generó el asentamiento completo.
+- Pasó `./gradlew --offline build`. Las pruebas usaron guardados temporales y el comprobador de alturas quedó fuera del JAR.
+
+## Primer intento en el spawn
+
+- En superplano con semilla `54`, la plaza quedó centrada exactamente en las coordenadas X/Z del spawn (0, 0). Se inspeccionó un solo sitio y la aldea estuvo lista 1,4 s después del arranque del servidor.
+- En el mundo normal con la semilla de `New World (7)`, `-3618817950401571953`, el spawn (288, -416) se descartó por agua extensa. La segunda inspección encontró terreno a 168 bloques, en (456, -416). El servidor dedicado registró 6,5 s de búsqueda y carga y 1,1 s de construcción. El registro previo del cliente con esa semilla había registrado 31,1 s de búsqueda y carga, con seis inspecciones.
+- La semilla habitual de regresión `9085157040438699125` también generó 49 parcelas y 87 residentes. Encontró el terreno a 96 bloques del spawn. Pasó `./gradlew --offline build`.
+
+## Rutinas y ficha familiar en el cliente
+
+- Se abrió una copia de `New World (7)` en el cliente gráfico. La interacción de agacharse y hacer clic derecho con la mano vacía mostró la ficha familiar con sus controles. Durante el horario anterior al descanso adulto un niño caminó hasta su cama asignada y se acostó. El cliente salió por el menú y guardó el mundo.
+- En el servidor integrado se aplicaron las seis escalas raciales sobre el mismo punto de primera aparición en la plaza. El servidor aceptó las seis al comprobar colisiones. Las rutas completas por los edificios siguen pendientes.
+
+## Primeros oficios y patrulla
+
+- El servidor dedicado verificó que el herrero conserva el carbón si faltan lingotes, fabrica un pico al consumir tres lingotes y un carbón, y respeta el tiempo entre fabricaciones.
+- Se comprobó que el granjero deja intacto un cultivo fuera de su asignación, respeta `mobGriefing=false`, y con permiso recoge trigo maduro, guarda una unidad y replanta.
+- Un guardia de la aldea recorrió la vía hacia su punto de patrulla y dañó a un zombi de prueba cercano con su espada. Se usaron copias temporales con el guardado de población existente.
+- Pasó `./gradlew --offline build` con el código final. Los comprobadores temporales quedaron fuera del JAR.
+
+## Verificación de las fases 3–6 con GameTest
+
+Los casos están en `src/test/java/rpg/medievalrpg/gametest/PendingPhaseTests.java` y usan la plantilla `rpg_platform`. El conjunto de fuentes de prueba forma parte del mod solo en las ejecuciones de desarrollo. Los jugadores entran mediante `PlayerList.placeNewPlayer`, en modo supervivencia. Salir guarda sus datos con `PlayerList.remove`, y volver a entrar con el mismo perfil los carga de disco y dispara el evento de ingreso. La reaparición usa `PlayerList.respawn`. `./gradlew --offline runGameTestServer` superó los 5 casos obligatorios.
+
+| Caso | Comprueba |
+|---|---|
+| `racialScaleSurvivesReconnectAndRespawn` | Escala 0,5 y hitbox de 0,9 bloques del enano tras crear el personaje, reconectar y reaparecer. Cabe erguido en un túnel de 1 × 1 y el humano vanilla no. |
+| `rebirthScrollCancelSwapAndSingleUse` | Cancelar conserva el objeto y los puntos. Un token cancelado o repetido se ignora y cambiar el objeto en mano invalida la oferta. Confirmar consume un solo pergamino, devuelve los puntos y conserva nivel y XP. Sin inversiones no se abre oferta. |
+| `coinPouchFlowsAndPersistence` | Ranura exclusiva, depósito y retirada con clic derecho, equipar y desequipar con Mayús+clic sin perder saldo. Retirada con **B**: correcta, con saldo insuficiente y con inventario lleno. Persistencia de la bolsa equipada al reconectar. |
+| `coinPouchOnDeath` | Sin `keepInventory` cae una única bolsa con su saldo y no se conserva. Con `keepInventory` no cae y se conserva al reaparecer. |
+| `trainingFromActionsPersists` | El enano gana 15 XP de minería con pico en mineral de hierro y 14 de tala con hacha en un tronco natural. Un tronco colocado por el jugador no da XP. Matar con espada un zombi de aparición natural da 10 XP de maestría. La XP persiste al reconectar y reaparecer. |
+
+El golpe del caso de maestrías usa el mismo origen de daño `playerAttack` que un ataque cuerpo a cuerpo. Un jugador recién conectado tiene la barra de ataque vacía y su golpe no llegaba a matar al zombi.
+
+El JAR no contiene clases ni plantillas de prueba.
+
+## Aldea orgánica en una ladera costera
+
+`OrganicVillageChecks` fallaba con «No layout on a coastal hillside». En el terreno de prueba, con una ensenada que ocupa cerca de un cuarto del distrito, la red inicial de 12 radios solo admitía 40 de las 49 parcelas. Quedaba terreno seco libre al este y al sur, pero ninguna calle llegaba hasta allí. Ahora `OrganicVillagePlan` hace crecer la red cuando una parcela no encuentra fachada. Traza una calle nueva desde la red existente hasta el punto alcanzable con más terreno seco libre alrededor, y admite hasta 16 extensiones. Las calles nuevas se apartan de las parcelas ya reservadas. Un trazado que antes se completaba no cambia, porque la extensión solo actúa donde antes el plano se descartaba.
+
+- Con la semilla del caso de prueba, el trazado se completó con 6 extensiones. Superó las comprobaciones de solapamiento, terreno mojado, conexión de todas las calles con la plaza, pendiente máxima de un bloque, cobertura del suelo y repetibilidad.
+- Un barrido temporal de 40 semillas sobre el mismo terreno completó 37 trazados con el generador nuevo y ninguno con el anterior. Los 37 cumplieron las mismas comprobaciones.
+- Pasaron `./gradlew --offline build` y los 5 GameTests. No se generó un mundo real, porque el servidor dedicado requiere aceptar la EULA. Queda por comprobar en el cliente una aldea nueva junto a la costa.
+
+### Revisión pendiente en el cliente
+
+Estas comprobaciones requieren ver la pantalla o una conexión real:
+
+1. Crear un enano, mirarlo en tercera persona frente a bloques y salir y volver a entrar. La cámara y el modelo deben mantener la escala.
+2. Usar el pergamino y comprobar que el diálogo se cierra con Cancelar y con Confirmar y que el libro (**P**) refleja los puntos devueltos.
+3. Arrastrar la bolsa a su ranura y abrir **B**. Comprobar el icono vacío de la ranura, el saldo mostrado y los mensajes de error.
+4. Fase 7: configurar una URL HTTPS real en `villager_skins.json` y comprobar la descarga y el renderizado con dos clientes conectados al mismo servidor.

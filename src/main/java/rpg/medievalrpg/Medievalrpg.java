@@ -1,0 +1,117 @@
+package rpg.medievalrpg;
+
+import com.mojang.logging.LogUtils;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.config.ModConfig;
+import rpg.medievalrpg.npc.NpcLife;
+import rpg.medievalrpg.npc.NpcGuards;
+import rpg.medievalrpg.npc.NpcLifeSettings;
+import rpg.medievalrpg.networking.FamilySnapshot;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import org.slf4j.Logger;
+import rpg.medievalrpg.command.RpgCommands;
+import rpg.medievalrpg.config.ServerSettings;
+import rpg.medievalrpg.config.ProgressionSettings;
+import rpg.medievalrpg.networking.ProfileSnapshot;
+import rpg.medievalrpg.networking.CharacterPackets;
+import rpg.medievalrpg.networking.RebirthPackets;
+import rpg.medievalrpg.networking.PouchPackets;
+import rpg.medievalrpg.registry.ModItems;
+import rpg.medievalrpg.registry.ModComponents;
+import rpg.medievalrpg.networking.CharacterOnboarding;
+import rpg.medievalrpg.networking.ProgressionPackets;
+import rpg.medievalrpg.player.PlayerProfiles;
+import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.progression.ProgressionService;
+import rpg.medievalrpg.player.training.TrainingService;
+import rpg.medievalrpg.npc.VillagerSkinSettings;
+import rpg.medievalrpg.npc.MedievalVillagers;
+import rpg.medievalrpg.village.StarterSettlement;
+import rpg.medievalrpg.registry.ExampleContent;
+import rpg.medievalrpg.registry.ModAttachments;
+
+@Mod(Medievalrpg.MODID)
+public final class Medievalrpg {
+    public static final String MODID = "medievalrpg";
+    private static TrainingService training;
+    private static ProgressionService progression;
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public Medievalrpg(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, NpcLifeSettings.SPEC);
+        var configDirectory = FMLPaths.CONFIGDIR.get().resolve("medieval_rpg");
+        var settings = new ServerSettings(configDirectory.resolve("settings.json"));
+        var progressionSettings = new ProgressionSettings(configDirectory.resolve("progression.json"));
+        var catalog = CharacterCatalog.loadBuiltIn();
+        training = new TrainingService(catalog);
+        var progression = new ProgressionService(progressionSettings, catalog);
+        Medievalrpg.progression = progression;
+        var profiles = new PlayerProfiles(settings, progression);
+
+        var onboarding = new CharacterOnboarding(catalog, progression);
+        modBus.addListener(onboarding::registerPackets);
+        modBus.addListener(onboarding::registerTask);
+        ExampleContent.register(modBus);
+        ModComponents.register(modBus);
+        var skinSettings = new VillagerSkinSettings(configDirectory.resolve("villager_skins.json"));
+        var villagers = new MedievalVillagers(catalog, skinSettings);
+        ModItems.register(modBus, villagers);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
+        ModAttachments.register(modBus);
+        modBus.addListener(ProfileSnapshot::register);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> ProgressionPackets.register(event, progression));
+
+        modBus.addListener(CharacterPackets::register);
+        modBus.addListener(PouchPackets::register);
+        modBus.addListener(FamilySnapshot::register);
+
+        var gameBus = NeoForge.EVENT_BUS;
+        gameBus.addListener((ServerAboutToStartEvent event) -> {
+            settings.loadAtStartup();
+            skinSettings.reload();
+            progressionSettings.loadAtStartup();
+            LOGGER.info("Medieval RPG foundations initialized");
+        });
+        gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);
+        var settlement = new StarterSettlement(villagers);
+        gameBus.addListener(settlement::onServerStarted);
+        gameBus.addListener(settlement::onTick);
+        gameBus.addListener(settlement::onStopping);
+        gameBus.addListener(onboarding::onTick);
+        gameBus.addListener(onboarding::onStopping);
+        gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);
+        gameBus.addListener(villagers::onJoin);
+        var life = new NpcLife(villagers, catalog);
+        gameBus.addListener(EventPriority.LOW, life::onJoin);
+        gameBus.addListener(life::onTick);
+        gameBus.addListener(NpcGuards::onTick);
+        gameBus.addListener(EventPriority.LOWEST, life::onDeath);
+        gameBus.addListener(life::onDamage);
+        gameBus.addListener(villagers::onTalk);
+        gameBus.addListener(villagers::onSize);
+        gameBus.addListener(profiles::onLogin);
+        gameBus.addListener(profiles::onRespawn);
+        gameBus.addListener(profiles::onDimensionChanged);
+        gameBus.addListener(progression::onPlayerTick);
+        gameBus.addListener(EventPriority.LOWEST, progression::onMonsterDeath);
+        gameBus.addListener(EventPriority.LOWEST, training::onPlace);
+        gameBus.addListener(EventPriority.LOWEST, training::onKill);
+    }
+    public static TrainingService training() {
+        return training;
+    }
+
+    public static ProgressionService progression() {
+        return progression;
+    }
+
+    public static void logCharacterLoadFailure(Throwable failure) {
+        LOGGER.error("Unable to load Medieval RPG identity before joining", failure);
+    }
+}

@@ -1,0 +1,12 @@
+{
+  "3,3": "plaza",
+  "3,2": "town_hall",
+  "4,3": "market",
+  "4,2": "smithy",
+  "3,4": "inn",
+  "2,4": "barracks",
+  "0,3": "farm",
+  "6,3": "farm",
+  "2,3": "guild",
+  "2,2": "storehouse"
+}

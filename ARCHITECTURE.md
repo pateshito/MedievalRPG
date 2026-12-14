@@ -1,0 +1,87 @@
+# Arquitectura
+
+## Identificadores y arranque
+
+El punto de entrada `rpg.medievalrpg.Medievalrpg` registra contenido y payloads en el bus del mod y conecta comandos y eventos de jugador en el bus de juego. Se conservó el namespace existente `medievalrpg` para mantener los IDs registrados por la plantilla. La ruta de ajustes es `config/medieval_rpg/`, según la especificación. `registry.ExampleContent` conserva el bloque, el objeto comestible y la pestaña de ejemplo como contenido de plantilla. Conservan su presentación provisional. Un mixin de cliente aplaza los avisos vanilla durante la creación y dos mixins comunes conectan el flujo de incorporación con el almacenamiento de jugadores y el punto previo a la sincronización inicial de Minecraft.
+
+## Perfil de jugador
+
+El servidor posee el attachment persistente `medievalrpg:player_profile`. En la primera lectura del perfil crea una marca de primer ingreso, con esquema 1. Un jugador que ya existía en el mundo obtiene la fecha en la que entra con el mod instalado. Esta marca es independiente de la creación del personaje y de la aparición inicial de la fase 8.
+
+NeoForge serializa el attachment con los datos del jugador y lo copia al morir mediante `copyOnDeath()`. La implementación preserva el NBT original si llega de un esquema desconocido o su formato es inválido. En ese caso el diagnóstico muestra el perfil como no disponible. Las escrituras siguen el ciclo normal de guardado de Minecraft.
+
+## Sincronización
+
+`medievalrpg:profile_snapshot` usa el protocolo de NeoForge, actualizado a la versión 2 en fase 2, de servidor a cliente en fase PLAY. Su contenido es un `long` de 8 bytes. `PlayerProfiles` envía la marca únicamente al jugador dueño del perfil. El handler usa el `Player` local indicado por la conexión y guarda una réplica efímera en `medievalrpg:client_first_login`. Las clases del mod usan tipos comunes de Minecraft incluso al aplicar la réplica. El protocolo requiere el mod en ambos extremos.
+
+## Configuración y permisos
+
+`ServerSettings` carga ajustes en el arranque del servidor lógico y aplica cambios en el hilo de servidor. Una recarga sustituye el valor vigente solo después de validar todo el archivo. Los permisos de Brigadier limitan la recarga y la depuración al nivel 2. La consulta del perfil obtiene el jugador de la fuente del comando.
+
+Se consultaron las API de [Data Attachments de NeoForge 1.21.1](https://docs.neoforged.net/docs/1.21.1/datastorage/attachments/) y [registro de payloads](https://docs.neoforged.net/docs/1.21.1/networking/payload/) y se contrastaron con las fuentes mapeadas de NeoForge 21.1.268.
+
+## Progresión RPG
+
+El perfil conserva su esquema 1 y contiene un objeto NBT opcional `progression` con esquema 1 propio. Contiene nivel, XP hacia el siguiente nivel, total legítimamente concedido, inversiones y revisión de asignación. Los perfiles anteriores empiezan en nivel y XP 0. Un bloque de datos incompatible se conserva y queda fuera de las operaciones normales. Los puntos disponibles se calculan por diferencia.
+
+`ProgressionService` procesa las recompensas y las asignaciones en el hilo del servidor. Una asignación contiene la revisión leída y nueve cantidades en orden fijo. El servidor rechaza cantidades negativas y el saldo insuficiente. Una asignación exitosa incrementa la revisión para impedir reintentos duplicados. La recompensa de XP cambia el nivel y el saldo disponible según la curva. La confirmación manual aplica los modificadores, con IDs persistentes de Minecraft, para que la salud guardada se lea con su máximo real. Al restaurar, los modificadores se recalculan a partir de las inversiones.
+
+El servidor sincroniza el progreso con el dueño del perfil al ingresar, reaparecer, cambiar de dimensión, ganar XP o asignar puntos. El cliente usa esa copia para el libro y el HUD. Ambos extremos necesitan el protocolo 2. Las clases con interfaz gráfica se cargan solo en la distribución cliente.
+
+La bonificación de vitalidad es de 0,5 de salud por punto hasta 100, fuerza añade 0,2 de daño hasta 20, resistencia añade 0,25 de armadura hasta 15 y agilidad añade 0,001 de velocidad hasta 0,04. Son modificadores aditivos sobre los atributos de Minecraft. La vista previa muestra cifras con un decimal. Las estadísticas de sistemas posteriores, como maná y críticos RPG, se calculan para la vista previa.
+
+## Catálogo de personajes
+
+`CharacterCatalog` lee `data/medievalrpg/character/catalog.json` del JAR al inicializar el mod. Las definiciones tienen IDs con namespace y mapas de multiplicadores. Un atributo sin entrada usa 1,0. Para las razas, un factor describe las dimensiones objetivo de pie respecto a 0,60 × 1,80 bloques. La validación impone el tamaño humano vanilla y comprueba que el ancho y el alto objetivo del enano sean menores que un bloque. En este incremento el catálogo se consulta mediante un comando. La creación de personaje y la aplicación efectiva de multiplicadores y dimensiones quedan para los siguientes incrementos de la fase.
+
+La identidad de personaje se guarda en el campo opcional `character` del attachment existente. El servidor valida nombre e IDs contra el catálogo y confirma una sola vez. El perfil distingue la ausencia del campo de un valor ilegible para evitar sobrescribir datos. La progresión y el registro anterior de primer ingreso se conservan.
+
+
+La tarea de configuración de NeoForge bloquea la transición a PLAY hasta que el servidor valida la elección. Durante la tarea se consulta el NBT del perfil sin construir ni incorporar un jugador. La selección se vincula a la conexión y, al completar la incorporación de Minecraft, se guarda en el attachment y se aplican escala y atributos antes de la sincronización inicial. La escala usa un modificador nativo de `Attributes.SCALE` y ajusta la posición inicial si una raza de mayor tamaño necesita espacio. Los perfiles existentes omiten la tarea interactiva. El cliente y servidor usan el protocolo 4.
+
+## Pergamino de Renacimiento
+
+Cada apertura queda ligada al jugador, la mano, el objeto y la revisión de asignación mediante un token de un solo uso. El servidor invalida la oferta al responder y comprueba la caducidad y que el mismo objeto siga en la mano. La confirmación válida devuelve las inversiones, descuenta una unidad y recalcula los atributos sin curar al jugador. El protocolo de red pasa a la versión 5.
+
+## Monedas y bolsa
+
+Cada bolsa guarda su saldo normalizado en unidades de cobre en el Data Component persistente `medievalrpg:pouch_balance`, con límite de mil millones. El servidor ejecuta depósitos y retiradas a través de las interacciones normales del inventario y sincroniza el ItemStack. Un depósito acepta solo lo que cabe. Una retirada coloca primero las monedas en el cursor y descuenta el valor solo si la operación se acepta. El protocolo de red actual es 6.
+
+La ranura de la bolsa se añade al final de `InventoryMenu` y sincroniza su ItemStack con el mecanismo normal del menú. El attachment persistente `medievalrpg:equipped_pouch` contiene el objeto y se consulta en cada acceso para respetar la clonación de jugador. Al morir sin `keepInventory`, el objeto se retira del attachment y se añade a la ruta de caída normal. La ranura está inactiva en creativo porque el protocolo de inventario creativo valida solo los índices vanilla. Cliente y servidor usan el protocolo 7.
+
+La retirada visual usa un token de un solo uso vinculado al ItemStack equipado. El servidor vuelve a comprobar el saldo y deposita todas las monedas en una pila compatible o una ranura libre antes de descontar su valor. Cliente y servidor usan el protocolo 8.
+
+## Profesiones, maestrías y aldeanos RPG
+
+La XP de formación vive en un attachment separado del perfil RPG. La cosecha se registra en la invocación vanilla que sigue a la extracción válida. Los chunks guardan las posiciones de recursos colocados mediante entidades para excluirlos del premio. La protección todavía requiere pruebas de desplazamiento por pistones y mecanismos de colocación externa. La maestría premia remates directos de monstruos naturales con espada o hacha.
+
+Los aldeanos RPG de prueba reutilizan la entidad vanilla y añaden un bloque NBT con identidad y un modificador de escala. Se generan con una ficha creativa. La configuración de skins se crea en el arranque y valida cuatro categorías de URL HTTPS. La gestión de descargas se reserva para la implementación de apariencias.
+
+### Identidad y apariencia de aldeanos
+
+Los NPC RPG conservan la entidad vanilla y añaden un attachment persistente que sincroniza la identidad con sus observadores. Los aldeanos originales carecen del attachment y conservan su modelo. Para el NPC RPG, la hitbox de pie se deriva de 0,60 × 1,80 bloques y del atributo de escala. Los niños usan una etapa fija con escala 0,55 de la adulta. El envejecimiento dinámico pertenece a la fase 9.
+
+El cliente elige el modelo de brazos delgados (Slim) para mujeres y niñas y el clásico para hombres y niños, tanto con skins remotas como locales. Cuando hay una URL elegida y las descargas están habilitadas, los workers fijan la conexión a una IPv4 pública validada tras resolver DNS y hacen TLS con comprobación del nombre del host. Se rechazan redirecciones, destinos privados, respuestas grandes y PNG de dimensiones incompatibles. La caché usa dos workers, cola de 16, hasta 48 texturas en memoria y 128 archivos. El protocolo de red es 9.
+
+## Sondeo inicial de asentamientos
+
+`StarterSiteSurvey` evalúa hasta 25 centros con una huella de 112 × 112 bloques, muestreo cada ocho bloques y límite de desnivel de seis bloques. Prefiere menor desnivel y luego cercanía. Solo consulta chunks cargados. El resultado es un candidato para la validación posterior de la planta, los accesos y las construcciones existentes.
+
+El generador experimental de plaza valida toda su zona de pavimentación antes de escribir, con una lista explícita de suelos admisibles y tres bloques de aire encima. Solo pavimenta las primeras conexiones de la cuadrícula. Persiste el centro mediante `SavedData` y rechaza crear una segunda plaza. Todavía no modifica el punto de aparición.
+
+### Integración de la aldea inicial
+
+La versión inicial del plano está en `data/medievalrpg/village/starter_plan.json`. El arranque marca la aldea como pendiente en mundos nuevos y retoma una preparación pendiente o fallida. La preparación prueba primero el punto de aparición del mundo, sin comparar otros emplazamientos. Si el sitio no admite la aldea, evalúa centros cercanos y amplía la búsqueda por etapas. Entre los candidatos alternativos compara una cuadrícula de 25 muestras de altura y penaliza las zonas sumergidas antes de solicitar chunks completos. Reutiliza las muestras entre centros vecinos y carga un sitio a la vez. El registro separa el tiempo de localización y carga del de construcción. La rasante mínima de cada columna es su superficie natural, incluida la cobertura de nieve. El perímetro también toma la altura de la columna exterior adyacente. Cada parcela comparte una cota horizontal y las vías unen cotas con diferencias de hasta un bloque. Los huecos locales se rellenan hasta el suelo sólido. Se descartan emplazamientos con lava, agua extensa o relleno excesivo. La entrada requiere tres columnas con salida seca. El cliente puede crear el personaje mientras se prepara la aldea. La confirmación espera a que el servidor registre la plaza antes de permitir la aparición. Se construyen caminos de tres bloques de ancho de pizarra profunda, viviendas y edificios cívicos sobre el terreno ajustado. Las construcciones se cargan a través de `StructureTemplate` con IDs de la variante de taiga de CTOV que proporciona CTOV. El origen vertical se calcula alineando la entrada de cada plantilla con el suelo de su parcela. En viviendas, el cimiento se coloca un bloque más alto y el sendero de pizarra profunda salva la diferencia con un descansillo de ladrillos y una losa de ladrillos de pizarra profunda. Los accesos cívicos conservan su cota. La frecuencia del conjunto vanilla de aldeas es cero. Cada referencia incluye la entrada, los puntos de trabajo o las camas y la orientación. Se sustituyen los conectores de jigsaw y se ignoran las entidades del molde para que Medieval RPG gestione la población. El registro persistente identifica la versión del plano, el radio del distrito, la plaza, el acceso y el recuento inicial. Los residentes guardan referencias al asentamiento y a su puesto o vivienda en su NBT. La aparición inicial usa un punto de plaza con espacio para la raza mayor durante la incorporación de un personaje nuevo. La aparición natural de hostiles se bloquea cerca de la superficie del distrito, mientras que el resto del mundo conserva sus reglas.
+
+## Vida de los NPC
+
+`NpcPopulation` guarda los residentes por UUID en `data/medievalrpg_npc_population.dat` de la dimensión. Persiste la cama, el trabajo, la pareja, los padres, la edad y hasta 32 relaciones por habitante. Los adultos fundadores tienen antepasados históricos y los fallecidos conservan sus registros. El parentesco usa IDs estables. La búsqueda de pareja descarta ancestros compartidos hasta tres generaciones.
+
+Cada 20 ticks se procesan hasta ocho residentes del registro. Cerca del jugador se actualizan rutinas e interacciones; lejos se espacian las actualizaciones de navegación. El envejecimiento usa el reloj de ticks del mundo y funciona con los chunks descargados. Al volver una entidad, se aplica la edad del registro o se descarta si ya falleció. Los nacimientos requieren entidades cargadas, una cama sin reservar y el pan presente en sus inventarios. El registro y las entidades usan guardados separados de Minecraft.
+
+
+### Producción y seguridad del asentamiento
+
+Los primeros oficios usan el inventario persistente de la entidad. La herrería comprueba distancia, mesa, insumos y capacidad antes de fabricar. La granja obtiene las posiciones autorizadas de la plantilla CTOV original y comprueba que conserven tierra de cultivo. Aplica el evento de NeoForge que decide si una entidad puede modificar bloques. El trabajo agrícola vanilla se desactiva para los residentes del asentamiento para que usen esa misma autorización. Las actividades de trabajo requieren chunks cargados y respetan el descanso y el peligro.
+
+El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías y descansa en el cuartel. Tiene un equipo inicial asignado una sola vez. La búsqueda de objetivos se limita a monstruos hostiles visibles dentro del distrito y de su radio de persecución.

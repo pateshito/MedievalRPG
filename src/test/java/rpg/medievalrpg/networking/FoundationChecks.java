@@ -1,0 +1,317 @@
+package rpg.medievalrpg.networking;
+
+import io.netty.buffer.Unpooled;
+import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.player.training.TrainingTrack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.character.CharacterIdentity;
+import net.minecraft.nbt.StringTag;
+import rpg.medievalrpg.config.ServerSettings;
+import rpg.medievalrpg.player.PlayerProfile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+
+import rpg.medievalrpg.config.ProgressionSettings;
+import rpg.medievalrpg.player.progression.DerivedAttributes;
+import rpg.medievalrpg.player.progression.ProgressionRules;
+import rpg.medievalrpg.player.progression.ProgressionState;
+import rpg.medievalrpg.player.progression.RpgAttribute;
+
+public final class FoundationChecks {
+    private static final long FIRST_LOGIN = 1_800_000_000_000L;
+
+    public static void main(String[] args) throws Exception {
+        checkSettings();
+        checkProfile();
+        checkSnapshot();
+        checkProgressionSettings();
+        checkProgression();
+        checkCharacterCatalog();
+        checkCharacterIdentity();
+        checkRebirth();
+        checkCurrency();
+        checkTraining();
+        checkStarterSurvey();
+        checkVillagePlan();
+        rpg.medievalrpg.village.OrganicVillageChecks.check();
+        rpg.medievalrpg.client.skin.SkinDownloadChecks.check();
+        System.out.println("Medieval RPG foundation checks passed.");
+    }
+
+    private static void checkSettings() throws Exception {
+        Path directory = Files.createTempDirectory("medieval-rpg-settings-check-");
+        Path path = directory.resolve("settings.json");
+        try {
+            ServerSettings settings = new ServerSettings(path);
+            require(settings.reload() && !settings.logPlayerSync(), "Missing configuration must use defaults");
+            require(Files.isRegularFile(path), "Default settings file was not created");
+
+            Files.writeString(path, "{\"schema_version\":1,\"log_player_sync\":true}");
+            require(settings.reload() && settings.logPlayerSync(), "Valid configuration was not applied");
+
+            for (String invalid : List.of(
+                    "{",
+                    "{\"schema_version\":1,}",
+                    "{\"schema_version\":2,\"log_player_sync\":false}",
+                    "{\"schema_version\":\"1\",\"log_player_sync\":false}",
+                    "{\"schema_version\":1,\"log_player_sync\":\"false\"}",
+                    "{\"schema_version\":1}",
+                    "{\"schema_version\":1,\"log_player_sync\":false,\"extra\":1}",
+                    "{\"schema_version\":1,\"log_player_sync\":true,\"log_player_sync\":false}",
+                    "{\"schema_version\":1,\"log_player_sync\":false}{}")) {
+                Files.writeString(path, invalid);
+                require(!settings.reload() && settings.logPlayerSync(), "Invalid configuration replaced valid settings");
+                require(invalid.equals(Files.readString(path)), "Invalid configuration was overwritten");
+            }
+            settings.loadAtStartup();
+            require(!settings.logPlayerSync(), "Invalid configuration at startup must use defaults");
+        } finally {
+            Files.deleteIfExists(path);
+            Files.deleteIfExists(directory);
+        }
+    }
+
+    private static void checkProfile() {
+        var written = PlayerProfile.SERIALIZER.write(PlayerProfile.create(FIRST_LOGIN), null);
+        var loaded = PlayerProfile.SERIALIZER.read(null, written, null);
+        require(loaded.firstLoginEpochMillis().orElseThrow() == FIRST_LOGIN, "Timestamp failed to round-trip");
+
+        var newer = new CompoundTag();
+        newer.putInt("schema_version", 2);
+        newer.putLong("first_login_epoch_millis", FIRST_LOGIN);
+        newer.putString("future_field", "keep this");
+        var unsupported = PlayerProfile.SERIALIZER.read(null, newer, null);
+        require(unsupported.firstLoginEpochMillis().isEmpty(), "Unknown schema was accepted");
+        require(newer.equals(PlayerProfile.SERIALIZER.write(unsupported, null)), "Unknown schema was overwritten");
+
+        var malformedData = StringTag.valueOf("keep this too");
+        var malformed = PlayerProfile.SERIALIZER.read(null, malformedData, null);
+        require(malformed.firstLoginEpochMillis().isEmpty(), "Malformed profile was accepted");
+        require(malformedData.equals(PlayerProfile.SERIALIZER.write(malformed, null)), "Malformed profile was overwritten");
+    }
+
+    private static void checkSnapshot() {
+        var buffer = Unpooled.buffer();
+        try {
+            var snapshot = new ProfileSnapshot(FIRST_LOGIN);
+            ProfileSnapshot.CODEC.encode(buffer, snapshot);
+            require(buffer.readableBytes() == Long.BYTES, "Unexpected snapshot wire size");
+            require(snapshot.equals(ProfileSnapshot.CODEC.decode(buffer)), "Snapshot failed to round-trip");
+            require(!buffer.isReadable(), "Snapshot decoder left unexpected bytes");
+        } finally {
+            buffer.release();
+        }
+    }
+
+    private static void checkProgressionSettings() throws Exception {
+        Path directory = Files.createTempDirectory("medieval-rpg-progression-check-");
+        Path path = directory.resolve("progression.json");
+        try {
+            var settings = new ProgressionSettings(path);
+            settings.loadAtStartup();
+            require(Files.isRegularFile(path) && settings.rules().equals(ProgressionRules.DEFAULT), "Defaults missing");
+            String valid = """
+                    {"schema_version":1,"max_level":3,"first_level_xp":10,"extra_xp_per_level":5,"points_per_level":2}
+                    """;
+            Files.writeString(path, valid);
+            settings.loadAtStartup();
+            require(settings.rules().equals(new ProgressionRules(3, 10, 5, 2)), "Custom progression rules were lost");
+            String invalid = """
+                    {"schema_version":1,"max_level":5,"max_level":0,"first_level_xp":10,"extra_xp_per_level":5,"points_per_level":2}
+                    """;
+            Files.writeString(path, invalid);
+            settings.loadAtStartup();
+            require(settings.rules().equals(ProgressionRules.DEFAULT), "Invalid rules were applied");
+            require(Files.readString(path).equals(invalid), "Invalid rules were overwritten");
+        } finally {
+            Files.deleteIfExists(path);
+            Files.deleteIfExists(directory);
+        }
+    }
+
+    private static void checkProgression() {
+        var baseProfile = PlayerProfile.create(FIRST_LOGIN);
+        var initial = baseProfile.progression().orElseThrow();
+        require(initial.equals(ProgressionState.INITIAL), "Old profile did not start at level zero");
+        var rules = new ProgressionRules(3, 100, 25, 5);
+        var leveled = initial.gainXp(228, rules);
+        require(leveled.level() == 2 && leveled.xp() == 3 && leveled.availablePoints() == 10, "Wrong multi-level reward");
+        require(leveled.invested().isEmpty()
+                        && DerivedAttributes.calculate(initial::pointsIn).equals(DerivedAttributes.calculate(leveled::pointsIn)),
+                "Leveling changed an attribute automatically");
+        require(leveled.assign(0, Map.of(RpgAttribute.STRENGTH, 1, RpgAttribute.VITALITY, -1)).isEmpty(),
+                "Negative allocation was accepted");
+        require(leveled.assign(0, Map.of(RpgAttribute.STRENGTH, 8, RpgAttribute.VITALITY, 3)).isEmpty(),
+                "Overspending was accepted");
+        require(leveled.assign(0, Map.of(RpgAttribute.STRENGTH, 1, RpgAttribute.VITALITY, Integer.MAX_VALUE)).isEmpty(),
+                "An unbounded quantity was accepted");
+
+        var allocation = new ProgressionPackets.Assign(leveled.revision(), Map.of(RpgAttribute.STRENGTH, 3, RpgAttribute.VITALITY, 2));
+        var assigned = leveled.assign(allocation.revision(), allocation.investments()).orElseThrow();
+        require(assigned.availablePoints() == 5 && assigned.pointsIn(RpgAttribute.VITALITY) == 2, "Wrong remaining balance");
+        require(assigned.assign(allocation.revision(), allocation.investments()).isEmpty(), "Repeated request spent points");
+        require(DerivedAttributes.calculate(assigned::pointsIn).healthBonus() == 1, "Vitality did not affect health");
+
+        var capped = assigned.gainXp(Integer.MAX_VALUE, rules);
+        require(capped.level() == 3 && capped.xp() == 0 && capped.availablePoints() == 10, "Incorrect level cap");
+        require(capped.gainXp(300, rules) == capped, "XP accrued past the configured cap");
+        require(capped.invested().equals(assigned.invested()), "Leveling overwrote assigned attributes");
+        var updated = baseProfile.withProgression(capped);
+        var nbt = (CompoundTag) PlayerProfile.SERIALIZER.write(updated, null);
+        var restored = PlayerProfile.SERIALIZER.read(null, nbt, null);
+        require(restored.progression().orElseThrow().equals(capped), "Progression did not round-trip");
+        require(restored.firstLoginEpochMillis().orElseThrow() == FIRST_LOGIN, "Progression modified the original profile");
+        nbt.getCompound("progression").putInt("schema_version", 99);
+        var newer = PlayerProfile.SERIALIZER.read(null, nbt, null);
+        require(newer.progression().isEmpty(), "Unknown progression schema was accepted");
+        require(nbt.equals(PlayerProfile.SERIALIZER.write(newer, null)), "Unknown progression data was overwritten");
+
+        var buffer = Unpooled.buffer();
+        try {
+            ProgressionPackets.Assign.CODEC.encode(buffer, allocation);
+            require(allocation.equals(ProgressionPackets.Assign.CODEC.decode(buffer)), "Allocation packet failed round trip");
+            require(!buffer.isReadable(), "Unexpected bytes after allocation packet");
+            var snapshot = new ProgressionPackets.Snapshot(assigned, rules.xpForNextLevel(assigned.level()));
+            ProgressionPackets.Snapshot.CODEC.encode(buffer, snapshot);
+            require(snapshot.equals(ProgressionPackets.Snapshot.CODEC.decode(buffer)), "Progression snapshot failed round trip");
+            require(!buffer.isReadable(), "Unexpected bytes after progression snapshot");
+        } finally {
+            buffer.release();
+        }
+    }
+
+    private static void checkCharacterCatalog() {
+        var catalog = CharacterCatalog.loadBuiltIn();
+        require(catalog.races().size() == 6 && catalog.classes().size() == 10, "Incomplete character catalog");
+        var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
+        require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
+                "Human reference changed");
+        var dwarf = catalog.races().get(ResourceLocation.parse("medievalrpg:dwarf"));
+        require(dwarf.standingHeight() < 1 && dwarf.standingWidth() < 1, "Dwarf reference does not fit the tunnel");
+        require(dwarf.multiplier(RpgAttribute.RESISTANCE) == 1.5
+                        && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:mining")) == 1.5
+                        && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:woodcutting")) == 1.4,
+                "Dwarf affinities changed");
+        var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
+        require(catalog.skills().size() == 10, "Incomplete skill catalog");
+        var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
+        require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 5,
+                "Mage skill or level requirement was not loaded");
+        require(mage.multiplier(RpgAttribute.STRENGTH) > 0 && mage.multiplier(RpgAttribute.INTELLIGENCE) == 1.5,
+                "Mage strengths and weaknesses changed");
+    }
+
+    private static void checkCharacterIdentity() {
+        var blank = PlayerProfile.create(FIRST_LOGIN);
+        var dwarf = ResourceLocation.parse("medievalrpg:dwarf");
+        var mage = ResourceLocation.parse("medievalrpg:mage");
+        var identity = new CharacterIdentity("Éowyn del Valle", dwarf, mage);
+        require(blank.character().isEmpty(), "Existing profiles must start without an identity");
+        require(blank.createCharacter(new CharacterIdentity("12", dwarf, mage)).isEmpty(), "Invalid name was saved");
+        var created = blank.createCharacter(identity).orElseThrow();
+        require(created.createCharacter(identity).isEmpty(), "Duplicate identity was accepted");
+        var progression = ProgressionState.INITIAL.gainXp(100, ProgressionRules.DEFAULT);
+        var updated = created.withProgression(progression);
+        var data = (CompoundTag) PlayerProfile.SERIALIZER.write(updated, null);
+        var loaded = PlayerProfile.SERIALIZER.read(null, data, null);
+        require(loaded.character().orElseThrow().equals(identity), "Identity failed to round-trip");
+        require(loaded.progression().orElseThrow().equals(progression), "Saving identity changed progression");
+        var buffer = Unpooled.buffer();
+        try {
+            var request = new CharacterPackets.Create(identity.name(), identity.race(), identity.archetype());
+            CharacterPackets.Create.CODEC.encode(buffer, request);
+            require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
+            var status = new CharacterPackets.Status(false, java.util.Optional.of(identity));
+            CharacterPackets.Status.CODEC.encode(buffer, status);
+            require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
+            require(!buffer.isReadable(), "Unexpected bytes after character packets");
+        } finally {
+            buffer.release();
+        }
+        data.putString("character", "unsupported");
+        require(PlayerProfile.SERIALIZER.read(null, data, null).createCharacter(identity).isEmpty(),
+                "Invalid character data was overwritten");
+    }
+
+    private static void checkRebirth() {
+        var state = ProgressionState.INITIAL.gainXp(102, ProgressionRules.DEFAULT)
+                .assign(0, Map.of(RpgAttribute.STRENGTH, 2, RpgAttribute.VITALITY, 1)).orElseThrow();
+        var next = state.refundInvestments(state.revision()).orElseThrow();
+        require(next.invested().isEmpty() && next.availablePoints() == 5, "Rebirth lost existing unspent points");
+        require(next.level() == state.level() && next.xp() == state.xp(), "Rebirth affected level or XP");
+        require(next.refundInvestments(state.revision()).isEmpty(), "Duplicate rebirth was not rejected");
+        require(state.refundInvestments(0).isEmpty(), "Stale rebirth revision was accepted");
+    }
+
+    private static void checkCurrency() {
+        require(Currency.GOLD.copperValue() == Currency.SILVER.copperValue() * 100, "Wrong gold conversion");
+        require(Currency.SILVER.copperValue() == Currency.COPPER.copperValue() * 100, "Wrong silver conversion");
+        long almostFull = Currency.MAX_BALANCE - 150;
+        require(Currency.SILVER.acceptedCount(almostFull, 64) == 1, "Deposit exceeded capacity");
+        require(Currency.GOLD.acceptedCount(almostFull, Integer.MAX_VALUE) == 0, "Oversized deposit accepted");
+        require(Currency.COPPER.acceptedCount(-1, 1) == 0, "Invalid balance accepted");
+        require(Currency.SILVER.canWithdraw(6_400, 64), "Exact balance was rejected");
+        require(!Currency.SILVER.canWithdraw(6_399, 64), "An unfunded withdrawal was accepted");
+        require(!Currency.COPPER.canWithdraw(65, 65) && !Currency.COPPER.canWithdraw(0, -1), "Invalid amount accepted");
+        require(Currency.fromId("gold") == Currency.GOLD && Currency.fromId("diamond") == null, "Invalid denomination accepted");
+        var request = new PouchPackets.Withdraw(java.util.UUID.randomUUID(), "silver", 64);
+        var buffer = Unpooled.buffer();
+        try {
+            PouchPackets.Withdraw.CODEC.encode(buffer, request);
+            require(request.equals(PouchPackets.Withdraw.CODEC.decode(buffer)), "Withdrawal request failed round trip");
+        } finally {
+            buffer.release();
+        }
+        require(Currency.GOLD.units(15_500) == 1 && Currency.SILVER.units(5_500) == 55, "Wrong withdrawal conversion");
+    }
+
+    private static void checkTraining() {
+        require(TrainingTrack.MINING.profession() && !TrainingTrack.AXES.profession(), "Profession and mastery crossed");
+        var race = CharacterCatalog.loadBuiltIn().races().get(ResourceLocation.parse("medievalrpg:dwarf"));
+        require(TrainingTrack.MINING.experience(10, race.professionAffinities().get(TrainingTrack.MINING.id())) == 15,
+                "Dwarf mining affinity incorrect");
+        require(TrainingTrack.WOODCUTTING.experience(10, race.professionAffinities().get(TrainingTrack.WOODCUTTING.id())) == 14,
+                "Dwarf woodcutting affinity incorrect");
+        require(TrainingTrack.AXES.experience(10, race.masteryAffinities().get(TrainingTrack.AXES.id())) == 13,
+                "Dwarf axe mastery affinity incorrect");
+    }
+
+    private static void checkStarterSurvey() {
+        var origin = new net.minecraft.core.BlockPos(100, 70, 200);
+        var flat = rpg.medievalrpg.village.StarterSiteSurvey.bestNear(origin, (x, z) -> 71).orElseThrow();
+        require(flat.center().equals(origin.above()) && flat.relief() == 0, "Flat terrain must prefer the origin");
+        require(rpg.medievalrpg.village.StarterSiteSurvey.bestNear(origin, (x, z) -> x).isEmpty(), "Steep terrain accepted");
+        require(rpg.medievalrpg.village.StarterSiteSurvey.bestNear(origin,
+                (x, z) -> rpg.medievalrpg.village.StarterSiteSurvey.INVALID_COLUMN).isEmpty(), "Incomplete terrain accepted");
+    }
+
+    private static void checkVillagePlan() {
+        var center = new net.minecraft.core.BlockPos(0, 64, 0);
+        var plan = rpg.medievalrpg.village.StarterVillagePlan.at(center);
+        int radius = rpg.medievalrpg.village.StarterVillagePlan.FOOTPRINT / 2;
+        require(rpg.medievalrpg.village.StarterSettlement.isWithinDistrict(center, center.offset(-radius, 0, radius - 1)),
+                "Settlement bounds excluded inner blocks");
+        require(!rpg.medievalrpg.village.StarterSettlement.isWithinDistrict(center, center.offset(radius, 0, 0))
+                && !rpg.medievalrpg.village.StarterSettlement.isWithinDistrict(center, center.below(13)),
+                "Protection extended outside the settlement or underground");
+        require(plan.plots().size() == 49, "Incorrect settlement capacity");
+        require(plan.plots().stream().map(plot -> plot.role()).distinct().count() == 10, "Required civic plots missing");
+        for (var plot : plan.plots()) {
+            require(plot.width() <= 20 && plot.depth() <= 20, "Plot exceeds street corridor");
+            require(!plan.roadAt(plot.west(), plot.north()), "Plot overlaps road");
+        }
+        require(plan.fits((x, z) -> 64), "Flat plan failed");
+        require(!plan.fits((x, z) -> x == 3 && z == 5 ? Integer.MIN_VALUE : 64), "Unsampled obstruction accepted");
+    }
+
+    private static void require(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}

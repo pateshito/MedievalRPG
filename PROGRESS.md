@@ -1,0 +1,144 @@
+# Checklist de desarrollo
+
+**Avance hasta la fase 10.** La aldea inicial y las familias tienen un flujo jugable. Granja, herrería y cuartel tienen sus primeros comportamientos de trabajo. Las verificaciones pendientes de las fases 3 a 6 se cerraron con GameTests reproducibles (`./gradlew runGameTestServer`). Queda una revisión visual en el cliente, descrita en [TESTING.md](TESTING.md).
+
+## Fase 1 — Fundamentos · Probada
+
+- [x] Leer completa la especificación y revisar el esqueleto existente.
+- [x] Restaurar el wrapper de Gradle 8.8 para Linux, macOS y Windows con el generador de la distribución.
+- [x] Mantener Minecraft 1.21.1, NeoForge 21.1.268 y Java 21. Conservar las entradas existentes del registro.
+- [x] Registrar un perfil persistente de jugador con esquema versionado y una réplica local efímera.
+- [x] Implementar el payload servidor → cliente y el envío al ingresar, reaparecer o cambiar de dimensión.
+- [x] Generar y recargar los ajustes JSON. Implementar `/rpg player info`, `/rpg debug` y `/rpg reload` con localización en inglés y español.
+- [x] Compilar fuentes productivas y de prueba con Java 21 contra NeoForge 21.1.268. Verificar configuración, datos NBT y códec del payload de forma aislada.
+- [x] Verificar en un servidor de GameTest la generación de ajustes, el registro de comandos, los permisos y el perfil al serializar y clonar un jugador simulado.
+- [x] Revisar la integridad, los metadatos y el contenido del JAR presente en `build/libs/`.
+- [x] Recibir confirmación del usuario tras la guía de prueba. El registro local del cliente muestra arranques del servidor integrado y la recepción repetida de la misma fecha de primer ingreso.
+
+Los comandos ejecutados, los resultados y los casos de aceptación pendientes se registran en [TESTING.md](TESTING.md). Las fuentes nuevas están en los paquetes `command`, `config`, `networking`, `player` y `registry`. La fase añade recursos de localización, el wrapper y las comprobaciones de fundamentos. Modifica el punto de entrada y la configuración de compilación. Las decisiones de compatibilidad están en [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Fase 2 — Progresión RPG · Probada
+
+- [x] Nivel RPG 0, XP 0 e independencia de la XP vanilla.
+- [x] Curva creciente configurable, límite, puntos sin distribuir y primeras fuentes de XP desde combate y comandos.
+- [x] Nueve atributos, asignación atómica por revisión y bonificaciones de vida máxima, daño, armadura y movimiento.
+- [x] Menú de atributos con borrador y vista previa, HUD independiente y teclas configurables.
+- [x] Compilar con Java 21. Comprobar configuración, asignación inválida o repetida, persistencia, límite de nivel y códecs.
+- [x] Verificar en GameTest la aplicación de vitalidad, la separación de XP y la conservación del progreso al serializar y clonar.
+- [x] Compilar y empaquetar con `./gradlew --offline build` mediante ejecución autorizada.
+- [x] Arrancar cliente gráfico y servidor dedicado de desarrollo.
+- [x] Usuario confirma que la fase funciona. Los registros confirman conexión y recepción del perfil en servidor dedicado.
+- [ ] Refinar el aspecto del menú. El usuario confirmó su funcionamiento y señaló que el diseño visual es demasiado simple.
+
+Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
+
+## Fase 3 — Razas y clases · En progreso
+
+- [x] Catálogo JSON validado con seis razas y diez clases, traducido y consultable con `/rpg character options`.
+- [x] Comprobar los tamaños de referencia y las afinidades enanas mediante `./gradlew --offline build`.
+
+- [x] Confirmación única de nombre, raza y clase desde el servidor. Persistencia en el perfil existente.
+- [x] Pantalla de creación sin comandos, vista previa y resumen del personaje en el libro.
+- [x] Reconectar con un perfil existente sin pasar por una nueva creación. El servidor registró el ingreso y el cliente recibió el mismo perfil.
+- [x] Aplicar multiplicadores y escala física al confirmar y restaurar el perfil.
+- [x] Esperar la confirmación en la fase de configuración y aplicar el perfil antes de añadir el jugador al mundo.
+- [x] Comprobar la escala y la hitbox después de crear el personaje, volver a entrar y reaparecer. GameTest con un jugador conectado mediante `PlayerList`.
+- [x] Estructura JSON validada de habilidades de clase y vista previa de una habilidad por clase.
+- [ ] Apariencias base y ejecución de habilidades.
+- [ ] Libertad de clase e inversión, dimensiones físicas y visuales, gestión de posturas y colisiones.
+- [x] El enano cabe erguido en un túnel libre de 1 × 1, antes y después de reconectar, y el humano de tamaño vanilla no cabe.
+- [ ] Verificar razas grandes en espacios estrechos y la escala tras un cambio de dimensión.
+
+## Fase 4 — Reinicio de atributos · En verificación
+
+- [x] Pergamino consumible con confirmación visual, textura propia y devolución exacta de puntos.
+- [x] Verificar con Gradle la devolución, la conservación de nivel y XP y el rechazo de una revisión repetida.
+- [x] Probar en el mundo la cancelación, el consumo único, la oferta caducada y el cambio del objeto en mano.
+- [ ] Incorporar la obtención en supervivencia al integrar los sistemas de la especificación.
+
+## Fase 5 — Monedas y bolsa · En progreso
+
+- [x] Monedas de cobre, plata y oro con conversión 100:1 y texturas propias.
+- [x] Saldo individual con Data Component, depósito y retirada básicos desde el inventario.
+- [x] Ranura exclusiva de bolsa en el inventario de supervivencia, con arrastre y Mayús+clic.
+- [x] Guardar la bolsa equipada y respetar keepInventory en la implementación.
+- [x] Retirada visual con cantidad y denominación elegibles desde la bolsa equipada.
+- [x] Compilar y comprobar validación de saldo, límites y paquetes con Gradle.
+- [x] Verificar en el mundo depósito, retirada, transferencia entre ranuras, muerte con y sin `keepInventory` y persistencia al reconectar.
+
+## Fase 6 — Maestrías y profesiones del jugador · En progreso
+
+- [x] XP independiente y persistente para minería, tala, espadas y hachas, con aviso de progreso.
+- [x] Afinidades enanas conectadas a minería, tala y maestría de hachas.
+- [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
+- [ ] Añadir menú, recetas y habilidades.
+- [ ] Ampliar el catálogo de profesiones y maestrías según la especificación.
+
+## Fase 7 — NPC y apariencias · En progreso
+
+- [x] Prototipo de aldeano RPG con nombre, raza, rasgo y escala mediante ficha creativa.
+- [x] Generar el archivo de cuatro categorías y validar la sintaxis de las URL.
+- [x] Identidad sincronizada con nombre, edad, sexo, raza, rasgo y apariencia seleccionada. Diálogo al interactuar con la mano vacía.
+- [x] Modelo humanoide y dimensiones raciales de pie. Comprobada la persistencia por NBT.
+- [x] GameTest de hitbox de 0,90, persistencia NBT y recorrido por un túnel 1 × 1 mediante navegación vanilla aislada.
+- [ ] Repetir el recorrido con las decisiones autónomas del cerebro activas.
+- [x] URL HTTPS, caché limitada, fallback local y modelo humanoide de cliente.
+- [ ] Probar una descarga real y verificar el renderizado en una sesión multijugador.
+
+## Fase 8 — Generación medieval · Flujo integrado y probado
+
+- [x] Generación automática en mundos nuevos, con búsqueda de terreno, nivelación por parcela, acceso y plano configurable de 49 parcelas.
+- [x] Calles, viviendas, servicios con puntos de interés vanilla, puesto de bolsas y 87 residentes con asignación persistente de vivienda y trabajo.
+- [x] Parcelas ajustadas a la planta y orientación de la construcción, con senderos a la calle.
+- [x] Las 39 viviendas, los edificios cívicos, las granjas y la plaza se construyen con plantillas NBT de CTOV.
+- [x] Aparición de personajes nuevos en un punto seguro de la plaza y protección frente a aparición natural de hostiles en el distrito.
+- [x] Pruebas en semillas plana y natural, persistencia al reiniciar y prueba automatizada de aparición compartida.
+- [x] Arranque desacoplado de la preparación de terreno, creación de personaje durante la búsqueda y recuperación de un mundo con fallo guardado.
+- [x] Parcelas en terrazas sobre el terreno natural y bordes a la altura del bioma, incluida la nieve. Primer intento en el spawn y búsqueda progresiva de cerca a lejos con muestras compartidas.
+- [x] Comprobar que las seis escalas raciales caben en el punto de primera aparición de la plaza.
+- [x] La red de calles crece hacia el terreno libre cuando faltan fachadas, y las laderas costeras admiten las 49 parcelas.
+- [ ] Ampliar la cobertura de semillas y verificar recorridos con todas las razas en el cliente. Si se agotan los emplazamientos candidatos, la admisión se bloquea.
+- [ ] Conectar el puesto de bolsas con las transacciones de la fase 11.
+
+## Fase 9 — Vida de los NPC · Implementación inicial probada
+
+- [x] Hogares fundadores, parejas, familias monoparentales y hermanos con apellidos y antepasados persistentes. Registro gradual de residentes de partidas existentes al cargar sus entidades.
+- [x] Nacimientos con cama libre, alimento, población máxima y cooldown. Crecimiento, cambio de apariencia y fallecimiento que conserva vínculos.
+- [x] Pantalla paginada de genealogía y relaciones acotadas. Las conversaciones, los regalos y las agresiones modifican la afinidad.
+- [x] Rutinas básicas de vivienda, plaza, trabajo, gremio y taberna. Navegación espaciada con prioridad para las amenazas vanilla.
+- [x] Actualización cercana y lejana con presupuesto fijo. Envejecimiento de registros descargados mediante el reloj del mundo.
+- [x] GameTest de familia, nacimiento, crecimiento, fallecimiento, afinidad y persistencia. Migración y reinicio de un mundo anterior en una copia de servidor dedicado.
+- [x] Verificar la apertura de la ficha familiar con Mayús y clic derecho y el recorrido autónomo de un niño hasta su cama asignada en el cliente.
+- [x] Horario infantil con visita al gremio, juego vanilla, visita a familiares y descanso temprano. Una comida consume pan del inventario para recuperar salud.
+- [ ] Completar la escuela independiente, ampliar las necesidades y los eventos sociales, y medir rendimiento con varios jugadores.
+- [ ] Reconciliar producción y consumo abstractos cuando estén disponibles las cadenas de la fase 10.
+
+## Fase 10 — Profesiones de NPC · En progreso
+
+- [x] El herrero usa una mesa de herrería y consume hierro y carbón para guardar un pico de hierro en su inventario persistente.
+- [x] El granjero cosecha, almacena trigo y replanta en las posiciones de su plantilla. Comprueba `mobGriefing` y el permiso de NeoForge.
+- [x] El guardia del cuartel patrulla alrededor de la plaza por turnos y combate monstruos en el distrito con un límite de persecución.
+- [ ] Ampliar las cadenas de producción y el catálogo de oficios. Conectar inventarios de trabajo, transportistas y almacén.
+- [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
+
+## Fase 11 — Comercio y economía · Pendiente
+
+- [ ] Compra, venta y servicios para profesionales adultos y mercaderes, con inventarios y capital.
+- [ ] Bolsa comprable a un NPC, integrada en pagos, cambio y recompensas.
+- [ ] Flujo de bienes, reservas, precios y pruebas de transacciones.
+
+## Fase 12 — Misiones dinámicas · Pendiente
+
+- [ ] Ofertas aleatorias cada 15 minutos activos y caducidad de ofertas sin aceptar a los 30 minutos.
+- [ ] Objetivos, recompensas en XP y monedas, exclusividad inicial, diario e indicadores.
+
+## Fase 13 — Gremios y tablero · Pendiente
+
+- [ ] Gremios físicos, maestros, reputación y rangos.
+- [ ] Tablero medieval interactivo con contratos persistentes.
+
+## Fase 14 — Integraciones y lanzamiento · Pendiente
+
+- [ ] Minimapas opcionales donde exista API compatible.
+- [ ] Ampliación de modelos, culturas, edificios y habilidades.
+- [ ] Balance, optimización, estética, accesibilidad y pruebas finales en cliente y servidor.

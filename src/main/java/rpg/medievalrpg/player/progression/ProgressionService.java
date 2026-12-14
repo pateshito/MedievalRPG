@@ -1,0 +1,177 @@
+package rpg.medievalrpg.player.progression;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.config.ProgressionSettings;
+import rpg.medievalrpg.networking.ProgressionPackets;
+import rpg.medievalrpg.registry.ModAttachments;
+
+import java.util.Map;
+import net.minecraft.world.item.ItemStack;
+import java.util.WeakHashMap;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.character.RacialScale;
+
+public final class ProgressionService {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final ResourceLocation HEALTH = modifierId("vitality");
+    private static final ResourceLocation DAMAGE = modifierId("strength");
+    private static final ResourceLocation ARMOR = modifierId("resistance");
+    private static final ResourceLocation SPEED = modifierId("agility");
+    private final ProgressionSettings settings;
+    private final CharacterCatalog catalog;
+    private final Map<ServerPlayer, Double> pendingScale = new WeakHashMap<>();
+    private final Map<ServerPlayer, Integer> lastAssignmentTick = new WeakHashMap<>();
+
+    public ProgressionService(ProgressionSettings settings, CharacterCatalog catalog) {
+        this.settings = settings;
+        this.catalog = catalog;
+    }
+
+    public void restore(ServerPlayer player) {
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        profile.character().map(identity -> catalog.races().get(identity.race())).ifPresent(race -> {
+            if (RacialScale.apply(player, race.standingScale())) {
+                pendingScale.remove(player);
+            } else {
+                pendingScale.put(player, race.standingScale());
+            }
+        });
+        player.getData(ModAttachments.PLAYER_PROFILE).progression().ifPresentOrElse(state -> {
+            applyAttributes(player, state);
+            synchronize(player, state);
+        }, () -> LOGGER.warn("Medieval RPG progression unavailable for {}", player.getUUID()));
+    }
+
+    public void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0) {
+            var scale = pendingScale.get(player);
+            if (scale != null && RacialScale.apply(player, scale)) {
+                pendingScale.remove(player);
+            }
+        }
+    }
+
+    public boolean awardXp(ServerPlayer player, int amount) {
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        var state = profile.progression().orElse(null);
+        if (state == null) {
+            return false;
+        }
+        var next = state.gainXp(amount, settings.rules());
+        if (next == state) {
+            return false;
+        }
+        player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(next));
+        synchronize(player, next);
+        if (next.level() > state.level()) {
+            player.displayClientMessage(Component.translatable("progression.medievalrpg.level_up",
+                    next.level(), next.earnedPoints() - state.earnedPoints()), false);
+        }
+        return true;
+    }
+
+    public void onMonsterDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Monster monster && monster.getSpawnType() == MobSpawnType.NATURAL
+                && event.getSource().getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)
+                && !player.isCreative() && !player.isSpectator() && event.getSource().getDirectEntity() == player
+                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
+                && !monster.getPersistentData().getBoolean("medievalrpg:combat_xp_awarded")) {
+            if (awardXp(player, 10)) {
+                monster.getPersistentData().putBoolean("medievalrpg:combat_xp_awarded", true);
+            }
+        }
+    }
+
+    public void assign(ServerPlayer player, long revision, Map<RpgAttribute, Integer> points) {
+        int tick = player.serverLevel().getServer().getTickCount();
+        Integer last = lastAssignmentTick.get(player);
+        if (last != null && tick - last < 4) {
+            return;
+        }
+        lastAssignmentTick.put(player, tick);
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        profile.progression().ifPresent(state -> {
+            var next = state.assign(revision, points);
+            if (next.isPresent()) {
+                var updated = next.orElseThrow();
+                player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(updated));
+                applyAttributes(player, updated);
+                synchronize(player, updated);
+            } else {
+                synchronize(player, state);
+                player.displayClientMessage(Component.translatable("progression.medievalrpg.rejected"), true);
+            }
+        });
+    }
+
+    public boolean rebirth(ServerPlayer player, long revision, ItemStack scroll) {
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        var refunded = profile.progression().flatMap(state -> state.refundInvestments(revision));
+        if (scroll.isEmpty() || refunded.isEmpty()) {
+            return false;
+        }
+        var next = refunded.orElseThrow();
+        player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(next));
+        scroll.shrink(1);
+        applyAttributes(player, next);
+        synchronize(player, next);
+        return true;
+    }
+
+    private void synchronize(ServerPlayer player, ProgressionState state) {
+        if (!(player instanceof FakePlayer)) {
+            PacketDistributor.sendToPlayer(player, new ProgressionPackets.Snapshot(state,
+                    settings.rules().xpForNextLevel(state.level())));
+        }
+    }
+
+    public void applyCharacterAttributes(ServerPlayer player) {
+        player.getData(ModAttachments.PLAYER_PROFILE).progression().ifPresent(state -> applyAttributes(player, state));
+    }
+
+    private void applyAttributes(ServerPlayer player, ProgressionState state) {
+        var identity = player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null);
+        var stats = DerivedAttributes.calculate(attribute -> {
+            double multiplier = identity == null ? 1 : catalog.multiplier(identity, attribute);
+            return (RpgAttribute.BASE + state.pointsIn(attribute)) * multiplier - RpgAttribute.BASE;
+        });
+        float previousHealth = player.getHealth();
+        apply(player, Attributes.MAX_HEALTH, HEALTH, stats.healthBonus());
+        apply(player, Attributes.ATTACK_DAMAGE, DAMAGE, stats.physicalDamageBonus());
+        apply(player, Attributes.ARMOR, ARMOR, stats.armorBonus());
+        apply(player, Attributes.MOVEMENT_SPEED, SPEED, stats.speedBonus());
+        if (previousHealth > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
+    }
+
+    private static void apply(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount) {
+        var instance = player.getAttribute(attribute);
+        if (instance != null) {
+            instance.removeModifier(id);
+            if (amount != 0) {
+                instance.addPermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
+            }
+        }
+    }
+
+    private static ResourceLocation modifierId(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path);
+    }
+}

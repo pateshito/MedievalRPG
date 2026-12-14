@@ -1,0 +1,70 @@
+# Medieval RPG
+
+Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y la progresión RPG inicial está implementada.
+
+## Requisitos
+
+- JDK 21 de 64 bits.
+- Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
+- Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
+
+## Desarrollo e instalación
+
+```sh
+./gradlew build
+./gradlew foundationChecks
+./gradlew runClient
+./gradlew runServer
+```
+
+En Windows, usa `gradlew.bat`. Para arrancar el servidor de desarrollo por primera vez, revisa la EULA de Minecraft y, si la aceptas, establece `eula=true` en `run/eula.txt`. Tras una compilación con Gradle, el JAR se genera en `build/libs/`. Copia el JAR a la carpeta `mods/` del cliente y del servidor NeoForge. Usa la misma versión en ambos extremos.
+
+## Comandos
+
+| Comando | Acceso | Uso |
+|---|---|---|
+| `/rpg player addxp <jugador> <cantidad>` | Operador nivel 2 o consola | Concede XP RPG para pruebas y administración. |
+| `/rpg player info` | Jugador | Consulta el primer ingreso del perfil propio en UTC y vuelve a sincronizarlo. |
+| `/rpg debug` | Operador nivel 2 o consola | Muestra la versión de perfil, el protocolo y el estado del registro de sincronización. |
+| `/rpg reload` | Operador nivel 2 o consola | Valida y recarga los ajustes del servidor. |
+
+## Creación de personaje
+
+Si tu perfil aún no tiene personaje, el menú se abre durante la conexión y el servidor espera la confirmación antes de incorporarte al mundo. Escribe un nombre, elige raza y clase y revisa la vista previa antes de confirmar. Si cierras la pantalla antes de confirmar, puedes volver a conectarte para crear el personaje. Tras confirmar, **P** abre el libro con el nombre, la raza y la clase.
+
+El servidor aplica la escala racial y los multiplicadores de raza y clase al confirmar. La actualización del protocolo requiere el mismo build en el cliente y el servidor.
+
+## Progresión
+
+Pulsa **P** para abrir el libro del personaje. Los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.
+
+Un personaje empieza en nivel RPG 0, XP 0 y con todos los atributos base en 10. Por defecto, `/rpg player addxp @s 100` lleva un perfil nuevo al nivel 1 y entrega 5 puntos para repartir. También se ganan 10 XP RPG por derrotar cuerpo a cuerpo, en supervivencia o aventura, a un monstruo de aparición natural. Los sistemas que concederán XP por misiones y profesiones siguen sus fases del proyecto.
+
+La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CONFIGURATION.md). El checklist de las 14 fases está en [PROGRESS.md](PROGRESS.md). Consulta el orden y los hitos en [ROADMAP.md](ROADMAP.md) y los resultados de las pruebas en [TESTING.md](TESTING.md).
+
+## Bolsa de monedas
+
+Equipa la bolsa en su ranura y pulsa **B** para abrir el saldo y retirar una cantidad de 1 a 64 monedas de la denominación elegida. La retirada usa una pila compatible o una ranura libre del inventario. Puedes reasignar la tecla en Controles.
+
+## Aldeanos RPG
+
+Prueba la **Ficha de aldeano medieval** desde Huevos generadores en creativo. Usa la ficha sobre el suelo para generar un adulto o mantenla con Mayús para generar un niño. Haz clic derecho con la mano vacía para conversar. Los aldeanos RPG cargan automáticamente las skins elegidas por el servidor. Si no hay una URL o la descarga falla, usan una apariencia humanoide local. La identidad se conserva al guardar el mundo.
+
+## Aldea inicial
+
+En un mundo nuevo, Medieval RPG intenta construir la aldea con la plaza centrada en el spawn. Si el terreno no admite el asentamiento, comprueba primero ubicaciones cercanas y sitúa al personaje en la plaza que construya. Las viviendas se apoyan a la altura del punto más alto de su parcela y los caminos del perímetro alcanzan como mínimo la superficie exterior, incluida la nieve. Las aldeas ya construidas conservan su trazado al actualizar. Tras confirmar el personaje, el primer ingreso se sitúa en la plaza de la aldea. Cada parcela se nivela a su propia altura y las calles siguen el terreno y tienen tres bloques pavimentados de ancho, con adoquín, pizarra pulida y ladrillos de pizarra profunda. Las casas, los edificios de servicio, las granjas y la plaza usan plantillas NBT de ChoiceTheorem’s Overhauled Village (CTOV). Para generar una aldea nueva, la instancia que ejecuta el mundo necesita CTOV 3.6.3 y Lithostitched 1.8.1 para NeoForge 1.21.1. Las plantillas se leen desde CTOV mediante `StructureTemplate`. Las parcelas se ajustan a las dimensiones y a la orientación de cada plantilla, y las viviendas y el mercado levantan su cimiento un bloque y sus senderos de pizarra profunda llegan al umbral con descansillos y losas de ladrillos de pizarra profunda. Los demás edificios de servicio alinean el acceso con la superficie de su parcela. La aldea usa un solo conjunto de CTOV, el de taiga, con tres variantes residenciales y edificios de servicio de la misma familia. El ayuntamiento usa la casa del cartógrafo y el gremio, la biblioteca. Los accesos del cuartel y de viviendas con puerta doble tienen cuatro bloques de ancho y los demás tienen tres. La generación natural de aldeas vanilla está desactivada. Los mundos que ya se han jugado conservan su terreno y las reapariciones posteriores siguen las reglas de Minecraft. En un mundo de tipo normal puedes crear el personaje mientras el servidor prepara la aldea. Al confirmar, el botón muestra «Preparando la aldea…» hasta que la plaza esté lista. En terreno irregular, el generador puede escalonar las parcelas según la pendiente. Si ningún sitio cumple los límites del terreno, el servidor informa del fallo y vuelve a intentarlo al abrir la partida.
+
+Plantillas por ChoiceTheorem y Vichy0623. [CTOV 3.6.3](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) · [Lithostitched 1.8.1](https://modrinth.com/mod/lithostitched/version/cZu4cHY3).
+
+## Familias y vida de los residentes
+
+Agáchate y haz clic derecho con la mano vacía sobre un residente para ver su árbol genealógico. Para ofrecer pan, agáchate y haz clic derecho con pan en la mano. Los hogares fundadores tienen parejas, padres con hijos o hermanos. Los residentes de aldeas existentes entran al registro conforme se cargan.
+
+Los nacimientos requieren adultos emparejados, seis panes entre ambos y una cama disponible cerca del hogar. Los residentes crecen con el tiempo del mundo y su genealogía permanece después de su muerte. Consulta las opciones en [CONFIGURATION.md](CONFIGURATION.md).
+
+
+## Oficios en la aldea
+
+Durante su jornada, el granjero recoge trigo maduro de su granja, replanta y guarda la cosecha en su inventario. El herrero consume tres lingotes de hierro y un carbón por pico. Para aportar materiales, agáchate y haz clic derecho sobre el herrero con hierro o carbón en la mano. Los productos quedan en el inventario del NPC para la futura integración con el comercio.
+
+El guardia patrulla los cruces de la plaza, regresa al cuartel al terminar el turno y reacciona a monstruos dentro del asentamiento. Los niños visitan el gremio por la mañana, juegan y visitan a sus familiares antes de volver a su cama.

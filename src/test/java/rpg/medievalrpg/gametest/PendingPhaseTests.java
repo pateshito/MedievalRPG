@@ -1,0 +1,394 @@
+package rpg.medievalrpg.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.inventory.CoinPouchSlot;
+import rpg.medievalrpg.item.CoinPouchItem;
+import rpg.medievalrpg.networking.PouchPackets;
+import rpg.medievalrpg.networking.RebirthPackets;
+import rpg.medievalrpg.player.character.CharacterIdentity;
+import rpg.medievalrpg.player.character.RacialScale;
+import rpg.medievalrpg.player.progression.ProgressionState;
+import rpg.medievalrpg.player.progression.RpgAttribute;
+import rpg.medievalrpg.player.training.TrainingTrack;
+import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.registry.ModComponents;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * In-world checks for the phase 3–6 items that were still waiting for verification in PROGRESS.md.
+ * Players join through the real {@code PlayerList} so login, save, reconnect and respawn follow Minecraft's paths.
+ */
+@GameTestHolder(Medievalrpg.MODID)
+@PrefixGameTestTemplate(false)
+public final class PendingPhaseTests {
+    private static final String PLATFORM = "rpg_platform";
+
+    private PendingPhaseTests() {}
+
+    // Phase 3: racial scale after creation, reconnect and respawn; a dwarf stands upright in a 1 × 1 tunnel.
+    @GameTest(template = PLATFORM)
+    public static void racialScaleSurvivesReconnectAndRespawn(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-dwarf");
+        var player = join(helper, profile);
+        moveTo(helper, player, 4, 2, 4);
+        becomeDwarf(player);
+        check(RacialScale.applyAtSpawn(player, 0.5), "the dwarf scale could not be applied at spawn");
+        Medievalrpg.progression().applyCharacterAttributes(player);
+        checkScale(player, 0.5, "after creation");
+
+        // The template floor is at relative Y 1. 1 × 1 tunnel along Z with a ceiling one block above the floor.
+        for (int z = 2; z <= 6; z++) {
+            helper.setBlock(new BlockPos(3, 2, z), Blocks.STONE);
+            helper.setBlock(new BlockPos(5, 2, z), Blocks.STONE);
+            helper.setBlock(new BlockPos(4, 3, z), Blocks.STONE);
+        }
+        moveTo(helper, player, 4, 2, 4);
+        var level = helper.getLevel();
+        check(level.noCollision(player, player.getBoundingBox()), "the dwarf collides inside a 1 × 1 tunnel");
+        var human = EntityDimensions.scalable(0.6F, 1.8F).makeBoundingBox(player.position());
+        check(!level.noCollision(player, human), "a vanilla-sized human should not fit in the tunnel");
+
+        leave(player);
+        var reconnected = join(helper, profile);
+        check(reconnected.getData(ModAttachments.PLAYER_PROFILE).character().isPresent(), "the character was lost on reconnect");
+        checkScale(reconnected, 0.5, "after reconnecting");
+        check(level.noCollision(reconnected, reconnected.getBoundingBox()), "the reconnected dwarf collides in the tunnel");
+
+        var respawned = server.getPlayerList().respawn(reconnected, false, Entity.RemovalReason.KILLED);
+        checkScale(respawned, 0.5, "after respawning");
+        leave(respawned);
+        helper.succeed();
+    }
+
+    // Phase 4: cancel keeps everything, a stale or swapped offer is rejected, confirmation consumes exactly one scroll.
+    @GameTest(template = PLATFORM)
+    public static void rebirthScrollCancelSwapAndSingleUse(GameTestHelper helper) {
+        var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-rebirth"));
+        moveTo(helper, player, 4, 2, 4);
+        var progression = Medievalrpg.progression();
+        check(progression.awardXp(player, 100), "XP was not awarded");
+        var before = state(player);
+        check(before.availablePoints() >= 3, "not enough points to invest: " + before.availablePoints());
+        progression.assign(player, before.revision(), Map.of(RpgAttribute.VITALITY, 3));
+        var invested = state(player);
+        check(invested.pointsIn(RpgAttribute.VITALITY) == 3, "the investment was not applied");
+
+        var scrollItem = item("medievalrpg:scroll_of_rebirth");
+        var scroll = new ItemStack(scrollItem, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, scroll);
+
+        scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        var cancelled = offerToken(RebirthPackets.class, player);
+        check(cancelled != null, "using the scroll did not open an offer");
+        RebirthPackets.decide(player, new RebirthPackets.Decision(cancelled, false), progression);
+        check(scroll.getCount() == 2 && state(player).pointsIn(RpgAttribute.VITALITY) == 3, "cancel changed the scroll or the points");
+        RebirthPackets.decide(player, new RebirthPackets.Decision(cancelled, true), progression);
+        check(scroll.getCount() == 2 && state(player).pointsIn(RpgAttribute.VITALITY) == 3, "a cancelled offer was accepted later");
+
+        scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        var swappedToken = offerToken(RebirthPackets.class, player);
+        var other = new ItemStack(scrollItem, 2);
+        player.setItemInHand(InteractionHand.MAIN_HAND, other);
+        RebirthPackets.decide(player, new RebirthPackets.Decision(swappedToken, true), progression);
+        check(other.getCount() == 2 && scroll.getCount() == 2, "a scroll was consumed after swapping the held item");
+        check(state(player).pointsIn(RpgAttribute.VITALITY) == 3, "points were refunded after swapping the held item");
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, scroll);
+        scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        var confirmed = offerToken(RebirthPackets.class, player);
+        RebirthPackets.decide(player, new RebirthPackets.Decision(confirmed, true), progression);
+        var refunded = state(player);
+        check(scroll.getCount() == 1, "confirmation should consume exactly one scroll, left " + scroll.getCount());
+        check(refunded.invested().isEmpty() && refunded.availablePoints() == refunded.earnedPoints(), "points were not refunded");
+        check(refunded.level() == invested.level() && refunded.xp() == invested.xp(), "level or XP changed on rebirth");
+
+        RebirthPackets.decide(player, new RebirthPackets.Decision(confirmed, true), progression);
+        check(scroll.getCount() == 1, "a repeated confirmation consumed another scroll");
+        scroll.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        check(offerToken(RebirthPackets.class, player) == null, "an offer opened with nothing invested");
+        leave(player);
+        helper.succeed();
+    }
+
+    // Phase 5: deposit, withdrawal, equip slot, transfer between slots and persistence across reconnects.
+    @GameTest(template = PLATFORM)
+    public static void coinPouchFlowsAndPersistence(GameTestHelper helper) {
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-pouch");
+        var player = join(helper, profile);
+        moveTo(helper, player, 4, 2, 4);
+        var menu = player.inventoryMenu;
+        int pouchSlot = menu.slots.size() - 1;
+        check(menu.getSlot(pouchSlot) instanceof CoinPouchSlot, "the coin pouch slot is missing from the inventory menu");
+        check(!menu.getSlot(pouchSlot).mayPlace(new ItemStack(Items.STONE)), "the pouch slot accepts other items");
+
+        var pouchItem = item("medievalrpg:coin_pouch");
+        var silver = item("medievalrpg:silver_coin");
+        var gold = item("medievalrpg:gold_coin");
+        var copper = item("medievalrpg:copper_coin");
+        player.getInventory().setItem(9, new ItemStack(pouchItem));
+
+        menu.setCarried(new ItemStack(silver, 30));
+        menu.clicked(9, 1, ClickType.PICKUP, player);
+        check(balance(player.getInventory().getItem(9)) == 3_000 && menu.getCarried().isEmpty(), "silver deposit failed");
+        menu.setCarried(new ItemStack(gold, 2));
+        menu.clicked(9, 1, ClickType.PICKUP, player);
+        check(balance(player.getInventory().getItem(9)) == 23_000, "gold deposit failed");
+        menu.clicked(9, 1, ClickType.PICKUP, player);
+        check(menu.getCarried().is(gold) && menu.getCarried().getCount() == 2, "right-click withdrawal did not return the gold");
+        check(balance(player.getInventory().getItem(9)) == 3_000, "right-click withdrawal did not debit the pouch");
+        menu.clicked(9, 1, ClickType.PICKUP, player);
+        check(balance(player.getInventory().getItem(9)) == 23_000 && menu.getCarried().isEmpty(), "re-deposit failed");
+
+        menu.clicked(9, 0, ClickType.QUICK_MOVE, player);
+        check(player.getInventory().getItem(9).isEmpty(), "shift-click did not move the pouch out of the inventory");
+        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 23_000, "the equipped pouch lost its balance");
+
+        PouchPackets.open(player);
+        PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "silver", 5));
+        check(player.getInventory().countItem(silver) == 5, "withdrawing 5 silver gave " + player.getInventory().countItem(silver));
+        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "the withdrawal debited the wrong amount");
+
+        PouchPackets.open(player);
+        PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "gold", 64));
+        check(player.getInventory().countItem(gold) == 0, "an unaffordable withdrawal gave coins");
+        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "an unaffordable withdrawal changed the balance");
+
+        var inventory = player.getInventory();
+        for (int index = 0; index < inventory.items.size(); index++) {
+            inventory.setItem(index, new ItemStack(Items.STONE, 64));
+        }
+        PouchPackets.open(player);
+        PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "copper", 1));
+        check(inventory.countItem(copper) == 0, "a withdrawal into a full inventory gave coins");
+        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "a failed withdrawal changed the balance");
+        inventory.clearContent();
+
+        menu.clicked(pouchSlot, 0, ClickType.QUICK_MOVE, player);
+        check(player.getData(ModAttachments.EQUIPPED_POUCH).isEmpty(), "shift-click did not unequip the pouch");
+        int moved = slotOf(player, pouchItem);
+        check(moved >= 0 && balance(inventory.getItem(moved)) == 22_500, "the unequipped pouch lost its balance");
+        menu.clicked(moved < 9 ? moved + 36 : moved, 0, ClickType.QUICK_MOVE, player);
+        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "re-equipping lost the balance");
+
+        leave(player);
+        var reconnected = join(helper, profile);
+        var restored = reconnected.getData(ModAttachments.EQUIPPED_POUCH);
+        check(restored.getItem() instanceof CoinPouchItem && balance(restored) == 22_500, "the equipped pouch was not saved");
+        check(reconnected.inventoryMenu.getSlot(pouchSlot).getItem() == restored, "the slot does not show the saved pouch");
+        leave(reconnected);
+        helper.succeed();
+    }
+
+    // Phase 5: death drops one pouch with its balance, or keeps it with keepInventory.
+    @GameTest(template = PLATFORM)
+    public static void coinPouchOnDeath(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var rule = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
+        boolean original = rule.get();
+        try {
+            rule.set(false, server);
+            var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-death"));
+            moveTo(helper, player, 4, 2, 4);
+            player.setData(ModAttachments.EQUIPPED_POUCH, pouch(12_345));
+            player.die(player.damageSources().generic());
+            var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8),
+                    entity -> entity.getItem().getItem() instanceof CoinPouchItem);
+            check(drops.size() == 1 && drops.get(0).getItem().getCount() == 1, "expected one dropped pouch, found " + drops.size());
+            check(balance(drops.get(0).getItem()) == 12_345, "the dropped pouch lost its balance");
+            drops.forEach(Entity::discard);
+            var respawned = server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            check(respawned.getData(ModAttachments.EQUIPPED_POUCH).isEmpty(), "the pouch was both dropped and kept");
+
+            rule.set(true, server);
+            respawned.setData(ModAttachments.EQUIPPED_POUCH, pouch(777));
+            respawned.die(respawned.damageSources().generic());
+            var kept = level.getEntitiesOfClass(ItemEntity.class, respawned.getBoundingBox().inflate(8),
+                    entity -> entity.getItem().getItem() instanceof CoinPouchItem);
+            check(kept.isEmpty(), "keepInventory still dropped the pouch");
+            var again = server.getPlayerList().respawn(respawned, false, Entity.RemovalReason.KILLED);
+            check(balance(again.getData(ModAttachments.EQUIPPED_POUCH)) == 777, "keepInventory lost the equipped pouch");
+            leave(again);
+        } finally {
+            rule.set(original, server);
+        }
+        helper.succeed();
+    }
+
+    // Phase 6: real harvesting and kills award training XP, placed blocks do not, and XP persists.
+    @GameTest(template = PLATFORM)
+    public static void trainingFromActionsPersists(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-training");
+        var player = join(helper, profile);
+        moveTo(helper, player, 4, 2, 4);
+        becomeDwarf(player);
+
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.IRON_ORE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 2)));
+        check(training(player, TrainingTrack.MINING) == 15, "dwarf mining XP should be 15, was " + training(player, TrainingTrack.MINING));
+
+        var floor = helper.absolutePos(new BlockPos(6, 1, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_LOG));
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
+        helper.assertBlockPresent(Blocks.OAK_LOG, new BlockPos(6, 2, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        player.gameMode.destroyBlock(floor.above());
+        check(training(player, TrainingTrack.WOODCUTTING) == 0, "a player-placed log awarded woodcutting XP");
+
+        helper.setBlock(new BlockPos(2, 2, 6), Blocks.OAK_LOG);
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 6)));
+        check(training(player, TrainingTrack.WOODCUTTING) == 14, "dwarf woodcutting XP should be 14, was " + training(player, TrainingTrack.WOODCUTTING));
+
+        var zombie = EntityType.ZOMBIE.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 6)), MobSpawnType.NATURAL);
+        check(zombie != null, "the test zombie did not spawn");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        // Same damage source as a melee hit; a freshly joined player has an empty attack-strength bar.
+        zombie.hurt(player.damageSources().playerAttack(player), 1_000);
+        check(!zombie.isAlive(), "the zombie survived the attack");
+        check(training(player, TrainingTrack.SWORDS) == 10, "sword mastery XP should be 10, was " + training(player, TrainingTrack.SWORDS));
+
+        leave(player);
+        var reconnected = join(helper, profile);
+        check(training(reconnected, TrainingTrack.MINING) == 15 && training(reconnected, TrainingTrack.WOODCUTTING) == 14
+                && training(reconnected, TrainingTrack.SWORDS) == 10, "training XP was not saved");
+        var respawned = server.getPlayerList().respawn(reconnected, false, Entity.RemovalReason.KILLED);
+        check(training(respawned, TrainingTrack.MINING) == 15 && training(respawned, TrainingTrack.SWORDS) == 10,
+                "training XP was lost on respawn");
+        leave(respawned);
+        helper.succeed();
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, GameProfile profile) {
+        var level = helper.getLevel();
+        var server = level.getServer();
+        var cookie = CommonListenerCookie.createInitial(profile, false);
+        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        // The mock connection never negotiates channels; accept every payload so server-side sync code runs as usual.
+        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new HashSet<>() {
+            @Override
+            public boolean contains(Object id) {
+                return true;
+            }
+        });
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static void leave(ServerPlayer player) {
+        player.getServer().getPlayerList().remove(player);
+    }
+
+    private static void moveTo(GameTestHelper helper, ServerPlayer player, int x, int y, int z) {
+        var target = helper.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
+        player.teleportTo(helper.getLevel(), target.x, target.y, target.z, 0, 0);
+    }
+
+    private static void becomeDwarf(ServerPlayer player) {
+        var identity = new CharacterIdentity("Thorin", ResourceLocation.parse("medievalrpg:dwarf"),
+                ResourceLocation.parse("medievalrpg:warrior"));
+        var updated = player.getData(ModAttachments.PLAYER_PROFILE).createCharacter(identity);
+        check(updated.isPresent(), "the character could not be created");
+        player.setData(ModAttachments.PLAYER_PROFILE, updated.orElseThrow());
+    }
+
+    private static void checkScale(ServerPlayer player, double expected, String when) {
+        check(Math.abs(player.getScale() - expected) < 1.0E-3, "scale " + when + " was " + player.getScale());
+        check(Math.abs(player.getBbHeight() - 1.8 * expected) < 1.0E-3, "hitbox height " + when + " was " + player.getBbHeight());
+    }
+
+    private static ProgressionState state(ServerPlayer player) {
+        return player.getData(ModAttachments.PLAYER_PROFILE).progression().orElseThrow();
+    }
+
+    private static int training(ServerPlayer player, TrainingTrack track) {
+        return player.getData(ModAttachments.TRAINING_XP).getOrDefault(track, 0);
+    }
+
+    private static Item item(String id) {
+        return BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+    }
+
+    private static ItemStack pouch(long balance) {
+        var stack = new ItemStack(item("medievalrpg:coin_pouch"));
+        stack.set(ModComponents.POUCH_BALANCE, balance);
+        return stack;
+    }
+
+    private static long balance(ItemStack pouch) {
+        return pouch.getOrDefault(ModComponents.POUCH_BALANCE, 0L);
+    }
+
+    private static int slotOf(ServerPlayer player, Item item) {
+        var inventory = player.getInventory();
+        for (int index = 0; index < inventory.items.size(); index++) {
+            if (inventory.getItem(index).is(item)) {
+                return index;
+            }
+        }
+        return -1;
+    }
+
+    private static UUID offerToken(Class<?> owner, ServerPlayer player) {
+        try {
+            var field = owner.getDeclaredField("OFFERS");
+            field.setAccessible(true);
+            var offer = ((Map<?, ?>) field.get(null)).get(player);
+            if (offer == null) {
+                return null;
+            }
+            var accessor = offer.getClass().getDeclaredMethod("token");
+            accessor.setAccessible(true);
+            return (UUID) accessor.invoke(offer);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new GameTestAssertException(message);
+        }
+    }
+}

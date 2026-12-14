@@ -1,0 +1,237 @@
+{
+  "races": {
+    "medievalrpg:human": {
+      "standing_scale": 1,
+      "life_expectancy": 85,
+      "spawn_weight": 40,
+      "attribute_multipliers": {}
+    },
+    "medievalrpg:elf": {
+      "standing_scale": 1.0556,
+      "life_expectancy": 250,
+      "spawn_weight": 15,
+      "attribute_multipliers": {
+        "strength": 0.9,
+        "dexterity": 1.2,
+        "vitality": 0.9,
+        "intelligence": 1.2,
+        "wisdom": 1.1,
+        "agility": 1.2,
+        "resistance": 0.9
+      }
+    },
+    "medievalrpg:dark_elf": {
+      "standing_scale": 0.9167,
+      "life_expectancy": 230,
+      "spawn_weight": 10,
+      "attribute_multipliers": {
+        "dexterity": 1.15,
+        "agility": 1.25,
+        "charisma": 0.9
+      }
+    },
+    "medievalrpg:dwarf": {
+      "standing_scale": 0.5,
+      "life_expectancy": 170,
+      "spawn_weight": 15,
+      "attribute_multipliers": {
+        "strength": 1.2,
+        "vitality": 1.3,
+        "resistance": 1.5,
+        "agility": 0.8
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:mining": 1.5,
+        "medievalrpg:woodcutting": 1.4,
+        "medievalrpg:blacksmithing": 1.35,
+        "medievalrpg:carpentry": 1.25
+      },
+      "mastery_xp_multipliers": {
+        "medievalrpg:shields": 1.3,
+        "medievalrpg:axes": 1.25
+      }
+    },
+    "medievalrpg:orc": {
+      "standing_scale": 1.25,
+      "life_expectancy": 70,
+      "spawn_weight": 10,
+      "attribute_multipliers": {
+        "strength": 1.3,
+        "vitality": 1.2,
+        "intelligence": 0.8,
+        "wisdom": 0.8,
+        "resistance": 1.2,
+        "charisma": 0.9
+      }
+    },
+    "medievalrpg:beastfolk": {
+      "standing_scale": 1.1389,
+      "life_expectancy": 90,
+      "spawn_weight": 10,
+      "attribute_multipliers": {
+        "dexterity": 1.15,
+        "agility": 1.25
+      }
+    }
+  },
+  "classes": {
+    "medievalrpg:warrior": {
+      "attribute_multipliers": {
+        "strength": 1.4,
+        "vitality": 1.3,
+        "intelligence": 0.8,
+        "wisdom": 0.9,
+        "agility": 0.9,
+        "resistance": 1.4
+      },
+      "skills": [
+        "medievalrpg:power_strike"
+      ]
+    },
+    "medievalrpg:knight": {
+      "attribute_multipliers": {
+        "strength": 1.2,
+        "vitality": 1.25,
+        "resistance": 1.4,
+        "agility": 0.9
+      },
+      "skills": [
+        "medievalrpg:iron_guard"
+      ]
+    },
+    "medievalrpg:archer": {
+      "attribute_multipliers": {
+        "dexterity": 1.5,
+        "intelligence": 0.8,
+        "agility": 1.3,
+        "luck": 1.1
+      },
+      "skills": [
+        "medievalrpg:steady_aim"
+      ]
+    },
+    "medievalrpg:ranger": {
+      "attribute_multipliers": {
+        "dexterity": 1.25,
+        "agility": 1.25,
+        "wisdom": 1.1
+      },
+      "skills": [
+        "medievalrpg:trailcraft"
+      ]
+    },
+    "medievalrpg:assassin": {
+      "attribute_multipliers": {
+        "strength": 1.1,
+        "dexterity": 1.4,
+        "vitality": 0.9,
+        "intelligence": 0.9,
+        "wisdom": 0.9,
+        "agility": 1.5,
+        "charisma": 0.9,
+        "luck": 1.2
+      },
+      "skills": [
+        "medievalrpg:shadow_step"
+      ]
+    },
+    "medievalrpg:mage": {
+      "attribute_multipliers": {
+        "strength": 0.8,
+        "dexterity": 0.9,
+        "vitality": 0.8,
+        "intelligence": 1.5,
+        "wisdom": 1.4,
+        "resistance": 0.8
+      },
+      "skills": [
+        "medievalrpg:arcane_bolt"
+      ]
+    },
+    "medievalrpg:sorcerer": {
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "intelligence": 1.5,
+        "wisdom": 1.2,
+        "luck": 1.1
+      },
+      "skills": [
+        "medievalrpg:wild_magic"
+      ]
+    },
+    "medievalrpg:paladin": {
+      "attribute_multipliers": {
+        "strength": 1.2,
+        "vitality": 1.25,
+        "resistance": 1.2,
+        "wisdom": 1.2
+      },
+      "skills": [
+        "medievalrpg:beacon_of_light"
+      ]
+    },
+    "medievalrpg:cleric": {
+      "attribute_multipliers": {
+        "strength": 0.9,
+        "vitality": 1.1,
+        "wisdom": 1.5,
+        "charisma": 1.15
+      },
+      "skills": [
+        "medievalrpg:mending_prayer"
+      ]
+    },
+    "medievalrpg:druid": {
+      "attribute_multipliers": {
+        "wisdom": 1.35,
+        "intelligence": 1.2,
+        "agility": 1.1
+      },
+      "skills": [
+        "medievalrpg:roots_grasp"
+      ]
+    }
+  },
+  "skills": {
+    "medievalrpg:power_strike": {
+      "kind": "active",
+      "unlock_level": 5
+    },
+    "medievalrpg:iron_guard": {
+      "kind": "passive",
+      "unlock_level": 5
+    },
+    "medievalrpg:steady_aim": {
+      "kind": "passive",
+      "unlock_level": 5
+    },
+    "medievalrpg:trailcraft": {
+      "kind": "passive",
+      "unlock_level": 5
+    },
+    "medievalrpg:shadow_step": {
+      "kind": "active",
+      "unlock_level": 5
+    },
+    "medievalrpg:arcane_bolt": {
+      "kind": "active",
+      "unlock_level": 5
+    },
+    "medievalrpg:wild_magic": {
+      "kind": "passive",
+      "unlock_level": 5
+    },
+    "medievalrpg:beacon_of_light": {
+      "kind": "active",
+      "unlock_level": 5
+    },
+    "medievalrpg:mending_prayer": {
+      "kind": "active",
+      "unlock_level": 5
+    },
+    "medievalrpg:roots_grasp": {
+      "kind": "active",
+      "unlock_level": 5
+    }
+  }
+}

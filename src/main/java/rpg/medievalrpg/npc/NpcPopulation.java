@@ -1,0 +1,149 @@
+package rpg.medievalrpg.npc;
+
+import com.mojang.serialization.Dynamic;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+final class NpcPopulation extends SavedData {
+    private static final Factory<NpcPopulation> FACTORY = new Factory<>(NpcPopulation::new, NpcPopulation::load);
+    final Map<UUID, Resident> residents = new LinkedHashMap<>();
+    final List<Resident> living = new ArrayList<>();
+    int cursor;
+
+    static NpcPopulation get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_npc_population");
+    }
+
+    void add(Resident resident) {
+        if (residents.putIfAbsent(resident.id, resident) == null) {
+            if (resident.alive) {
+                living.add(resident);
+            }
+            setDirty();
+        }
+    }
+
+    void died(Resident resident) {
+        resident.alive = false;
+        living.remove(resident);
+        var spouse = residents.get(resident.partner);
+        if (spouse != null && spouse.alive) {
+            spouse.partner = null;
+        }
+        setDirty();
+    }
+
+    private static NpcPopulation load(CompoundTag tag, HolderLookup.Provider registries) {
+        var data = new NpcPopulation();
+        for (var element : tag.getList("residents", Tag.TAG_COMPOUND)) {
+            var row = (CompoundTag) element;
+            if (!row.hasUUID("id")) {
+                continue;
+            }
+            NpcIdentity.CODEC.parse(new Dynamic<>(NbtOps.INSTANCE, row.getCompound("identity"))).result().ifPresent(identity -> {
+                var member = new Resident(row.getUUID("id"), identity, row.getString("surname"), row.getBoolean("alive"),
+                        row.getLong("next_birthday"));
+                member.home = row.contains("home", Tag.TAG_LONG) ? BlockPos.of(row.getLong("home")) : null;
+                member.household = row.contains("household", Tag.TAG_LONG) ? BlockPos.of(row.getLong("household")) : null;
+                member.village = BlockPos.of(row.getLong("village"));
+                member.partner = row.hasUUID("partner") ? row.getUUID("partner") : null;
+                member.parentA = row.hasUUID("parent_a") ? row.getUUID("parent_a") : null;
+                member.parentB = row.hasUUID("parent_b") ? row.getUUID("parent_b") : null;
+                member.nextBirth = row.getLong("next_birth");
+                member.work = row.contains("work", Tag.TAG_LONG) ? BlockPos.of(row.getLong("work")) : null;
+                member.role = row.getString("role");
+                var relationships = row.getList("relationships", Tag.TAG_COMPOUND);
+                for (int i = 0; i < Math.min(32, relationships.size()); i++) {
+                    var relation = relationships.getCompound(i);
+                    if (relation.hasUUID("player")) {
+                        member.relationships.put(relation.getUUID("player"),
+                                new Relation(Math.clamp(relation.getInt("score"), -100, 100), relation.getLong("tick")));
+                    }
+                }
+                data.add(member);
+            });
+        }
+        data.setDirty(false);
+        return data;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        var rows = new ListTag();
+        for (var resident : residents.values()) {
+            var row = new CompoundTag();
+            row.putUUID("id", resident.id);
+            row.put("identity", NpcIdentity.CODEC.encodeStart(NbtOps.INSTANCE, resident.identity).getOrThrow());
+            row.putString("surname", resident.surname);
+            row.putBoolean("alive", resident.alive);
+            row.putLong("next_birthday", resident.nextBirthday);
+            row.putLong("next_birth", resident.nextBirth);
+            row.putLong("village", resident.village.asLong());
+            row.putString("role", resident.role);
+            if (resident.home != null) row.putLong("home", resident.home.asLong());
+            if (resident.household != null) row.putLong("household", resident.household.asLong());
+            if (resident.work != null) row.putLong("work", resident.work.asLong());
+            if (resident.partner != null) row.putUUID("partner", resident.partner);
+            if (resident.parentA != null) row.putUUID("parent_a", resident.parentA);
+            if (resident.parentB != null) row.putUUID("parent_b", resident.parentB);
+            var relationships = new ListTag();
+            resident.relationships.forEach((player, relation) -> {
+                var entry = new CompoundTag();
+                entry.putUUID("player", player);
+                entry.putInt("score", relation.score());
+                entry.putLong("tick", relation.tick());
+                relationships.add(entry);
+            });
+            row.put("relationships", relationships);
+            rows.add(row);
+        }
+        tag.putInt("version", 1);
+        tag.put("residents", rows);
+        return tag;
+    }
+
+    record Relation(int score, long tick) {}
+
+    static final class Resident {
+        final UUID id;
+        final String surname;
+        NpcIdentity identity;
+        boolean alive;
+        long nextBirthday;
+        long nextBirth;
+        BlockPos village = BlockPos.ZERO;
+        BlockPos home;
+        BlockPos household;
+        BlockPos work;
+        List<BlockPos> cropPositions;
+        String role = "";
+        UUID partner;
+        UUID parentA;
+        UUID parentB;
+        final LinkedHashMap<UUID, Relation> relationships = new LinkedHashMap<>();
+
+        Resident(UUID id, NpcIdentity identity, String surname, boolean alive, long nextBirthday) {
+            this.id = id;
+            this.identity = identity;
+            this.surname = surname;
+            this.alive = alive;
+            this.nextBirthday = nextBirthday;
+        }
+
+        boolean adult() {
+            return identity.years() >= 18;
+        }
+    }
+}

@@ -1,0 +1,200 @@
+package rpg.medievalrpg.networking;
+
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ConfigurationTask;
+import net.minecraft.server.network.ServerConfigurationPacketListenerImpl;
+import net.neoforged.neoforge.network.configuration.ICustomConfigurationTask;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.event.RegisterConfigurationTasksEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import rpg.medievalrpg.mixin.PlayerListStorageAccess;
+import rpg.medievalrpg.player.PlayerProfile;
+import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.character.CharacterIdentity;
+import rpg.medievalrpg.player.character.RacialScale;
+import rpg.medievalrpg.player.progression.ProgressionService;
+import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.village.StarterSettlement;
+
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.function.Consumer;
+
+public final class CharacterOnboarding {
+    private static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(ResourceLocation.parse("medievalrpg:character_creation"));
+    private static final Map<Connection, Session> SESSIONS = new WeakHashMap<>();
+    private static Consumer<IPayloadContext> openScreen = ignored -> {};
+    private final Map<Connection, IPayloadContext> awaitingSettlement = new HashMap<>();
+    private final CharacterCatalog catalog;
+    private final ProgressionService progression;
+
+    public CharacterOnboarding(CharacterCatalog catalog, ProgressionService progression) {
+        this.catalog = catalog;
+        this.progression = progression;
+    }
+
+    public static void setScreenHandler(Consumer<IPayloadContext> handler) {
+        openScreen = handler;
+    }
+
+    public void registerPackets(RegisterPayloadHandlersEvent event) {
+        var registration = event.registrar(ProfileSnapshot.PROTOCOL);
+        registration.configurationToClient(Prompt.TYPE, StreamCodec.unit(Prompt.INSTANCE),
+                (packet, context) -> openScreen.accept(context));
+        registration.configurationToServer(CharacterPackets.Create.TYPE, CharacterPackets.Create.CODEC, this::confirm);
+    }
+
+    public void registerTask(RegisterConfigurationTasksEvent event) {
+        if (!(event.getListener() instanceof ServerConfigurationPacketListenerImpl listener)
+                || !(listener.getMainThreadEventLoop() instanceof MinecraftServer server)) {
+            return;
+        }
+        event.register(new ICustomConfigurationTask() {
+            @Override
+            public Type type() {
+                return TASK;
+            }
+
+            @Override
+            public void run(Consumer<CustomPacketPayload> sender) {
+                server.execute(() -> openTask(server, listener, sender));
+            }
+        });
+    }
+
+    private void openTask(MinecraftServer server, ServerConfigurationPacketListenerImpl listener,
+                          Consumer<CustomPacketPayload> sender) {
+        if (!listener.isAcceptingMessages()) {
+            return;
+        }
+        try {
+            if (!needsCharacter(server, listener)) {
+                listener.finishCurrentTask(TASK);
+                return;
+            }
+            if (StarterSettlement.unavailable(server.overworld())) {
+                listener.disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
+                return;
+            }
+            synchronized (SESSIONS) {
+                SESSIONS.put(listener.getConnection(), new Session(this, null));
+            }
+            sender.accept(Prompt.INSTANCE);
+        } catch (IOException | RuntimeException ex) {
+            rpg.medievalrpg.Medievalrpg.logCharacterLoadFailure(ex);
+            listener.disconnect(Component.translatable("creation.medievalrpg.profile_error"));
+        }
+    }
+
+    private boolean needsCharacter(MinecraftServer server, ServerConfigurationPacketListenerImpl listener) throws IOException {
+        var owner = listener.getOwner();
+        var data = server.isSingleplayerOwner(owner) ? server.getWorldData().getLoadedPlayerTag() : null;
+        if (data == null) {
+            var directory = ((PlayerListStorageAccess) server.getPlayerList()).medievalrpg$getStorage().getPlayerDir().toPath();
+            try {
+                data = NbtIo.readCompressed(directory.resolve(owner.getId() + ".dat"), NbtAccounter.create(32L * 1024 * 1024));
+            } catch (NoSuchFileException ignored) {
+                try {
+                    data = NbtIo.readCompressed(directory.resolve(owner.getId() + ".dat_old"), NbtAccounter.create(32L * 1024 * 1024));
+                } catch (NoSuchFileException absent) {
+                    return true;
+                }
+            }
+        }
+        var stored = data.getCompound("neoforge:attachments").get("medievalrpg:player_profile");
+        if (stored == null) {
+            return true;
+        }
+        var profile = PlayerProfile.SERIALIZER.read(null, stored, server.registryAccess());
+        if (profile.canCreateCharacter()) {
+            return true;
+        }
+        if (profile.character().isEmpty()) {
+            throw new IOException("Invalid saved Medieval RPG character profile");
+        }
+        return false;
+    }
+
+    private void confirm(CharacterPackets.Create packet, IPayloadContext context) {
+        synchronized (SESSIONS) {
+            var session = SESSIONS.get(context.connection());
+            if (session == null || session.identity != null) {
+                return;
+            }
+            if (!catalog.races().containsKey(packet.race()) || !catalog.classes().containsKey(packet.archetype())
+                    || !CharacterIdentity.validName(packet.name())) {
+                context.reply(Prompt.INSTANCE);
+                return;
+            }
+            SESSIONS.put(context.connection(), new Session(this,
+                    new CharacterIdentity(packet.name(), packet.race(), packet.archetype())));
+        }
+        awaitingSettlement.put(context.connection(), context);
+    }
+
+    public void onTick(ServerTickEvent.Post event) {
+        if (awaitingSettlement.isEmpty()) return;
+        var level = event.getServer().overworld();
+        awaitingSettlement.entrySet().removeIf(entry -> {
+            if (!entry.getKey().isConnected()) return true;
+            if (StarterSettlement.preparing(level)) return false;
+            if (StarterSettlement.unavailable(level)) {
+                entry.getValue().disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
+            } else {
+                entry.getValue().finishCurrentTask(TASK);
+            }
+            return true;
+        });
+    }
+
+    public void onStopping(ServerStoppingEvent event) {
+        awaitingSettlement.clear();
+    }
+
+    public static void applyBeforeSpawn(Connection connection, ServerPlayer player) {
+        Session session;
+        synchronized (SESSIONS) {
+            session = SESSIONS.remove(connection);
+        }
+        if (session == null || session.identity == null) {
+            return;
+        }
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        var updated = profile.createCharacter(session.identity);
+        if (updated.isEmpty()) {
+            return;
+        }
+        var race = session.onboarding.catalog.races().get(session.identity.race());
+        StarterSettlement.spawn(player).ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+        if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
+            throw new IllegalStateException("No safe spawn space for the chosen race");
+        }
+        player.setData(ModAttachments.PLAYER_PROFILE, updated.orElseThrow());
+        session.onboarding.progression.applyCharacterAttributes(player);
+    }
+
+    private record Session(CharacterOnboarding onboarding, CharacterIdentity identity) {}
+
+    private record Prompt() implements CustomPacketPayload {
+        private static final Prompt INSTANCE = new Prompt();
+        private static final Type<Prompt> TYPE = new Type<>(ResourceLocation.parse("medievalrpg:begin_character_creation"));
+
+        @Override
+        public Type<Prompt> type() {
+            return TYPE;
+        }
+    }
+}

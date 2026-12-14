@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "rpg.medievalrpg.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerListStorageAccess",
+    "PlayerListJoinMixin",
+    "InventoryMenuPouchMixin",
+    "PlayerPouchDropsMixin",
+    "HarvestTrainingMixin",
+    "HarvestFarmlandMixin",
+    "VillagerBreedingMixin"
+  ],
+  "client": [
+    "ToastComponentMixin",
+    "InventoryScreenPouchMixin",
+    "LegacySkinAccess",
+    "NpcRendererMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+  }
+}

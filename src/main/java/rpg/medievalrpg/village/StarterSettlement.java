@@ -1,0 +1,611 @@
+package rpg.medievalrpg.village;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.BlockIgnoreProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Enemy;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import rpg.medievalrpg.npc.MedievalVillagers;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.Optional;
+
+public final class StarterSettlement {
+    private static final int RADIUS = OrganicVillagePlan.RADIUS;
+    private static final int LEGACY_RADIUS = StarterVillagePlan.FOOTPRINT / 2;
+    private static final int MAX_GRADING = 4;
+    private static final int BUILD_HEIGHT = 12;
+    private static final int MAX_SURVEYS = 12;
+    private static final int STRUCTURE_CLEARANCE = 21;
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private static final TicketType<ChunkPos> SURVEY_TICKET =
+            TicketType.create("medievalrpg_starter_survey", Comparator.comparingLong(ChunkPos::toLong));
+    private final MedievalVillagers villagers;
+    private SiteSearch search;
+
+    public StarterSettlement(MedievalVillagers villagers) {
+        this.villagers = villagers;
+    }
+
+    public void onServerStarted(ServerStartedEvent event) {
+        var server = event.getServer();
+        if (server instanceof net.minecraft.gametest.framework.GameTestServer) {
+            return;
+        }
+        ServerLevel level = server.overworld();
+        var data = StarterVillageData.get(level);
+        if (data.plaza().isEmpty() && (level.getGameTime() == 0 || data.failed() || data.preparing())) {
+            data.beginPreparation();
+            search = new SiteSearch(level.getSharedSpawnPos());
+        }
+    }
+
+    public void onTick(ServerTickEvent.Post event) {
+        if (search == null) return;
+        var level = event.getServer().overworld();
+        if (StarterVillageData.get(level).plaza().isPresent() || search.advance(level)) {
+            search.release(level);
+            search = null;
+        }
+    }
+
+    public void onStopping(ServerStoppingEvent event) {
+        if (search != null) {
+            search.release(event.getServer().overworld());
+            search = null;
+        }
+    }
+
+    public static boolean preparing(ServerLevel level) {
+        return StarterVillageData.get(level).preparing();
+    }
+
+    public static BlockPos legacyHousehold(ServerLevel level, BlockPos village, BlockPos bed) {
+        int radius = StarterVillageData.get(level).radius();
+        int parcel = radius * 2 / StarterVillagePlan.GRID;
+        return new BlockPos(Math.floorDiv(bed.getX() - village.getX() + radius, parcel), 0,
+                Math.floorDiv(bed.getZ() - village.getZ() + radius, parcel));
+    }
+
+    public static boolean unavailable(ServerLevel level) {
+        return StarterVillageData.get(level).failed();
+    }
+
+    public void protectPlaza(MobSpawnEvent.PositionCheck event) {
+        if (event.getSpawnType() != MobSpawnType.NATURAL || !(event.getEntity() instanceof Enemy)
+                || !(event.getLevel() instanceof ServerLevel level) || level != level.getServer().overworld()) {
+            return;
+        }
+        var data = StarterVillageData.get(level);
+        data.settlementSpawn().ifPresent(center -> {
+            if (isWithinDistrict(center, event.getEntity().blockPosition(), data.radius())) {
+                event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+            }
+        });
+    }
+
+    public static boolean isWithinDistrict(BlockPos center, BlockPos point) {
+        return isWithinDistrict(center, point, LEGACY_RADIUS);
+    }
+
+    public static boolean isWithinDistrict(ServerLevel level, BlockPos center, BlockPos point) {
+        return isWithinDistrict(center, point, StarterVillageData.get(level).radius());
+    }
+
+    private static boolean isWithinDistrict(BlockPos center, BlockPos point, int radius) {
+        int dx = point.getX() - center.getX();
+        int dy = point.getY() - center.getY();
+        int dz = point.getZ() - center.getZ();
+        return dx >= -radius && dx < radius && dz >= -radius && dz < radius && dy >= -BUILD_HEIGHT && dy < BUILD_HEIGHT * 2;
+    }
+
+    public static Optional<BlockPos> spawn(ServerPlayer player) {
+        if (player.serverLevel() != player.getServer().overworld()) {
+            return Optional.empty();
+        }
+        return StarterVillageData.get(player.serverLevel()).settlementSpawn().flatMap(center -> {
+            for (var candidate : BlockPos.withinManhattan(center, 8, 2, 8)) {
+                var floor = candidate.below();
+                if (player.serverLevel().getBlockState(floor).isFaceSturdy(player.serverLevel(), floor, Direction.UP)
+                        && player.serverLevel().getBlockState(candidate).isAir()
+                        && player.serverLevel().noCollision(player, EntityDimensions.scalable(0.75F, 2.25F)
+                                .makeBoundingBox(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5))) {
+                    return Optional.of(candidate.immutable());
+                }
+            }
+            throw new IllegalStateException("No safe first appearance position remains in the starter plaza");
+        });
+    }
+
+    public boolean build(ServerLevel level, BlockPos origin) {
+        var data = StarterVillageData.get(level);
+        if (data.plaza().isPresent() || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            return false;
+        }
+        var nearby = new SiteSearch(origin);
+        nearby.tried.add(ChunkPos.asLong(origin.getX(), origin.getZ()));
+        var site = survey(level, origin.getX(), origin.getZ());
+        if (site != null) return build(level, site);
+        while (nearby.expand(level)) {
+            nearby.scan(level, Long.MAX_VALUE);
+            for (var candidate : nearby.candidates.stream().limit(nearby.limit()).toList()) {
+                nearby.tried.add(ChunkPos.asLong(candidate.x(), candidate.z()));
+                site = survey(level, candidate.x(), candidate.z());
+                if (site != null) return build(level, site);
+            }
+        }
+        return false;
+    }
+
+    private boolean build(ServerLevel level, BuildSite site) {
+        var data = StarterVillageData.get(level);
+        var plan = site.plan();
+        var templates = new HashMap<ResourceLocation, StructureTemplate>();
+        for (var plot : plan.plots()) {
+            var definition = plot.template();
+            if (!templates.containsKey(definition.id())) {
+                var template = level.getStructureManager().get(definition.id());
+                if (template.isEmpty() || template.get().getSize().getX() != definition.width()
+                        || template.get().getSize().getZ() != definition.depth()) {
+                    LogUtils.getLogger().error("Missing or invalid village structure {}", definition.id());
+                    return false;
+                }
+                templates.put(definition.id(), template.get());
+            }
+        }
+        site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(pos.getX(), pos.getZ())));
+        for (var plot : plan.plots()) {
+            int y = site.floors().get(plot);
+            for (int dx = 0; dx < plot.width(); dx++) {
+                for (int dz = 0; dz < plot.depth(); dz++) {
+                    grade(level, site, plot.west() + dx, plot.north() + dz, y, Blocks.GRASS_BLOCK);
+                }
+            }
+            placeTemplate(level, site, plot, y, templates.get(plot.template().id()));
+        }
+
+        var farms = new HashMap<BlockPos, List<BlockPos>>();
+        for (var plot : plan.plots()) {
+            if (plot.role() != StarterVillagePlan.Role.FARM) continue;
+            var placement = TemplatePlacement.at(plot, site.floors().get(plot));
+            farms.put(placement.at(plot.template().assignment()), cropPositions(templates.get(plot.template().id()), placement));
+        }
+        int inhabitants = populate(level, site);
+        data.complete(plan.center(), site.gate(), inhabitants, OrganicVillagePlan.DISTRICT_RADIUS, farms, site.patrol());
+        LogUtils.getLogger().info("Medieval RPG starter settlement built at {}, with {} plots and {} residents",
+                plan.center(), plan.plots().size(), inhabitants);
+        return true;
+    }
+
+    // Compare ungenerated terrain first. Request FULL chunks only for one shortlisted site at a time.
+    private final class SiteSearch {
+        private static final int RANGE = 8;
+        private final Set<Long> tried = new HashSet<>();
+        private final Map<Long, Integer> baseHeights = new HashMap<>();
+        private final long start = System.nanoTime();
+        private final BlockPos origin;
+        private final List<TerrainCandidate> candidates = new ArrayList<>();
+        private List<ChunkPos> tickets = List.of();
+        private int scanned;
+        private int attempted;
+        private int band;
+        private int range;
+
+        private int side() {
+            return range * 2 + 1;
+        }
+
+        private int limit() {
+            return switch (band) {
+                case 0 -> 1;
+                case 1 -> 2;
+                case 2 -> 3;
+                default -> MAX_SURVEYS;
+            };
+        }
+
+        SiteSearch(BlockPos origin) {
+            this.origin = origin;
+            candidates.add(new TerrainCandidate(origin.getX(), origin.getZ(), 0, 0));
+            scanned = 1;
+        }
+
+        boolean advance(ServerLevel level) {
+            if (scanned < side() * side()) {
+                scan(level, System.nanoTime() + 8_000_000L);
+                return false;
+            }
+            if (attempted >= Math.min(limit(), candidates.size())) {
+                if (expand(level)) return false;
+                LogUtils.getLogger().error("No suitable terrain for the starter settlement in the bounded search around {}", origin);
+                StarterVillageData.get(level).recordFailure();
+                return true;
+            }
+            var candidate = candidates.get(attempted);
+            var chunks = level.getChunkSource();
+            if (tickets.isEmpty()) {
+                int x = candidate.x(), z = candidate.z();
+                tickets = ChunkPos.rangeClosed(new ChunkPos((x - RADIUS - 1) >> 4, (z - RADIUS - 1) >> 4),
+                        new ChunkPos((x + RADIUS) >> 4, (z + RADIUS) >> 4)).toList();
+                tickets.forEach(pos -> chunks.addRegionTicket(SURVEY_TICKET, pos, 0, pos));
+                return false;
+            }
+            for (var pos : tickets) {
+                if (chunks.getChunkNow(pos.x, pos.z) == null) return false;
+            }
+            tried.add(ChunkPos.asLong(candidate.x(), candidate.z()));
+            var site = survey(level, candidate.x(), candidate.z());
+            if (site != null) {
+                long found = System.nanoTime();
+                if (!build(level, site)) StarterVillageData.get(level).recordFailure();
+                else LogUtils.getLogger().info("Starter settlement timing: {} ms locating and loading {} site(s), {} ms building",
+                        (found - start) / 1_000_000, tried.size(), (System.nanoTime() - found) / 1_000_000);
+                return true;
+            }
+            release(level);
+            attempted++;
+            return false;
+        }
+
+        private boolean expand(ServerLevel level) {
+            if (band == 4 || level.getChunkSource().getGenerator() instanceof FlatLevelSource) return false;
+            band++;
+            range = switch (band) {
+                case 1, 2 -> 2;
+                default -> RANGE;
+            };
+            scanned = 0;
+            attempted = 0;
+            candidates.clear();
+            return true;
+        }
+
+        private void scan(ServerLevel level, long deadline) {
+            do {
+                score(level, scanned % side() - range, scanned / side() - range);
+                scanned++;
+            } while (scanned < side() * side() && System.nanoTime() < deadline);
+            if (scanned == side() * side()) {
+                candidates.sort(Comparator.comparingInt(TerrainCandidate::relief)
+                        .thenComparingInt(TerrainCandidate::distance));
+            }
+        }
+
+        void release(ServerLevel level) {
+            tickets.forEach(pos -> level.getChunkSource().removeRegionTicket(SURVEY_TICKET, pos, 0, pos));
+            tickets = List.of();
+        }
+
+        private void score(ServerLevel level, int dx, int dz) {
+            int spacing = switch (band) {
+                case 1 -> 48;
+                case 4 -> RADIUS * 8;
+                default -> RADIUS * 2;
+            };
+            if (band == 4 && Math.max(Math.abs(dx), Math.abs(dz)) <= 2) return;
+            int x = origin.getX() + dx * spacing, z = origin.getZ() + dz * spacing;
+            if (tried.contains(ChunkPos.asLong(x, z))) return;
+            var generator = level.getChunkSource().getGenerator();
+            int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+            int submerged = 0;
+            for (int ox = -2; ox <= 2; ox++) {
+                for (int oz = -2; oz <= 2; oz++) {
+                    int sx = x + ox * RADIUS / 2, sz = z + oz * RADIUS / 2;
+                    int y = baseHeight(level, sx, sz);
+                    if (y < generator.getSeaLevel() && ++submerged > 15) return;
+                    low = Math.min(y, low);
+                    high = Math.max(y, high);
+                }
+            }
+            candidates.add(new TerrainCandidate(x, z, high - low + submerged * 5, dx * dx + dz * dz));
+        }
+
+        private int baseHeight(ServerLevel level, int x, int z) {
+            var chunks = level.getChunkSource();
+            return baseHeights.computeIfAbsent(ChunkPos.asLong(x, z), ignored -> chunks.getGenerator()
+                    .getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, chunks.randomState()));
+        }
+    }
+
+    private record TerrainCandidate(int x, int z, int relief, int distance) {}
+
+    private static BuildSite survey(ServerLevel level, int cx, int cz) {
+        int west = cx - RADIUS - 1, north = cz - RADIUS - 1;
+        int size = RADIUS * 2 + 2;
+        if (!level.getWorldBorder().isWithinBounds(new BlockPos(west, 0, north))
+                || !level.getWorldBorder().isWithinBounds(new BlockPos(west + size - 1, 0, north + size - 1))) {
+            return reject(cx, cz, "outside world border");
+        }
+        int[][] ground = new int[size][size];
+        int[][] surface = new int[size][size];
+        boolean[][] wet = new boolean[size][size];
+        var pos = new BlockPos.MutableBlockPos();
+        int minHeight = level.getMinBuildHeight();
+        for (int dx = 0; dx < size; dx++) {
+            for (int dz = 0; dz < size; dz++) {
+                int x = west + dx, z = north + dz;
+                var chunk = level.getChunk(x >> 4, z >> 4);
+                pos.set(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x, z), z);
+                int snow = minHeight;
+                while (pos.getY() >= minHeight) {
+                    var state = chunk.getBlockState(pos);
+                    if (!state.getFluidState().isEmpty()) {
+                        wet[dx][dz] = true;
+                        break;
+                    }
+                    if (state.is(Blocks.SNOW) || state.is(Blocks.POWDER_SNOW)) {
+                        snow = Math.max(snow, pos.getY() + 1);
+                    } else if (!state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES)
+                            && state.isFaceSturdy(level, pos, Direction.UP)) {
+                        break;
+                    } else {
+                        snow = minHeight;
+                    }
+                    pos.move(Direction.DOWN);
+                }
+                ground[dx][dz] = pos.getY() + 1;
+                surface[dx][dz] = Math.max(ground[dx][dz], snow);
+                wet[dx][dz] |= pos.getY() < minHeight || surface[dx][dz] + STRUCTURE_CLEARANCE >= level.getMaxBuildHeight();
+            }
+        }
+        var terrain = new OrganicVillagePlan.Terrain(ground, surface, wet);
+        var centers = new ArrayList<BlockPos>();
+        centers.add(BlockPos.ZERO);
+        for (int step = 24; step <= OrganicVillagePlan.MAX_CENTER_SHIFT; step += 24) {
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                centers.add(BlockPos.ZERO.relative(direction, step));
+                centers.add(BlockPos.ZERO.relative(direction, step).relative(direction.getClockWise(), step));
+            }
+        }
+        // Retry locally using the same chunk rectangle before paying to generate any additional chunks.
+        centers.subList(1, centers.size()).sort(Comparator.comparingInt(offset -> localCenterScore(terrain, offset)));
+        int attempted = 0;
+        for (var offset : centers) {
+            if (localCenterScore(terrain, offset) == Integer.MAX_VALUE) continue;
+            if (++attempted > 5) break;
+            var layout = new OrganicVillagePlan(cx, cz, terrain, level.getSeed(), offset.getX(), offset.getZ()).place();
+            if (layout != null) {
+                return new BuildSite(layout.plan(), layout.gate(), layout.floors(), layout.roads(), ground,
+                        west, north, layout.patrol());
+            }
+        }
+        return reject(cx, cz, "not enough connected dry ground");
+    }
+
+    private static int localCenterScore(OrganicVillagePlan.Terrain terrain, BlockPos offset) {
+        int x = RADIUS + 1 + offset.getX(), z = RADIUS + 1 + offset.getZ();
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (int dx = -7; dx <= 7; dx++) {
+            for (int dz = -7; dz <= 7; dz++) {
+                if (terrain.wet()[x + dx][z + dz]) return Integer.MAX_VALUE;
+                low = Math.min(low, terrain.ground()[x + dx][z + dz]);
+                high = Math.max(high, terrain.surface()[x + dx][z + dz]);
+            }
+        }
+        if (high - low > 6) return Integer.MAX_VALUE;
+        int water = 0;
+        for (int dx = -48; dx <= 48; dx += 8) {
+            for (int dz = -48; dz <= 48; dz += 8) {
+                if (terrain.wet()[x + dx][z + dz]) water++;
+            }
+        }
+        return water * 4 + (high - low) * 8 + offset.distManhattan(BlockPos.ZERO);
+    }
+
+    private static BuildSite reject(int x, int z, String reason) {
+        LogUtils.getLogger().debug("Rejected starter settlement at {}, {} ({})", x, z, reason);
+        return null;
+    }
+
+    private record BuildSite(StarterVillagePlan plan, BlockPos gate,
+                             Map<StarterVillagePlan.Plot, Integer> floors, Map<BlockPos, Integer> roads, int[][] surfaces,
+                             int west, int north, List<BlockPos> patrol) {
+        int surface(int x, int z) {
+            return surfaces[x - west][z - north];
+        }
+    }
+
+    private static Block roadMaterial(int x, int z) {
+        return switch (Math.floorMod(net.minecraft.util.Mth.getSeed(x, 0, z), 9)) {
+            case 0, 1, 2 -> Blocks.DEEPSLATE_BRICKS;
+            case 3, 4 -> Blocks.POLISHED_DEEPSLATE;
+            default -> Blocks.COBBLED_DEEPSLATE;
+        };
+    }
+
+    private static void grade(ServerLevel level, BuildSite site, int x, int z, int y, Block ground) {
+        int surface = site.surface(x, z);
+        for (int h = surface; h < y - 1; h++) {
+            put(level, x, h, z, h < y - MAX_GRADING ? Blocks.STONE : Blocks.DIRT);
+        }
+        put(level, x, y - 1, z, ground);
+        int top = Math.min(y + STRUCTURE_CLEARANCE, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z));
+        for (int h = y; h < top; h++) {
+            var pos = new BlockPos(x, h, z);
+            if (!level.getBlockState(pos).isAir()) {
+                put(level, x, h, z, Blocks.AIR);
+            }
+        }
+    }
+
+    private record TemplatePlacement(BlockPos origin, Rotation rotation) {
+        static TemplatePlacement at(StarterVillagePlan.Plot plot, int y) {
+            var template = plot.template();
+            var farCorner = new BlockPos(template.width() - 1, 0, template.depth() - 1).rotate(plot.rotation());
+            return new TemplatePlacement(new BlockPos(plot.west() + 1 - Math.min(0, farCorner.getX()), y - template.entrance().getY() + entranceRise(plot.role()),
+                    plot.north() + 1 - Math.min(0, farCorner.getZ())), plot.rotation());
+        }
+
+        BlockPos at(BlockPos relative) {
+            return origin.offset(relative.rotate(rotation));
+        }
+    }
+
+    public static List<BlockPos> farmCrops(ServerLevel level, BlockPos village, BlockPos station) {
+        var data = StarterVillageData.get(level);
+        if (data.radius() == OrganicVillagePlan.DISTRICT_RADIUS) return data.cropsAt(station);
+        if (data.radius() != LEGACY_RADIUS) return List.of();
+        var plan = StarterVillagePlan.at(village, level.getSeed());
+        for (var plot : plan.plots()) {
+            if (plot.role() != StarterVillagePlan.Role.FARM || !plot.contains(station.getX(), station.getZ())) continue;
+            var definition = plot.template();
+            var placement = TemplatePlacement.at(plot, station.getY() - definition.assignment().getY()
+                    + definition.entrance().getY());
+            if (!placement.at(definition.assignment()).equals(station)) continue;
+            return level.getStructureManager().get(definition.id()).map(template -> cropPositions(template, placement))
+                    .orElse(List.of());
+        }
+        return List.of();
+    }
+
+    private static List<BlockPos> cropPositions(StructureTemplate template, TemplatePlacement placement) {
+        return template.filterBlocks(placement.origin(), new StructurePlaceSettings().setRotation(placement.rotation()), Blocks.WHEAT)
+                .stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
+    }
+
+    public static List<BlockPos> patrolPoints(ServerLevel level) {
+        return StarterVillageData.get(level).patrol();
+    }
+
+    private static void placeTemplate(ServerLevel level, BuildSite site, StarterVillagePlan.Plot plot, int y,
+                                      StructureTemplate template) {
+        var placement = TemplatePlacement.at(plot, y);
+        var settings = new StructurePlaceSettings().setRotation(placement.rotation()).setIgnoreEntities(true)
+                .addProcessor(BlockIgnoreProcessor.STRUCTURE_AND_AIR)
+                .addProcessor(JigsawReplacementProcessor.INSTANCE);
+        template.placeInWorld(level, placement.origin(), placement.origin(), settings, level.getRandom(), FLAGS);
+        for (var doorBlock : new Block[]{Blocks.SPRUCE_DOOR}) {
+            for (var door : template.filterBlocks(placement.origin(), settings, doorBlock)) {
+                var state = level.getBlockState(door.pos());
+                if (state.is(doorBlock)) {
+                    var hinge = state.getValue(DoorBlock.HINGE) == DoorHingeSide.LEFT
+                            ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT;
+                    level.setBlock(door.pos(), state.setValue(DoorBlock.FACING,
+                            state.getValue(DoorBlock.FACING).getOpposite()).setValue(DoorBlock.HINGE, hinge), FLAGS);
+                }
+            }
+        }
+        var definition = plot.template();
+        if (definition.extraStation() != null) {
+            place(level, placement.at(definition.assignment()), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(definition.extraStation()));
+        }
+        if (plot.role() == StarterVillagePlan.Role.PLAZA) {
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                var edge = new BlockPos(definition.width() / 2, definition.entrance().getY(), definition.depth() / 2)
+                        .relative(direction, definition.width() / 2 + 1);
+                var front = placement.rotation().rotate(direction);
+                connectEntrance(level, site, plot, placement.at(edge), front, y, 3);
+            }
+        } else {
+            var front = placement.rotation().rotate(definition.front());
+            connectEntrance(level, site, plot, placement.at(definition.entrance()), front, y, definition.pathWidth());
+        }
+    }
+
+    private static void connectEntrance(ServerLevel level, BuildSite site, StarterVillagePlan.Plot plot,
+                                        BlockPos start, Direction front, int plotGround, int width) {
+        var side = front.getClockWise();
+        // The wide template has a second door counterclockwise from its approach.
+        for (var center = start; ; center = center.relative(front)) {
+            for (int offset = 2 - width; offset <= 1; offset++) {
+                var pos = center.relative(side, offset);
+                Integer ground = inside(plot, pos) ? Integer.valueOf(plotGround) : site.roads().get(pos.atY(0));
+                if (ground != null) {
+                    place(level, pos.atY(ground - 1), roadMaterial(pos.getX(), pos.getZ()));
+                    if (entranceRise(plot.role()) > 0 && start.getY() == ground + 1) {
+                        if (center.equals(start)) {
+                            place(level, pos.atY(ground), Blocks.DEEPSLATE_BRICKS);
+                        } else if (center.equals(start.relative(front))) {
+                            place(level, pos.atY(ground), Blocks.DEEPSLATE_BRICK_SLAB);
+                        }
+                    }
+                }
+            }
+            if (!inside(plot, center)) {
+                return;
+            }
+        }
+    }
+
+    private static int entranceRise(StarterVillagePlan.Role role) {
+        return role == StarterVillagePlan.Role.HOME || role == StarterVillagePlan.Role.MARKET ? 1 : 0;
+    }
+
+    private static boolean inside(StarterVillagePlan.Plot plot, BlockPos pos) {
+        return plot.contains(pos.getX(), pos.getZ());
+    }
+
+    private static void place(ServerLevel level, BlockPos position, Block block) {
+        level.setBlock(position, block.defaultBlockState(), FLAGS);
+    }
+
+    private int populate(ServerLevel level, BuildSite site) {
+        var plan = site.plan();
+        int count = 0;
+        Map<StarterVillagePlan.Role, VillagerProfession> jobs = new EnumMap<>(StarterVillagePlan.Role.class);
+        jobs.put(StarterVillagePlan.Role.SMITHY, VillagerProfession.TOOLSMITH);
+        jobs.put(StarterVillagePlan.Role.FARM, VillagerProfession.FARMER);
+        jobs.put(StarterVillagePlan.Role.MARKET, VillagerProfession.SHEPHERD);
+        jobs.put(StarterVillagePlan.Role.GUILD, VillagerProfession.LIBRARIAN);
+        jobs.put(StarterVillagePlan.Role.INN, VillagerProfession.FISHERMAN);
+        jobs.put(StarterVillagePlan.Role.BARRACKS, VillagerProfession.WEAPONSMITH);
+        for (var plot : plan.plots()) {
+            if (plot.role() == StarterVillagePlan.Role.PLAZA) {
+                continue;
+            }
+            int y = site.floors().get(plot);
+            int residents = plot.role() == StarterVillagePlan.Role.HOME ? 2 : 1;
+            var layout = TemplatePlacement.at(plot, y);
+            var template = plot.template();
+            var front = layout.rotation().rotate(template.front());
+            var approach = layout.at(template.entrance()).relative(front, 2);
+            for (int i = 0; i < residents; i++) {
+                var position = approach.relative(front, i);
+                position = position.atY(site.roads().getOrDefault(position.atY(0), y));
+                var role = plot.role().name().toLowerCase(java.util.Locale.ROOT);
+                var assignment = layout.at(i == 0 ? template.assignment() : template.secondBed());
+                BlockPos household = plot.role() == StarterVillagePlan.Role.HOME
+                        ? new BlockPos(plot.west(), 0, plot.north()) : null;
+                if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
+                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE))) {
+                    count++;
+                }
+            }
+        }
+        return count;
+    }
+
+    private static void put(ServerLevel level, int x, int y, int z, Block block) {
+        level.setBlock(new BlockPos(x, y, z), block.defaultBlockState(), FLAGS);
+    }
+}

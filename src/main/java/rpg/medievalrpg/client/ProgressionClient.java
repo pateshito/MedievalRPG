@@ -1,0 +1,126 @@
+package rpg.medievalrpg.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import rpg.medievalrpg.networking.CharacterOnboarding;
+import rpg.medievalrpg.networking.RebirthPackets;
+import rpg.medievalrpg.networking.FamilySnapshot;
+import rpg.medievalrpg.networking.PouchPackets;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.lwjgl.glfw.GLFW;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.networking.ProgressionPackets;
+import rpg.medievalrpg.registry.ModAttachments;
+
+@EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
+public final class ProgressionClient {
+    private static final String CATEGORY = "key.categories.medievalrpg";
+    private static final KeyMapping OPEN = new KeyMapping("key.medievalrpg.progression",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_P, CATEGORY);
+    private static final KeyMapping TOGGLE_HUD = new KeyMapping("key.medievalrpg.hud",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
+    private static final KeyMapping OPEN_POUCH = new KeyMapping("key.medievalrpg.pouch",
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+    private static boolean hudVisible = true;
+
+    private ProgressionClient() {}
+
+    @SubscribeEvent
+    public static void configureCharacterScreen(FMLClientSetupEvent event) {
+        PouchPackets.setScreenHandler(snapshot -> {
+            var game = Minecraft.getInstance();
+            if (game.screen instanceof PouchScreen pouch) {
+                pouch.update(snapshot);
+            } else if (game.player != null && game.screen == null && snapshot.available()) {
+                game.setScreen(new PouchScreen(snapshot));
+            }
+        });
+        FamilySnapshot.setScreenHandler(snapshot -> Minecraft.getInstance().setScreen(new FamilyScreen(snapshot)));
+        RebirthPackets.setPromptHandler(prompt -> Minecraft.getInstance().setScreen(new RebirthScreen(prompt)));
+        CharacterOnboarding.setScreenHandler(context -> {
+            var game = Minecraft.getInstance();
+            if (game.screen instanceof CharacterCreationScreen screen) {
+                screen.allowResubmit();
+            } else {
+                game.setScreen(new CharacterCreationScreen(context));
+            }
+        });
+    }
+
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent event) {
+        event.register(OPEN);
+        event.register(TOGGLE_HUD);
+        event.register(OPEN_POUCH);
+    }
+
+    @SubscribeEvent
+    public static void registerHud(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "progression"),
+                (graphics, delta) -> renderHud(graphics));
+    }
+
+    static ProgressionPackets.Snapshot snapshot(Minecraft game) {
+        if (game.player == null) {
+            return null;
+        }
+        return game.player.getData(ModAttachments.CLIENT_PROGRESSION).orElse(null);
+    }
+
+    static Component progressText(ProgressionPackets.Snapshot snapshot) {
+        var state = snapshot.state();
+        if (snapshot.nextLevelXp() == 0) {
+            return Component.translatable("progression.medievalrpg.cap", state.level());
+        }
+        return Component.translatable("progression.medievalrpg.progress", state.level(), state.xp(), snapshot.nextLevelXp());
+    }
+
+    private static void renderHud(GuiGraphics graphics) {
+        var game = Minecraft.getInstance();
+        if (!hudVisible || game.screen != null || game.options.hideGui || game.player == null || game.player.isSpectator()) {
+            return;
+        }
+        var snapshot = snapshot(game);
+        if (snapshot == null) {
+            return;
+        }
+        var text = progressText(snapshot);
+        int width = game.font.width(text) + 12;
+        graphics.fill(6, 6, 6 + width, 25, 0xDF30211B);
+        graphics.fill(6, 6, 6 + width, 7, 0xFFC29453);
+        graphics.drawString(game.font, text, 12, 10, 0xFFF7E3B8);
+        if (snapshot.nextLevelXp() > 0) {
+            int fill = (int) ((width - 2) * Math.min(1.0, (double) snapshot.state().xp() / snapshot.nextLevelXp()));
+            graphics.fill(7, 22, 7 + fill, 24, 0xFFD7A758);
+        }
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        var game = Minecraft.getInstance();
+        while (OPEN_POUCH.consumeClick()) {
+            if (game.player != null && game.screen == null && game.getConnection() != null) {
+                PacketDistributor.sendToServer(PouchPackets.Open.INSTANCE);
+            }
+        }
+        while (TOGGLE_HUD.consumeClick()) {
+            hudVisible = !hudVisible;
+        }
+        while (OPEN.consumeClick()) {
+            if (game.player != null && game.screen == null) {
+                game.setScreen(new ProgressionScreen());
+            }
+        }
+    }
+}

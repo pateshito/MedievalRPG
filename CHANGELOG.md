@@ -1,0 +1,77 @@
+# Historial de cambios
+
+## Verificación de las fases 3–6
+
+- GameTests reproducibles de escala racial, Pergamino de Renacimiento, bolsa de monedas y maestrías, con una plantilla de plataforma propia. Se ejecutan con `./gradlew runGameTestServer` y no se incluyen en el JAR.
+- Los manejadores de servidor del pergamino y de la bolsa pasan a métodos públicos para poder probarlos sin red.
+
+## Fase 8 — Aldea orgánica
+
+- Si las calles iniciales no dejan sitio para todas las parcelas, la aldea traza calles nuevas hacia el terreno libre. Las laderas costeras que antes se descartaban ahora admiten la aldea completa.
+
+## Fase 10 — Oficios y seguridad
+
+- Granja con cosecha y resiembra autorizadas, herrería que consume insumos y guarda herramientas, y guardia del cuartel con patrulla y defensa del distrito.
+
+## Fase 9 — Vida de los NPC
+
+- Horario infantil con juego, visitas familiares y sueño adelantado. Los residentes pueden consumir pan de su inventario para recuperar salud.
+
+- Hogares, genealogía paginada y relaciones persistentes entre residentes y jugadores.
+- Nacimientos con alimento y cama libre, crecimiento, envejecimiento y rutinas básicas con actualizaciones acotadas.
+
+## Fase 8
+
+- El spawn es el primer sitio de construcción. Cuando hace falta una ubicación alternativa, el sondeo de alturas filtra sitios con mucha agua antes de cargar sus chunks.
+
+- Casas y vías sobre la superficie natural. El perímetro tiene en cuenta el terreno y la nieve del lado exterior. La búsqueda empieza cerca del spawn y reutiliza las muestras de altura.
+
+- En terrenos irregulares se adapta la aldea completa a terrazas y se amplía la búsqueda si fallan los emplazamientos cercanos.
+
+- La preparación de la aldea inicial avanza después del arranque del servidor. La creación del personaje puede abrirse durante la búsqueda de terreno normal y espera a la plaza antes de la primera aparición.
+
+- Calles de pizarra profunda, subidas de ladrillos y losas, y acceso de cuatro bloques al cuartel.
+- Las viviendas se elevan un bloque y reciben senderos oscuros de pizarra profunda con losas de acceso.
+- Las viviendas y los servicios usan un único conjunto de taiga de CTOV. El ayuntamiento y el gremio tienen planos distintos.
+- Tres variantes residenciales alpinas de CTOV con entradas a ras de suelo. Se desactivó la generación de aldeas vanilla.
+- Caminos de tres bloques de ancho con andesita, diorita y grava, entradas con peldaños y orientación de puertas invertida.
+- Aldea inicial construida con plantillas NBT de CTOV y accesos alineados con la altura de cada parcela.
+- Parcelas rectangulares ajustadas al tamaño y la orientación de cada estructura.
+- Las 39 viviendas iniciales usan el molde del mundo CASAS, con parcelas más amplias y entradas rotadas hacia sus senderos.
+- Viviendas con fachadas, dimensiones y orientaciones variadas, accesos con puertas y callejones con bordes irregulares. Se retiraron los carteles generados.
+- Parcelas adaptadas al relieve, caminos de tierra y grava, tejados inclinados, fachadas variadas y faroles.
+- Generación automática de una aldea inicial en mundos nuevos, con 49 parcelas, servicios, casas, granjas, acceso al terreno y población RPG.
+- Guardado del asentamiento y uso de su plaza al crear un personaje nuevo.
+
+## Fases 6 y 7 — Inicio
+
+- Añadida XP de minería, tala, espadas y hachas con afinidades raciales.
+- Añadida ficha creativa de aldeano RPG con identidad adulta e infantil, diálogos, modelo humanoide, skins HTTPS opcionales y caché.
+
+## Fase 5
+
+- Añadidas monedas de cobre, plata y oro y bolsa de saldo individual, con depósito y retirada desde el inventario.
+
+## Fase 4
+
+- Añadido el Pergamino de Renacimiento con confirmación visual, devolución de atributos y consumo validado por el servidor.
+
+## En desarrollo — Fase 3
+
+- Añadido catálogo JSON de razas y clases con multiplicadores, dimensiones de referencia y afinidades enanas. Disponibles mediante `/rpg character options`.
+- Añadida creación única y persistente de personaje mediante comandos.
+- La pantalla de creación se abre durante la conexión y aplica la escala y los atributos antes de incorporar al personaje al mundo.
+- Añadida la estructura JSON de habilidades de clase y su vista previa en el creador.
+
+## Fase 2
+
+- Añadidos nivel y XP RPG independientes, curva configurable, recompensas de combate y comando administrativo de XP.
+- Añadidos nueve atributos con distribución manual, previsualización, protección contra solicitudes repetidas y persistencia en el perfil.
+- Añadidos libro del personaje, HUD RPG y traducciones. El protocolo de red pasa a la versión 2.
+
+## Fase 1
+
+- Restaurado el wrapper oficial de Gradle 8.8 y ajustados los metadatos a la familia objetivo de Minecraft y NeoForge.
+- Añadidos perfil de jugador persistente, sincronización dirigida y comandos de diagnóstico y recarga.
+- Añadida configuración JSON con validación, traducciones en inglés y español y comprobaciones automatizadas de fundamentos.
+- Añadidas la documentación de desarrollo y la lista de seguimiento de las 14 fases.
