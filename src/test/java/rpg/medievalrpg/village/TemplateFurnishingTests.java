@@ -58,16 +58,6 @@ public final class TemplateFurnishingTests {
                 default -> check(replaced == 0, role + " replaced blocks that exist: " + replaced);
             }
         }
-        var manor = VillageTemplate.organic(StarterVillagePlan.Role.HOME, 0);
-        check(manor.id().getPath().endsWith("house/big_2"), "new villages should use the manor house");
-        var manorOrigin = base.above(roles.size() * 22);
-        level.getStructureManager().get(manor.id()).orElseThrow()
-                .placeInWorld(level, manorOrigin, manorOrigin, new StructurePlaceSettings(), level.getRandom(), 2);
-        for (var bed : List.of(manor.assignment(), manor.secondBed())) {
-            var state = level.getBlockState(manorOrigin.offset(bed));
-            check(state.getBlock() instanceof BedBlock && state.getValue(BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD,
-                    "the manor has no bed head at " + bed.toShortString());
-        }
         LogUtils.getLogger().info("Furnishing report: {}", report);
         check(withBeds >= 5, "too few workers got a bed: " + report);
         helper.succeed();
@@ -101,13 +91,77 @@ public final class TemplateFurnishingTests {
                     }
                     check(jigsawY >= 0, definition.id() + " has no street jigsaw");
                     int expected = 1 - jigsawY;
-                    int actual = StarterSettlement.entranceRise(role);
+                    int actual = StarterSettlement.entranceRise(definition, role);
                     if (actual != expected) report.append(role).append(' ').append(definition.id()).append(" rise ")
                             .append(actual).append(" expected ").append(expected).append("; ");
                 }
             }
         }
         check(report.isEmpty(), "buildings at the wrong height: " + report);
+        helper.succeed();
+    }
+
+    /**
+     * The Towns and Towers buildings of new villages: each template exists with the size recorded, its street jigsaw is
+     * where the entrance is, the beds of homes are bed heads and each trade's station is the block its work needs.
+     */
+    @GameTest(template = "rpg_platform", timeoutTicks = 200)
+    public static void townsAndTowersTemplatesMatch(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var base = helper.absolutePos(BlockPos.ZERO).above(80);
+        var report = new StringBuilder();
+        int index = 0;
+        for (var role : StarterVillagePlan.Role.values()) {
+            for (var definition : VillageTemplate.organicOptions(role)) {
+                var template = level.getStructureManager().get(definition.id());
+                if (template.isEmpty()) {
+                    report.append("missing ").append(definition.id()).append("; ");
+                    continue;
+                }
+                var size = template.get().getSize();
+                if (size.getX() != definition.width() || size.getZ() != definition.depth()) {
+                    report.append(definition.id()).append(" size ").append(size.toShortString()).append("; ");
+                    continue;
+                }
+                var origin = base.offset((index % 6) * 24, 0, (index / 6) * 24);
+                index++;
+                if (definition.processors() != null && level.registryAccess().registryOrThrow(
+                        net.minecraft.core.registries.Registries.PROCESSOR_LIST).getOptional(definition.processors()).isEmpty()) {
+                    report.append("missing processors ").append(definition.processors()).append("; ");
+                }
+                template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), 2);
+                var entrance = level.getBlockState(origin.offset(definition.entrance()));
+                if (!entrance.is(net.minecraft.world.level.block.Blocks.JIGSAW)
+                        || entrance.getValue(net.minecraft.world.level.block.JigsawBlock.ORIENTATION).front() != definition.front()) {
+                    report.append(definition.id()).append(" entrance is ").append(entrance).append("; ");
+                }
+                var station = level.getBlockState(origin.offset(definition.assignment()));
+                var expected = switch (role) {
+                    case HOME -> net.minecraft.world.level.block.Blocks.RED_BED;
+                    case FARM -> net.minecraft.world.level.block.Blocks.COMPOSTER;
+                    case SMITHY -> net.minecraft.world.level.block.Blocks.SMITHING_TABLE;
+                    case GUILD -> net.minecraft.world.level.block.Blocks.LECTERN;
+                    case TOWN_HALL -> net.minecraft.world.level.block.Blocks.BREWING_STAND;
+                    case MARKET -> net.minecraft.world.level.block.Blocks.CHEST;
+                    case INN -> net.minecraft.world.level.block.Blocks.BARREL;
+                    case BARRACKS -> net.minecraft.world.level.block.Blocks.BLAST_FURNACE;
+                    case STOREHOUSE -> net.minecraft.world.level.block.Blocks.STONECUTTER;
+                    case PLAZA -> net.minecraft.world.level.block.Blocks.BELL;
+                };
+                for (var bed : role == StarterVillagePlan.Role.HOME ? java.util.Arrays.asList(definition.assignment(), definition.secondBed())
+                        : List.<BlockPos>of()) {
+                    if (bed == null) continue;
+                    var state = level.getBlockState(origin.offset(bed));
+                    if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != net.minecraft.world.level.block.state.properties.BedPart.HEAD) {
+                        report.append(definition.id()).append(" no bed head at ").append(bed.toShortString()).append("; ");
+                    }
+                }
+                if (role != StarterVillagePlan.Role.HOME && !station.is(expected)) {
+                    report.append(definition.id()).append(" station is ").append(station.getBlock()).append("; ");
+                }
+            }
+        }
+        check(report.isEmpty(), "Towns and Towers templates: " + report);
         helper.succeed();
     }
 

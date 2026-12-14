@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Edificios tudor y suizos
+
+- Las aldeas nuevas usan edificios de Towns and Towers. Hay casas tudor de entramado blanco y tejado de ladrillo y chalés suizos con balcones de flores. Cada oficio usa un edificio de uno de los dos estilos: herrería, biblioteca del gremio, templo como ayuntamiento, mercado, posada, cuartel, almacén y granja.
+- Towns and Towers (con Cristel Lib) pasa a ser dependencia obligatoria.
+- Las casas de una sola cama reciben una segunda cama para el otro residente.
+
 ## Caminos en terreno montañoso
 
 - Los caminos penalizan mucho más las subidas y bordean las laderas. La calzada se asienta a la altura media de su entorno en vez de la más alta: en terreno escarpado de prueba, los tramos con más de 3 bloques de corte o relleno bajan casi a la mitad.

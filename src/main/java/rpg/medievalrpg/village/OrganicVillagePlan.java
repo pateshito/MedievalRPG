@@ -99,7 +99,7 @@ final class OrganicVillagePlan {
 
     Layout place() {
         var plaza = new Plot(Role.PLAZA, west + centerX - 7, north + centerZ - 7, 15, 15,
-                Rotation.NONE, VillageTemplate.choose(Role.PLAZA, 0));
+                Rotation.NONE, VillageTemplate.organic(Role.PLAZA, 0));
         int plazaFloor = floor(plaza);
         if (plazaFloor == Integer.MIN_VALUE) return null;
         reserve(plaza, plazaFloor);
@@ -316,19 +316,12 @@ final class OrganicVillagePlan {
         roads.merge(point(x, 0, z), height, Math::max);
     }
 
-    private static final int MAX_MANORS = 3;
-    private int manors;
-
     private boolean placeNearStreet(Role role, List<Frontage> frontage) {
-        int variant = random.nextInt(3);
-        var compact = VillageTemplate.choose(role, variant);
-        var preferred = manors < MAX_MANORS ? VillageTemplate.organic(role, variant) : compact;
-        // The manor is large: few per village, and where it does not fit the plainer house of the same variant does.
-        if (!preferred.equals(compact) && place(role, preferred, frontage)) {
-            manors++;
-            return true;
-        }
-        return place(role, compact, frontage);
+        var preferred = VillageTemplate.organic(role, random.nextInt(VillageTemplate.organicOptions(role).size()));
+        if (place(role, preferred, frontage)) return true;
+        // Where the chosen building does not fit, the smallest of its kind may.
+        var compact = VillageTemplate.compact(role);
+        return !compact.equals(preferred) && place(role, compact, frontage);
     }
 
     /**

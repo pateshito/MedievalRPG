@@ -309,6 +309,12 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 
 18 casos obligatorios pasan. `buildingsSitAtTheirStreetJigsaw` lee el NBT de CTOV de cada plantilla y comprueba que la elevación del edificio es igual a 1 menos la capa del conector de calle. `OrganicVillageChecks` comprueba en la ladera costera y en terreno llano que ninguna decoración pisa calles, edificios u otras decoraciones, que hay al menos 6 farolas y exactamente un pozo o fuente, y que se mantienen los 49 edificios conectados. `./gradlew villagePreview` genera planos de seis aldeas de ejemplo para revisarlos a ojo.
 
+### Edificios tudor y suizos
+
+21 casos obligatorios pasan con Towns and Towers 1.13.11 y Cristel Lib 3.1.7 en `run/mods`. `townsAndTowersTemplatesMatch` coloca cada plantilla nueva y comprueba que existe, que su tamaño es el registrado, que hay un conector de calle en la entrada con la orientación correcta, que las camas de las viviendas son cabeceras de cama, que cada oficio tiene su estación y que existe su lista de procesadores. `OrganicVillageChecks` comprueba que todos los edificios son de Towns and Towers, que en terreno llano aparecen al menos 8 casas distintas y que salen los dos estilos.
+
+No probado: la aldea construida en un mundo real con estos edificios (letreros junto a las fachadas nuevas, camas añadidas en casas de una cama y granjero con un campo pequeño).
+
 ### Caminos en terreno montañoso
 
 20 casos obligatorios pasan. `RoadTests.roadsidesSlopeInsteadOfWalls` comprueba que junto a una calle que atraviesa una loma la diferencia de altura no supera la distancia, que no se tocan edificios, la propia calle ni el terreno más allá del arcén, y que un terraplén baja en rampa. `RoadTests.pavingHasSlabsAndBlendsToEarth` comprueba las losas de cada pavimento y que no hay tierra en el centro ni adoquín en las afueras. `OrganicVillageChecks` admite ahora calles hasta 2 bloques por debajo del terreno. `villagePreview` informa del corte y relleno de las calles. En el terreno escarpado de ejemplo, los tramos con más de 3 bloques bajaron de 172–193 a 92–101.

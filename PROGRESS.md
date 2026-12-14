@@ -126,7 +126,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Trazado orgánico con calles curvas, edificios públicos alrededor de la plaza, granjas en las afueras, jardines y decoración (farolas, pozo o fuente, parterres, bancos, hogueras).
 - [x] Altura de cada edificio según el conector de su plantilla, sin peldaños hundidos.
 - [x] Caminos que bordean las laderas, laterales en rampa, medios escalones con losas y pavimento de empedrado a tierra.
-- [ ] Revisar en el cliente una aldea nueva con el trazado orgánico, la decoración y los caminos en una zona montañosa.
+- [x] Edificios tudor y suizos de Towns and Towers para todo el pueblo, con dependencia obligatoria.
+- [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
 - [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
 - [ ] Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.

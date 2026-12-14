@@ -73,6 +73,14 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
+modId = "t_and_t"
+type = "required"
+reason = "New villages are built from the Tudor and Swiss buildings of Towns and Towers"
+versionRange = "[1.13.4,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies."${mod_id}"]]
 modId = "curios"
 type = "optional"
 reason = "When present, accessories such as the traveler's cloak use the Curios back slot instead of the built-in one"

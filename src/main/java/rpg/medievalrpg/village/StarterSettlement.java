@@ -571,7 +571,7 @@ public final class StarterSettlement {
         static TemplatePlacement at(StarterVillagePlan.Plot plot, int y) {
             var template = plot.template();
             var farCorner = new BlockPos(template.width() - 1, 0, template.depth() - 1).rotate(plot.rotation());
-            return new TemplatePlacement(new BlockPos(plot.west() + 1 - Math.min(0, farCorner.getX()), y - template.entrance().getY() + entranceRise(plot.role()),
+            return new TemplatePlacement(new BlockPos(plot.west() + 1 - Math.min(0, farCorner.getX()), y - template.entrance().getY() + entranceRise(template, plot.role()),
                     plot.north() + 1 - Math.min(0, farCorner.getZ())), plot.rotation());
         }
 
@@ -612,9 +612,16 @@ public final class StarterSettlement {
         var settings = new StructurePlaceSettings().setRotation(placement.rotation()).setIgnoreEntities(true)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_AND_AIR)
                 .addProcessor(JigsawReplacementProcessor.INSTANCE);
+        var processors = plot.template().processors();
+        if (processors != null) {
+            level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.PROCESSOR_LIST)
+                    .getOptional(processors).ifPresentOrElse(list -> list.list().forEach(settings::addProcessor),
+                            () -> LogUtils.getLogger().warn("Missing processor list {}", processors));
+        }
         template.placeInWorld(level, placement.origin(), placement.origin(), settings, level.getRandom(), FLAGS);
         TemplateFurnishing.replaceMissingBlocks(level, plot.template().id(), placement::at);
-        for (var doorBlock : new Block[]{Blocks.SPRUCE_DOOR}) {
+        // CTOV's spruce doors are saved facing inwards; Towns and Towers doors are already right.
+        for (var doorBlock : plot.template().fromTownsAndTowers() ? new Block[0] : new Block[]{Blocks.SPRUCE_DOOR}) {
             for (var door : template.filterBlocks(placement.origin(), settings, doorBlock)) {
                 var state = level.getBlockState(door.pos());
                 if (state.is(doorBlock)) {
@@ -675,7 +682,7 @@ public final class StarterSettlement {
                 Integer ground = inside(plot, pos) ? Integer.valueOf(plotGround) : site.roads().get(pos.atY(0));
                 if (ground != null) {
                     place(level, pos.atY(ground - 1), roadMaterial(site.plan().center(), pos.getX(), pos.getZ()));
-                    if (entranceRise(plot.role()) > 0 && start.getY() == ground + 1) {
+                    if (entranceRise(plot.template(), plot.role()) > 0 && start.getY() == ground + 1) {
                         if (center.equals(start)) {
                             place(level, pos.atY(ground), Blocks.DEEPSLATE_BRICKS);
                         } else if (center.equals(start.relative(front))) {
@@ -694,9 +701,11 @@ public final class StarterSettlement {
      * CTOV joins a building to its street through a jigsaw block. Where that block is on the template's bottom layer
      * (houses, smithy, library, cartographer, shepherd) the bottom layer is a plinth that stands on the ground, with
      * stone steps in front of the door; where it is one layer up (farm, tavern, barracks, warehouse) the bottom layer
-     * is a foundation sunk into the ground. Sinking a plinth buried those steps below the floor.
+     * is a foundation sunk into the ground. Sinking a plinth buried those steps below the floor. Towns and Towers
+     * templates always have the jigsaw one layer up.
      */
-    static int entranceRise(StarterVillagePlan.Role role) {
+    static int entranceRise(VillageTemplate template, StarterVillagePlan.Role role) {
+        if (template.fromTownsAndTowers()) return 0;
         return switch (role) {
             case HOME, MARKET, SMITHY, GUILD, TOWN_HALL -> 1;
             default -> 0;
@@ -736,7 +745,17 @@ public final class StarterSettlement {
                 var position = approach.relative(front, i);
                 position = position.atY(site.roads().getOrDefault(position.atY(0), y));
                 var role = plot.role().name().toLowerCase(java.util.Locale.ROOT);
-                var assignment = layout.at(i == 0 ? template.assignment() : template.secondBed());
+                var assignment = i == 0 || template.secondBed() != null
+                        ? layout.at(i == 0 ? template.assignment() : template.secondBed()) : null;
+                if (plot.role() == StarterVillagePlan.Role.HOME) {
+                    if (assignment == null) {
+                        // A cottage with one bed: the second resident gets a new bed in a free corner.
+                        assignment = TemplateFurnishing.workerBed(level, plot, layout.at(template.entrance()),
+                                layout.at(template.assignment()), takenBeds);
+                        if (assignment == null) assignment = layout.at(template.assignment());
+                    }
+                    takenBeds.add(assignment);
+                }
                 BlockPos household = plot.role() == StarterVillagePlan.Role.HOME
                         ? new BlockPos(plot.west(), 0, plot.north()) : null;
                 int[] workArea = plot.role() == StarterVillagePlan.Role.HOME ? null : new int[]{plot.west(), plot.north(),
