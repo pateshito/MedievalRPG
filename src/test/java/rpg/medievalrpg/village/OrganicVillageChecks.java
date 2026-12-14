@@ -93,7 +93,8 @@ public final class OrganicVillageChecks {
         layout.roads().forEach((column, y) -> {
             int x = column.getX() + radius + 1, z = column.getZ() + radius + 1;
             require(!wet[x][z], "Road crosses water");
-            require(y >= surface[x][z], "Road below ground");
+            // Roads sit on the mean height of their neighbourhood and may cut shallowly into a slope; the build slopes the sides.
+            require(y >= surface[x][z] - 2, "Road cut more than two blocks below ground at " + column + ": " + y + " < " + surface[x][z]);
             for (var direction : Direction.Plane.HORIZONTAL) {
                 var neighbor = layout.roads().get(column.relative(direction));
                 require(neighbor == null || Math.abs(neighbor - y) <= 1, "Broken road gradient");

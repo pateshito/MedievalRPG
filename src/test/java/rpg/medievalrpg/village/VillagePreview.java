@@ -28,6 +28,7 @@ public final class VillagePreview {
         for (long seed : new long[]{7, 42, 1234}) {
             render(flat(size), seed, new File(out, "flat-" + seed + ".png"));
             render(hills(size, seed), seed, new File(out, "hills-" + seed + ".png"));
+            render(mountains(size, seed), seed, new File(out, "mountains-" + seed + ".png"));
         }
     }
 
@@ -50,6 +51,37 @@ public final class VillagePreview {
             }
         }
         return new OrganicVillagePlan.Terrain(ground, ground, wet);
+    }
+
+    /** Steeper rolling hills: half again the relief of {@link #hills}, without the river. */
+    static OrganicVillagePlan.Terrain mountains(int size, long seed) {
+        int[][] ground = new int[size][size];
+        double a = (seed % 7) * 0.4, b = (seed % 5) * 0.7;
+        for (int x = 0; x < size; x++) {
+            for (int z = 0; z < size; z++) {
+                double h = 6 * Math.sin(x / 23.0 + a) + 4.5 * Math.cos(z / 17.0 + b) + 3 * Math.sin((x + z) / 31.0);
+                ground[x][z] = 64 + (int) Math.round(h);
+            }
+        }
+        return new OrganicVillagePlan.Terrain(ground, ground, new boolean[size][size]);
+    }
+
+    /** Cut and fill along the roads: how far the road surface is from the natural ground. */
+    static String roadReport(OrganicVillagePlan.Terrain terrain, OrganicVillagePlan.Layout layout) {
+        int offset = OrganicVillagePlan.RADIUS + 1;
+        int deep = 0, cells = 0, worst = 0, steps = 0;
+        long total = 0;
+        for (var entry : layout.roads().entrySet()) {
+            var pos = entry.getKey();
+            int diff = Math.abs(entry.getValue() - terrain.surface()[pos.getX() + offset][pos.getZ() + offset]);
+            total += diff;
+            worst = Math.max(worst, diff);
+            if (diff > 3) deep++;
+            cells++;
+            var east = layout.roads().get(pos.east());
+            if (east != null && !east.equals(entry.getValue())) steps++;
+        }
+        return String.format("road cells=%d meanCutFill=%.2f worst=%d deep(>3)=%d steps=%d", cells, (double) total / cells, worst, deep, steps);
     }
 
     static void render(OrganicVillagePlan.Terrain terrain, long seed, File file) throws IOException {
@@ -91,6 +123,7 @@ public final class VillagePreview {
         }
         g.dispose();
         ImageIO.write(image, "png", file);
-        System.out.println(file + (layout == null ? " (no layout)" : " plots=" + layout.plan().plots().size()));
+        System.out.println(file + (layout == null ? " (no layout)" : " plots=" + layout.plan().plots().size()
+                + " " + roadReport(terrain, layout)));
     }
 }

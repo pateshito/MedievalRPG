@@ -309,6 +309,10 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 
 18 casos obligatorios pasan. `buildingsSitAtTheirStreetJigsaw` lee el NBT de CTOV de cada plantilla y comprueba que la elevación del edificio es igual a 1 menos la capa del conector de calle. `OrganicVillageChecks` comprueba en la ladera costera y en terreno llano que ninguna decoración pisa calles, edificios u otras decoraciones, que hay al menos 6 farolas y exactamente un pozo o fuente, y que se mantienen los 49 edificios conectados. `./gradlew villagePreview` genera planos de seis aldeas de ejemplo para revisarlos a ojo.
 
+### Caminos en terreno montañoso
+
+20 casos obligatorios pasan. `RoadTests.roadsidesSlopeInsteadOfWalls` comprueba que junto a una calle que atraviesa una loma la diferencia de altura no supera la distancia, que no se tocan edificios, la propia calle ni el terreno más allá del arcén, y que un terraplén baja en rampa. `RoadTests.pavingHasSlabsAndBlendsToEarth` comprueba las losas de cada pavimento y que no hay tierra en el centro ni adoquín en las afueras. `OrganicVillageChecks` admite ahora calles hasta 2 bloques por debajo del terreno. `villagePreview` informa del corte y relleno de las calles. En el terreno escarpado de ejemplo, los tramos con más de 3 bloques bajaron de 172–193 a 92–101.
+
 No probado: la aldea construida en un mundo real (orientación de las farolas, pozo y jardines en el terreno, aspecto de las calles diagonales).
 
 No probado: el aspecto de las casas señoriales en una aldea real, ni que los trabajadores lleguen a dormir en su cama durante una noche en el cliente.

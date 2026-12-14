@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Caminos en terreno montañoso
+
+- Los caminos penalizan mucho más las subidas y bordean las laderas. La calzada se asienta a la altura media de su entorno en vez de la más alta: en terreno escarpado de prueba, los tramos con más de 3 bloques de corte o relleno bajan casi a la mitad.
+- Los lados de los caminos bajan o suben en rampa 1:1 hasta 4 bloques, sin paredes verticales de tierra o piedra. Cada subida de un bloque lleva una losa como medio escalón.
+- Nuevo pavimento: empedrado rústico (adoquín, adoquín musgoso, grava y andesita) en el centro y sendero de tierra (camino de tierra, tierra gruesa, grava y tierra enraizada) en las afueras, mezclados entre los 38 y los 62 bloques de la plaza.
+
 ## Aldea más natural
 
 - Calles nuevas: 3 o 4 calles principales que serpentean desde la plaza y de 4 a 7 callejones que nacen de ellas, con trazado en ocho direcciones en vez de una estrella de 12 radios rectos.

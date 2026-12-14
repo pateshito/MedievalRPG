@@ -183,7 +183,9 @@ public final class StarterSettlement {
                 templates.put(definition.id(), template.get());
             }
         }
-        site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(pos.getX(), pos.getZ())));
+        site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(site.plan().center(), pos.getX(), pos.getZ())));
+        shapeRoadsides(level, site);
+        site.roads().forEach((pos, y) -> halfStep(level, site, pos, y));
         for (var plot : plan.plots()) {
             int y = site.floors().get(plot);
             for (int dx = 0; dx < plot.width(); dx++) {
@@ -440,12 +442,114 @@ public final class StarterSettlement {
         }
     }
 
-    private static Block roadMaterial(int x, int z) {
-        return switch (Math.floorMod(net.minecraft.util.Mth.getSeed(x, 0, z), 9)) {
-            case 0, 1, 2 -> Blocks.DEEPSLATE_BRICKS;
-            case 3, 4 -> Blocks.POLISHED_DEEPSLATE;
-            default -> Blocks.COBBLED_DEEPSLATE;
-        };
+    private static final int PAVED_CORE = 38;
+    private static final int COUNTRY_PATHS = 62;
+
+    /**
+     * Rustic cobbles in the village core and earthen paths on the outskirts, blending in between. The mix of each
+     * surface is fixed per column, so rebuilding gives the same streets.
+     */
+    static Block roadMaterial(BlockPos center, int x, int z) {
+        long seed = net.minecraft.util.Mth.getSeed(x, 0, z);
+        double distance = Math.hypot(x - center.getX(), z - center.getZ());
+        double countryside = Math.clamp((distance - PAVED_CORE) / (COUNTRY_PATHS - PAVED_CORE), 0.0, 1.0);
+        boolean earthen = Math.floorMod(seed >> 8, 1000) < countryside * 1000;
+        int roll = Math.floorMod(seed, 10);
+        if (earthen) {
+            return roll < 6 ? Blocks.DIRT_PATH : roll < 8 ? Blocks.COARSE_DIRT : roll < 9 ? Blocks.GRAVEL : Blocks.ROOTED_DIRT;
+        }
+        return roll < 5 ? Blocks.COBBLESTONE : roll < 7 ? Blocks.MOSSY_COBBLESTONE : roll < 9 ? Blocks.GRAVEL : Blocks.ANDESITE;
+    }
+
+    private static final int SHOULDER = 4;
+
+    /**
+     * Target walking heights for the ground beside the roads: within {@code SHOULDER} blocks the terrain may differ from
+     * the road by at most its distance, so cuttings and embankments slope 1:1 instead of standing as walls.
+     */
+    static Map<BlockPos, Integer> roadsides(Map<BlockPos, Integer> roads, java.util.function.Predicate<BlockPos> keep,
+                                           java.util.function.ToIntFunction<BlockPos> surface) {
+        var low = new HashMap<BlockPos, Integer>();
+        var high = new HashMap<BlockPos, Integer>();
+        roads.forEach((road, y) -> {
+            for (int dx = -SHOULDER; dx <= SHOULDER; dx++) {
+                for (int dz = -SHOULDER; dz <= SHOULDER; dz++) {
+                    var column = road.offset(dx, 0, dz);
+                    if (roads.containsKey(column) || keep.test(column)) continue;
+                    int distance = Math.max(Math.abs(dx), Math.abs(dz));
+                    low.merge(column, y - distance, Math::max);
+                    high.merge(column, y + distance, Math::min);
+                }
+            }
+        });
+        var targets = new HashMap<BlockPos, Integer>();
+        low.forEach((column, floor) -> {
+            int ceiling = high.get(column);
+            int current = surface.applyAsInt(column);
+            int target = Math.min(ceiling, Math.max(floor, current));
+            if (target != current) targets.put(column, target);
+        });
+        return targets;
+    }
+
+    private static void shapeRoadsides(ServerLevel level, BuildSite site) {
+        var built = new java.util.HashSet<BlockPos>();
+        for (var plot : site.plan().plots()) {
+            for (int x = plot.west(); x < plot.west() + plot.width(); x++) {
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) built.add(new BlockPos(x, 0, z));
+            }
+        }
+        for (var decoration : site.decorations()) {
+            for (int dx = 0; dx < decoration.footprintX(); dx++) {
+                for (int dz = 0; dz < decoration.footprintZ(); dz++) {
+                    built.add(new BlockPos(decoration.pos().getX() + dx, 0, decoration.pos().getZ() + dz));
+                }
+            }
+        }
+        int size = RADIUS * 2 + 2;
+        roadsides(site.roads(), column -> built.contains(column) || column.getX() < site.west()
+                        || column.getZ() < site.north() || column.getX() >= site.west() + size || column.getZ() >= site.north() + size,
+                column -> site.surface(column.getX(), column.getZ()))
+                .forEach((column, target) -> reshape(level, site.surface(column.getX(), column.getZ()), column, target));
+    }
+
+    /** Raises or lowers a natural column to a new walking height with a grass top. */
+    private static void reshape(ServerLevel level, int surface, BlockPos column, int target) {
+        int x = column.getX(), z = column.getZ();
+        if (target > surface) {
+            for (int h = surface; h < target - 1; h++) put(level, x, h, z, Blocks.DIRT);
+        } else {
+            for (int h = target; h <= surface + 1; h++) put(level, x, h, z, Blocks.AIR);
+        }
+        put(level, x, target - 1, z, Blocks.GRASS_BLOCK);
+    }
+
+    /** A slab on a road cell next to one a block higher turns the full step into two half steps. */
+    private static void halfStep(ServerLevel level, BuildSite site, BlockPos road, int y) {
+        for (var direction : Direction.Plane.HORIZONTAL) {
+            if (Integer.valueOf(y + 1).equals(site.roads().get(road.relative(direction)))) {
+                var slab = slabFor(level.getBlockState(road.atY(y - 1)).getBlock());
+                // Earth and gravel have no slab: a cobblestone step reads as a stone set into the path.
+                if (slab == null) slab = Blocks.COBBLESTONE_SLAB;
+                if (level.getBlockState(road.atY(y)).isAir()) {
+                    level.setBlock(road.atY(y), slab.defaultBlockState(), FLAGS);
+                }
+                return;
+            }
+        }
+    }
+
+    /** The slab of a paving block (stone_bricks → stone_brick_slab, cobblestone → cobblestone_slab), if it has one. */
+    static Block slabFor(Block block) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+        for (var name : List.of(id.getPath() + "_slab", id.getPath().replaceAll("s$", "") + "_slab",
+                id.getPath().replace("_block", "") + "_slab")) {
+            var candidate = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), name);
+            if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.containsKey(candidate)) {
+                return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(candidate);
+            }
+        }
+        return null;
     }
 
     private static void grade(ServerLevel level, BuildSite site, int x, int z, int y, Block ground) {
@@ -570,7 +674,7 @@ public final class StarterSettlement {
                 var pos = center.relative(side, offset);
                 Integer ground = inside(plot, pos) ? Integer.valueOf(plotGround) : site.roads().get(pos.atY(0));
                 if (ground != null) {
-                    place(level, pos.atY(ground - 1), roadMaterial(pos.getX(), pos.getZ()));
+                    place(level, pos.atY(ground - 1), roadMaterial(site.plan().center(), pos.getX(), pos.getZ()));
                     if (entranceRise(plot.role()) > 0 && start.getY() == ground + 1) {
                         if (center.equals(start)) {
                             place(level, pos.atY(ground), Blocks.DEEPSLATE_BRICKS);

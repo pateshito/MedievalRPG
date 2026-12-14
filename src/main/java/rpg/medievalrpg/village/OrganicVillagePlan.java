@@ -23,6 +23,8 @@ final class OrganicVillagePlan {
     static final int DISTRICT_RADIUS = RADIUS + MAX_CENTER_SHIFT;
     private static final int SIZE = RADIUS * 2 + 2;
     private static final int MAX_EXTENSIONS = 16;
+    /** Extra cost per block of climb, so streets wind along slopes instead of going straight up them. */
+    private static final int CLIMB_COST = 30;
     private static final int[][] STEPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
     private static final Direction[] HORIZONTAL = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
 
@@ -243,7 +245,7 @@ final class OrganicVillagePlan {
                 int rise = Math.abs(roadHeight[x][z] - roadHeight[current.x][current.z]);
                 if (rise > 1) continue;
                 int jitter = Math.floorMod(Mth.getSeed(west + x, 0, north + z) ^ seed, 11);
-                int next = current.cost + (step[0] != 0 && step[1] != 0 ? 14 : 10) + rise * 6 + jitter;
+                int next = current.cost + (step[0] != 0 && step[1] != 0 ? 14 : 10) + rise * CLIMB_COST + jitter;
                 if (next >= cost[x][z]) continue;
                 cost[x][z] = next;
                 from[x][z] = current;
@@ -286,7 +288,7 @@ final class OrganicVillagePlan {
     private boolean canRoute(int x, int z) {
         if (x < 2 || z < 2 || x >= SIZE - 2 || z >= SIZE - 2) return false;
         if (roadHeight[x][z] != 0) return roadHeight[x][z] != Integer.MIN_VALUE;
-        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+        int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE, sum = 0;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             int nx = x + dx, nz = z + dz;
             if (terrain.wet[nx][nz] || occupied[nx][nz]) {
@@ -295,8 +297,10 @@ final class OrganicVillagePlan {
             }
             min = Math.min(min, terrain.ground[nx][nz]);
             max = Math.max(max, terrain.surface[nx][nz]);
+            sum += terrain.surface[nx][nz];
         }
-        roadHeight[x][z] = max - min <= 4 ? max : Integer.MIN_VALUE;
+        // Sit the road on the mean of its neighbourhood, not on the highest cell: that raised embankments.
+        roadHeight[x][z] = max - min <= 4 ? Math.round(sum / 9.0F) : Integer.MIN_VALUE;
         return roadHeight[x][z] != Integer.MIN_VALUE;
     }
 
