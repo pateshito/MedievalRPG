@@ -1,6 +1,6 @@
 # Checklist de desarrollo
 
-**Avance hasta la fase 10.** La aldea inicial y las familias tienen un flujo jugable. Granja, herrería y cuartel tienen sus primeros comportamientos de trabajo. Las verificaciones pendientes de las fases 3 a 6 se cerraron con GameTests reproducibles (`./gradlew runGameTestServer`). Queda una revisión visual en el cliente, descrita en [TESTING.md](TESTING.md).
+**Avance hasta la fase 11.** La aldea inicial y las familias tienen un flujo jugable. Granja, herrería, mercado y cuartel tienen sus primeros comportamientos de trabajo, y el herrero, el granjero y el sastre ya comercian con monedas. Las verificaciones pendientes de las fases 3 a 6 se cerraron con GameTests reproducibles (`./gradlew runGameTestServer`). Queda una revisión visual en el cliente, descrita en [TESTING.md](TESTING.md).
 
 ## Fase 1 — Fundamentos · Probada
 
@@ -118,14 +118,21 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] El herrero usa una mesa de herrería y consume hierro y carbón para guardar un pico de hierro en su inventario persistente.
 - [x] El granjero cosecha, almacena trigo y replanta en las posiciones de su plantilla. Comprueba `mobGriefing` y el permiso de NeoForge.
 - [x] El guardia del cuartel patrulla alrededor de la plaza por turnos y combate monstruos en el distrito con un límite de persecución.
+- [x] El sastre del mercado cose una bolsa de monedas con un cuero y dos hilos en su barril de trabajo.
 - [ ] Ampliar las cadenas de producción y el catálogo de oficios. Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
 
-## Fase 11 — Comercio y economía · Pendiente
+## Fase 11 — Comercio y economía · En progreso
 
-- [ ] Compra, venta y servicios para profesionales adultos y mercaderes, con inventarios y capital.
-- [ ] Bolsa comprable a un NPC, integrada en pagos, cambio y recompensas.
-- [ ] Flujo de bienes, reservas, precios y pruebas de transacciones.
+- [x] Tiendas de herrero, granjero y sastre del mercado con inventario real, capital persistente, reservas iniciales y catálogo `trade.json` validado.
+- [x] Pagos atómicos en el servidor: primero la bolsa equipada, después monedas físicas, con cambio automático y rechazo sin pérdidas cuando no cabe.
+- [x] La bolsa de monedas se compra al sastre por una plata. El jugador puede ganar sus primeras monedas vendiendo hierro, carbón, cuero o hilo.
+- [x] Pantalla de comercio con pestañas de compra y venta, cantidad, existencias, fondos y motivos de rechazo.
+- [x] GameTests de pago, cambio, límites, tokens repetidos, distancia, objetos renombrados y persistencia del capital.
+- [ ] Revisar la pantalla de comercio en el cliente.
+- [ ] Servicios (reparación, curación, alojamiento) y tiendas para el resto de oficios.
+- [ ] Precios según relación, carisma, oferta y demanda, y reposición controlada de capital.
+- [ ] Recompensas de misiones en monedas, recogida automática en la bolsa y conexión del almacén y los transportistas.
 
 ## Fase 12 — Misiones dinámicas · Pendiente
 

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Fase 11 — Comercio inicial
+
+- Tiendas de herrero, granjero y sastre con inventario real, capital persistente y catálogo configurable en `trade.json`.
+- Pagos atómicos desde la bolsa equipada y las monedas físicas, con cambio automático. Pantalla de comercio con compra y venta.
+- El sastre del mercado vende la bolsa de monedas y la fabrica con cuero e hilo. El protocolo de red pasa a la versión 10.
+
 ## Verificación de las fases 3–6
 
 - GameTests reproducibles de escala racial, Pergamino de Renacimiento, bolsa de monedas y maestrías, con una plantilla de plataforma propia. Se ejecutan con `./gradlew runGameTestServer` y no se incluyen en el JAR.

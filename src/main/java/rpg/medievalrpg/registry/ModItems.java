@@ -38,6 +38,10 @@ public final class ModItems {
         };
     }
 
+    public static CoinPouchItem coinPouch() {
+        return COIN_POUCH.get();
+    }
+
     private ModItems() {}
 
     public static void register(IEventBus bus, MedievalVillagers villagers) {

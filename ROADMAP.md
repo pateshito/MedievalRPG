@@ -19,4 +19,4 @@ El orden sigue la sección 34 de la [especificación maestra](MEDIEVAL_RPG_MASTE
 | 13 | Gremios y tableros | Edificios, economía y motor de misiones |
 | 14 | Integraciones opcionales y lanzamiento | Sistemas jugables, balance y pruebas de compatibilidad |
 
-La prioridad inmediata es completar las cadenas de producción de la fase 10 y pasar al comercio de la fase 11, del que dependen el puesto de bolsas de la aldea y la bolsa comprable del MVP. El MVP incluye una aldea inicial grande y segura, creación de personaje, progresión manual, pergamino, bolsa comprable, NPC persistentes con oficios, comercio, misiones y tablero de gremio.
+El comercio inicial de la fase 11 ya funciona con tres oficios. La prioridad inmediata es revisarlo en el cliente y extenderlo: servicios, precios según la relación y conexión del almacén y los transportistas. Después llegan las misiones dinámicas de la fase 12. El MVP incluye una aldea inicial grande y segura, creación de personaje, progresión manual, pergamino, bolsa comprable, NPC persistentes con oficios, comercio, misiones y tablero de gremio.

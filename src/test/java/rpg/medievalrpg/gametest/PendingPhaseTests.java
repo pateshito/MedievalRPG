@@ -1,18 +1,14 @@
 package rpg.medievalrpg.gametest;
 
 import com.mojang.authlib.GameProfile;
-import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -25,13 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.neoforged.neoforge.network.registration.ChannelAttributes;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.inventory.CoinPouchSlot;
 import rpg.medievalrpg.item.CoinPouchItem;
@@ -45,7 +39,6 @@ import rpg.medievalrpg.player.training.TrainingTrack;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModComponents;
 
-import java.util.HashSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -56,6 +49,18 @@ import java.util.UUID;
 @GameTestHolder(Medievalrpg.MODID)
 @PrefixGameTestTemplate(false)
 public final class PendingPhaseTests {
+    private static ServerPlayer join(GameTestHelper helper, GameProfile profile) {
+        return TestPlayers.join(helper, profile);
+    }
+
+    private static void leave(ServerPlayer player) {
+        TestPlayers.leave(player);
+    }
+
+    private static void moveTo(GameTestHelper helper, ServerPlayer player, int x, int y, int z) {
+        TestPlayers.moveTo(helper, player, x, y, z);
+    }
+
     private static final String PLATFORM = "rpg_platform";
 
     private PendingPhaseTests() {}
@@ -295,34 +300,6 @@ public final class PendingPhaseTests {
                 "training XP was lost on respawn");
         leave(respawned);
         helper.succeed();
-    }
-
-    private static ServerPlayer join(GameTestHelper helper, GameProfile profile) {
-        var level = helper.getLevel();
-        var server = level.getServer();
-        var cookie = CommonListenerCookie.createInitial(profile, false);
-        var player = new ServerPlayer(server, level, profile, cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        // The mock connection never negotiates channels; accept every payload so server-side sync code runs as usual.
-        connection.channel().attr(ChannelAttributes.ADHOC_CHANNELS).set(new HashSet<>() {
-            @Override
-            public boolean contains(Object id) {
-                return true;
-            }
-        });
-        server.getPlayerList().placeNewPlayer(connection, player, cookie);
-        player.setGameMode(GameType.SURVIVAL);
-        return player;
-    }
-
-    private static void leave(ServerPlayer player) {
-        player.getServer().getPlayerList().remove(player);
-    }
-
-    private static void moveTo(GameTestHelper helper, ServerPlayer player, int x, int y, int z) {
-        var target = helper.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
-        player.teleportTo(helper.getLevel(), target.x, target.y, target.z, 0, 0);
     }
 
     private static void becomeDwarf(ServerPlayer player) {

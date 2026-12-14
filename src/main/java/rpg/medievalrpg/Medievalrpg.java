@@ -22,6 +22,9 @@ import rpg.medievalrpg.networking.ProfileSnapshot;
 import rpg.medievalrpg.networking.CharacterPackets;
 import rpg.medievalrpg.networking.RebirthPackets;
 import rpg.medievalrpg.networking.PouchPackets;
+import rpg.medievalrpg.networking.TradePackets;
+import rpg.medievalrpg.config.TradeSettings;
+import rpg.medievalrpg.npc.NpcTrade;
 import rpg.medievalrpg.registry.ModItems;
 import rpg.medievalrpg.registry.ModComponents;
 import rpg.medievalrpg.networking.CharacterOnboarding;
@@ -48,6 +51,8 @@ public final class Medievalrpg {
         var configDirectory = FMLPaths.CONFIGDIR.get().resolve("medieval_rpg");
         var settings = new ServerSettings(configDirectory.resolve("settings.json"));
         var progressionSettings = new ProgressionSettings(configDirectory.resolve("progression.json"));
+        var tradeSettings = new TradeSettings(configDirectory.resolve("trade.json"));
+        NpcTrade.setCatalog(tradeSettings::catalog);
         var catalog = CharacterCatalog.loadBuiltIn();
         training = new TrainingService(catalog);
         var progression = new ProgressionService(progressionSettings, catalog);
@@ -69,6 +74,7 @@ public final class Medievalrpg {
 
         modBus.addListener(CharacterPackets::register);
         modBus.addListener(PouchPackets::register);
+        modBus.addListener(TradePackets::register);
         modBus.addListener(FamilySnapshot::register);
 
         var gameBus = NeoForge.EVENT_BUS;
@@ -76,6 +82,7 @@ public final class Medievalrpg {
             settings.loadAtStartup();
             skinSettings.reload();
             progressionSettings.loadAtStartup();
+            tradeSettings.loadAtStartup();
             LOGGER.info("Medieval RPG foundations initialized");
         });
         gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);

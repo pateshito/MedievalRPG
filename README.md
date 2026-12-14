@@ -63,6 +63,12 @@ Agáchate y haz clic derecho con la mano vacía sobre un residente para ver su �
 Los nacimientos requieren adultos emparejados, seis panes entre ambos y una cama disponible cerca del hogar. Los residentes crecen con el tiempo del mundo y su genealogía permanece después de su muerte. Consulta las opciones en [CONFIGURATION.md](CONFIGURATION.md).
 
 
+## Comercio
+
+Haz clic derecho con la mano vacía sobre el herrero, el granjero o el sastre del mercado para abrir su tienda. Elige la pestaña **Comprar** o **Vender**, ajusta la cantidad con **−** y **+** (Mayús cambia de 10 en 10) y confirma. Si llevas una bolsa equipada, el pago sale primero de ella y el cambio vuelve a ella. Si no, se usan las monedas del inventario.
+
+Los comerciantes solo venden lo que tienen y compran mientras tengan dinero y espacio. Para conseguir las primeras monedas, vende hierro o carbón al herrero, o cuero e hilo al sastre. El sastre vende la bolsa de monedas por una plata y cose otras nuevas con un cuero y dos hilos. Los precios se configuran en `trade.json`; consulta [CONFIGURATION.md](CONFIGURATION.md).
+
 ## Oficios en la aldea
 
 Durante su jornada, el granjero recoge trigo maduro de su granja, replanta y guarda la cosecha en su inventario. El herrero consume tres lingotes de hierro y un carbón por pico. Para aportar materiales, agáchate y haz clic derecho sobre el herrero con hierro o carbón en la mano. Los productos quedan en el inventario del NPC para la futura integración con el comercio.

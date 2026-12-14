@@ -268,3 +268,16 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 2. Usar el pergamino y comprobar que el diálogo se cierra con Cancelar y con Confirmar y que el libro (**P**) refleja los puntos devueltos.
 3. Arrastrar la bolsa a su ranura y abrir **B**. Comprobar el icono vacío de la ranura, el saldo mostrado y los mensajes de error.
 4. Fase 7: configurar una URL HTTPS real en `villager_skins.json` y comprobar la descarga y el renderizado con dos clientes conectados al mismo servidor.
+
+## Fase 11 — Comercio inicial
+
+`./gradlew --offline build` y `./gradlew --offline runGameTestServer` pasaron con 9 casos obligatorios: los 5 de las fases 3 a 6 y 4 nuevos en `src/test/java/rpg/medievalrpg/npc/NpcTradeTests.java`.
+
+| Caso | Comprueba |
+|---|---|
+| `walletPaysFromPouchThenCoinsWithChange` | Con 50 cobres en la bolsa y una plata física, un pago de 120 gasta la bolsa y la plata, devuelve 30 de cambio a la bolsa y entrega el producto. Un pago por encima de los fondos se rechaza sin cambios. |
+| `walletRejectsWhenChangeDoesNotFit` | Con el inventario lleno, pagar un cobre con una moneda de oro se rechaza porque el cambio no cabe, y no se pierde ni se crea nada. Con espacio, el cambio vale exactamente 9 999 cobres. |
+| `smithSellsStockAndBuysMaterials` | Capital y existencias iniciales al abrir la tienda. La compra mueve el pico y el dinero. Un token repetido y las existencias agotadas no comercian. La venta de 5 lingotes paga 100 cobres, se respeta el límite de compra y se rechazan lingotes renombrados. Fuera de alcance no hay operación, y el capital queda en el guardado. |
+| `tailorSewsPouchesFromMaterials` | El sastre necesita un cuero y dos hilos junto al barril, cose una bolsa y respeta el tiempo de espera entre trabajos. |
+
+Pendiente en el cliente: abrir la tienda de los tres oficios en una aldea nueva, comprar la bolsa con monedas físicas, comprobar el cambio y revisar el aspecto de la pantalla en español e inglés y con distintas escalas de interfaz.

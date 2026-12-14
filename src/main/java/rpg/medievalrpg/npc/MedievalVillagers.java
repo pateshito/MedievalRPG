@@ -195,6 +195,11 @@ public final class MedievalVillagers {
                 return;
             }
             NpcLife.changeRelation(player.serverLevel(), villager, player, 1, 1_200);
+            if (NpcTrade.open(player, villager)) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+                return;
+            }
             identity(villager).ifPresent(identity -> {
                 String trait = PERSONALITIES.contains(identity.trait()) ? identity.trait() : "reserved";
                 int relation = NpcLife.relationScore(player, villager);

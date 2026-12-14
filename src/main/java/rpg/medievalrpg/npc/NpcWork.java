@@ -10,11 +10,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.neoforge.event.EventHooks;
+import rpg.medievalrpg.registry.ModItems;
 import rpg.medievalrpg.village.StarterSettlement;
 
 final class NpcWork {
     private static final String NEXT_TASK = "medievalrpg:next_work";
     private static final int TOOL_IRON = 3;
+    private static final int POUCH_LEATHER = 1;
+    private static final int POUCH_STRING = 2;
 
     private NpcWork() {}
 
@@ -25,6 +28,10 @@ final class NpcWork {
             if (station.closerToCenterThan(villager.position(), 3.5)
                     && level.getBlockState(station).is(Blocks.SMITHING_TABLE)) {
                 forge(level, villager);
+            }
+        } else if (resident.role.equals("market")) {
+            if (station.closerToCenterThan(villager.position(), 3.5) && level.getBlockState(station).is(Blocks.BARREL)) {
+                sew(level, villager);
             }
         } else if (resident.role.equals("farm") && level.getBlockState(station).is(Blocks.COMPOSTER)
                 && EventHooks.canEntityGrief(level, villager)) {
@@ -43,6 +50,19 @@ final class NpcWork {
         inventory.removeItemType(Items.COAL, 1);
         inventory.addItem(tool);
         villager.getPersistentData().putLong(NEXT_TASK, level.getGameTime() + 600);
+        villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+    }
+
+    private static void sew(ServerLevel level, Villager villager) {
+        if (!ready(level, villager)) return;
+        var inventory = villager.getInventory();
+        var pouch = new ItemStack(ModItems.coinPouch());
+        if (inventory.countItem(Items.LEATHER) < POUCH_LEATHER || inventory.countItem(Items.STRING) < POUCH_STRING
+                || !inventory.canAddItem(pouch)) return;
+        inventory.removeItemType(Items.LEATHER, POUCH_LEATHER);
+        inventory.removeItemType(Items.STRING, POUCH_STRING);
+        inventory.addItem(pouch);
+        villager.getPersistentData().putLong(NEXT_TASK, level.getGameTime() + 1_200);
         villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
     }
 

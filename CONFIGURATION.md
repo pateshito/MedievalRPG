@@ -62,3 +62,31 @@ NeoForge crea `config/medievalrpg-server.toml` en la instancia del servidor o de
 | `birthCooldownDays` | 14 | Días mínimos entre nacimientos de la misma madre. |
 | `naturalDeath` | `true` | Fallecimiento al alcanzar la longevidad de la raza. |
 | `births` | `true` | Nacimientos de residentes gestionados por el mod. |
+
+## Comercio
+
+En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente (`smithy`, `farm` o `market`). Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.
+
+```json
+{
+  "schema_version": 1,
+  "shops": {
+    "smithy": {
+      "starting_capital": 500,
+      "sells": [{ "item": "minecraft:iron_pickaxe", "price": 250 }],
+      "buys": [
+        { "item": "minecraft:iron_ingot", "price": 20, "limit": 24 },
+        { "item": "minecraft:coal", "price": 5, "limit": 16 }
+      ],
+      "starting_stock": [{ "item": "minecraft:iron_pickaxe", "count": 1 }]
+    }
+  }
+}
+```
+
+- `starting_capital` y `starting_stock` se aplican una sola vez, la primera vez que un jugador abre la tienda de ese residente. Después, el capital se guarda con el registro de residentes y las existencias en el inventario del aldeano.
+- `sells` son los productos que el residente vende. Solo puede vender lo que tiene en su inventario.
+- `buys` son los productos que compra. `limit` es cuántas unidades admite guardar como máximo (1–512). También deja de comprar cuando le falta capital o espacio.
+- Cada lista admite hasta 8 entradas. Un oficio no puede comprar un objeto por más de lo que lo vende, para impedir beneficios infinitos al revender.
+
+Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.

@@ -14,6 +14,7 @@ import rpg.medievalrpg.networking.CharacterOnboarding;
 import rpg.medievalrpg.networking.RebirthPackets;
 import rpg.medievalrpg.networking.FamilySnapshot;
 import rpg.medievalrpg.networking.PouchPackets;
+import rpg.medievalrpg.networking.TradePackets;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -44,6 +45,14 @@ public final class ProgressionClient {
                 pouch.update(snapshot);
             } else if (game.player != null && game.screen == null && snapshot.available()) {
                 game.setScreen(new PouchScreen(snapshot));
+            }
+        });
+        TradePackets.setScreenHandler(offer -> {
+            var game = Minecraft.getInstance();
+            if (game.screen instanceof TradeScreen trade) {
+                trade.update(offer);
+            } else if (game.player != null && game.screen == null && offer.open()) {
+                game.setScreen(new TradeScreen(offer));
             }
         });
         FamilySnapshot.setScreenHandler(snapshot -> Minecraft.getInstance().setScreen(new FamilyScreen(snapshot)));

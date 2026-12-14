@@ -64,6 +64,7 @@ final class NpcPopulation extends SavedData {
                 member.nextBirth = row.getLong("next_birth");
                 member.work = row.contains("work", Tag.TAG_LONG) ? BlockPos.of(row.getLong("work")) : null;
                 member.role = row.getString("role");
+                member.capital = row.contains("capital", Tag.TAG_LONG) ? Math.max(0, row.getLong("capital")) : -1;
                 var relationships = row.getList("relationships", Tag.TAG_COMPOUND);
                 for (int i = 0; i < Math.min(32, relationships.size()); i++) {
                     var relation = relationships.getCompound(i);
@@ -92,6 +93,7 @@ final class NpcPopulation extends SavedData {
             row.putLong("next_birth", resident.nextBirth);
             row.putLong("village", resident.village.asLong());
             row.putString("role", resident.role);
+            if (resident.capital >= 0) row.putLong("capital", resident.capital);
             if (resident.home != null) row.putLong("home", resident.home.asLong());
             if (resident.household != null) row.putLong("household", resident.household.asLong());
             if (resident.work != null) row.putLong("work", resident.work.asLong());
@@ -129,6 +131,8 @@ final class NpcPopulation extends SavedData {
         BlockPos work;
         List<BlockPos> cropPositions;
         String role = "";
+        /** Copper owned by the resident's shop; -1 until the shop opens for the first time. */
+        long capital = -1;
         UUID partner;
         UUID parentA;
         UUID parentB;
