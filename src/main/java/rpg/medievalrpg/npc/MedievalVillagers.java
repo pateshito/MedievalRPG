@@ -38,18 +38,19 @@ public final class MedievalVillagers {
     }
 
     public boolean spawn(ServerLevel level, BlockPos pos, boolean child) {
-        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE, null);
+        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE, null, null);
     }
 
     public boolean spawnResident(ServerLevel level, BlockPos pos, BlockPos center, BlockPos assignment, String role,
-                                 BlockPos household, int residentIndex, VillagerProfession profession, int[] workArea) {
+                                 BlockPos household, int residentIndex, VillagerProfession profession, int[] workArea,
+                                 BlockPos workerBed) {
         boolean child = household != null && residentIndex == 1 && NpcLife.foundingFamily(household) < 2;
-        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea);
+        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea, workerBed);
     }
 
     private boolean spawn(ServerLevel level, BlockPos pos, boolean child, BlockPos center, BlockPos assignment,
                           BlockPos household, String role, int residentIndex, VillagerProfession profession,
-                          int[] workArea) {
+                          int[] workArea, BlockPos workerBed) {
         Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return false;
@@ -91,6 +92,9 @@ public final class MedievalVillagers {
             }
             if (workArea != null) {
                 villager.getPersistentData().putIntArray(NpcLife.WORK_AREA, workArea);
+            }
+            if (workerBed != null) {
+                villager.getPersistentData().putLong(NpcLife.WORKER_BED, workerBed.asLong());
             }
             villager.setVillagerData(villager.getVillagerData().setProfession(profession));
         }

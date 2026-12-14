@@ -13,8 +13,20 @@ record VillageTemplate(ResourceLocation id, int width, int depth, BlockPos entra
     private static final VillageTemplate TALL_HOUSE = new VillageTemplate(id("house/big_1"), 15, 12,
             new BlockPos(5, 1, 11), Direction.SOUTH, new BlockPos(3, 6, 5), new BlockPos(3, 6, 7), null);
 
+    /** The most furnished CTOV house: two floors, three beds, kitchen and storage. Used by new villages only. */
+    private static final VillageTemplate MANOR = new VillageTemplate(id("house/big_2"), 18, 14,
+            new BlockPos(6, 1, 13), Direction.SOUTH, new BlockPos(3, 6, 3), new BlockPos(3, 6, 5), null);
+
     int pathWidth() {
         return this == DOUBLE_DOOR_HOUSE || id.equals(id("jobsite/barracks")) ? 4 : 3;
+    }
+
+    /**
+     * Templates for new (organic) villages: the plainest house is replaced by the manor. Legacy plans keep
+     * {@link #choose} so existing worlds are reconstructed with the same buildings.
+     */
+    static VillageTemplate organic(StarterVillagePlan.Role role, int variant) {
+        return role == StarterVillagePlan.Role.HOME && variant == 0 ? MANOR : choose(role, variant);
     }
 
     static VillageTemplate choose(StarterVillagePlan.Role role, int variant) {

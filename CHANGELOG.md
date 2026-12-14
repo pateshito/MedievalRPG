@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Edificios más completos
+
+- Las aldeas nuevas incluyen hasta tres casas señoriales de CTOV (`house/big_2`), la plantilla de vivienda más amueblada: dos plantas, tres camas, cocina y almacén. Si no caben, se usa la casa normal de la misma variante.
+- Los bloques de mods que no están instalados se sustituyen por equivalentes vanilla en lugar de quedar como huecos: cajas del almacén por barriles, la mesa de reparto por una mesa de trabajo, el banco de armas del cuartel por una mesa de herrería y el barril de la taberna por uno vanilla.
+- Los trabajadores tienen cama en su edificio cuando hay sitio: la de la plantilla en la taberna y una nueva junto a una pared en la herrería, el gremio, el ayuntamiento y el almacén. De noche duermen ahí.
+
 ## Tiendas reconocibles y trabajadores en su edificio
 
 - Cada edificio de servicio de una aldea nueva tiene en la entrada un cartel luminoso con su nombre y un estandarte con un color y un emblema propios.

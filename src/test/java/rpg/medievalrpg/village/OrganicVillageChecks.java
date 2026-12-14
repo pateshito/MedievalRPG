@@ -28,6 +28,14 @@ public final class OrganicVillageChecks {
         require(layout != null, "No layout on a coastal hillside");
         require(layout.equals(new OrganicVillagePlan(0, 0, terrain, 42, 0, 0).place()), "Village differs on repeat generation");
         require(layout.plan().plots().size() == 49, "Settlement lost buildings");
+        long manors = layout.plan().plots().stream().filter(plot -> plot.template().id().getPath().endsWith("house/big_2")).count();
+        require(manors <= 3, "At most three manor houses, found " + manors);
+        int[][] flat = new int[size][size];
+        for (int[] row : flat) java.util.Arrays.fill(row, 64);
+        var open = new OrganicVillagePlan(0, 0, new OrganicVillagePlan.Terrain(flat, flat, new boolean[size][size]), 7, 0, 0).place();
+        require(open != null, "No layout on flat ground");
+        long openManors = open.plan().plots().stream().filter(plot -> plot.template().id().getPath().endsWith("house/big_2")).count();
+        require(openManors >= 1, "No manor house on flat ground");
         require(layout.plan().plots().stream().map(StarterVillagePlan.Plot::rotation).distinct().count() == 4,
                 "Houses should face all four directions on this fixture");
 

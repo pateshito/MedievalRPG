@@ -36,6 +36,7 @@ public final class NpcLife {
     static final String ROLE = "medievalrpg:village_role";
     static final String ASSIGNMENT = "medievalrpg:village_assignment";
     static final String WORK_AREA = "medievalrpg:work_area";
+    static final String WORKER_BED = "medievalrpg:worker_bed";
     static final String HOUSEHOLD = "medievalrpg:household";
     static final String PARENT_A = "medievalrpg:parent_a";
     static final String PARENT_B = "medievalrpg:parent_b";
@@ -101,7 +102,8 @@ public final class NpcLife {
         var resident = new NpcPopulation.Resident(villager.getUUID(), identity, surname, true, level.getGameTime() + year());
         resident.village = village;
         resident.household = residential ? household : null;
-        resident.home = residential ? assignment : null;
+        resident.home = residential ? assignment
+                : tag.contains(WORKER_BED) ? BlockPos.of(tag.getLong(WORKER_BED)) : null;
         resident.work = residential ? null : assignment;
         resident.role = role;
         var area = tag.getIntArray(WORK_AREA);
@@ -334,14 +336,14 @@ public final class NpcLife {
 
     private void familyTick(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
         long now = level.getGameTime();
-        if (!resident.adult() || resident.home == null || resident.nextBirth > now) {
+        if (!resident.adult() || resident.home == null || !resident.role.equals("home") || resident.nextBirth > now) {
             return;
         }
         resident.nextBirth = now + DAY;
         population.setDirty();
         if (resident.partner == null) {
             for (var other : population.living) {
-                if (other != resident && other.adult() && other.home != null && other.partner == null
+                if (other != resident && other.adult() && other.home != null && other.role.equals("home") && other.partner == null
                         && resident.identity.female() != other.identity.female() && resident.village.equals(other.village)
                         && other.home.distSqr(resident.home) <= 64 * 64 && !related(population, resident, other)) {
                     marry(population, resident, other);

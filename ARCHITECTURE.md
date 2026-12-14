@@ -100,6 +100,12 @@ Al poblar la aldea, cada residente de un edificio de servicio guarda la parcela 
 
 `ShopSigns` coloca, al construir la aldea, un cartel de abeto encerado con texto luminoso y un estandarte a ambos lados del camino de entrada, solo si esas celdas están libres. El texto del cartel es una clave traducible, así que cada cliente lo ve en su idioma. Las aldeas ya construidas no reciben carteles.
 
+## Plantillas de edificios
+
+`VillageTemplate.organic` elige las plantillas de las aldeas nuevas. Sustituye la vivienda más sencilla (`med_2`) por la casa señorial `big_2`, con un máximo de tres por aldea. Si no cabe en ninguna fachada, `OrganicVillagePlan` prueba la vivienda normal de la misma variante antes de abrir calles nuevas. `StarterVillagePlan` sigue usando `choose`, de modo que las aldeas del formato anterior se reconstruyen con los mismos edificios.
+
+Tras colocar una plantilla, `TemplateFurnishing.replaceMissingBlocks` lee la paleta NBT original y rellena con un equivalente vanilla las celdas cuyo bloque pertenece a un mod ausente: barril, mesa de herrería, mesa de trabajo, estantería o farol, según el nombre. Al poblar la aldea, `TemplateFurnishing.workerBed` reutiliza una cama libre de la plantilla o coloca una nueva en el suelo de la entrada (o un bloque más arriba). Exige techo, paredes en al menos tres lados, una pared detrás de la cabecera y distancia a la puerta y al puesto. La cama se guarda en el aldeano (`worker_bed`) y pasa a `resident.home`. Las familias y los emparejamientos solo consideran a residentes con oficio `home`.
+
 ## Accesorios
 
 `Accessories` gestiona la ranura de espalda propia: un `Slot` respaldado por el adjunto `equipped_back`, como la bolsa de monedas, que se conserva al morir con `keepInventory` y si no se suelta. Admite los objetos de la etiqueta `medievalrpg:back_accessories`. Cuando `ModList` informa de `curios`, la ranura propia se desactiva y su contenido vuelve al inventario. Los efectos se consultan mediante `CuriosCompat`, la única clase que referencia la API de Curios, y solo se carga en ese caso. La API se compila como `compileOnly` y el JAR no la incluye. Los datos `curios/tags/item/back.json` y `curios/entities/player.json` registran la capa y la ranura `back` del jugador. Otros mods de accesorios con capa de compatibilidad con Curios deberían aprovechar la misma ruta, pero no se ha probado.

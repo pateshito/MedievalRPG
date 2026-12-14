@@ -122,6 +122,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Recetas de producción configurables por oficio en `trade.json`. Herrero, granjero, sastre, tabernero y maestro del gremio fabrican su mercancía en el puesto con materiales de su inventario.
 - [x] Los trabajadores de los edificios de servicio permanecen en la parcela de su edificio todo el día. Se cancelan los paseos, las reuniones y las visitas vanilla que saldrían de ella.
 - [x] Cartel con el nombre del oficio y estandarte propio en la entrada de cada edificio de servicio de las aldeas nuevas.
+- [x] Casas señoriales en aldeas nuevas, sustitución vanilla de bloques de mods ausentes y cama propia para los trabajadores con sitio en su edificio.
+- [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
 - [ ] Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
 

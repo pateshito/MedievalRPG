@@ -504,6 +504,7 @@ public final class StarterSettlement {
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_AND_AIR)
                 .addProcessor(JigsawReplacementProcessor.INSTANCE);
         template.placeInWorld(level, placement.origin(), placement.origin(), settings, level.getRandom(), FLAGS);
+        TemplateFurnishing.replaceMissingBlocks(level, plot.template().id(), placement::at);
         for (var doorBlock : new Block[]{Blocks.SPRUCE_DOOR}) {
             for (var door : template.filterBlocks(placement.origin(), settings, doorBlock)) {
                 var state = level.getBlockState(door.pos());
@@ -580,6 +581,7 @@ public final class StarterSettlement {
         jobs.put(StarterVillagePlan.Role.GUILD, VillagerProfession.LIBRARIAN);
         jobs.put(StarterVillagePlan.Role.INN, VillagerProfession.FISHERMAN);
         jobs.put(StarterVillagePlan.Role.BARRACKS, VillagerProfession.WEAPONSMITH);
+        var takenBeds = new java.util.HashSet<BlockPos>();
         for (var plot : plan.plots()) {
             if (plot.role() == StarterVillagePlan.Role.PLAZA) {
                 continue;
@@ -599,8 +601,13 @@ public final class StarterSettlement {
                         ? new BlockPos(plot.west(), 0, plot.north()) : null;
                 int[] workArea = plot.role() == StarterVillagePlan.Role.HOME ? null : new int[]{plot.west(), plot.north(),
                         plot.west() + plot.width() - 1, plot.north() + plot.depth() - 1};
+                BlockPos bed = null;
+                if (workArea != null && plot.role() != StarterVillagePlan.Role.BARRACKS) {
+                    bed = TemplateFurnishing.workerBed(level, plot, layout.at(template.entrance()), assignment, takenBeds);
+                    if (bed != null) takenBeds.add(bed);
+                }
                 if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
-                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE), workArea)) {
+                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE), workArea, bed)) {
                     count++;
                 }
             }

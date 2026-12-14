@@ -245,8 +245,22 @@ final class OrganicVillagePlan {
         roads.merge(point(x, 0, z), height, Math::max);
     }
 
+    private static final int MAX_MANORS = 3;
+    private int manors;
+
     private boolean placeNearStreet(Role role, List<Frontage> frontage) {
-        var template = VillageTemplate.choose(role, random.nextInt(3));
+        int variant = random.nextInt(3);
+        var compact = VillageTemplate.choose(role, variant);
+        var preferred = manors < MAX_MANORS ? VillageTemplate.organic(role, variant) : compact;
+        // The manor is large: few per village, and where it does not fit the plainer house of the same variant does.
+        if (!preferred.equals(compact) && place(role, preferred, frontage)) {
+            manors++;
+            return true;
+        }
+        return place(role, compact, frontage);
+    }
+
+    private boolean place(Role role, VillageTemplate template, List<Frontage> frontage) {
         for (var front : frontage) {
             var outward = front.outward;
             var facing = outward.getOpposite();

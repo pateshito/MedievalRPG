@@ -301,6 +301,12 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 | `workersStayInsideTheirPlot` | Se cancela un paseo fuera de la parcela, se mantiene uno dentro, un herrero fuera vuelve a su puesto, el guardia no queda confinado y la parcela se guarda. |
 | `shopsHaveSignAndBanner` | La taberna recibe un cartel encerado y luminoso con su nombre traducible y un estandarte con emblema. Una vivienda no recibe nada. |
 
+### Edificios más completos
+
+17 casos obligatorios pasan. `TemplateFurnishingTests.serviceBuildingsAreFurnished` coloca las plantillas reales de CTOV de los ocho edificios de servicio y la casa señorial sobre la zona de prueba. Comprueba que se sustituyen 8 bloques en el almacén y 1 en la taberna y el cuartel, que ningún otro edificio cambia, que al menos 5 trabajadores tienen cama dentro de su parcela y que la casa señorial tiene cabeceras de cama donde se asigna a la familia. Resultado: cama en herrería, taberna, gremio, ayuntamiento y almacén. La granja y la sastrería no tienen sitio. `OrganicVillageChecks` comprueba que la ladera costera conserva sus 49 edificios con como mucho tres casas señoriales, y que en terreno llano aparece al menos una.
+
+No probado: el aspecto de las casas señoriales en una aldea real, ni que los trabajadores lleguen a dormir en su cama durante una noche en el cliente.
+
 No probado: que el cartel y el estandarte encuentren sitio libre en cada plantilla de CTOV de una aldea real, y el comportamiento de los trabajadores durante una noche completa en el cliente.
 
 No probado: el crecimiento acelerado del trigo mejorado (aleatorio), la ranura `back` con Curios instalado y el aspecto de las texturas y de la ranura en el cliente.
