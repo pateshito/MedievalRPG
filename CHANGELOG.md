@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Terreno en pendiente alrededor de los edificios
+
+- Los edificios en ladera ya no quedan sobre un bloque cuadrado de tierra ni metidos en un corte vertical: el terreno de alrededor baja o sube en escalones de un bloque hasta 8 bloques de distancia, cubierto de césped. Si el corte deja un árbol sin pie, se quita también su tronco.
+
 ## Senderos de tierra sin losas de piedra
 
 - Las subidas de un bloque en los senderos de tierra ya no llevan una losa de adoquín: el sendero sube un bloque entero. En el tramo empedrado se mantiene la losa del mismo pavimento.

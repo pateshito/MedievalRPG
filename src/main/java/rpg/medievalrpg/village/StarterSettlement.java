@@ -469,19 +469,36 @@ public final class StarterSettlement {
      */
     static Map<BlockPos, Integer> roadsides(Map<BlockPos, Integer> roads, java.util.function.Predicate<BlockPos> keep,
                                            java.util.function.ToIntFunction<BlockPos> surface) {
+        return slopes(roads, Map.of(), keep, surface);
+    }
+
+    /** How far the ground around a building plot is sloped towards the plot's floor. */
+    private static final int PLOT_SHOULDER = 8;
+
+    /**
+     * Target walking heights for the natural ground around roads and building plots: the terrain may differ from the
+     * nearest road by at most its distance within {@code SHOULDER} blocks, and from a plot's floor within
+     * {@code PLOT_SHOULDER} blocks. A plot on a hillside then sits on a stepped embankment or in a stepped cutting
+     * rather than on a square pillar of earth.
+     */
+    static Map<BlockPos, Integer> slopes(Map<BlockPos, Integer> roads, Map<BlockPos, Integer> plots,
+                                         java.util.function.Predicate<BlockPos> keep,
+                                         java.util.function.ToIntFunction<BlockPos> surface) {
         var low = new HashMap<BlockPos, Integer>();
         var high = new HashMap<BlockPos, Integer>();
-        roads.forEach((road, y) -> {
-            for (int dx = -SHOULDER; dx <= SHOULDER; dx++) {
-                for (int dz = -SHOULDER; dz <= SHOULDER; dz++) {
-                    var column = road.offset(dx, 0, dz);
-                    if (roads.containsKey(column) || keep.test(column)) continue;
+        java.util.function.BiConsumer<Map<BlockPos, Integer>, Integer> spread = (sources, reach) -> sources.forEach((source, y) -> {
+            for (int dx = -reach; dx <= reach; dx++) {
+                for (int dz = -reach; dz <= reach; dz++) {
+                    var column = source.offset(dx, 0, dz);
+                    if (roads.containsKey(column) || plots.containsKey(column) || keep.test(column)) continue;
                     int distance = Math.max(Math.abs(dx), Math.abs(dz));
                     low.merge(column, y - distance, Math::max);
                     high.merge(column, y + distance, Math::min);
                 }
             }
         });
+        spread.accept(roads, SHOULDER);
+        spread.accept(edges(plots), PLOT_SHOULDER);
         var targets = new HashMap<BlockPos, Integer>();
         low.forEach((column, floor) -> {
             int ceiling = high.get(column);
@@ -492,11 +509,27 @@ public final class StarterSettlement {
         return targets;
     }
 
+    /** The cells of a footprint that touch the outside: enough to measure every distance to the plot. */
+    private static Map<BlockPos, Integer> edges(Map<BlockPos, Integer> cells) {
+        var edges = new HashMap<BlockPos, Integer>();
+        cells.forEach((cell, y) -> {
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                if (!cells.containsKey(cell.relative(direction))) {
+                    edges.put(cell, y);
+                    return;
+                }
+            }
+        });
+        return edges;
+    }
+
     private static void shapeRoadsides(ServerLevel level, BuildSite site) {
         var built = new java.util.HashSet<BlockPos>();
+        var floors = new HashMap<BlockPos, Integer>();
         for (var plot : site.plan().plots()) {
+            int floor = site.floors().get(plot);
             for (int x = plot.west(); x < plot.west() + plot.width(); x++) {
-                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) built.add(new BlockPos(x, 0, z));
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) floors.put(new BlockPos(x, 0, z), floor);
             }
         }
         for (var decoration : site.decorations()) {
@@ -507,7 +540,7 @@ public final class StarterSettlement {
             }
         }
         int size = RADIUS * 2 + 2;
-        roadsides(site.roads(), column -> built.contains(column) || column.getX() < site.west()
+        slopes(site.roads(), floors, column -> built.contains(column) || column.getX() < site.west()
                         || column.getZ() < site.north() || column.getX() >= site.west() + size || column.getZ() >= site.north() + size,
                 column -> site.surface(column.getX(), column.getZ()))
                 .forEach((column, target) -> reshape(level, site.surface(column.getX(), column.getZ()), column, target));
@@ -520,6 +553,11 @@ public final class StarterSettlement {
             for (int h = surface; h < target - 1; h++) put(level, x, h, z, Blocks.DIRT);
         } else {
             for (int h = target; h <= surface + 1; h++) put(level, x, h, z, Blocks.AIR);
+            // A tree whose foot was cut away would float: its trunk goes too (its leaves then decay).
+            for (int h = surface + 2; h <= surface + 16; h++) {
+                if (!level.getBlockState(new BlockPos(x, h, z)).is(net.minecraft.tags.BlockTags.LOGS)) break;
+                put(level, x, h, z, Blocks.AIR);
+            }
         }
         put(level, x, target - 1, z, Blocks.GRASS_BLOCK);
     }

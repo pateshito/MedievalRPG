@@ -309,6 +309,12 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 
 18 casos obligatorios pasan. `buildingsSitAtTheirStreetJigsaw` lee el NBT de CTOV de cada plantilla y comprueba que la elevación del edificio es igual a 1 menos la capa del conector de calle. `OrganicVillageChecks` comprueba en la ladera costera y en terreno llano que ninguna decoración pisa calles, edificios u otras decoraciones, que hay al menos 6 farolas y exactamente un pozo o fuente, y que se mantienen los 49 edificios conectados. `./gradlew villagePreview` genera planos de seis aldeas de ejemplo para revisarlos a ojo.
 
+### Terreno en pendiente alrededor de los edificios
+
+22 casos obligatorios pasan. `RoadTests.plotsSitOnSlopesNotPillars` comprueba que alrededor de una parcela 10 bloques por encima del terreno el talud baja un bloque por cada bloque de distancia, que la parcela y el terreno más allá de 8 bloques no se tocan, y que alrededor de una parcela excavada en una colina el terreno vuelve a subir en escalones.
+
+No probado: el aspecto en un mundo real, en especial donde los taludes de dos parcelas vecinas o de una parcela y una calle se cruzan.
+
 ### Edificios tudor y suizos
 
 21 casos obligatorios pasan con Towns and Towers 1.13.11 y Cristel Lib 3.1.7 en `run/mods`. `townsAndTowersTemplatesMatch` coloca cada plantilla nueva y comprueba que existe, que su tamaño es el registrado, que hay un conector de calle en la entrada con la orientación correcta, que las camas de las viviendas son cabeceras de cama, que cada oficio tiene su estación y que existe su lista de procesadores. `OrganicVillageChecks` comprueba que todos los edificios son de Towns and Towers, que en terreno llano aparecen al menos 8 casas distintas y que salen los dos estilos.
