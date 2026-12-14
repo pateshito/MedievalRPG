@@ -84,6 +84,72 @@ public final class VillagePreview {
         return String.format("road cells=%d meanCutFill=%.2f worst=%d deep(>3)=%d steps=%d", cells, (double) total / cells, worst, deep, steps);
     }
 
+    /** Final walking heights after grading and sloping, and the number of steps of two blocks or more left. */
+    static int[][] finalHeights(OrganicVillagePlan.Terrain terrain, OrganicVillagePlan.Layout layout) {
+        int offset = OrganicVillagePlan.RADIUS + 1, size = terrain.surface().length;
+        int[][] h = new int[size][size];
+        for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) h[x][z] = terrain.surface()[x][z];
+        var floors = new java.util.HashMap<net.minecraft.core.BlockPos, Integer>();
+        layout.floors().forEach((plot, floor) -> {
+            for (int x = plot.west(); x < plot.west() + plot.width(); x++)
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) floors.put(new net.minecraft.core.BlockPos(x, 0, z), floor);
+        });
+        var built = new java.util.HashSet<net.minecraft.core.BlockPos>();
+        for (var d : layout.decorations())
+            for (int dx = 0; dx < d.footprintX(); dx++) for (int dz = 0; dz < d.footprintZ(); dz++)
+                built.add(new net.minecraft.core.BlockPos(d.pos().getX() + dx, 0, d.pos().getZ() + dz));
+        java.util.function.BiConsumer<net.minecraft.core.BlockPos, Integer> set = (pos, y) -> {
+            int x = pos.getX() + offset, z = pos.getZ() + offset;
+            if (x >= 0 && z >= 0 && x < size && z < size) h[x][z] = y;
+        };
+        StarterSettlement.slopes(layout.roads(), floors, c -> built.contains(c) || Math.abs(c.getX()) > offset - 1 || Math.abs(c.getZ()) > offset - 1,
+                c -> terrain.surface()[c.getX() + offset][c.getZ() + offset]).forEach(set);
+        floors.forEach(set);
+        layout.roads().forEach(set);
+        for (var d : layout.decorations())
+            for (int dx = 0; dx < d.footprintX(); dx++) for (int dz = 0; dz < d.footprintZ(); dz++)
+                set.accept(new net.minecraft.core.BlockPos(d.pos().getX() + dx, 0, d.pos().getZ() + dz), d.pos().getY());
+        return h;
+    }
+
+    static int lastWalls;
+
+    /** Steps of two blocks or more between neighbouring columns once the village ground is shaped. */
+    static int walls(OrganicVillagePlan.Terrain terrain, OrganicVillagePlan.Layout layout) {
+        wallReport(terrain, layout);
+        return lastWalls;
+    }
+
+    static String wallReport(OrganicVillagePlan.Terrain terrain, OrganicVillagePlan.Layout layout) {
+        int[][] h = finalHeights(terrain, layout);
+        int size = h.length, offset = OrganicVillagePlan.RADIUS + 1;
+        var plotOf = new java.util.HashMap<net.minecraft.core.BlockPos, Object>();
+        for (var plot : layout.plan().plots())
+            for (int x = plot.west(); x < plot.west() + plot.width(); x++)
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) plotOf.put(new net.minecraft.core.BlockPos(x + offset, 0, z + offset), plot);
+        int walls = 0, wallBlocks = 0, natural = 0;
+        var kinds = new java.util.TreeMap<String, Integer>();
+        for (int x = 1; x < size - 1; x++) for (int z = 1; z < size - 1; z++) {
+            for (int[] d : new int[][]{{1, 0}, {0, 1}}) {
+                int nx = x + d[0], nz = z + d[1];
+                var a = plotOf.get(new net.minecraft.core.BlockPos(x, 0, z));
+                if (a != null && a == plotOf.get(new net.minecraft.core.BlockPos(nx, 0, nz))) continue;
+                int diff = Math.abs(h[x][z] - h[nx][nz]);
+                int before = Math.abs(terrain.surface()[x][z] - terrain.surface()[nx][nz]);
+                if (diff >= 2) {
+                    walls++; wallBlocks += diff; if (before >= diff) natural++;
+                    var ra = layout.roads().containsKey(new net.minecraft.core.BlockPos(x - offset, 0, z - offset));
+                    var rb = layout.roads().containsKey(new net.minecraft.core.BlockPos(nx - offset, 0, nz - offset));
+                    var pa = a != null; var pb = plotOf.get(new net.minecraft.core.BlockPos(nx, 0, nz)) != null;
+                    String ka = ra ? "road" : pa ? "plot" : "free", kb = rb ? "road" : pb ? "plot" : "free";
+                    kinds.merge(ka.compareTo(kb) < 0 ? ka + "-" + kb : kb + "-" + ka, 1, Integer::sum);
+                }
+            }
+        }
+        lastWalls = walls;
+        return "walls=" + walls + " wallBlocks=" + wallBlocks + " " + kinds;
+    }
+
     static void render(OrganicVillagePlan.Terrain terrain, long seed, File file) throws IOException {
         int size = terrain.ground().length;
         int offset = OrganicVillagePlan.RADIUS + 1;
@@ -124,6 +190,6 @@ public final class VillagePreview {
         g.dispose();
         ImageIO.write(image, "png", file);
         System.out.println(file + (layout == null ? " (no layout)" : " plots=" + layout.plan().plots().size()
-                + " " + roadReport(terrain, layout)));
+                + " " + roadReport(terrain, layout) + " " + wallReport(terrain, layout)));
     }
 }

@@ -184,7 +184,7 @@ public final class StarterSettlement {
             }
         }
         site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(site.plan().center(), pos.getX(), pos.getZ())));
-        shapeRoadsides(level, site);
+        var slopes = shapeRoadsides(level, site);
         site.roads().forEach((pos, y) -> halfStep(level, site, pos, y));
         for (var plot : plan.plots()) {
             int y = site.floors().get(plot);
@@ -195,6 +195,7 @@ public final class StarterSettlement {
             }
             placeTemplate(level, site, plot, y, templates.get(plot.template().id()));
         }
+        retainingWalls(level, site, slopes);
 
         for (var decoration : site.decorations()) {
             placeDecoration(level, site, decoration);
@@ -523,7 +524,7 @@ public final class StarterSettlement {
         return edges;
     }
 
-    private static void shapeRoadsides(ServerLevel level, BuildSite site) {
+    private static Map<BlockPos, Integer> shapeRoadsides(ServerLevel level, BuildSite site) {
         var built = new java.util.HashSet<BlockPos>();
         var floors = new HashMap<BlockPos, Integer>();
         for (var plot : site.plan().plots()) {
@@ -540,10 +541,58 @@ public final class StarterSettlement {
             }
         }
         int size = RADIUS * 2 + 2;
-        slopes(site.roads(), floors, column -> built.contains(column) || column.getX() < site.west()
+        var targets = slopes(site.roads(), floors, column -> built.contains(column) || column.getX() < site.west()
                         || column.getZ() < site.north() || column.getX() >= site.west() + size || column.getZ() >= site.north() + size,
-                column -> site.surface(column.getX(), column.getZ()))
-                .forEach((column, target) -> reshape(level, site.surface(column.getX(), column.getZ()), column, target));
+                column -> site.surface(column.getX(), column.getZ()));
+        targets.forEach((column, target) -> reshape(level, site.surface(column.getX(), column.getZ()), column, target));
+        return targets;
+    }
+
+    /**
+     * Where a road, a plot or a reshaped slope still stands two blocks or more above its neighbour (two levels that no
+     * slope could join), its exposed side is faced with stone, as a terrace's retaining wall, instead of bare earth.
+     */
+    private static void retainingWalls(ServerLevel level, BuildSite site, Map<BlockPos, Integer> slopes) {
+        var floors = new HashMap<BlockPos, Integer>();
+        for (var plot : site.plan().plots()) {
+            int floor = site.floors().get(plot);
+            for (int x = plot.west(); x < plot.west() + plot.width(); x++) {
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) floors.put(new BlockPos(x, 0, z), floor);
+            }
+        }
+        java.util.function.ToIntFunction<BlockPos> height = column -> {
+            var known = site.roads().get(column);
+            if (known == null) known = floors.get(column);
+            if (known == null) known = slopes.get(column);
+            return known != null ? known : site.surface(column.getX(), column.getZ());
+        };
+        var shaped = new java.util.HashSet<BlockPos>(site.roads().keySet());
+        shaped.addAll(floors.keySet());
+        shaped.addAll(slopes.keySet());
+        int size = RADIUS * 2 + 2;
+        for (var column : shaped) {
+            int own = height.applyAsInt(column);
+            int lowest = own;
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                var next = column.relative(direction);
+                if (next.getX() < site.west() || next.getZ() < site.north() || next.getX() >= site.west() + size
+                        || next.getZ() >= site.north() + size) continue;
+                lowest = Math.min(lowest, height.applyAsInt(next));
+            }
+            for (int h = lowest; h <= own - 2; h++) {
+                var pos = new BlockPos(column.getX(), h, column.getZ());
+                if (!level.getBlockState(pos).isAir()) level.setBlock(pos, wallStone(pos).defaultBlockState(), FLAGS);
+            }
+        }
+    }
+
+    private static Block wallStone(BlockPos pos) {
+        return switch (Math.floorMod(net.minecraft.util.Mth.getSeed(pos), 10)) {
+            case 0, 1, 2, 3 -> Blocks.STONE_BRICKS;
+            case 4, 5, 6 -> Blocks.MOSSY_STONE_BRICKS;
+            case 7, 8 -> Blocks.COBBLESTONE;
+            default -> Blocks.MOSSY_COBBLESTONE;
+        };
     }
 
     /** Raises or lowers a natural column to a new walking height with a grass top. */

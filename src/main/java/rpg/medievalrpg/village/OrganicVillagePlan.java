@@ -76,6 +76,10 @@ final class OrganicVillagePlan {
     private final int centerZ;
     private final RandomSource random;
     private final boolean[][] occupied = new boolean[SIZE][SIZE];
+    private final int[][] plotFloor = new int[SIZE][SIZE];
+    {
+        for (int[] row : plotFloor) Arrays.fill(row, Integer.MIN_VALUE);
+    }
     private final boolean[][] paved = new boolean[SIZE][SIZE];
     private final boolean[][] lane = new boolean[SIZE][SIZE];
     private final int[][] roadHeight = new int[SIZE][SIZE];
@@ -395,12 +399,38 @@ final class OrganicVillagePlan {
         int x = plot.west() - west, z = plot.north() - north;
         if (x < 2 || z < 2 || x + plot.width() >= SIZE - 2 || z + plot.depth() >= SIZE - 2) return Integer.MIN_VALUE;
         int min = Integer.MAX_VALUE, max = Integer.MIN_VALUE;
+        long sum = 0;
         for (int dx = x; dx < x + plot.width(); dx++) for (int dz = z; dz < z + plot.depth(); dz++) {
             if (occupied[dx][dz] || terrain.wet[dx][dz] || paved[dx][dz]) return Integer.MIN_VALUE;
             min = Math.min(min, terrain.ground[dx][dz]);
             max = Math.max(max, terrain.surface[dx][dz]);
+            sum += terrain.surface[dx][dz];
         }
-        return max - min <= 6 ? max : Integer.MIN_VALUE;
+        if (max - min > 6) return Integer.MIN_VALUE;
+        // The mean height balances cut and fill; the highest point raised the whole plot on an embankment.
+        int floor = Math.round((float) sum / (plot.width() * plot.depth()));
+        return blends(x, z, plot.width(), plot.depth(), floor) ? floor : Integer.MIN_VALUE;
+    }
+
+    /** How far around a plot its floor must be reachable by 1:1 slopes from the roads and plots already there. */
+    private static final int BLEND_REACH = 6;
+
+    /**
+     * Whether a plot at {@code floor} can be joined to the roads and plots around it by slopes of one block per block:
+     * otherwise the ground between them would be left as a wall.
+     */
+    private boolean blends(int x, int z, int width, int depth, int floor) {
+        for (int dx = x - BLEND_REACH; dx < x + width + BLEND_REACH; dx++) {
+            for (int dz = z - BLEND_REACH; dz < z + depth + BLEND_REACH; dz++) {
+                if (dx < 0 || dz < 0 || dx >= SIZE || dz >= SIZE) continue;
+                int distance = Math.max(Math.max(x - dx, dx - (x + width - 1)), Math.max(z - dz, dz - (z + depth - 1)));
+                if (distance <= 0) continue;
+                Integer height = paved[dx][dz] ? roads.get(point(dx, 0, dz))
+                        : plotFloor[dx][dz] != Integer.MIN_VALUE ? Integer.valueOf(plotFloor[dx][dz]) : null;
+                if (height != null && Math.abs(height - floor) > distance) return false;
+            }
+        }
+        return true;
     }
 
     /** Keeps a strip beside a house free for a garden, so homes are not packed wall to wall. */
@@ -502,6 +532,7 @@ final class OrganicVillagePlan {
         int x = plot.west() - west, z = plot.north() - north;
         for (int dx = x; dx < x + plot.width(); dx++) for (int dz = z; dz < z + plot.depth(); dz++) {
             occupied[dx][dz] = true;
+            plotFloor[dx][dz] = floor;
         }
     }
 

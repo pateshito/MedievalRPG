@@ -43,6 +43,13 @@ public final class OrganicVillageChecks {
         require(layout.plan().plots().stream().map(StarterVillagePlan.Plot::rotation).distinct().count() == 4,
                 "Houses should face all four directions on this fixture");
 
+        // On steep rolling hills nearly every plot and road blends into the slope: few steps of two blocks are left.
+        var steep = VillagePreview.mountains(size, 42);
+        var mountain = new OrganicVillagePlan(0, 0, steep, 42, 0, 0).place();
+        require(mountain != null && mountain.plan().plots().size() == 49, "No full village on steep hills");
+        int walls = VillagePreview.walls(steep, mountain);
+        require(walls <= 150, "Too many earth walls on steep hills: " + walls);
+
         for (var candidate : java.util.List.of(layout, open)) {
             var taken = new HashSet<BlockPos>();
             for (var plot : candidate.plan().plots()) {
@@ -78,7 +85,8 @@ public final class OrganicVillageChecks {
                     require(footprint.add(column), "Building footprints overlap");
                     require(!allRoads.contains(column), "Road overlaps a building");
                     require(!wet[x + radius + 1][z + radius + 1], "Building on wet ground");
-                    require(layout.floors().get(plot) >= surface[x + radius + 1][z + radius + 1], "Building below ground");
+                    // Plots sit on the mean height of their ground, cut into the higher part: at most the relief allowed.
+                    require(layout.floors().get(plot) >= surface[x + radius + 1][z + radius + 1] - 6, "Building cut too deep");
                     if (plot == plaza) allRoads.add(column);
                 }
             }

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Menos muros de tierra en ladera
+
+- Cada parcela se asienta a la altura media de su terreno, en vez de a la del punto más alto. Así se rellena y se recorta a partes iguales y los terraplenes son mucho más bajos.
+- Solo se acepta una parcela si su suelo puede unirse con pendientes de un bloque a las calles y parcelas que tiene a menos de 6 bloques. En las colinas escarpadas de prueba, los escalones de dos bloques o más bajan de unos 390 a entre 75 y 105 por aldea, con los mismos 49 edificios.
+- Los pocos desniveles que no se pueden salvar se revisten de piedra (ladrillo de piedra, musgoso y adoquín), como muros de contención de terrazas, en vez de quedar como tierra a la vista.
+
 ## Terreno en pendiente alrededor de los edificios
 
 - Los edificios en ladera ya no quedan sobre un bloque cuadrado de tierra ni metidos en un corte vertical: el terreno de alrededor baja o sube en escalones de un bloque hasta 8 bloques de distancia, cubierto de césped. Si el corte deja un árbol sin pie, se quita también su tronco.

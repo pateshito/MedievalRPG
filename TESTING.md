@@ -309,6 +309,12 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 
 18 casos obligatorios pasan. `buildingsSitAtTheirStreetJigsaw` lee el NBT de CTOV de cada plantilla y comprueba que la elevación del edificio es igual a 1 menos la capa del conector de calle. `OrganicVillageChecks` comprueba en la ladera costera y en terreno llano que ninguna decoración pisa calles, edificios u otras decoraciones, que hay al menos 6 farolas y exactamente un pozo o fuente, y que se mantienen los 49 edificios conectados. `./gradlew villagePreview` genera planos de seis aldeas de ejemplo para revisarlos a ojo.
 
+### Menos muros de tierra en ladera
+
+22 casos obligatorios pasan. `OrganicVillageChecks` genera una aldea en las colinas escarpadas de `VillagePreview.mountains`. Exige los 49 edificios y como máximo 150 escalones de dos bloques o más entre columnas vecinas una vez nivelado el terreno; en la práctica quedan entre 74 y 105 según la semilla, frente a unos 390 antes. La comprobación de altura de las parcelas admite ahora recortes de hasta 6 bloques.
+
+No probado: el aspecto de los muros de contención de piedra en un mundo real.
+
 ### Terreno en pendiente alrededor de los edificios
 
 22 casos obligatorios pasan. `RoadTests.plotsSitOnSlopesNotPillars` comprueba que alrededor de una parcela 10 bloques por encima del terreno el talud baja un bloque por cada bloque de distancia, que la parcela y el terreno más allá de 8 bloques no se tocan, y que alrededor de una parcela excavada en una colina el terreno vuelve a subir en escalones.
