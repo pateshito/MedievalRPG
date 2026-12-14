@@ -158,8 +158,8 @@ public final class PendingPhaseTests {
         var player = join(helper, profile);
         moveTo(helper, player, 4, 2, 4);
         var menu = player.inventoryMenu;
-        int pouchSlot = menu.slots.size() - 1;
-        check(menu.getSlot(pouchSlot) instanceof CoinPouchSlot, "the coin pouch slot is missing from the inventory menu");
+        int pouchSlot = menu.slots.indexOf(menu.slots.stream().filter(CoinPouchSlot.class::isInstance).findFirst().orElse(null));
+        check(pouchSlot >= 0, "the coin pouch slot is missing from the inventory menu");
         check(!menu.getSlot(pouchSlot).mayPlace(new ItemStack(Items.STONE)), "the pouch slot accepts other items");
 
         var pouchItem = item("medievalrpg:coin_pouch");

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Fase 11 — Mercancías exclusivas y accesorios
+
+- Cada comerciante vende objetos propios del mod sin receta de fabricación. El herrero vende la piedra de afilar y el kit de reparación. El granjero vende semillas de trigo mejoradas y la ración de campaña. El sastre vende la capa de viajero. El maestro del gremio vende el pergamino de renacimiento por 10 platas, y el tabernero vende el estofado contundente y el hidromiel.
+- Los comerciantes fabrican en su puesto con los materiales que compran, según las recetas `production` de `trade.json` (esquema 2). Un `trade.json` de la versión 1 se guarda como `trade.v1.json` y se regenera.
+- Hay una ranura de espalda propia en el inventario. Si Curios está instalado, la capa usa su ranura `back`. Curios no es obligatorio.
+
 ## Fase 11 — Comercio inicial
 
 - Tiendas de herrero, granjero y sastre con inventario real, capital persistente y catálogo configurable en `trade.json`.

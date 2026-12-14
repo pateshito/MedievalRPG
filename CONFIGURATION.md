@@ -65,20 +65,29 @@ NeoForge crea `config/medievalrpg-server.toml` en la instancia del servidor o de
 
 ## Comercio
 
-En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente (`smithy`, `farm` o `market`). Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.
+En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente: `smithy`, `farm`, `market`, `inn` o `guild`. Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "shops": {
-    "smithy": {
-      "starting_capital": 500,
-      "sells": [{ "item": "minecraft:iron_pickaxe", "price": 250 }],
+    "guild": {
+      "starting_capital": 1000,
+      "sells": [{ "item": "medievalrpg:scroll_of_rebirth", "price": 1000 }],
       "buys": [
-        { "item": "minecraft:iron_ingot", "price": 20, "limit": 24 },
-        { "item": "minecraft:coal", "price": 5, "limit": 16 }
+        { "item": "minecraft:paper", "price": 3, "limit": 24 },
+        { "item": "minecraft:lapis_lazuli", "price": 10, "limit": 16 }
       ],
-      "starting_stock": [{ "item": "minecraft:iron_pickaxe", "count": 1 }]
+      "starting_stock": [{ "item": "medievalrpg:scroll_of_rebirth", "count": 1 }],
+      "production": [{
+        "inputs": [
+          { "item": "minecraft:paper", "count": 3 },
+          { "item": "minecraft:lapis_lazuli", "count": 2 }
+        ],
+        "output": { "item": "medievalrpg:scroll_of_rebirth", "count": 1 },
+        "ticks": 2400,
+        "max_stock": 2
+      }]
     }
   }
 }
@@ -87,6 +96,7 @@ En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera 
 - `starting_capital` y `starting_stock` se aplican una sola vez, la primera vez que un jugador abre la tienda de ese residente. Después, el capital se guarda con el registro de residentes y las existencias en el inventario del aldeano.
 - `sells` son los productos que el residente vende. Solo puede vender lo que tiene en su inventario.
 - `buys` son los productos que compra. `limit` es cuántas unidades admite guardar como máximo (1–512). También deja de comprar cuando le falta capital o espacio.
+- `production` son las recetas que el residente fabrica durante su jornada, junto a su puesto. Usa la primera receta cuyos materiales tenga en el inventario. `inputs` admite de 1 a 4 materiales, `ticks` es la espera hasta el siguiente trabajo (20–24 000) y `max_stock` deja de fabricar cuando ya guarda esa cantidad del producto (1–64, 8 por defecto). Los materiales llegan cuando los jugadores se los venden o, en el caso del granjero, de su cosecha.
 - Cada lista admite hasta 8 entradas. Un oficio no puede comprar un objeto por más de lo que lo vende, para impedir beneficios infinitos al revender.
 
-Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.
+Un `trade.json` con `schema_version` 1 se mueve a `trade.v1.json` y se genera el catálogo nuevo. Si quieres conservar precios propios, cópialos desde la copia. Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.

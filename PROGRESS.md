@@ -115,11 +115,12 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 
 ## Fase 10 — Profesiones de NPC · En progreso
 
-- [x] El herrero usa una mesa de herrería y consume hierro y carbón para guardar un pico de hierro en su inventario persistente.
+- [x] El herrero usa una mesa de herrería y fabrica con hierro, carbón y pedernal. Antes guardaba picos de hierro; ahora sigue las recetas del catálogo.
 - [x] El granjero cosecha, almacena trigo y replanta en las posiciones de su plantilla. Comprueba `mobGriefing` y el permiso de NeoForge.
 - [x] El guardia del cuartel patrulla alrededor de la plaza por turnos y combate monstruos en el distrito con un límite de persecución.
 - [x] El sastre del mercado cose una bolsa de monedas con un cuero y dos hilos en su barril de trabajo.
-- [ ] Ampliar las cadenas de producción y el catálogo de oficios. Conectar inventarios de trabajo, transportistas y almacén.
+- [x] Recetas de producción configurables por oficio en `trade.json`. Herrero, granjero, sastre, tabernero y maestro del gremio fabrican su mercancía en el puesto con materiales de su inventario.
+- [ ] Conectar inventarios de trabajo, transportistas y almacén.
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
 
 ## Fase 11 — Comercio y economía · En progreso
@@ -129,7 +130,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] La bolsa de monedas se compra al sastre por una plata. El jugador puede ganar sus primeras monedas vendiendo hierro, carbón, cuero o hilo.
 - [x] Pantalla de comercio con pestañas de compra y venta, cantidad, existencias, fondos y motivos de rechazo.
 - [x] GameTests de pago, cambio, límites, tokens repetidos, distancia, objetos renombrados y persistencia del capital.
-- [ ] Revisar la pantalla de comercio en el cliente.
+- [x] Mercancías exclusivas sin receta: piedra de afilar, kit de reparación, semillas de trigo mejoradas, ración de campaña, capa de viajero, estofado y hidromiel, con texturas propias. El gremio vende el pergamino de renacimiento por 10 platas.
+- [x] Ranura de espalda propia con etiqueta de objetos y puente opcional con Curios (`compileOnly`, sin dependencia obligatoria).
+- [ ] Revisar en el cliente la pantalla de comercio, la ranura de espalda y las texturas nuevas. Probar la ranura `back` con Curios instalado.
 - [ ] Servicios (reparación, curación, alojamiento) y tiendas para el resto de oficios.
 - [ ] Precios según relación, carisma, oferta y demanda, y reposición controlada de capital.
 - [ ] Recompensas de misiones en monedas, recogida automática en la bolsa y conexión del almacén y los transportistas.

@@ -67,10 +67,28 @@ Los nacimientos requieren adultos emparejados, seis panes entre ambos y una cama
 
 Haz clic derecho con la mano vacía sobre el herrero, el granjero o el sastre del mercado para abrir su tienda. Elige la pestaña **Comprar** o **Vender**, ajusta la cantidad con **−** y **+** (Mayús cambia de 10 en 10) y confirma. Si llevas una bolsa equipada, el pago sale primero de ella y el cambio vuelve a ella. Si no, se usan las monedas del inventario.
 
-Los comerciantes solo venden lo que tienen y compran mientras tengan dinero y espacio. Para conseguir las primeras monedas, vende hierro o carbón al herrero, o cuero e hilo al sastre. El sastre vende la bolsa de monedas por una plata y cose otras nuevas con un cuero y dos hilos. Los precios se configuran en `trade.json`; consulta [CONFIGURATION.md](CONFIGURATION.md).
+Los comerciantes solo venden lo que tienen y compran mientras tengan dinero y espacio. Fabrican su mercancía en el puesto de trabajo con los materiales que les vendes. Para conseguir las primeras monedas, vende hierro, carbón o pedernal al herrero, o cuero, hilo o lana al sastre. Los precios y las recetas se configuran en `trade.json`; consulta [CONFIGURATION.md](CONFIGURATION.md).
+
+Estas mercancías no tienen receta y solo se consiguen comprándolas:
+
+| Comerciante | Objeto | Efecto |
+|---|---|---|
+| Herrero | Piedra de afilar | Con la piedra en el cursor, haz clic derecho sobre una espada o un hacha: +2 de daño cuerpo a cuerpo durante 5 minutos. |
+| Herrero | Kit de reparación | Con el kit en el cursor, haz clic derecho sobre un objeto dañado: repara el 25 % de su durabilidad. |
+| Granjero | Semillas de trigo mejoradas | Plantan trigo que crece unas dos veces más rápido. Al cosecharlo da trigo y semillas normales. |
+| Granjero | Ración de campaña | Alimenta y cura 3 corazones al instante. |
+| Sastre | Capa de viajero | Equipada en la ranura de espalda, da +10 % de velocidad de movimiento. |
+| Sastre | Bolsa de monedas | Guarda el dinero en su ranura propia. |
+| Maestro del gremio | Pergamino de renacimiento | 10 platas. |
+| Tabernero | Estofado contundente | Comida abundante con regeneración durante 10 s. |
+| Tabernero | Hidromiel | Absorción y resistencia durante 2 minutos. |
+
+## Accesorios
+
+El inventario tiene una ranura de espalda encima de la mano secundaria, para la capa de viajero y otros objetos de la etiqueta `medievalrpg:back_accessories`. Si está instalado [Curios](https://www.curseforge.com/minecraft/mc-mods/curios), la ranura propia se oculta y los accesorios se equipan en la ranura `back` de Curios. Lo que quedara en la ranura propia vuelve al inventario. Curios es opcional.
 
 ## Oficios en la aldea
 
-Durante su jornada, el granjero recoge trigo maduro de su granja, replanta y guarda la cosecha en su inventario. El herrero consume tres lingotes de hierro y un carbón por pico. Para aportar materiales, agáchate y haz clic derecho sobre el herrero con hierro o carbón en la mano. Los productos quedan en el inventario del NPC para la futura integración con el comercio.
+Durante su jornada, el granjero recoge trigo maduro de su granja, replanta y guarda la cosecha en su inventario. Los comerciantes fabrican su mercancía junto a su puesto según las recetas de `trade.json`. Por ejemplo, el herrero hace piedras de afilar con hierro y pedernal, y kits de reparación con hierro y carbón. Para darle materiales sin cobrar, agáchate y haz clic derecho sobre el herrero con hierro, carbón o pedernal en la mano. Los productos quedan en el inventario del NPC y se venden en su tienda.
 
 El guardia patrulla los cruces de la plaza, regresa al cuartel al terminar el turno y reacciona a monstruos dentro del asentamiento. Los niños visitan el gremio por la mañana, juegan y visitan a sus familiares antes de volver a su cama.

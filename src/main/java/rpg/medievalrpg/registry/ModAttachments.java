@@ -52,6 +52,14 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    public static final Supplier<AttachmentType<ItemStack>> EQUIPPED_BACK = TYPES.register("equipped_back",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
+                    .serialize(ItemStack.OPTIONAL_CODEC.validate(stack -> stack.getCount() <= 1
+                            ? DataResult.success(stack)
+                            : DataResult.error(() -> "The back accessory slot holds a single item")))
+                    .copyOnDeath()
+                    .build());
+
     public static final Supplier<AttachmentType<Map<TrainingTrack, Integer>>> TRAINING_XP =
             TYPES.register("training_xp", () -> AttachmentType.<Map<TrainingTrack, Integer>>builder(Map::of)
                     .serialize(Codec.unboundedMap(TrainingTrack.CODEC, Codec.intRange(0, 1_000_000)))

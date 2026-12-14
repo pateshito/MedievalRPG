@@ -32,6 +32,10 @@ public final class NpcTrade {
 
     private NpcTrade() {}
 
+    static TradeCatalog catalog() {
+        return catalog.get();
+    }
+
     public static void setCatalog(Supplier<TradeCatalog> source) {
         catalog = source;
     }

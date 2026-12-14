@@ -116,6 +116,17 @@ public final class ProgressionClient {
     }
 
     @SubscribeEvent
+    public static void sharpenedTooltip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent event) {
+        Long until = event.getItemStack().get(rpg.medievalrpg.registry.ModComponents.SHARPENED_UNTIL.get());
+        var level = Minecraft.getInstance().level;
+        if (until != null && level != null && until > level.getGameTime()) {
+            long minutes = (until - level.getGameTime() + 1_199) / 1_200;
+            event.getToolTip().add(Component.translatable("item.medievalrpg.sharpened", minutes)
+                    .withStyle(net.minecraft.ChatFormatting.AQUA));
+        }
+    }
+
+    @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
         while (OPEN_POUCH.consumeClick()) {

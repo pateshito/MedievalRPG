@@ -32,6 +32,7 @@ public final class TradeSettings {
         catalog = TradeCatalog.DEFAULT;
         try {
             try {
+                migrateVersionOne();
                 catalog = read();
                 return;
             } catch (NoSuchFileException missing) {
@@ -48,6 +49,18 @@ public final class TradeSettings {
         } catch (IOException | RuntimeException ex) {
             catalog = TradeCatalog.DEFAULT;
             LOGGER.error("Unable to load Medieval RPG trade catalog from {}: {}", path, ex.getMessage());
+        }
+    }
+
+    /** Version 1 sold vanilla goods and had no production; keep it as a backup and start from the new defaults. */
+    private void migrateVersionOne() throws IOException {
+        var json = JsonParser.parseString(Files.readString(path));
+        if (json.isJsonObject() && json.getAsJsonObject().has("schema_version")
+                && json.getAsJsonObject().get("schema_version").getAsInt() == 1) {
+            var backup = path.resolveSibling("trade.v1.json");
+            Files.move(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Moved the version 1 trade catalog to {} and generated the new defaults", backup);
+            throw new NoSuchFileException(path.toString());
         }
     }
 

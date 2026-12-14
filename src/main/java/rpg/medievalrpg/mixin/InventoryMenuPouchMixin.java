@@ -12,12 +12,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import rpg.medievalrpg.inventory.CoinPouchSlot;
+import rpg.medievalrpg.inventory.BackAccessorySlot;
 import rpg.medievalrpg.item.CoinPouchItem;
 
 @Mixin(InventoryMenu.class)
 abstract class InventoryMenuPouchMixin extends AbstractContainerMenu {
     @Unique
     private CoinPouchSlot medievalrpg$pouchSlot;
+    @Unique
+    private BackAccessorySlot medievalrpg$backSlot;
 
     protected InventoryMenuPouchMixin() {
         super(null, 0);
@@ -27,13 +30,15 @@ abstract class InventoryMenuPouchMixin extends AbstractContainerMenu {
     private void medievalrpg$addPouchSlot(Inventory inventory, boolean active, Player owner, CallbackInfo callback) {
         medievalrpg$pouchSlot = new CoinPouchSlot(owner);
         addSlot(medievalrpg$pouchSlot);
+        medievalrpg$backSlot = new BackAccessorySlot(owner);
+        addSlot(medievalrpg$backSlot);
     }
 
     @Inject(method = "quickMoveStack", at = @At("HEAD"), cancellable = true)
     private void medievalrpg$shiftClickPouch(Player player, int index, CallbackInfoReturnable<ItemStack> callback) {
         var source = slots.get(index);
         var held = source.getItem();
-        if (source == medievalrpg$pouchSlot) {
+        if (source == medievalrpg$pouchSlot || source == medievalrpg$backSlot) {
             if (!source.mayPickup(player) || held.isEmpty()) {
                 callback.setReturnValue(ItemStack.EMPTY);
                 return;
@@ -51,6 +56,16 @@ abstract class InventoryMenuPouchMixin extends AbstractContainerMenu {
                 && !medievalrpg$pouchSlot.hasItem()) {
             var original = held.copy();
             medievalrpg$pouchSlot.setByPlayer(held.split(1));
+            if (held.isEmpty()) {
+                source.setByPlayer(ItemStack.EMPTY, original);
+            } else {
+                source.setChanged();
+            }
+            callback.setReturnValue(original);
+        } else if (index >= InventoryMenu.INV_SLOT_START && index < InventoryMenu.USE_ROW_SLOT_END
+                && medievalrpg$backSlot.mayPlace(held) && !medievalrpg$backSlot.hasItem()) {
+            var original = held.copy();
+            medievalrpg$backSlot.setByPlayer(held.split(1));
             if (held.isEmpty()) {
                 source.setByPlayer(ItemStack.EMPTY, original);
             } else {

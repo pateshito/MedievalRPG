@@ -85,34 +85,36 @@ public final class NpcTradeTests {
 
         check(NpcTrade.open(player, villager), "the smith did not open a shop");
         check(resident.capital == 500, "starting capital should be 500, was " + resident.capital);
-        check(villager.getInventory().countItem(Items.IRON_PICKAXE) == 1, "the starting stock is missing");
+        var kit = ModItems.item("repair_kit");
+        check(villager.getInventory().countItem(kit) == 1, "the starting stock is missing");
 
         var token = token(player);
-        NpcTrade.request(player, new TradePackets.Request(token, true, 0, 1));
-        check(player.getInventory().countItem(Items.IRON_PICKAXE) == 1, "the pickaxe was not delivered");
-        check(pouch(player) == 50 && resident.capital == 750, "money did not move: pouch " + pouch(player) + ", capital " + resident.capital);
-        check(villager.getInventory().countItem(Items.IRON_PICKAXE) == 0, "the smith kept the pickaxe");
+        NpcTrade.request(player, new TradePackets.Request(token, true, 1, 1));
+        check(player.getInventory().countItem(kit) == 1, "the repair kit was not delivered");
+        check(pouch(player) == 240 && resident.capital == 560, "money did not move: pouch " + pouch(player) + ", capital " + resident.capital);
+        check(villager.getInventory().countItem(kit) == 0, "the smith kept the repair kit");
 
-        NpcTrade.request(player, new TradePackets.Request(token, true, 0, 1));
-        check(pouch(player) == 50 && resident.capital == 750, "a reused token traded again");
-        NpcTrade.request(player, new TradePackets.Request(token(player), true, 0, 1));
-        check(pouch(player) == 50 && player.getInventory().countItem(Items.IRON_PICKAXE) == 1, "an empty stock was sold");
+        NpcTrade.request(player, new TradePackets.Request(token, true, 1, 1));
+        check(pouch(player) == 240 && resident.capital == 560, "a reused token traded again");
+        NpcTrade.request(player, new TradePackets.Request(token(player), true, 1, 1));
+        check(pouch(player) == 240 && player.getInventory().countItem(kit) == 1, "an empty stock was sold");
 
         player.getInventory().add(new ItemStack(Items.IRON_INGOT, 10));
         NpcTrade.request(player, new TradePackets.Request(token(player), false, 0, 5));
-        check(pouch(player) == 150 && resident.capital == 650, "selling 5 ingots paid wrong: pouch " + pouch(player));
-        check(villager.getInventory().countItem(Items.IRON_INGOT) == 11 && player.getInventory().countItem(Items.IRON_INGOT) == 5,
+        check(pouch(player) == 340 && resident.capital == 460, "selling 5 ingots paid wrong: pouch " + pouch(player));
+        check(villager.getInventory().countItem(Items.IRON_INGOT) == 9 && player.getInventory().countItem(Items.IRON_INGOT) == 5,
                 "the ingots did not move to the smith");
 
-        NpcTrade.request(player, new TradePackets.Request(token(player), false, 0, 14));
-        check(pouch(player) == 150 && villager.getInventory().countItem(Items.IRON_INGOT) == 11, "the smith bought past its limit");
+        player.getInventory().add(new ItemStack(Items.IRON_INGOT, 11));
+        NpcTrade.request(player, new TradePackets.Request(token(player), false, 0, 16));
+        check(pouch(player) == 340 && villager.getInventory().countItem(Items.IRON_INGOT) == 9, "the smith bought past its limit");
 
         var named = new ItemStack(Items.IRON_INGOT, 5);
         named.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("heirloom"));
         player.getInventory().clearContent();
         player.getInventory().add(named);
         NpcTrade.request(player, new TradePackets.Request(token(player), false, 0, 1));
-        check(player.getInventory().countItem(Items.IRON_INGOT) == 5 && pouch(player) == 150, "a renamed item was bought");
+        check(player.getInventory().countItem(Items.IRON_INGOT) == 5 && pouch(player) == 340, "a renamed item was bought");
 
         var tokenBeforeLeaving = token(player);
         TestPlayers.moveTo(helper, player, 4, 2, 4);
@@ -124,7 +126,7 @@ public final class NpcTradeTests {
         var saved = NpcPopulation.get(helper.getLevel()).save(new CompoundTag(), helper.getLevel().registryAccess());
         boolean persisted = saved.getList("residents", 10).stream()
                 .map(CompoundTag.class::cast)
-                .anyMatch(row -> row.hasUUID("id") && row.getUUID("id").equals(villager.getUUID()) && row.getLong("capital") == 650);
+                .anyMatch(row -> row.hasUUID("id") && row.getUUID("id").equals(villager.getUUID()) && row.getLong("capital") == 460);
         check(persisted, "the capital was not saved");
         NpcPopulation.get(helper.getLevel()).died(resident);
         villager.discard();

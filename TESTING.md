@@ -280,4 +280,18 @@ Estas comprobaciones requieren ver la pantalla o una conexión real:
 | `smithSellsStockAndBuysMaterials` | Capital y existencias iniciales al abrir la tienda. La compra mueve el pico y el dinero. Un token repetido y las existencias agotadas no comercian. La venta de 5 lingotes paga 100 cobres, se respeta el límite de compra y se rechazan lingotes renombrados. Fuera de alcance no hay operación, y el capital queda en el guardado. |
 | `tailorSewsPouchesFromMaterials` | El sastre necesita un cuero y dos hilos junto al barril, cose una bolsa y respeta el tiempo de espera entre trabajos. |
 
+### Mercancías exclusivas y accesorios
+
+`./gradlew --offline build` y `./gradlew --offline runGameTestServer` pasaron con 14 casos obligatorios. `smithSellsStockAndBuysMaterials` ahora compra el kit de reparación, y `coinPouchFlowsAndPersistence` localiza la ranura de la bolsa por su tipo. Los casos nuevos están en `src/test/java/rpg/medievalrpg/npc/ExclusiveGoodsTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `exclusiveGoodsHaveNoRecipeAndAreSold` | Ninguna mercancía exclusiva tiene receta, todas las vende algún oficio, el catálogo predeterminado es válido y el gremio cobra 1 000 cobres por el pergamino. |
+| `guildAndInnProduceFromInputs` | El maestro del gremio no escribe un pergamino con materiales insuficientes y sí con 3 papeles y 2 lapislázulis, que se consumen. El tabernero cocina un estofado y respeta la espera. |
+| `smithGoodsSharpenAndRepair` | El kit repara un 25 % y se gasta. La piedra afila la espada, y un golpe afilado hace más de un punto extra de daño que uno sin afilar. |
+| `farmGoodsHealAndPlant` | La ración cura al instante y las semillas mejoradas plantan el cultivo mejorado. |
+| `cloakWornInBackSlotGivesSpeed` | La ranura de espalda rechaza una espada. Mayús + clic equipa y quita la capa, y la bonificación de velocidad aparece y desaparece con ella. |
+
+No probado: el crecimiento acelerado del trigo mejorado (aleatorio), la ranura `back` con Curios instalado y el aspecto de las texturas y de la ranura en el cliente.
+
 Pendiente en el cliente: abrir la tienda de los tres oficios en una aldea nueva, comprar la bolsa con monedas físicas, comprobar el cambio y revisar el aspecto de la pantalla en español e inglés y con distintas escalas de interfaz.

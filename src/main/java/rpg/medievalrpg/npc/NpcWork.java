@@ -10,60 +10,74 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.neoforge.event.EventHooks;
-import rpg.medievalrpg.registry.ModItems;
+import net.minecraft.core.NonNullList;
+import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.village.StarterSettlement;
 
 final class NpcWork {
     private static final String NEXT_TASK = "medievalrpg:next_work";
-    private static final int TOOL_IRON = 3;
-    private static final int POUCH_LEATHER = 1;
-    private static final int POUCH_STRING = 2;
 
     private NpcWork() {}
 
     static BlockPos work(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
         BlockPos station = resident.work;
         if (station == null || !level.hasChunkAt(station)) return station;
-        if (resident.role.equals("smithy")) {
-            if (station.closerToCenterThan(villager.position(), 3.5)
-                    && level.getBlockState(station).is(Blocks.SMITHING_TABLE)) {
-                forge(level, villager);
+        if (resident.role.equals("farm")) {
+            if (!level.getBlockState(station).is(Blocks.COMPOSTER)) return station;
+            var target = EventHooks.canEntityGrief(level, villager) ? farm(level, resident, villager) : station;
+            if (target.equals(station) && station.closerToCenterThan(villager.position(), 3.5)) {
+                produce(level, resident, villager);
             }
-        } else if (resident.role.equals("market")) {
-            if (station.closerToCenterThan(villager.position(), 3.5) && level.getBlockState(station).is(Blocks.BARREL)) {
-                sew(level, villager);
-            }
-        } else if (resident.role.equals("farm") && level.getBlockState(station).is(Blocks.COMPOSTER)
-                && EventHooks.canEntityGrief(level, villager)) {
-            return farm(level, resident, villager);
+            return target;
+        }
+        if (station.closerToCenterThan(villager.position(), 3.5) && stationReady(level, resident.role, station)) {
+            produce(level, resident, villager);
         }
         return station;
     }
 
-    private static void forge(ServerLevel level, Villager villager) {
-        if (!ready(level, villager)) return;
-        var inventory = villager.getInventory();
-        var tool = new ItemStack(Items.IRON_PICKAXE);
-        if (inventory.countItem(Items.IRON_INGOT) < TOOL_IRON || inventory.countItem(Items.COAL) < 1
-                || !inventory.canAddItem(tool)) return;
-        inventory.removeItemType(Items.IRON_INGOT, TOOL_IRON);
-        inventory.removeItemType(Items.COAL, 1);
-        inventory.addItem(tool);
-        villager.getPersistentData().putLong(NEXT_TASK, level.getGameTime() + 600);
-        villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+    private static boolean stationReady(ServerLevel level, String role, BlockPos station) {
+        return switch (role) {
+            case "smithy" -> level.getBlockState(station).is(Blocks.SMITHING_TABLE);
+            case "market" -> level.getBlockState(station).is(Blocks.BARREL);
+            default -> true;
+        };
     }
 
-    private static void sew(ServerLevel level, Villager villager) {
-        if (!ready(level, villager)) return;
+    /** Runs the first recipe of the resident's shop that has its inputs, space for the output and room in its stock. */
+    static boolean produce(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
+        var shop = NpcTrade.catalog().shops().get(resident.role);
+        if (shop == null || !ready(level, villager)) return false;
         var inventory = villager.getInventory();
-        var pouch = new ItemStack(ModItems.coinPouch());
-        if (inventory.countItem(Items.LEATHER) < POUCH_LEATHER || inventory.countItem(Items.STRING) < POUCH_STRING
-                || !inventory.canAddItem(pouch)) return;
-        inventory.removeItemType(Items.LEATHER, POUCH_LEATHER);
-        inventory.removeItemType(Items.STRING, POUCH_STRING);
-        inventory.addItem(pouch);
-        villager.getPersistentData().putLong(NEXT_TASK, level.getGameTime() + 1_200);
-        villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        for (var recipe : shop.production()) {
+            var output = new ItemStack(recipe.output().resolve(), recipe.output().count());
+            if (inventory.countItem(output.getItem()) + output.getCount() > recipe.maxStock()) continue;
+            boolean stocked = recipe.inputs().stream()
+                    .allMatch(input -> inventory.countItem(input.resolve()) >= input.count());
+            if (!stocked) continue;
+            var simulated = NonNullList.withSize(inventory.getContainerSize(), ItemStack.EMPTY);
+            for (int slot = 0; slot < simulated.size(); slot++) simulated.set(slot, inventory.getItem(slot).copy());
+            for (var input : recipe.inputs()) take(simulated, input.resolve(), input.count());
+            if (!Wallet.insert(simulated, output.copy())) continue;
+            for (var input : recipe.inputs()) inventory.removeItemType(input.resolve(), input.count());
+            Wallet.insert(inventory.getItems(), output);
+            inventory.setChanged();
+            villager.getPersistentData().putLong(NEXT_TASK, level.getGameTime() + recipe.ticks());
+            villager.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            return true;
+        }
+        return false;
+    }
+
+    private static void take(NonNullList<ItemStack> items, net.minecraft.world.item.Item item, int count) {
+        for (var stack : items) {
+            if (count == 0) return;
+            if (stack.is(item)) {
+                int taken = Math.min(count, stack.getCount());
+                stack.shrink(taken);
+                count -= taken;
+            }
+        }
     }
 
     private static BlockPos farm(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
@@ -102,7 +116,7 @@ final class NpcWork {
 
     static boolean offerMaterial(ServerPlayer player, Villager villager) {
         var item = player.getMainHandItem();
-        if (!item.is(Items.COAL) && !item.is(Items.IRON_INGOT)) return false;
+        if (!item.is(Items.COAL) && !item.is(Items.IRON_INGOT) && !item.is(Items.FLINT)) return false;
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
         if (resident == null || !resident.adult() || !resident.role.equals("smithy")) return false;
         var material = item.copyWithCount(1);

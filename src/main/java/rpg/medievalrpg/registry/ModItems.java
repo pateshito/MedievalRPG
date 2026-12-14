@@ -9,6 +9,16 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.item.RebirthScrollItem;
+import rpg.medievalrpg.item.WhetstoneItem;
+import rpg.medievalrpg.item.RepairKitItem;
+import rpg.medievalrpg.item.FieldRationItem;
+import rpg.medievalrpg.item.TravelersCloakItem;
+import rpg.medievalrpg.item.MenuItem;
+import net.minecraft.world.item.ItemNameBlockItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import rpg.medievalrpg.item.MedievalCoinItem;
 import rpg.medievalrpg.item.CoinPouchItem;
 import rpg.medievalrpg.item.MedievalVillagerToken;
@@ -26,6 +36,28 @@ public final class ModItems {
     private static final DeferredItem<CoinPouchItem> COIN_POUCH =
             ITEMS.registerItem("coin_pouch", CoinPouchItem::new, new Item.Properties().stacksTo(1));
 
+    private static final DeferredItem<WhetstoneItem> WHETSTONE = ITEMS.registerItem("whetstone", WhetstoneItem::new,
+            new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+    private static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", RepairKitItem::new,
+            new Item.Properties().stacksTo(8).rarity(Rarity.UNCOMMON));
+    private static final DeferredItem<ItemNameBlockItem> IMPROVED_WHEAT_SEEDS = ITEMS.registerItem("improved_wheat_seeds",
+            properties -> new ItemNameBlockItem(ModBlocks.IMPROVED_WHEAT.get(), properties), new Item.Properties().rarity(Rarity.UNCOMMON));
+    private static final DeferredItem<FieldRationItem> FIELD_RATION = ITEMS.registerItem("field_ration", FieldRationItem::new,
+            new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+                    .food(new FoodProperties.Builder().nutrition(5).saturationModifier(0.6F).alwaysEdible().build()));
+    private static final DeferredItem<TravelersCloakItem> TRAVELERS_CLOAK = ITEMS.registerItem("travelers_cloak",
+            TravelersCloakItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+    private static final DeferredItem<MenuItem> HEARTY_STEW = ITEMS.registerItem("hearty_stew",
+            properties -> new MenuItem(properties, false), new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+                    .food(new FoodProperties.Builder().nutrition(10).saturationModifier(1.0F).usingConvertsTo(Items.BOWL)
+                            .effect(() -> new MobEffectInstance(MobEffects.REGENERATION, 200, 0), 1.0F).build()));
+    private static final DeferredItem<MenuItem> HONEY_MEAD = ITEMS.registerItem("honey_mead",
+            properties -> new MenuItem(properties, true), new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)
+                    .food(new FoodProperties.Builder().nutrition(2).saturationModifier(0.3F).alwaysEdible()
+                            .usingConvertsTo(Items.GLASS_BOTTLE)
+                            .effect(() -> new MobEffectInstance(MobEffects.ABSORPTION, 2_400, 0), 1.0F)
+                            .effect(() -> new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2_400, 0), 1.0F).build()));
+
     private static DeferredItem<MedievalCoinItem> registerCoin(String id, Currency currency) {
         return ITEMS.registerItem(id, properties -> new MedievalCoinItem(properties, currency));
     }
@@ -36,6 +68,19 @@ public final class ModItems {
             case SILVER -> SILVER.get();
             case GOLD -> GOLD.get();
         };
+    }
+
+    public static Item improvedWheatSeeds() {
+        return IMPROVED_WHEAT_SEEDS.get();
+    }
+
+    public static TravelersCloakItem travelersCloak() {
+        return TRAVELERS_CLOAK.get();
+    }
+
+    public static Item item(String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path));
     }
 
     public static CoinPouchItem coinPouch() {
@@ -63,6 +108,16 @@ public final class ModItems {
             event.accept(SILVER);
             event.accept(GOLD);
             event.accept(COIN_POUCH);
+            event.accept(WHETSTONE);
+            event.accept(REPAIR_KIT);
+        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
+            event.accept(FIELD_RATION);
+            event.accept(HEARTY_STEW);
+            event.accept(HONEY_MEAD);
+        } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(IMPROVED_WHEAT_SEEDS);
+        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
+            event.accept(TRAVELERS_CLOAK);
         }
     }
 }

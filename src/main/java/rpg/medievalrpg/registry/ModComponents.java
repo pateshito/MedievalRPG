@@ -18,6 +18,11 @@ public final class ModComponents {
                             : com.mojang.serialization.DataResult.error(() -> "Coin pouch balance out of range")))
                     .networkSynchronized(ByteBufCodecs.VAR_LONG));
 
+    /** Game time until which a sword or axe keeps the whetstone's bonus. */
+    public static final java.util.function.Supplier<net.minecraft.core.component.DataComponentType<Long>> SHARPENED_UNTIL =
+            TYPES.registerComponentType("sharpened_until", builder -> builder
+                    .persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+
     private ModComponents() {}
 
     public static void register(IEventBus bus) {

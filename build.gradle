@@ -10,6 +10,11 @@ group = mod_group_id
 
 repositories {
     mavenLocal()
+    // Curios is an optional integration: only its API is compiled against and nothing is bundled.
+    maven {
+        url = "https://maven.theillusivec4.top/"
+        content { includeGroup "top.theillusivec4.curios" }
+    }
 }
 
 base {
@@ -94,6 +99,7 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
 dependencies {
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

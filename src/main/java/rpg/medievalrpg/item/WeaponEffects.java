@@ -1,0 +1,23 @@
+package rpg.medievalrpg.item;
+
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import rpg.medievalrpg.registry.ModComponents;
+
+public final class WeaponEffects {
+    private WeaponEffects() {}
+
+    /** Adds the whetstone bonus to direct melee hits made with a sharpened weapon. */
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        var source = event.getSource();
+        if (!(source.getEntity() instanceof Player player) || source.getDirectEntity() != player
+                || !source.is(DamageTypes.PLAYER_ATTACK)) {
+            return;
+        }
+        Long until = player.getMainHandItem().get(ModComponents.SHARPENED_UNTIL.get());
+        if (until != null && until > player.level().getGameTime()) {
+            event.setAmount(event.getAmount() + WhetstoneItem.BONUS_DAMAGE);
+        }
+    }
+}

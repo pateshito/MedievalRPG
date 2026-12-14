@@ -64,6 +64,7 @@ public final class Medievalrpg {
         modBus.addListener(onboarding::registerTask);
         ExampleContent.register(modBus);
         ModComponents.register(modBus);
+        rpg.medievalrpg.registry.ModBlocks.register(modBus);
         var skinSettings = new VillagerSkinSettings(configDirectory.resolve("villager_skins.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
         ModItems.register(modBus, villagers);
@@ -109,6 +110,8 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, progression::onMonsterDeath);
         gameBus.addListener(EventPriority.LOWEST, training::onPlace);
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
+        gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.accessory.Accessories::onPlayerTick);
     }
     public static TrainingService training() {
         return training;

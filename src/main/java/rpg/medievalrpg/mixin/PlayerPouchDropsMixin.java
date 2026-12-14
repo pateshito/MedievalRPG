@@ -21,6 +21,11 @@ abstract class PlayerPouchDropsMixin {
                 player.setData(ModAttachments.EQUIPPED_POUCH, ItemStack.EMPTY);
                 player.drop(pouch, true, false);
             }
+            var back = player.getData(ModAttachments.EQUIPPED_BACK);
+            if (!back.isEmpty()) {
+                player.setData(ModAttachments.EQUIPPED_BACK, ItemStack.EMPTY);
+                player.drop(back, true, false);
+            }
         }
     }
 }
