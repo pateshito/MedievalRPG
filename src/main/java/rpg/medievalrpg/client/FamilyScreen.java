@@ -40,7 +40,7 @@ final class FamilyScreen extends MedievalScreen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.renderBackground(graphics, mouseX, mouseY, delta);
-        MedievalGui.inset(graphics, left + 10, top + 16, panelWidth - 20, rowsPerPage * 16 + 6);
+        MedievalGui.inset(graphics, left + 12, top + 16, panelWidth - 24, rowsPerPage * 16 + 6);
     }
 
     @Override

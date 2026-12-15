@@ -10,7 +10,8 @@ import java.util.function.ToDoubleFunction;
  * penalty) is applied linearly. See DISEÑO_PROGRESION.md, section 1.
  */
 public record DerivedAttributes(double healthBonus, double healthRegen, double meleeDamage, double knockback,
-                                double armor, double knockbackResistance, double stamina, double arrowDamage,
+                                double armor, double knockbackResistance, double stamina, double staminaRegen,
+                                double arrowDamage,
                                 double criticalChance, double criticalDamage, double speedBonus, double attackSpeed,
                                 double safeFall, double mana, double magicalDamage, double magicWard, double manaRegen,
                                 double tradeBonus, double luck) {
@@ -23,6 +24,7 @@ public record DerivedAttributes(double healthBonus, double healthRegen, double m
     public static final double BASE_STAMINA = 20;
     public static final double BASE_MANA = 20;
     public static final double BASE_MANA_REGEN = 1;
+    public static final double BASE_STAMINA_REGEN = 2;
     public static final double BASE_CRIT_CHANCE = 0.05;
     public static final double BASE_CRIT_DAMAGE = 1;
 
@@ -52,6 +54,7 @@ public record DerivedAttributes(double healthBonus, double healthRegen, double m
                 resistance * 0.075,
                 resistance <= 0 ? 0 : resistance / (resistance + 100),
                 Math.max(0, BASE_STAMINA + resistance),
+                Math.max(0, BASE_STAMINA_REGEN + (resistance + vitality) * 0.05),
                 dexterity * 0.05,
                 critChance,
                 critDamage,

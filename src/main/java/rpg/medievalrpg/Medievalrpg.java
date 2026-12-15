@@ -45,6 +45,9 @@ public final class Medievalrpg {
     private static TrainingService training;
     private static ProgressionService progression;
     private static rpg.medievalrpg.player.progression.XpRewards xpRewards;
+    private static rpg.medievalrpg.player.progression.VitalsService vitals;
+    private static rpg.medievalrpg.player.skill.SkillService skills;
+    private static rpg.medievalrpg.player.skill.ClassQuests quests;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public Medievalrpg(IEventBus modBus, ModContainer container) {
@@ -61,6 +64,9 @@ public final class Medievalrpg {
         var progression = new ProgressionService(progressionSettings, catalog);
         Medievalrpg.progression = progression;
         xpRewards = new rpg.medievalrpg.player.progression.XpRewards(progression, xpSettings::sources);
+        vitals = new rpg.medievalrpg.player.progression.VitalsService(progression);
+        skills = new rpg.medievalrpg.player.skill.SkillService(progression, vitals);
+        quests = new rpg.medievalrpg.player.skill.ClassQuests(progression, skills);
         var profiles = new PlayerProfiles(settings, progression);
 
         var onboarding = new CharacterOnboarding(catalog, progression);
@@ -79,7 +85,11 @@ public final class Medievalrpg {
 
         modBus.addListener(CharacterPackets::register);
         modBus.addListener(PouchPackets::register);
+        modBus.addListener(rpg.medievalrpg.accessory.Accessories::onCommonSetup);
         modBus.addListener(TradePackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(FamilySnapshot::register);
 
         var gameBus = NeoForge.EVENT_BUS;
@@ -117,6 +127,35 @@ public final class Medievalrpg {
         var attributeEffects = new rpg.medievalrpg.player.progression.AttributeEffects(progression);
         gameBus.addListener(attributeEffects::onIncomingDamage);
         gameBus.addListener(attributeEffects::onPlayerTick);
+        gameBus.addListener(vitals::onPlayerTick);
+        gameBus.addListener(skills::onPlayerTick);
+        gameBus.addListener(skills::onIncomingDamage);
+        gameBus.addListener(quests::onPlayerTick);
+        gameBus.addListener(EventPriority.LOWEST, quests::onKill);
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                vitals.synchronize(player, true);
+                skills.applyPassives(player);
+                skills.synchronize(player);
+                rpg.medievalrpg.networking.MapPackets.synchronize(player);
+            }
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                vitals.synchronize(player, true);
+                skills.applyPassives(player);
+                skills.synchronize(player);
+                rpg.medievalrpg.networking.MapPackets.synchronize(player);
+            }
+        });
+        gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent event) -> {
+            if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+                vitals.synchronize(player, true);
+                skills.applyPassives(player);
+                skills.synchronize(player);
+                rpg.medievalrpg.networking.MapPackets.synchronize(player);
+            }
+        });
         gameBus.addListener(EventPriority.LOWEST, xpRewards::onMonsterDeath);
         gameBus.addListener(EventPriority.LOWEST, xpRewards::onItemFished);
         gameBus.addListener(EventPriority.LOWEST, training::onPlace);
@@ -132,6 +171,18 @@ public final class Medievalrpg {
 
     public static ProgressionService progression() {
         return progression;
+    }
+
+    public static rpg.medievalrpg.player.progression.VitalsService vitals() {
+        return vitals;
+    }
+
+    public static rpg.medievalrpg.player.skill.SkillService skills() {
+        return skills;
+    }
+
+    public static rpg.medievalrpg.player.skill.ClassQuests quests() {
+        return quests;
     }
 
     public static rpg.medievalrpg.player.progression.XpRewards xpRewards() {

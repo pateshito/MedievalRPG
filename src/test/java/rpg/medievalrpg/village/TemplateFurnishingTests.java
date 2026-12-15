@@ -42,10 +42,23 @@ public final class TemplateFurnishingTests {
             int replaced = TemplateFurnishing.replaceMissingBlocks(level, definition.id(), origin::offset);
             var plot = new StarterVillagePlan.Plot(role, origin.getX(), origin.getZ(), definition.width(), definition.depth(),
                     Rotation.NONE, definition);
+            var station = origin.offset(definition.assignment());
+            var inside = TemplateFurnishing.interior(level, plot, station);
+            var templateBeds = new HashSet<BlockPos>();
+            for (int x = plot.west(); x < plot.west() + plot.width(); x++) {
+                for (int z = plot.north(); z < plot.north() + plot.depth(); z++) {
+                    for (int y = origin.getY(); y < origin.getY() + 20; y++) {
+                        var pos = new BlockPos(x, y, z);
+                        if (level.getBlockState(pos).getBlock() instanceof BedBlock) templateBeds.add(pos);
+                    }
+                }
+            }
             var bed = role == StarterVillagePlan.Role.BARRACKS ? null : TemplateFurnishing.workerBed(level, plot,
-                    origin.offset(definition.entrance()), origin.offset(definition.assignment()), taken);
+                    origin.offset(definition.entrance()), station, taken);
             if (bed != null) {
                 taken.add(bed);
+                check(templateBeds.contains(bed) || inside.contains(bed),
+                        role + ": the added bed is not inside the building, at " + bed.subtract(origin).toShortString());
                 check(level.getBlockState(bed).getBlock() instanceof BedBlock, role + ": the bed is not a bed");
                 check(plot.contains(bed.getX(), bed.getZ()), role + ": the bed is outside the plot");
                 withBeds++;
@@ -59,7 +72,7 @@ public final class TemplateFurnishingTests {
             }
         }
         LogUtils.getLogger().info("Furnishing report: {}", report);
-        check(withBeds >= 5, "too few workers got a bed: " + report);
+        check(withBeds >= 4, "too few workers got a bed: " + report);
         helper.succeed();
     }
 

@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.networking.ProgressionPackets;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.client.gui.MedievalGui;
 
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class ProgressionClient {
@@ -78,6 +79,7 @@ public final class ProgressionClient {
     public static void registerHud(RegisterGuiLayersEvent event) {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "progression"),
                 (graphics, delta) -> renderHud(graphics));
+        StatusBars.register(event);
     }
 
     static ProgressionPackets.Snapshot snapshot(Minecraft game) {
@@ -95,6 +97,10 @@ public final class ProgressionClient {
         return Component.translatable("progression.medievalrpg.progress", state.level(), state.xp(), snapshot.nextLevelXp());
     }
 
+    /** Size of the HUD plate at 100 %. */
+    static final int HUD_WIDTH = 96;
+    static final int HUD_HEIGHT = 44;
+
     private static void renderHud(GuiGraphics graphics) {
         var game = Minecraft.getInstance();
         if (!hudVisible || game.screen != null || game.options.hideGui || game.player == null || game.player.isSpectator()) {
@@ -104,12 +110,62 @@ public final class ProgressionClient {
         if (snapshot == null) {
             return;
         }
-        var text = progressText(snapshot);
-        int width = game.font.width(text) + 16;
-        graphics.blitSprite(rpg.medievalrpg.client.gui.MedievalGui.HUD, 4, 4, width, 26);
-        graphics.drawString(game.font, text, 12, 9, rpg.medievalrpg.client.gui.MedievalGui.CREAM, true);
-        double progress = snapshot.nextLevelXp() == 0 ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
-        rpg.medievalrpg.client.gui.MedievalGui.bar(graphics, 10, 20, width - 12, 5, progress);
+        float scale = HudSettings.scale();
+        int width = Math.round(HUD_WIDTH * scale);
+        int height = Math.round(HUD_HEIGHT * scale);
+        var corner = HudSettings.corner();
+        boolean right = corner == HudSettings.Corner.TOP_RIGHT || corner == HudSettings.Corner.BOTTOM_RIGHT;
+        boolean bottom = corner == HudSettings.Corner.BOTTOM_LEFT || corner == HudSettings.Corner.BOTTOM_RIGHT;
+        int x = right ? graphics.guiWidth() - width - 4 : 4;
+        int y = bottom ? graphics.guiHeight() - height - 4 : 4;
+        if (corner == HudSettings.Corner.TOP_RIGHT) {
+            y += effectRows(game) * 26; // vanilla draws status effect icons in the top right corner, 26 pixels per row
+        }
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(scale, scale, 1);
+        drawPlate(graphics, game, snapshot, game.player.getData(ModAttachments.CLIENT_VITALS).orElse(null));
+        pose.popPose();
+    }
+
+    /** Rows of status effect icons vanilla shows at the top right: one for beneficial effects, one for the rest. */
+    private static int effectRows(Minecraft game) {
+        boolean beneficial = false;
+        boolean other = false;
+        for (var effect : game.player.getActiveEffects()) {
+            if (!effect.showIcon()) continue;
+            if (effect.getEffect().value().isBeneficial()) beneficial = true;
+            else other = true;
+        }
+        return other ? 2 : beneficial ? 1 : 0;
+    }
+
+    /** The plate at full size, from (0, 0): level shield, XP percentage, then the XP, mana and stamina bars. */
+    private static void drawPlate(GuiGraphics graphics, Minecraft game, ProgressionPackets.Snapshot snapshot,
+                                  rpg.medievalrpg.networking.VitalsPackets.Snapshot vitals) {
+        var font = game.font;
+        graphics.blitSprite(MedievalGui.HUD, 0, 0, HUD_WIDTH, HUD_HEIGHT);
+        MedievalGui.icon(graphics, MedievalGui.ICON_LEVEL, 4, 4);
+        var level = Component.translatable("hud.medievalrpg.level", snapshot.state().level());
+        graphics.drawString(font, level, 15, 5, MedievalGui.CREAM, true);
+        boolean capped = snapshot.nextLevelXp() == 0;
+        double progress = capped ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
+        String percent = capped ? Component.translatable("hud.medievalrpg.max").getString()
+                : (int) Math.floor(progress * 100) + "%";
+        graphics.drawString(font, percent, HUD_WIDTH - 5 - font.width(percent), 5, 0xFFD6BE8C, true);
+        int barWidth = HUD_WIDTH - 20;
+        hudBar(graphics, MedievalGui.ICON_XP, MedievalGui.BAR_PROGRESS, 17, barWidth, progress);
+        double mana = vitals == null || vitals.maxMana() <= 0 ? 0 : vitals.mana() / vitals.maxMana();
+        double stamina = vitals == null || vitals.maxStamina() <= 0 ? 0 : vitals.stamina() / vitals.maxStamina();
+        hudBar(graphics, MedievalGui.ICON_MANA, MedievalGui.BAR_MANA, 25, barWidth, mana);
+        hudBar(graphics, MedievalGui.ICON_STAMINA, MedievalGui.BAR_STAMINA, 33, barWidth, stamina);
+    }
+
+    private static void hudBar(GuiGraphics graphics, ResourceLocation icon, ResourceLocation fill, int y, int width,
+                               double progress) {
+        MedievalGui.icon(graphics, icon, 4, y - 2);
+        MedievalGui.meter(graphics, fill, 15, y, width, 5, progress);
     }
 
     @SubscribeEvent

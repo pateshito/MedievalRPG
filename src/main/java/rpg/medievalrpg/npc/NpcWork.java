@@ -23,7 +23,7 @@ final class NpcWork {
 
     /** Roles that live and work in their building and never leave its plot. Guards patrol, so they are not here. */
     static final java.util.Set<String> CONFINED_ROLES = java.util.Set.of("smithy", "farm", "market", "inn", "guild",
-            "town_hall", "storehouse");
+            "town_hall", "storehouse", NpcRoles.INSTRUCTOR);
     private static final int LEGACY_AREA_RADIUS = 7;
 
     static boolean confined(NpcPopulation.Resident resident) {

@@ -8,7 +8,7 @@ import net.minecraft.world.item.TooltipFlag;
 
 import java.util.List;
 
-/** A back accessory: it only takes effect while worn in the back slot (or a Curios back slot). */
+/** A back accessory: it only takes effect while worn in the Curios back slot. */
 public final class TravelersCloakItem extends Item {
     public static final double SPEED_BONUS = 0.10;
 

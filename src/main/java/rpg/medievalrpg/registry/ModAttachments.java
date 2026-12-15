@@ -4,13 +4,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.codec.ByteBufCodecs;
 import rpg.medievalrpg.npc.NpcIdentity;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Codec;
 import rpg.medievalrpg.player.training.TrainingTrack;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Map;
-import rpg.medievalrpg.item.CoinPouchItem;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -40,25 +38,49 @@ public final class ModAttachments {
             TYPES.register("client_progression",
                     () -> AttachmentType.<Optional<ProgressionPackets.Snapshot>>builder(Optional::empty).build());
 
+    /** Current mana and stamina. Not copied on death: a respawned player starts full. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.player.progression.Vitals>> VITALS =
+            TYPES.register("vitals", () -> AttachmentType.<rpg.medievalrpg.player.progression.Vitals>builder(
+                            () -> rpg.medievalrpg.player.progression.Vitals.FULL)
+                    .serialize(rpg.medievalrpg.player.progression.Vitals.CODEC).build());
+
+    public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.networking.VitalsPackets.Snapshot>>> CLIENT_VITALS =
+            TYPES.register("client_vitals",
+                    () -> AttachmentType.<Optional<rpg.medievalrpg.networking.VitalsPackets.Snapshot>>builder(Optional::empty).build());
+
+    public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.networking.MapPackets.Landmarks>>> CLIENT_LANDMARKS =
+            TYPES.register("client_landmarks",
+                    () -> AttachmentType.<Optional<rpg.medievalrpg.networking.MapPackets.Landmarks>>builder(Optional::empty).build());
+
+    /** Unlocked skills, equipped slots, disabled passives and class quests in progress. Kept on death. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.player.skill.SkillState>> SKILLS =
+            TYPES.register("skills", () -> AttachmentType.<rpg.medievalrpg.player.skill.SkillState>builder(
+                            () -> rpg.medievalrpg.player.skill.SkillState.EMPTY)
+                    .serialize(rpg.medievalrpg.player.skill.SkillState.CODEC, state -> !state.equals(
+                            rpg.medievalrpg.player.skill.SkillState.EMPTY))
+                    .copyOnDeath().build());
+
+    /** Game time at which each skill is ready again. Not saved: logging out clears cooldowns. */
+    public static final Supplier<AttachmentType<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>> SKILL_COOLDOWNS =
+            TYPES.register("skill_cooldowns", () -> AttachmentType.<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>builder(
+                    () -> new java.util.HashMap<>()).build());
+
+    public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.networking.SkillPackets.Snapshot>>> CLIENT_SKILLS =
+            TYPES.register("client_skills",
+                    () -> AttachmentType.<Optional<rpg.medievalrpg.networking.SkillPackets.Snapshot>>builder(Optional::empty).build());
+
     public static final Supplier<AttachmentType<CharacterPackets.Status>> CHARACTER_STATUS =
             TYPES.register("character_status", () -> AttachmentType.builder(() -> CharacterPackets.Status.UNKNOWN).build());
 
-    public static final Supplier<AttachmentType<ItemStack>> EQUIPPED_POUCH = TYPES.register("equipped_pouch",
-            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
-                    .serialize(ItemStack.OPTIONAL_CODEC.validate(stack ->
-                            stack.isEmpty() || stack.getCount() == 1 && stack.getItem() instanceof CoinPouchItem
-                                    ? DataResult.success(stack)
-                                    : DataResult.error(() -> "The equipped coin pouch slot only holds one coin pouch")))
-                    .copyOnDeath()
-                    .build());
+    /**
+     * Pouch and back item from versions that had their own slots. Only read so {@code Accessories.migrate} can move
+     * them into Curios; nothing writes them any more.
+     */
+    public static final Supplier<AttachmentType<ItemStack>> LEGACY_POUCH = TYPES.register("equipped_pouch",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY).serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
 
-    public static final Supplier<AttachmentType<ItemStack>> EQUIPPED_BACK = TYPES.register("equipped_back",
-            () -> AttachmentType.builder(() -> ItemStack.EMPTY)
-                    .serialize(ItemStack.OPTIONAL_CODEC.validate(stack -> stack.getCount() <= 1
-                            ? DataResult.success(stack)
-                            : DataResult.error(() -> "The back accessory slot holds a single item")))
-                    .copyOnDeath()
-                    .build());
+    public static final Supplier<AttachmentType<ItemStack>> LEGACY_BACK = TYPES.register("equipped_back",
+            () -> AttachmentType.builder(() -> ItemStack.EMPTY).serialize(ItemStack.OPTIONAL_CODEC).copyOnDeath().build());
 
     public static final Supplier<AttachmentType<Map<TrainingTrack, Integer>>> TRAINING_XP =
             TYPES.register("training_xp", () -> AttachmentType.<Map<TrainingTrack, Integer>>builder(Map::of)

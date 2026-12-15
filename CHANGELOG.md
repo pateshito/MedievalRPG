@@ -1,5 +1,58 @@
 # Historial de cambios
 
+## Habilidades de clase y misiones de clase (bloque 6, primera parte)
+
+- Cada clase tiene ya tres habilidades: dos activas y una pasiva, 30 en total. No hay puntos de habilidad: cada una se aprende completando su misión de clase, y solo se ven las de tu clase. Las misiones van en orden: la segunda pide haber aprendido la primera, y cada una pide un nivel (2, 5 y 8).
+- Las misiones de clase las da el **instructor de clase**, un aldeano nuevo con hábito de clérigo que trabaja en el gremio, o el **tablero del gremio**, un bloque nuevo junto a la puerta del gremio. Las aldeas nuevas traen los dos. Las aldeas ya construidas reciben su instructor junto al maestro del gremio, pero no el tablero. El tablero también está en el inventario creativo.
+- Hay tres tipos de misión: abatir criaturas (zombis, esqueletos, arañas, no muertos o cualquier monstruo), entregar objetos (se quitan al entregarla) y explorar un lugar a entre 150 y 450 bloques. El lugar que explorar se marca como destino en el minimapa y en el mapa de Xaero hasta que llegas. Puedes llevar tres misiones a la vez y abandonarlas cuando quieras. Al entregar una recibes la habilidad, XP y monedas.
+- Las habilidades activas se usan con **Z, X y C**, reasignables en Controles. Al aprender una se coloca sola en la primera tecla libre. Gastan estamina (técnicas) o maná (hechizos) y tienen recarga, todo comprobado en el servidor. Si no hay objetivo delante no se gastan.
+- Hay siete tipos de habilidad activa: golpe al objetivo que miras, golpe en área, proyectil, desplazamiento, curación, mejora para ti y los aliados cercanos, y onda alrededor. Las pasivas suman vida, armadura o velocidad, o un porcentaje de daño de flechas, técnicas o hechizos, curación, coste, recarga o reducción del daño recibido.
+- El daño y la curación son números fijos: una base más una cantidad por punto efectivo del atributo de la habilidad (Fuerza o Destreza para las técnicas, Inteligencia o Sabiduría para los hechizos), con el mismo rendimiento decreciente que el resto de atributos. Algunas técnicas suman además el daño del arma.
+- Junto a la barra rápida hay tres casillas con las habilidades de Z, X y C y su recarga. Solo aparecen cuando conoces alguna habilidad activa.
+- El protocolo de red pasa a la versión 13: cliente y servidor deben actualizarse a la vez.
+- El libro del personaje (tecla P) es ahora el menú del personaje, con cuatro pestañas: Resumen, Atributos, Estadísticas y Habilidades. Recuerda la última pestaña abierta.
+- **Resumen:** tu personaje en un marco, que sigue al ratón, junto con nombre, raza, clase, nivel y XP, y una descripción de la clase. Debajo van vida, maná, estamina y armadura actuales, habilidades aprendidas, puntos sin repartir y las misiones en curso con su progreso.
+- **Habilidades** (diseño «Libro»): una cuadrícula con las activas arriba y las pasivas abajo, diez casillas cada una. Las que faltan llevan candado. Al elegir una, su página dice qué hace con números calculados con tus atributos, cuánto cuesta, su recarga, cómo escala y, si está bloqueada, qué misión la da y desde qué nivel.
+- Arrastra una habilidad activa a Z, X o C para equiparla. Arrastrarla fuera de su tecla o hacer clic derecho en la tecla la vacía. Las pasivas aprendidas tienen un botón para activarlas o desactivarlas.
+- En Estadísticas, maná, estamina, su regeneración y el daño mágico ya no llevan la marca de «sin uso todavía».
+
+## Interfaz medieval nueva y HUD ajustable
+
+- Todas las pantallas del mod estrenan estilo: marco de nogal tallado con esquinas de hierro, filete dorado y pergamino de bordes quemados. Los títulos van en una cinta roja con ribete dorado y los botones son tablones de roble con flejes de hierro.
+- Las pestañas son marcapáginas: la abierta es de pergamino y las demás, cintas rojas.
+- La tienda explica cada pestaña con una frase, muestra los precios con iconos de monedas y las existencias como «quedan 2» o «agotado». El botón muestra el total en su descripción. Abajo aparecen tus monedas, la caja del comerciante y una pista. La pestaña Oficio muestra la entrega de cada oficio y tus oficios con su rango.
+- El libro del personaje tiene pestañas Atributos y Estadísticas, la barra de XP junto al nivel, un recuadro con los puntos por repartir y columnas Base, Puntos y Total.
+- El HUD es una placa compacta con el nivel, el porcentaje de XP y tres barras con icono: XP, maná y estamina. Por defecto se dibuja al 75 %.
+- La vida y la armadura se muestran como barras con el número dentro («19/30», «12/20») en lugar de filas de corazones y petos, que no caben con los valores altos de los atributos. La barra de vida se vuelve verde con veneno y negra con el efecto Wither, y la absorción se añade en dorado («19/30 +4»). El hambre, el aire y la vida de la montura siguen siendo los de Minecraft. Como en vanilla, en creativo no se muestran.
+- Las camas que el mod añade para los trabajadores ya no acaban en porches, aleros ni patios. Solo se colocan en el suelo techado al que se llega desde el puesto de trabajo sin cruzar una puerta; si no cabe dentro, ese trabajador no recibe cama. Las aldeas ya construidas conservan sus camas.
+- Curios API es ahora una dependencia obligatoria (9.6.1 o posterior, en cliente y servidor). La bolsa de monedas se lleva en su ranura de cinturón y la capa de viajero en la de espalda; ambas se ponen con clic derecho. El inventario ya no tiene las ranuras propias del mod. En mundos anteriores, la bolsa y la capa que estuvieran en ellas pasan solas a Curios, o al inventario si esa ranura ya está ocupada.
+- Ninguna lección de oficio pide esmeraldas. Si un `professions.json` de una versión anterior las pide (Comercio pedía 1 esmeralda), esa lección vuelve a su coste por defecto (Comercio: 16 papeles), se avisa en el registro y el archivo se reescribe.
+- Nuevas opciones de cliente en Mods → Medieval RPG → Configurar (archivo `medievalrpg-client.toml`): tamaño del HUD, del 50 % al 150 %, y la esquina de la pantalla donde aparece. Por defecto la esquina es automática: la placa va arriba, en el lado contrario al minimapa de Xaero, así que nunca se le pone encima aunque muevas el mapa. Arriba a la derecha baja para no tapar los iconos de efectos.
+
+## Comercio solo con monedas
+
+- Ningún aldeano comercia ya con esmeraldas: la pantalla de comercio vanilla no se abre nunca, ni con los aldeanos ni con el mercader ambulante.
+- Los aldeanos de otras aldeas (vanilla, CTOV y otros mods) abren la tienda del mod y compran y venden por monedas de cobre, plata y oro según su profesión: armeros, herreros de armas, herramienteros y canteros como el herrero; granjeros como la granja; carniceros y pescadores como la posada; peleteros, pastores y flecheros como el mercado; bibliotecarios, cartógrafos y clérigos como el gremio. Los aldeanos sin oficio y los tontos no comercian.
+- El mercader ambulante vende y compra como el mercado.
+- Estos comerciantes no fabrican: una vez al día reponen sus existencias y su caja hasta las reservas iniciales. Solo los maestros del pueblo enseñan profesiones.
+- Aprender Comercio con el maestro del gremio pide ahora 16 de papel en vez de una esmeralda. Un `professions.json` ya generado conserva la esmeralda hasta que lo edites o lo borres.
+- Pantalla de tienda: las pestañas ya no se solapan con el selector de cantidad cuando el comerciante también enseña un oficio. La caja del comerciante ya no choca con el botón «Hecho». Los botones de compra muestran solo el precio si el texto completo no cabe. Las flechas de desplazamiento se sustituyen por una barra a la derecha. La pestaña «Oficio» no se sale de la ventana en pantallas bajas.
+
+## Edificios de la aldea en el mapa de Xaero
+
+- Xaero's Minimap y Xaero's World Map pasan a ser obligatorios en el cliente. El servidor dedicado no los necesita.
+- Los edificios de la aldea inicial se marcan solos en el mapa grande de Xaero (tecla M), con su nombre y una letra: plaza, ayuntamiento, mercado, herrería, posada, cuartel, granja, gremio, almacén y casas. No aparecen en la pantalla ni en el minimapa.
+- Solo las aldeas construidas desde esta versión tienen marcadores: las anteriores no guardaron dónde está cada edificio.
+- El protocolo de red pasa a la versión 12: cliente y servidor deben actualizarse a la vez.
+
+## Maná y estamina en el HUD
+
+- El maná y la estamina son ahora valores reales que se gastan y se recuperan. El HUD muestra una barra azul de maná y otra verde de estamina bajo la de XP, con sus valores.
+- El maná máximo viene de la Inteligencia y la estamina máxima de la Resistencia, las dos con base 20. El maná se recupera 1 por segundo más lo que dé la Sabiduría, y la estamina 2 por segundo más lo que den la Resistencia y la Vitalidad.
+- Todavía nada los gasta: lo harán las habilidades. Correr y golpear no cuestan nada. Se conservan al salir del mundo y se rellenan al reaparecer.
+- Nueva estadística «Regen. de estamina» en el libro del personaje.
+- Comandos: `/rpg player vitals` muestra tus valores y su regeneración, y `/rpg player drain <jugador>` (operadores) los vacía para comprobar que se regeneran.
+
 ## Profesiones que se aprenden con un maestro
 
 - Las profesiones se aprenden hablando con su maestro en la aldea, en la nueva pestaña «Oficio» de su pantalla. No cuestan monedas, pero hay que entregarle materiales: 8 lingotes de hierro para Herrería, 16 de carbón para Minería, 16 de trigo para Agricultura, 8 de lana para Sastrería, 8 de pescado o carne cruda para Cocina, 1 esmeralda para Comercio, 8 de cuero para Caza y 16 troncos para Tala.

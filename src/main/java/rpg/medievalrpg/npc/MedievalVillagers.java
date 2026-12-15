@@ -193,6 +193,13 @@ public final class MedievalVillagers {
 
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
+                && event.getTarget() instanceof net.minecraft.world.entity.npc.WanderingTrader trader
+                && player.getMainHandItem().isEmpty() && NpcTrade.open(player, trader)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
                 && event.getTarget() instanceof Villager villager) {
             if (player.isShiftKeyDown() && (NpcWork.offerMaterial(player, villager) || NpcLife.offerBread(player, villager))) {
                 event.setCancellationResult(InteractionResult.SUCCESS);
@@ -206,6 +213,14 @@ public final class MedievalVillagers {
                 return;
             }
             NpcLife.changeRelation(player.serverLevel(), villager, player, 1, 1_200);
+            if (NpcLife.instructor(villager) && rpg.medievalrpg.Medievalrpg.quests() != null) {
+                rpg.medievalrpg.Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(
+                        java.util.Optional.of(villager), java.util.Optional.empty()),
+                        identity(villager).map(NpcIdentity::name).orElse(""));
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+                return;
+            }
             if (NpcTrade.open(player, villager)) {
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);

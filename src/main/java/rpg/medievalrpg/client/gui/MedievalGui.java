@@ -13,8 +13,9 @@ import rpg.medievalrpg.economy.Currency;
 import java.util.List;
 
 /**
- * Estilo común «madera y pergamino» de todas las pantallas del mod.
- * Los sprites viven en {@code assets/medievalrpg/textures/gui/sprites} y se generan con {@code tools/gui_art.py}.
+ * Estilo común de todas las pantallas del mod: nogal tallado, herrajes de hierro y pergamino quemado.
+ * Los sprites viven en {@code assets/medievalrpg/textures/gui/sprites} y se generan con {@code tools/gui_art2.py}
+ * (el separador, su rombo y la ranura de espalda siguen saliendo de {@code tools/gui_art.py}).
  */
 public final class MedievalGui {
     public static final ResourceLocation PANEL = sprite("panel");
@@ -29,19 +30,37 @@ public final class MedievalGui {
     public static final ResourceLocation ORNAMENT = sprite("ornament");
     public static final ResourceLocation HUD = sprite("hud");
     public static final ResourceLocation SLOT = sprite("slot");
+    public static final ResourceLocation ITEM_FRAME = sprite("item_frame");
+    public static final ResourceLocation TAB = sprite("tab");
+    public static final ResourceLocation TAB_SELECTED = sprite("tab_selected");
+    public static final ResourceLocation BAR_MANA = sprite("bar_mana");
+    public static final ResourceLocation BAR_STAMINA = sprite("bar_stamina");
+    public static final ResourceLocation ICON_LEVEL = sprite("icon/level");
+    public static final ResourceLocation ICON_XP = sprite("icon/xp");
+    public static final ResourceLocation ICON_MANA = sprite("icon/mana");
+    public static final ResourceLocation ICON_STAMINA = sprite("icon/stamina");
+    public static final ResourceLocation ICON_STOCK = sprite("icon/stock");
+    public static final ResourceLocation ICON_HINT = sprite("icon/hint");
+    /** Barras grandes de vida y armadura (sustituyen a los corazones y petos vanilla). */
+    public static final List<ResourceLocation> STATUS_SPRITES = List.of(sprite("bar_large"), sprite("bar_health"),
+            sprite("bar_poison"), sprite("bar_wither"), sprite("bar_absorption"), sprite("bar_armor"),
+            sprite("icon/heart"), sprite("icon/armor"));
     /** Todos los sprites que el estilo necesita; las comprobaciones verifican que existen. */
     public static final List<ResourceLocation> SPRITES = List.of(PANEL, INSET, BUTTON, BUTTON_HIGHLIGHTED,
-            BUTTON_DISABLED, BANNER, BAR_BACKGROUND, BAR_PROGRESS, DIVIDER, ORNAMENT, HUD, SLOT);
+            BUTTON_DISABLED, BANNER, BAR_BACKGROUND, BAR_PROGRESS, DIVIDER, ORNAMENT, HUD, SLOT, ITEM_FRAME, TAB,
+            TAB_SELECTED, BAR_MANA, BAR_STAMINA, ICON_LEVEL, ICON_XP, ICON_MANA, ICON_STAMINA, ICON_STOCK, ICON_HINT,
+            STATUS_SPRITES.get(0), STATUS_SPRITES.get(1), STATUS_SPRITES.get(2), STATUS_SPRITES.get(3),
+            STATUS_SPRITES.get(4), STATUS_SPRITES.get(5), STATUS_SPRITES.get(6), STATUS_SPRITES.get(7));
 
-    /** Grosor del marco de madera del panel. */
-    public static final int FRAME = 8;
+    /** Grosor del marco de nogal del panel (hasta donde empieza el pergamino limpio). */
+    public static final int FRAME = 11;
     public static final int INK = 0xFF37251B;
     public static final int INK_SOFT = 0xFF705039;
     public static final int CRIMSON = 0xFF8E2A22;
     public static final int GOLD = 0xFFD5A85E;
     public static final int CREAM = 0xFFF6E4BE;
     public static final int MUTED = 0xFFD2B994;
-    public static final int STRIPE = 0x1A5A3A1E;
+    public static final int STRIPE = 0x1C5A3A1E;
     public static final int TOOLTIP_BACKGROUND = 0xF02C1E16;
     public static final int TOOLTIP_BORDER_TOP = 0xFFD5A85E;
     public static final int TOOLTIP_BORDER_BOTTOM = 0xFF8A5F2C;
@@ -57,7 +76,7 @@ public final class MedievalGui {
         graphics.fillGradient(0, 0, width, height, 0xA0140D08, 0xC8120B07);
     }
 
-    /** Marco de roble con remaches e interior de pergamino. */
+    /** Marco de nogal con esquinas de hierro e interior de pergamino. */
     public static void panel(GuiGraphics graphics, int x, int y, int width, int height) {
         graphics.blitSprite(PANEL, x, y, width, height);
     }
@@ -70,16 +89,16 @@ public final class MedievalGui {
     /** Cinta carmesí con el título centrado en {@code centerX}; devuelve su anchura. */
     public static int banner(GuiGraphics graphics, Font font, Component title, int centerX, int y, int maxWidth) {
         String text = font.plainSubstrByWidth(title.getString(), Math.max(20, maxWidth - 26));
-        int width = Math.min(maxWidth, Math.max(96, font.width(text) + 30));
-        graphics.blitSprite(BANNER, centerX - width / 2, y, width, 16);
-        graphics.drawString(font, text, centerX - font.width(text) / 2, y + 4, CREAM, true);
+        int width = Math.min(maxWidth, Math.max(96, font.width(text) + 32));
+        graphics.blitSprite(BANNER, centerX - width / 2, y, width, 18);
+        graphics.drawString(font, text, centerX - font.width(text) / 2, y + 5, CREAM, true);
         return width;
     }
 
     /** Panel completo: marco, cinta del título solapando el borde superior. */
     public static void window(GuiGraphics graphics, Font font, Component title, int x, int y, int width, int height) {
         panel(graphics, x, y, width, height);
-        banner(graphics, font, title, x + width / 2, y - 6, width - 24);
+        banner(graphics, font, title, x + width / 2, y - 8, width - 24);
     }
 
     /** Línea dorada con un rombo carmesí en el centro. */
@@ -95,6 +114,37 @@ public final class MedievalGui {
         if (fill >= 2) {
             graphics.blitSprite(BAR_PROGRESS, x, y, fill, height);
         }
+    }
+
+    /** Barra con el relleno de {@code fillSprite} (XP dorada, maná azul, estamina verde); {@code progress} entre 0 y 1. */
+    public static void meter(GuiGraphics graphics, ResourceLocation fillSprite, int x, int y, int width, int height,
+                             double progress) {
+        graphics.blitSprite(BAR_BACKGROUND, x, y, width, height);
+        int fill = (int) Math.round((width - 2) * Math.clamp(progress, 0.0, 1.0));
+        if (fill > 0) {
+            graphics.blitSprite(fillSprite, x, y, fill + 2, height);
+        }
+    }
+
+    /** Icono de 9×9 de {@code textures/gui/sprites/icon}. */
+    public static void icon(GuiGraphics graphics, ResourceLocation icon, int x, int y) {
+        graphics.blitSprite(icon, x, y, 9, 9);
+    }
+
+    /** Marco de cuero y hierro de 18×18 para mostrar un objeto. */
+    public static void itemFrame(GuiGraphics graphics, int x, int y) {
+        graphics.blitSprite(ITEM_FRAME, x, y, 18, 18);
+    }
+
+    /** Línea de pista: un «?» dorado y el texto en tinta suave, recortado a {@code width}. */
+    public static void hint(GuiGraphics graphics, Font font, Component text, int x, int y, int width) {
+        icon(graphics, ICON_HINT, x, y - 1);
+        graphics.drawString(font, font.plainSubstrByWidth(text.getString(), width - 11), x + 11, y, INK_SOFT, false);
+    }
+
+    /** Raya dorada fina bajo las pestañas. */
+    public static void rule(GuiGraphics graphics, int x, int y, int width) {
+        graphics.fill(x, y, x + width, y + 1, 0xFF94682E);
     }
 
     /** Filas alternas sobre el pergamino. */

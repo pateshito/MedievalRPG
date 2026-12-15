@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": {"model": "medievalrpg:block/guild_board"},
+    "facing=east": {"model": "medievalrpg:block/guild_board", "y": 90},
+    "facing=south": {"model": "medievalrpg:block/guild_board", "y": 180},
+    "facing=west": {"model": "medievalrpg:block/guild_board", "y": 270}
+  }
+}

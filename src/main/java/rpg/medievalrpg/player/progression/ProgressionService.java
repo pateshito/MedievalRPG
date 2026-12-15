@@ -142,6 +142,20 @@ public final class ProgressionService {
         return stats(profile.character().orElse(null), state);
     }
 
+    /** Effective points of one attribute above the base, after the diminishing-returns curve. Skills scale with it. */
+    public double effectivePoints(ServerPlayer player, RpgAttribute attribute) {
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        var state = profile.progression().orElse(ProgressionState.INITIAL);
+        var identity = profile.character().orElse(null);
+        double multiplier = identity == null ? 1 : catalog.multiplier(identity, attribute);
+        return DerivedAttributes.curve((RpgAttribute.BASE + state.pointsIn(attribute)) * multiplier - RpgAttribute.BASE);
+    }
+
+    /** Current level, 0 without a valid profile. */
+    public static int level(ServerPlayer player) {
+        return player.getData(ModAttachments.PLAYER_PROFILE).progression().map(ProgressionState::level).orElse(0);
+    }
+
     private DerivedAttributes stats(CharacterIdentity identity, ProgressionState state) {
         return DerivedAttributes.calculate(attribute -> {
             double multiplier = identity == null ? 1 : catalog.multiplier(identity, attribute);

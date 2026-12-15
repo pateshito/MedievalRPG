@@ -31,7 +31,20 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Refinar el aspecto del menú. El usuario señaló que el diseño era demasiado simple y eligió el estilo «madera y pergamino», que ya usan todas las pantallas del mod, el HUD y las ranuras del inventario.
 - [ ] Revisar en el cliente el aspecto de las pantallas nuevas con distintas escalas de interfaz y en los dos idiomas.
 - [x] Los nueve atributos tienen efecto, con números fijos, rendimiento decreciente desde el punto 10 y suelo del 25 % (`DISEÑO_PROGRESION.md`, bloque 1). Críticos, flechas, protección mágica, armadura por encima de 30, regeneración, Carisma en el comercio y descripciones en el libro.
-- [ ] Probar en el cliente el libro con 19 estadísticas y sus descripciones, los críticos y la protección mágica.
+- [ ] Probar en el cliente el libro con 20 estadísticas y sus descripciones, los críticos y la protección mágica.
+- [x] Bloque 5 del diseño: maná y estamina actuales, regeneración por segundo, gasto validado en el servidor y barras en el HUD. GameTest `vitalsSpendPersistAndRefill`.
+- [ ] Ver en el cliente las barras de maná y estamina, y su regeneración con `/rpg player drain`.
+- [x] Edificios de la aldea inicial en Xaero's World Map, solo en el mapa grande (`XaeroLandmarks`). GameTest `landmarksSurviveSaving`.
+- [ ] Ver en el cliente los marcadores de una aldea nueva en el mapa grande y comprobar que no salen en pantalla ni en el minimapa.
+- [x] Marcar en el mapa el destino de las misiones (bloque 6): destino de Xaero en el minimapa y el mapa grande mientras la misión de exploración esté activa (`XaeroQuestMarkers`).
+- [x] Bloque 6, primera parte: 30 habilidades (dos activas y una pasiva por clase) aprendidas con misiones de clase. Instructor de clase y tablero del gremio. Habilidades en Z, X y C validadas en el servidor y casillas junto a la barra rápida. GameTests `classQuestUnlocksAndUsesSkill`, `gatherVisitAndPassives`, `damageReductionAndBoardPlacement` y `oldVillagesGetOneInstructor`.
+- [x] Menú del personaje con el diseño A «Libro», elegido por el usuario: pestañas Resumen, Atributos, Estadísticas y Habilidades, con arrastre a Z, X y C y pasivas que se activan o desactivan.
+- [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
+- [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
+- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas.
+- [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
+- [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
+- [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
 - [x] Bloque 2 del diseño: fuentes de XP según el enemigo, el mineral, los cultivos, la pesca y el comercio, y curva de niveles con término cuadrático. GameTest `generalXpFromActivities`.
 - [ ] Probar en el cliente la pesca y comprobar el ritmo de subida de nivel jugando.
 
@@ -65,7 +78,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 
 - [x] Monedas de cobre, plata y oro con conversión 100:1 y texturas propias.
 - [x] Saldo individual con Data Component, depósito y retirada básicos desde el inventario.
-- [x] Ranura exclusiva de bolsa en el inventario de supervivencia, con arrastre y Mayús+clic.
+- [x] Ranura exclusiva de bolsa en el inventario de supervivencia, con arrastre y Mayús+clic. Sustituida después por la ranura `belt` de Curios.
 - [x] Guardar la bolsa equipada y respetar keepInventory en la implementación.
 - [x] Retirada visual con cantidad y denominación elegibles desde la bolsa equipada.
 - [x] Compilar y comprobar validación de saldo, límites y paquetes con Gradle.
@@ -151,8 +164,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Pantalla de comercio con pestañas de compra y venta, cantidad, existencias, fondos y motivos de rechazo.
 - [x] GameTests de pago, cambio, límites, tokens repetidos, distancia, objetos renombrados y persistencia del capital.
 - [x] Mercancías exclusivas sin receta: piedra de afilar, kit de reparación, semillas de trigo mejoradas, ración de campaña, capa de viajero, estofado y hidromiel, con texturas propias. El gremio vende el pergamino de renacimiento por 10 platas.
-- [x] Ranura de espalda propia con etiqueta de objetos y puente opcional con Curios (`compileOnly`, sin dependencia obligatoria).
-- [ ] Revisar en el cliente la pantalla de comercio, la ranura de espalda y las texturas nuevas. Probar la ranura `back` con Curios instalado.
+- [x] Curios API pasa a ser obligatorio: la bolsa va en la ranura `belt` y la capa en `back`, ambas se ponen con clic derecho, y el mod ya no añade ranuras propias. Lo guardado en las ranuras antiguas se mueve solo.
+- [ ] Revisar en el cliente la pantalla de comercio, las ranuras de Curios (cinturón y espalda) y las texturas nuevas.
 - [ ] Servicios (reparación, curación, alojamiento) y tiendas para el resto de oficios.
 - [ ] Precios según relación, carisma, oferta y demanda, y reposición controlada de capital.
 - [ ] Recompensas de misiones en monedas, recogida automática en la bolsa y conexión del almacén y los transportistas.

@@ -81,10 +81,26 @@ ordering = "NONE"
 side = "BOTH"
 
 [[dependencies."${mod_id}"]]
+modId = "xaerominimap"
+type = "required"
+reason = "Village buildings and quest destinations are marked on Xaero's maps"
+versionRange = "[26.6.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies."${mod_id}"]]
+modId = "xaeroworldmap"
+type = "required"
+reason = "Village buildings are shown only on the world map, never on screen"
+versionRange = "[1.47.0,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies."${mod_id}"]]
 modId = "curios"
-type = "optional"
-reason = "When present, accessories such as the traveler's cloak use the Curios back slot instead of the built-in one"
-versionRange = "[9,)"
+type = "required"
+reason = "The coin pouch is worn in the Curios belt slot and the traveler's cloak in its back slot"
+versionRange = "[9.6.1,)"
 ordering = "NONE"
 side = "BOTH"
 

@@ -57,7 +57,25 @@ public final class RpgCommands {
                     String date = Instant.ofEpochMilli(firstLogin.getAsLong()).toString();
                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.profile.info", date), false);
                     return 1;
-                })).then(literal("addxp").requires(source -> source.hasPermission(2))
+                })).then(literal("vitals").executes(context -> {
+                    var player = context.getSource().getPlayerOrException();
+                    var service = rpg.medievalrpg.Medievalrpg.vitals();
+                    var stats = progression.stats(player);
+                    var current = service.current(player);
+                    context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.vitals.info",
+                            String.format(java.util.Locale.ROOT, "%.1f", current.mana()), String.format(java.util.Locale.ROOT, "%.0f", stats.mana()),
+                            String.format(java.util.Locale.ROOT, "%.1f", current.stamina()), String.format(java.util.Locale.ROOT, "%.0f", stats.stamina()),
+                            String.format(java.util.Locale.ROOT, "%.2f", stats.manaRegen()),
+                            String.format(java.util.Locale.ROOT, "%.2f", stats.staminaRegen())), false);
+                    return 1;
+                })).then(literal("drain").requires(source -> source.hasPermission(2))
+                        .then(argument("player", EntityArgument.player()).executes(context -> {
+                            var player = EntityArgument.getPlayer(context, "player");
+                            rpg.medievalrpg.Medievalrpg.vitals().drain(player);
+                            context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.vitals.drained",
+                                    player.getDisplayName()), true);
+                            return 1;
+                        }))).then(literal("addxp").requires(source -> source.hasPermission(2))
                         .then(argument("player", EntityArgument.player())
                                 .then(argument("amount", IntegerArgumentType.integer(1, 1_000_000))
                                         .executes(context -> {

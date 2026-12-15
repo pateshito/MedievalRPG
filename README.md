@@ -6,6 +6,8 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 - JDK 21 de 64 bits.
 - Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
+- En cliente y servidor, [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) 9.6.1 o posterior, para las ranuras de la bolsa y la capa. En desarrollo, Gradle lo descarga y lo carga en las ejecuciones.
+- En el cliente, [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) 26.6.0 o posterior y [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) 1.47.0 o posterior. Su licencia no permite incluirlos en el mod, así que cada jugador los instala. El servidor dedicado no los necesita. En desarrollo, Gradle los descarga y los carga en las ejecuciones.
 - Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
 
 ## Desarrollo e instalación
@@ -36,15 +38,21 @@ El servidor aplica la escala racial y los multiplicadores de raza y clase al con
 
 ## Progresión
 
-Pulsa **P** para abrir el libro del personaje. Los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.
+Pulsa **P** para abrir el menú del personaje: Resumen, Atributos, Estadísticas y Habilidades. En Atributos, los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.
 
 Un personaje empieza en nivel RPG 0, XP 0 y con todos los atributos base en 10. Por defecto, `/rpg player addxp @s 100` lleva un perfil nuevo al nivel 1 y entrega 5 puntos para repartir. También se ganan 10 XP RPG por derrotar cuerpo a cuerpo, en supervivencia o aventura, a un monstruo de aparición natural. Los sistemas que concederán XP por misiones y profesiones siguen sus fases del proyecto.
 
 La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CONFIGURATION.md). El checklist de las 14 fases está en [PROGRESS.md](PROGRESS.md). Consulta el orden y los hitos en [ROADMAP.md](ROADMAP.md) y los resultados de las pruebas en [TESTING.md](TESTING.md).
 
+## Habilidades de clase
+
+Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, junto a su puerta. Habla con el instructor o usa el tablero para ver las misiones de tu clase. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.
+
+Las habilidades activas se usan con **Z**, **X** y **C** (reasignables en Controles) y gastan estamina o maná. Al aprender una se coloca sola en la primera tecla libre, y sus casillas aparecen a la derecha de la barra rápida con la recarga. En la pestaña Habilidades del menú del personaje puedes arrastrarlas a otra tecla, vaciar una tecla con clic derecho y activar o desactivar las pasivas. Para probar, `/rpg player addxp @s <cantidad>` sube de nivel: la primera misión pide nivel 2.
+
 ## Bolsa de monedas
 
-Equipa la bolsa en su ranura y pulsa **B** para abrir el saldo y retirar una cantidad de 1 a 64 monedas de la denominación elegida. La retirada usa una pila compatible o una ranura libre del inventario. Puedes reasignar la tecla en Controles.
+Ponte la bolsa en la ranura de cinturón de Curios (clic derecho con ella en la mano, o arrástrala en la pestaña de Curios del inventario) y pulsa **B** para abrir el saldo y retirar una cantidad de 1 a 64 monedas de la denominación elegida. La retirada usa una pila compatible o una ranura libre del inventario. Puedes reasignar la tecla en Controles.
 
 ## Aldeanos RPG
 
@@ -79,15 +87,15 @@ Estas mercancías no tienen receta y solo se consiguen comprándolas:
 | Herrero | Kit de reparación | Con el kit en el cursor, haz clic derecho sobre un objeto dañado: repara el 25 % de su durabilidad. |
 | Granjero | Semillas de trigo mejoradas | Plantan trigo que crece unas dos veces más rápido. Al cosecharlo da trigo y semillas normales. |
 | Granjero | Ración de campaña | Alimenta y cura 3 corazones al instante. |
-| Sastre | Capa de viajero | Equipada en la ranura de espalda, da +10 % de velocidad de movimiento. |
-| Sastre | Bolsa de monedas | Guarda el dinero en su ranura propia. |
+| Sastre | Capa de viajero | Puesta en la ranura de espalda de Curios, da +10 % de velocidad de movimiento. |
+| Sastre | Bolsa de monedas | Guarda el dinero; se lleva en la ranura de cinturón de Curios. |
 | Maestro del gremio | Pergamino de renacimiento | 10 platas. |
 | Tabernero | Estofado contundente | Comida abundante con regeneración durante 10 s. |
 | Tabernero | Hidromiel | Absorción y resistencia durante 2 minutos. |
 
 ## Accesorios
 
-El inventario tiene una ranura de espalda encima de la mano secundaria, para la capa de viajero y otros objetos de la etiqueta `medievalrpg:back_accessories`. Si está instalado [Curios](https://www.curseforge.com/minecraft/mc-mods/curios), la ranura propia se oculta y los accesorios se equipan en la ranura `back` de Curios. Lo que quedara en la ranura propia vuelve al inventario. Curios es opcional.
+Los accesorios usan [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios), que es obligatorio (9.6.1 o posterior, en cliente y servidor). La bolsa de monedas va en la ranura `belt` (cinturón) y la capa de viajero, con los demás objetos de la etiqueta `medievalrpg:back_accessories`, en la ranura `back` (espalda). Ambas se ponen con clic derecho, como una armadura, o desde la pestaña de Curios del inventario. El mod ya no añade ranuras propias al inventario: en mundos de versiones anteriores, lo que hubiera en ellas pasa solo a Curios al entrar, o al inventario si esa ranura de Curios ya está ocupada.
 
 ## Oficios en la aldea
 

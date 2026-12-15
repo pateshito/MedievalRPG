@@ -3,7 +3,10 @@ package rpg.medievalrpg.npc;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.WanderingTrader;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -24,15 +27,88 @@ import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 /**
- * Shops of settlement residents. Goods come from and go to the villager's real inventory, and money moves between the
- * player and the resident's persistent capital. Each offer sent to a client carries a single-use token.
+ * Coin shops of every villager. Goods come from and go to the villager's real inventory, and money moves between the
+ * player and the merchant's persistent capital. Settlement residents keep theirs in {@link NpcPopulation}; outsiders
+ * (villagers of other villages and wandering traders) keep it in their own entity data and restock once a day.
+ * No villager trades for emeralds. Each offer sent to a client carries a single-use token.
  */
 public final class NpcTrade {
     private static final double REACH_SQUARED = 6 * 6;
     static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
     private static Supplier<TradeCatalog> catalog = () -> TradeCatalog.DEFAULT;
 
-    record Session(UUID token, Villager villager) {}
+    record Session(UUID token, AbstractVillager villager) {}
+
+    /** Who stands behind the counter. */
+    private interface Counter {
+        String role();
+
+        /** Role shown in the screen's heading. */
+        default String label() { return role(); }
+
+        String name();
+
+        long capital();
+
+        void capital(long copper);
+
+        /** Professions are taught only by settlement masters. */
+        boolean teaches();
+
+        void changed();
+    }
+
+    private record ResidentCounter(ServerPlayer player, NpcPopulation.Resident resident) implements Counter {
+        public String role() { return resident.role; }
+        public String name() { return resident.identity.name(); }
+        public long capital() { return resident.capital; }
+        public void capital(long copper) { resident.capital = copper; }
+        public boolean teaches() { return true; }
+        public void changed() { NpcPopulation.get(player.serverLevel()).setDirty(); }
+    }
+
+    static final String CAPITAL = "medievalrpg_shop_capital";
+    static final String RESTOCKED = "medievalrpg_shop_restocked";
+
+    private record OutsiderCounter(AbstractVillager villager, String role) implements Counter {
+        public String name() { return villager.getDisplayName().getString(); }
+        public String label() { return villager instanceof WanderingTrader ? "wandering_trader" : role; }
+        public long capital() {
+            var data = villager.getPersistentData();
+            return data.contains(CAPITAL) ? data.getLong(CAPITAL) : -1;
+        }
+        public void capital(long copper) { villager.getPersistentData().putLong(CAPITAL, copper); }
+        public boolean teaches() { return false; }
+        public void changed() {}
+    }
+
+    /** The shop role of a villager that is not a settlement resident, from its vanilla profession. */
+    static String outsiderRole(AbstractVillager villager) {
+        if (villager instanceof WanderingTrader) return "market";
+        if (!(villager instanceof Villager vanilla) || vanilla.isBaby()) return null;
+        var profession = vanilla.getVillagerData().getProfession();
+        if (profession == VillagerProfession.ARMORER || profession == VillagerProfession.WEAPONSMITH
+                || profession == VillagerProfession.TOOLSMITH || profession == VillagerProfession.MASON) return "smithy";
+        if (profession == VillagerProfession.FARMER) return "farm";
+        if (profession == VillagerProfession.BUTCHER || profession == VillagerProfession.FISHERMAN) return "inn";
+        if (profession == VillagerProfession.LEATHERWORKER || profession == VillagerProfession.SHEPHERD
+                || profession == VillagerProfession.FLETCHER) return "market";
+        if (profession == VillagerProfession.LIBRARIAN || profession == VillagerProfession.CARTOGRAPHER
+                || profession == VillagerProfession.CLERIC) return "guild";
+        return null;
+    }
+
+    /** The counter of a villager: a resident (adult, alive) or, for a villager outside every settlement, an outsider. */
+    private static Counter counter(ServerPlayer player, AbstractVillager villager) {
+        var population = NpcPopulation.get(player.serverLevel()).residents;
+        var resident = population.get(villager.getUUID());
+        if (resident != null) {
+            return resident.alive && resident.adult() ? new ResidentCounter(player, resident) : null;
+        }
+        if (villager instanceof Villager vanilla && MedievalVillagers.isSettlementResident(vanilla)) return null;
+        var role = outsiderRole(villager);
+        return role == null ? null : new OutsiderCounter(villager, role);
+    }
 
     private NpcTrade() {}
 
@@ -47,20 +123,21 @@ public final class NpcTrade {
     /** Residents without a shop that teach a profession open the same screen with only the lessons. */
     private static final TradeCatalog.Shop NO_SHOP = new TradeCatalog.Shop(0, List.of(), List.of(), List.of(), List.of());
 
-    private static TradeCatalog.Shop shopOf(NpcPopulation.Resident resident) {
-        if (resident == null) return null;
-        var shop = catalog.get().shops().get(resident.role);
+    private static TradeCatalog.Shop shopOf(Counter counter) {
+        if (counter == null) return null;
+        var shop = catalog.get().shops().get(counter.role());
         if (shop != null) return shop;
         var training = Medievalrpg.training();
-        return training != null && !training.professions().taughtBy(resident.role).isEmpty() ? NO_SHOP : null;
+        return counter.teaches() && training != null && !training.professions().taughtBy(counter.role()).isEmpty()
+                ? NO_SHOP : null;
     }
 
-    static boolean open(ServerPlayer player, Villager villager) {
-        var resident = resident(player, villager);
-        var shop = shopOf(resident);
+    static boolean open(ServerPlayer player, AbstractVillager villager) {
+        var counter = counter(player, villager);
+        var shop = shopOf(counter);
         if (shop == null || !inReach(player, villager)) return false;
-        if (shop != NO_SHOP) prepare(player, villager, resident, shop);
-        send(player, villager, resident, shop);
+        if (shop != NO_SHOP) prepare(player, villager, counter, shop);
+        send(player, villager, counter, shop);
         return true;
     }
 
@@ -70,10 +147,10 @@ public final class NpcTrade {
         if (session == null || !session.token.equals(request.token())) return;
         SESSIONS.remove(player);
         var villager = session.villager;
-        var resident = resident(player, villager);
-        var shop = shopOf(resident);
+        var counter = counter(player, villager);
+        var shop = shopOf(counter);
         var training = Medievalrpg.training();
-        if (shop == null || training == null || !player.isAlive() || !villager.isAlive()
+        if (shop == null || training == null || !counter.teaches() || !player.isAlive() || !villager.isAlive()
                 || villager.level() != player.level() || !inReach(player, villager)) {
             PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
             return;
@@ -82,12 +159,12 @@ public final class NpcTrade {
                 .filter(candidate -> candidate.profession() && candidate.getSerializedName().equals(request.profession()))
                 .findFirst().orElse(null);
         if (track != null) {
-            String result = request.learn() ? training.learn(player, resident.role, track)
+            String result = request.learn() ? training.learn(player, counter.role(), track)
                     : training.forget(player, track) ? "forgotten" : "not_known";
             player.displayClientMessage(Component.translatable("profession.medievalrpg." + result,
                     Component.translatable(track.translationKey())), true);
         }
-        send(player, villager, resident, shop);
+        send(player, villager, counter, shop);
     }
 
     public static void request(ServerPlayer player, TradePackets.Request request) {
@@ -95,8 +172,8 @@ public final class NpcTrade {
         if (session == null || !session.token.equals(request.token())) return;
         SESSIONS.remove(player);
         var villager = session.villager;
-        var resident = resident(player, villager);
-        var shop = shopOf(resident);
+        var counter = counter(player, villager);
+        var shop = shopOf(counter);
         if (shop == null || !player.isAlive() || !villager.isAlive() || villager.level() != player.level()
                 || !inReach(player, villager)) {
             PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
@@ -106,19 +183,19 @@ public final class NpcTrade {
         var offers = request.buy() ? shop.sells() : shop.buys();
         if (quantity >= 1 && quantity <= 64 && request.index() >= 0 && request.index() < offers.size()) {
             var offer = offers.get(request.index());
-            String result = request.buy() ? sell(player, villager, resident, offer, quantity)
-                    : buy(player, villager, resident, shop, offer, quantity);
+            String result = request.buy() ? sell(player, villager, counter, offer, quantity)
+                    : buy(player, villager, counter, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
             if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null
                     && Medievalrpg.xpRewards().onTrade(player) && Medievalrpg.training() != null) {
                 Medievalrpg.training().onTrade(player);
             }
         }
-        send(player, villager, resident, shop);
+        send(player, villager, counter, shop);
     }
 
     /** The resident sells {@code quantity} units to the player. */
-    private static String sell(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
+    private static String sell(ServerPlayer player, AbstractVillager villager, Counter counter,
                                TradeCatalog.Offer offer, int quantity) {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
@@ -137,19 +214,19 @@ public final class NpcTrade {
         }
         if (!Wallet.pay(player, cost, goods)) return "no_space";
         villager.getInventory().removeItemType(item, quantity);
-        resident.capital = Math.min(Currency.MAX_BALANCE, resident.capital + cost);
-        NpcPopulation.get(player.serverLevel()).setDirty();
+        counter.capital(Math.min(Currency.MAX_BALANCE, Math.max(0, counter.capital()) + cost));
+        counter.changed();
         return "bought";
     }
 
     /** The resident buys {@code quantity} plain units from the player. */
-    private static String buy(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
+    private static String buy(ServerPlayer player, AbstractVillager villager, Counter counter,
                               TradeCatalog.Shop shop, TradeCatalog.Offer offer, int quantity) {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
         long price = salePrice(player, shop, offer);
-        if (quantity > wanted(stock, resident, offer, price)) {
-            return resident.capital < price * quantity ? "no_capital" : "not_needed";
+        if (quantity > wanted(stock, counter, offer, price)) {
+            return counter.capital() < price * quantity ? "no_capital" : "not_needed";
         }
         if (Wallet.plainCount(player.getInventory().items, item) < quantity) return "missing_items";
         var simulated = copy(stock);
@@ -158,25 +235,40 @@ public final class NpcTrade {
         if (!Wallet.receive(player, total, item, quantity)) return "no_space";
         Wallet.insert(stock, new ItemStack(item, quantity));
         villager.getInventory().setChanged();
-        resident.capital -= total;
-        NpcPopulation.get(player.serverLevel()).setDirty();
+        counter.capital(counter.capital() - total);
+        counter.changed();
         return "sold";
     }
 
-    private static void prepare(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
+    private static void prepare(ServerPlayer player, AbstractVillager villager, Counter counter,
                                 TradeCatalog.Shop shop) {
-        if (resident.capital >= 0) return;
-        // First opening: the reserves let the economy start before any production has happened.
-        resident.capital = shop.startingCapital();
         var stock = villager.getInventory().getItems();
+        if (counter instanceof OutsiderCounter) {
+            // Outsiders have no workshop: once a day they top their stock and purse back up to the starting reserves.
+            long day = villager.level().getGameTime() / 24_000L;
+            var data = villager.getPersistentData();
+            if (data.contains(RESTOCKED) && data.getLong(RESTOCKED) >= day) return;
+            data.putLong(RESTOCKED, day);
+            counter.capital(Math.max(counter.capital(), shop.startingCapital()));
+            for (var entry : shop.startingStock()) {
+                var item = entry.resolve();
+                int missing = entry.count() - stockOf(stock, item);
+                if (missing > 0) Wallet.insert(stock, new ItemStack(item, missing));
+            }
+            villager.getInventory().setChanged();
+            return;
+        }
+        if (counter.capital() >= 0) return;
+        // First opening: the reserves let the economy start before any production has happened.
+        counter.capital(shop.startingCapital());
         for (var entry : shop.startingStock()) {
-            Wallet.insert(stock, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(entry.item()), entry.count()));
+            Wallet.insert(stock, new ItemStack(entry.resolve(), entry.count()));
         }
         villager.getInventory().setChanged();
-        NpcPopulation.get(player.serverLevel()).setDirty();
+        counter.changed();
     }
 
-    private static void send(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
+    private static void send(ServerPlayer player, AbstractVillager villager, Counter counter,
                              TradeCatalog.Shop shop) {
         var stock = villager.getInventory().getItems();
         double bonus = tradeBonus(player);
@@ -187,7 +279,7 @@ public final class NpcTrade {
         var buys = shop.buys().stream()
                 .map(offer -> {
                     long price = salePrice(player, shop, offer);
-                    return new TradePackets.Entry(new ItemStack(offer.resolve()), price, wanted(stock, resident, offer, price));
+                    return new TradePackets.Entry(new ItemStack(offer.resolve()), price, wanted(stock, counter, offer, price));
                 })
                 .toList();
         var lessons = new ArrayList<TradePackets.Lesson>();
@@ -197,7 +289,7 @@ public final class NpcTrade {
         if (training != null) {
             var professions = training.professions();
             maxProfessions = professions.maxProfessions();
-            for (var track : professions.taughtBy(resident.role)) {
+            for (var track : counter.teaches() ? professions.taughtBy(counter.role()) : List.<TrainingTrack>of()) {
                 var costs = professions.professions().get(track).costs().stream()
                         .map(rpg.medievalrpg.player.training.ProfessionCatalog.Cost::icon).toList();
                 lessons.add(new TradePackets.Lesson(track.getSerializedName(), costs,
@@ -210,8 +302,8 @@ public final class NpcTrade {
         }
         var token = UUID.randomUUID();
         SESSIONS.put(player, new Session(token, villager));
-        PacketDistributor.sendToPlayer(player, new TradePackets.Offer(token, true, resident.identity.name(), resident.role,
-                Wallet.funds(player), Math.max(0, resident.capital), sells, buys, lessons, known, maxProfessions));
+        PacketDistributor.sendToPlayer(player, new TradePackets.Offer(token, true, counter.name(), counter.label(),
+                Wallet.funds(player), Math.max(0, counter.capital()), sells, buys, lessons, known, maxProfessions));
     }
 
     private static double tradeBonus(ServerPlayer player) {
@@ -226,8 +318,8 @@ public final class NpcTrade {
         return CharismaPricing.sale(offer.price(), tradeBonus(player), residentSale);
     }
 
-    private static int wanted(List<ItemStack> stock, NpcPopulation.Resident resident, TradeCatalog.Offer offer, long price) {
-        long affordable = Math.max(0, resident.capital) / price;
+    private static int wanted(List<ItemStack> stock, Counter counter, TradeCatalog.Offer offer, long price) {
+        long affordable = Math.max(0, counter.capital()) / price;
         int room = Math.max(0, offer.limit() - stockOf(stock, offer.resolve()));
         return (int) Math.min(room, affordable);
     }
@@ -240,12 +332,7 @@ public final class NpcTrade {
         return total;
     }
 
-    private static NpcPopulation.Resident resident(ServerPlayer player, Villager villager) {
-        var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
-        return resident != null && resident.alive && resident.adult() ? resident : null;
-    }
-
-    private static boolean inReach(ServerPlayer player, Villager villager) {
+    private static boolean inReach(ServerPlayer player, AbstractVillager villager) {
         return player.distanceToSqr(villager) <= REACH_SQUARED;
     }
 

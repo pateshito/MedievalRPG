@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import rpg.medievalrpg.item.CoinPouchItem;
-import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModComponents;
 import rpg.medievalrpg.registry.ModItems;
 
@@ -63,17 +62,26 @@ public final class Wallet {
 
     /** Takes {@code count} plain units of {@code sold} from the player and pays {@code amount} copper. */
     public static boolean receive(ServerPlayer player, long amount, Item sold, int count) {
-        if (amount < 0 || amount > Currency.MAX_BALANCE || count < 1) {
+        return count >= 1 && exchange(player, stack -> stack.is(sold), count, amount);
+    }
+
+    /**
+     * Takes {@code count} plain items that match {@code wanted} (nothing when {@code count} is 0) and pays
+     * {@code amount} copper, into the pouch if it fits or else as coins. Nothing changes if any part fails.
+     */
+    public static boolean exchange(ServerPlayer player, java.util.function.Predicate<ItemStack> wanted, int count,
+                                   long amount) {
+        if (amount < 0 || amount > Currency.MAX_BALANCE || count < 0) {
             return false;
         }
         var items = copy(player.getInventory().items);
-        if (plainCount(items, sold) < count) {
+        if (plainCount(items, wanted) < count) {
             return false;
         }
         int left = count;
         for (var stack : items) {
             if (left == 0) break;
-            if (stack.is(sold) && stack.getComponentsPatch().isEmpty()) {
+            if (wanted.test(stack) && stack.getComponentsPatch().isEmpty()) {
                 int taken = Math.min(left, stack.getCount());
                 stack.shrink(taken);
                 left -= taken;
@@ -81,13 +89,24 @@ public final class Wallet {
         }
         long pouch = pouchBalance(player);
         long newPouch = pouch;
-        if (pouch >= 0 && pouch + amount <= Currency.MAX_BALANCE) {
+        if (amount == 0) {
+            // nothing to pay
+        } else if (pouch >= 0 && pouch + amount <= Currency.MAX_BALANCE) {
             newPouch = pouch + amount;
         } else if (!insertCoins(items, amount)) {
             return false;
         }
         commit(player, items, newPouch);
         return true;
+    }
+
+    /** Plain items (no extra components) that match {@code wanted}. */
+    public static int plainCount(List<ItemStack> items, java.util.function.Predicate<ItemStack> wanted) {
+        int total = 0;
+        for (var stack : items) {
+            if (!stack.isEmpty() && wanted.test(stack) && stack.getComponentsPatch().isEmpty()) total += stack.getCount();
+        }
+        return total;
     }
 
     /** Units of {@code item} without extra components, the only ones NPCs buy. */
@@ -118,7 +137,7 @@ public final class Wallet {
     }
 
     private static long pouchBalance(ServerPlayer player) {
-        var pouch = player.getData(ModAttachments.EQUIPPED_POUCH);
+        var pouch = rpg.medievalrpg.accessory.Accessories.pouch(player);
         return pouch.getItem() instanceof CoinPouchItem ? pouch.getOrDefault(ModComponents.POUCH_BALANCE, 0L) : -1;
     }
 
@@ -181,7 +200,7 @@ public final class Wallet {
             inventory.items.set(index, stack.isEmpty() ? ItemStack.EMPTY : stack);
         }
         if (pouchBalance >= 0) {
-            player.getData(ModAttachments.EQUIPPED_POUCH).set(ModComponents.POUCH_BALANCE, pouchBalance);
+            rpg.medievalrpg.accessory.Accessories.pouch(player).set(ModComponents.POUCH_BALANCE, pouchBalance);
         }
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();

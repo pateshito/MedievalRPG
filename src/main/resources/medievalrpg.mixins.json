@@ -6,17 +6,16 @@
   "mixins": [
     "PlayerListStorageAccess",
     "PlayerListJoinMixin",
-    "InventoryMenuPouchMixin",
-    "PlayerPouchDropsMixin",
     "HarvestTrainingMixin",
     "HarvestFarmlandMixin",
     "VillagerBreedingMixin",
     "VillagerJobMixin",
-    "VillagerGoalPackagesMixin"
+    "VillagerGoalPackagesMixin",
+    "VanillaTradingMixin",
+    "WanderingTraderTradingMixin"
   ],
   "client": [
     "ToastComponentMixin",
-    "InventoryScreenPouchMixin",
     "LegacySkinAccess",
     "NpcRendererMixin"
   ],

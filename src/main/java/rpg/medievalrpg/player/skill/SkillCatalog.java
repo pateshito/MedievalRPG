@@ -1,0 +1,248 @@
+package rpg.medievalrpg.player.skill;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.ResourceLocation;
+import rpg.medievalrpg.player.progression.RpgAttribute;
+import rpg.medievalrpg.player.progression.Vitals;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Class skills and the class quest that unlocks each one (DISEÑO_PROGRESION.md, section 6). Built into the mod, so
+ * server and client read the same file. Skills keep the file's order, which is the order the quest board shows.
+ */
+public record SkillCatalog(List<Skill> list) {
+    private static final String RESOURCE = "/data/medievalrpg/skills/skills.json";
+    public static final Set<String> ACTIVE_EFFECTS = Set.of("strike", "cleave", "bolt", "dash", "heal", "buff", "nova");
+    public static final Set<String> PASSIVE_EFFECTS = Set.of("attribute", "bonus");
+    public static final Set<String> BONUSES = Set.of("damage_taken", "arrow_damage", "technique_damage", "spell_damage",
+            "healing", "cost", "cooldown");
+    public static final Set<String> OBJECTIVES = Set.of("kill", "gather", "visit");
+    /** Kill target that counts every hostile creature. */
+    public static final String ANY_MONSTER = "monster";
+
+    private static final Codec<SkillCatalog> CODEC = RecordCodecBuilder.<SkillCatalog>create(instance -> instance.group(
+            Skill.CODEC.listOf().fieldOf("skills").forGetter(SkillCatalog::list)
+    ).apply(instance, SkillCatalog::new)).validate(SkillCatalog::validate);
+
+    private static SkillCatalog builtIn;
+
+    public SkillCatalog {
+        list = List.copyOf(list);
+    }
+
+    public static synchronized SkillCatalog get() {
+        if (builtIn == null) {
+            builtIn = load();
+        }
+        return builtIn;
+    }
+
+    private static SkillCatalog load() {
+        var stream = SkillCatalog.class.getResourceAsStream(RESOURCE);
+        if (stream == null) {
+            throw new IllegalStateException("Missing " + RESOURCE);
+        }
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            return CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
+                    .getOrThrow(message -> new IllegalStateException(RESOURCE + ": " + message));
+        } catch (IOException ex) {
+            throw new IllegalStateException("Cannot read " + RESOURCE, ex);
+        }
+    }
+
+    public Optional<Skill> skill(ResourceLocation id) {
+        return list.stream().filter(skill -> skill.id().equals(id)).findFirst();
+    }
+
+    /** The skills of a class, in board order. */
+    public List<Skill> of(ResourceLocation archetype) {
+        return list.stream().filter(skill -> skill.archetype().equals(archetype)).toList();
+    }
+
+    private static DataResult<SkillCatalog> validate(SkillCatalog catalog) {
+        var ids = new HashSet<ResourceLocation>();
+        var byId = new LinkedHashMap<ResourceLocation, Skill>();
+        for (var skill : catalog.list) {
+            if (!ids.add(skill.id())) {
+                return DataResult.error(() -> "Duplicate skill " + skill.id());
+            }
+            byId.put(skill.id(), skill);
+            String problem = skill.problem();
+            if (problem != null) {
+                return DataResult.error(() -> skill.id() + ": " + problem);
+            }
+        }
+        for (var skill : catalog.list) {
+            var after = skill.quest().after();
+            if (after.isPresent()) {
+                var previous = byId.get(after.get());
+                if (previous == null || !previous.archetype().equals(skill.archetype())
+                        || catalog.list.indexOf(previous) > catalog.list.indexOf(skill)) {
+                    return DataResult.error(() -> skill.id() + " follows an unknown, foreign or later skill");
+                }
+            }
+        }
+        return DataResult.success(catalog);
+    }
+
+    public enum Kind { ACTIVE, PASSIVE }
+
+    public record Cost(Vitals.Resource resource, double amount) {
+        static final Codec<Vitals.Resource> RESOURCE_CODEC = Codec.STRING.comapFlatMap(name -> switch (name) {
+            case "mana" -> DataResult.success(Vitals.Resource.MANA);
+            case "stamina" -> DataResult.success(Vitals.Resource.STAMINA);
+            default -> DataResult.error(() -> "Unknown resource " + name);
+        }, resource -> resource == Vitals.Resource.MANA ? "mana" : "stamina");
+        static final Codec<Cost> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                RESOURCE_CODEC.fieldOf("resource").forGetter(Cost::resource),
+                Codec.doubleRange(0, 1000).fieldOf("amount").forGetter(Cost::amount)
+        ).apply(instance, Cost::new));
+    }
+
+    /**
+     * What a skill does. {@code target} is a mob effect for active skills, a vanilla attribute for {@code attribute}
+     * passives and a bonus name for {@code bonus} passives. {@code stat} is the attribute that scales the power.
+     */
+    public record Effect(String type, Optional<RpgAttribute> stat, Optional<String> target, Map<String, Double> values) {
+        static final Codec<Effect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("type").forGetter(Effect::type),
+                RpgAttribute.CODEC.optionalFieldOf("stat").forGetter(Effect::stat),
+                Codec.STRING.optionalFieldOf("target").forGetter(Effect::target),
+                Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("values", Map.of()).forGetter(Effect::values)
+        ).apply(instance, Effect::new));
+
+        public Effect {
+            values = Map.copyOf(values);
+        }
+
+        public double value(String key) {
+            return values.getOrDefault(key, 0.0);
+        }
+
+        /**
+         * Damage or healing before bonuses: {@code base + per_point × points}, plus {@code weapon ×} the weapon's
+         * attack damage when the skill uses it. {@code points} are the stat's effective points (never below 0).
+         */
+        public double power(String baseKey, double points, double weaponDamage) {
+            double total = value(baseKey) + value("per_point") * Math.max(0, points);
+            return total + value("weapon") * weaponDamage;
+        }
+
+        /** Spells (Intelligence or Wisdom) deal magic damage; techniques (Strength or Dexterity) physical damage. */
+        public boolean magical() {
+            return stat.map(attribute -> attribute == RpgAttribute.INTELLIGENCE || attribute == RpgAttribute.WISDOM)
+                    .orElse(false);
+        }
+    }
+
+    public record Objective(String type, Optional<String> target, int count, int minDistance, int maxDistance) {
+        static final Codec<Objective> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("type").forGetter(Objective::type),
+                Codec.STRING.optionalFieldOf("target").forGetter(Objective::target),
+                Codec.intRange(1, 1000).optionalFieldOf("count", 1).forGetter(Objective::count),
+                Codec.intRange(0, 10_000).optionalFieldOf("min_distance", 0).forGetter(Objective::minDistance),
+                Codec.intRange(0, 10_000).optionalFieldOf("max_distance", 0).forGetter(Objective::maxDistance)
+        ).apply(instance, Objective::new));
+
+        /** How many steps finish the objective: a visit is one step, reaching the place. */
+        public int goal() {
+            return type.equals("visit") ? 1 : count;
+        }
+
+        /** Target without the leading {@code #} of a tag. */
+        public String targetId() {
+            var value = target.orElse("");
+            return value.startsWith("#") ? value.substring(1) : value;
+        }
+
+        public boolean tag() {
+            return target.orElse("").startsWith("#");
+        }
+    }
+
+    public record Quest(int minLevel, Optional<ResourceLocation> after, Objective objective, int xp, long copper) {
+        static final Codec<Quest> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.intRange(0, 500).fieldOf("min_level").forGetter(Quest::minLevel),
+                ResourceLocation.CODEC.optionalFieldOf("after").forGetter(Quest::after),
+                Objective.CODEC.fieldOf("objective").forGetter(Quest::objective),
+                Codec.intRange(0, 100_000).optionalFieldOf("xp", 0).forGetter(Quest::xp),
+                Codec.LONG.optionalFieldOf("copper", 0L).forGetter(Quest::copper)
+        ).apply(instance, Quest::new));
+    }
+
+    public record Skill(ResourceLocation id, ResourceLocation archetype, Kind kind, ResourceLocation icon,
+                        Optional<Cost> cost, double cooldown, Effect effect, Quest quest) {
+        static final Codec<Kind> KIND = Codec.STRING.comapFlatMap(name -> switch (name) {
+            case "active" -> DataResult.success(Kind.ACTIVE);
+            case "passive" -> DataResult.success(Kind.PASSIVE);
+            default -> DataResult.error(() -> "Unknown skill kind " + name);
+        }, kind -> kind == Kind.ACTIVE ? "active" : "passive");
+        static final Codec<Skill> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                ResourceLocation.CODEC.fieldOf("id").forGetter(Skill::id),
+                ResourceLocation.CODEC.fieldOf("class").forGetter(Skill::archetype),
+                KIND.fieldOf("kind").forGetter(Skill::kind),
+                ResourceLocation.CODEC.fieldOf("icon").forGetter(Skill::icon),
+                Cost.CODEC.optionalFieldOf("cost").forGetter(Skill::cost),
+                Codec.doubleRange(0, 3600).optionalFieldOf("cooldown", 0.0).forGetter(Skill::cooldown),
+                Effect.CODEC.fieldOf("effect").forGetter(Skill::effect),
+                Quest.CODEC.fieldOf("quest").forGetter(Skill::quest)
+        ).apply(instance, Skill::new));
+
+        public boolean active() {
+            return kind == Kind.ACTIVE;
+        }
+
+        public String translationKey() {
+            return "skill." + id.getNamespace() + "." + id.getPath();
+        }
+
+        /** Why the definition is unusable, or null if it is fine. */
+        String problem() {
+            var type = effect.type();
+            if (active()) {
+                if (!ACTIVE_EFFECTS.contains(type)) return "unknown active effect " + type;
+                if (cost.isEmpty() || cooldown <= 0) return "an active skill needs a cost and a cooldown";
+                if (Set.of("strike", "cleave", "bolt", "heal", "nova").contains(type) && effect.stat().isEmpty()) {
+                    return type + " needs a stat";
+                }
+                if (Set.of("buff").contains(type) && effect.target().isEmpty()) return "buff needs a mob effect";
+                if (Set.of("strike", "bolt").contains(type) && effect.value("range") <= 0) return type + " needs a range";
+                if (Set.of("cleave", "nova").contains(type) && effect.value("radius") <= 0) return type + " needs a radius";
+                if (type.equals("dash") && effect.value("distance") == 0) return "dash needs a distance";
+            } else {
+                if (!PASSIVE_EFFECTS.contains(type)) return "unknown passive effect " + type;
+                if (cost.isPresent() || cooldown > 0) return "a passive skill has no cost or cooldown";
+                if (effect.target().isEmpty()) return "a passive needs a target";
+                if (type.equals("bonus") && !BONUSES.contains(effect.target().get())) return "unknown bonus";
+                if (type.equals("bonus") && (effect.value("amount") <= 0 || effect.value("amount") >= 1)) {
+                    return "a bonus is a fraction between 0 and 1";
+                }
+            }
+            var objective = quest.objective();
+            if (!OBJECTIVES.contains(objective.type())) return "unknown objective " + objective.type();
+            if (!objective.type().equals("visit") && objective.target().isEmpty()) return "the objective needs a target";
+            if (objective.type().equals("visit")
+                    && (objective.minDistance() < 32 || objective.maxDistance() < objective.minDistance())) {
+                return "a visit needs 32 <= min_distance <= max_distance";
+            }
+            if (!objective.type().equals("visit") && objective.target().filter(ANY_MONSTER::equals).isEmpty()
+                    && ResourceLocation.tryParse(objective.targetId()) == null) {
+                return "bad objective target";
+            }
+            return null;
+        }
+    }
+}

@@ -20,7 +20,6 @@ import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.gametest.TestPlayers;
 import rpg.medievalrpg.networking.TradePackets;
-import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModComponents;
 import rpg.medievalrpg.registry.ModItems;
 
@@ -162,6 +161,51 @@ public final class NpcTradeTests {
         helper.succeed();
     }
 
+    // Villagers of other villages and wandering traders use the coin shop; nobody opens the vanilla emerald screen.
+    @GameTest(template = PLATFORM)
+    public static void outsidersTradeForCoinsNeverEmeralds(GameTestHelper helper) {
+        var player = player(helper, "rpg-outsider");
+        equipPouch(player, 300);
+        var armorer = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 4)), MobSpawnType.COMMAND);
+        check(armorer != null, "the villager did not spawn");
+        armorer.setNoAi(true);
+        armorer.setVillagerData(armorer.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.ARMORER));
+
+        armorer.mobInteract(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(player.containerMenu == player.inventoryMenu && armorer.getTradingPlayer() == null,
+                "the armorer opened the vanilla emerald trading screen");
+
+        check(NpcTrade.open(player, armorer), "the armorer did not open a coin shop");
+        var kit = ModItems.item("repair_kit");
+        check(armorer.getPersistentData().getLong(NpcTrade.CAPITAL) == 500, "an outsider smith should start with 500 copper");
+        check(armorer.getInventory().countItem(kit) == 1, "the outsider's starting stock is missing");
+        NpcTrade.request(player, new TradePackets.Request(token(player), true, 1, 1));
+        check(player.getInventory().countItem(kit) == 1 && armorer.getInventory().countItem(kit) == 0, "the kit was not sold");
+        check(pouch(player) < 300 && armorer.getPersistentData().getLong(NpcTrade.CAPITAL) > 500, "the kit was not paid in coins");
+
+        NpcTrade.open(player, armorer);
+        check(armorer.getInventory().countItem(kit) == 0, "the stock refilled on the same day");
+        armorer.getPersistentData().putLong(NpcTrade.RESTOCKED, -1);
+        NpcTrade.open(player, armorer);
+        check(armorer.getInventory().countItem(kit) == 1, "the outsider did not restock on a new day");
+
+        var nitwit = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 5)), MobSpawnType.COMMAND);
+        check(nitwit != null, "the second villager did not spawn");
+        nitwit.setNoAi(true);
+        nitwit.setVillagerData(nitwit.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.NITWIT));
+        check(!NpcTrade.open(player, nitwit), "a villager without a trade opened a shop");
+
+        var trader = EntityType.WANDERING_TRADER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 6)), MobSpawnType.COMMAND);
+        check(trader != null, "the wandering trader did not spawn");
+        trader.setNoAi(true);
+        trader.mobInteract(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(player.containerMenu == player.inventoryMenu && trader.getTradingPlayer() == null,
+                "the wandering trader opened the vanilla emerald trading screen");
+        check(NpcTrade.open(player, trader), "the wandering trader did not open a coin shop");
+        TestPlayers.leave(player);
+        helper.succeed();
+    }
+
     private static ServerPlayer player(GameTestHelper helper, String name) {
         var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), name));
         TestPlayers.moveTo(helper, player, 4, 2, 4);
@@ -182,11 +226,12 @@ public final class NpcTradeTests {
     private static void equipPouch(ServerPlayer player, long balance) {
         var pouch = new ItemStack(ModItems.coinPouch());
         pouch.set(ModComponents.POUCH_BALANCE, balance);
-        player.setData(ModAttachments.EQUIPPED_POUCH, pouch);
+        check(rpg.medievalrpg.accessory.Accessories.equip(player, rpg.medievalrpg.accessory.Accessories.BELT, pouch),
+                "the player has no belt slot");
     }
 
     private static long pouch(ServerPlayer player) {
-        return player.getData(ModAttachments.EQUIPPED_POUCH).getOrDefault(ModComponents.POUCH_BALANCE, 0L);
+        return rpg.medievalrpg.accessory.Accessories.pouch(player).getOrDefault(ModComponents.POUCH_BALANCE, 0L);
     }
 
     private static UUID token(ServerPlayer player) {

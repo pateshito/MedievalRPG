@@ -128,7 +128,7 @@ Se mantiene la protección contra colocar y romper el mismo bloque. Las acciones
 | Granja | granjero | Agricultura | 16 de trigo |
 | Mercado | sastre | Sastrería | 8 de lana |
 | Posada | tabernero | Cocina | 8 de pescado o carne |
-| Gremio | maestro del gremio | Comercio | 1 esmeralda |
+| Gremio | maestro del gremio | Comercio | 16 de papel |
 | Cuartel | guardia | Caza | 8 de cuero |
 | Almacén (mientras no haya leñador) | guarda del almacén | Tala | 16 troncos |
 
@@ -140,7 +140,8 @@ Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, pro
 
 ## 5. Maná y estamina
 
-- Se guardan como valores actuales en el jugador y se regeneran: el maná con Sabiduría, la estamina con Resistencia y Vitalidad.
+- Se guardan como valores actuales en el jugador y se regeneran una vez por segundo: el maná 1 por segundo más 0,05 por punto (con curva) de Sabiduría, y la estamina 2 por segundo más 0,05 por punto de Resistencia y de Vitalidad.
+- Se conservan al salir del mundo y se rellenan al reaparecer.
 - **Solo las habilidades los gastan.** Las habilidades físicas usan estamina y las mágicas, maná. Correr y golpear no gastan nada.
 - Barras en el HUD existente.
 
@@ -157,6 +158,35 @@ Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, pro
 ### Catálogo por clase
 
 - Cada clase tiene **10 habilidades activas y 10 pasivas**: 200 habilidades y sus misiones para las 10 clases. Se implementarán por tandas, empezando por unas pocas por clase.
+- **Primera tanda (implementada):** tres por clase, en cadena. La primera pide nivel 2, la segunda nivel 5 y haber aprendido la primera, y la tercera nivel 8 y la segunda. Están en `data/medievalrpg/skills/skills.json`, junto con su misión.
+
+| Clase | Nivel 2 | Nivel 5 | Nivel 8 |
+|---|---|---|---|
+| Guerrero | Golpe potente (activa) | Torbellino (activa) | Curtido en batalla (pasiva, +4 de vida) |
+| Caballero | Guardia férrea (pasiva, −10 % de daño) | Embate de escudo (activa) | Grito de ánimo (activa) |
+| Arquero | Puntería firme (pasiva, +15 % de flechas) | Disparo perforante (activa) | Retirada (activa) |
+| Explorador | Rastreo (pasiva, +5 % de velocidad) | Marca del cazador (activa) | Bálsamo natural (activa) |
+| Asesino | Paso sombrío (activa) | Puñalada (activa) | Filo mortal (pasiva, +15 % de técnicas) |
+| Mago | Rayo arcano (activa) | Nova de escarcha (activa) | Flujo de maná (pasiva, −15 % de coste) |
+| Hechicero | Magia salvaje (pasiva, +20 % de hechizos) | Saeta de fuego (activa) | Estallido caótico (activa) |
+| Paladín | Faro de luz (activa) | Castigo sagrado (activa) | Devoción (pasiva, +25 % de curación) |
+| Clérigo | Oración sanadora (activa) | Santuario (activa) | Serenidad (pasiva, −15 % de recarga) |
+| Druida | Abrazo de raíces (activa) | Látigo de espinas (activa) | Piel de corteza (pasiva, +3 de armadura) |
+
+### Misiones de clase
+
+- Tres tipos de objetivo: **abatir** criaturas (un tipo, una etiqueta como los no muertos, o cualquier monstruo), **entregar** objetos y **explorar** un lugar. Al entregar una misión de entrega se quitan los objetos, que deben ser normales: sin encantar ni dañados.
+- El lugar que explorar se elige al aceptar la misión: un punto al azar a la distancia que fije la misión, medida desde donde está el jugador. Cuenta como explorado al llegar a 12 bloques en horizontal. Se marca como destino en el mapa de Xaero mientras no se alcance.
+- Se pueden llevar **tres misiones de clase** a la vez y abandonarlas en cualquier momento. Abandonar una pierde su progreso.
+- Aceptar y entregar exigen estar a 8 bloques o menos del instructor o del tablero desde el que se abrió la pantalla. Abandonar se puede en cualquier parte.
+- La recompensa es la habilidad, XP y monedas. Una habilidad activa nueva se coloca sola en la primera tecla libre.
+- El **instructor de clase** es un puesto fijo del gremio, como el maestro: tiene sucesor si muere. Las aldeas anteriores a este bloque reciben uno junto al puesto del maestro del gremio, una sola vez. El **tablero del gremio** se coloca junto a la puerta del gremio solo en las aldeas nuevas.
+
+### Fórmulas
+
+- Daño o curación = base + cantidad por punto × puntos efectivos del atributo de la habilidad, con la misma curva que los demás atributos. Algunas técnicas suman un porcentaje del daño del arma. Las bonificaciones pasivas se aplican después, sumadas entre sí y con un máximo del 90 %.
+- Los hechizos (Inteligencia o Sabiduría) hacen daño mágico y las técnicas (Fuerza o Destreza) daño físico.
+- Las habilidades de área solo dañan a monstruos y a criaturas que estén atacando al jugador. Las de un objetivo pueden golpear a cualquier criatura salvo al propio jugador, sus mascotas y los jugadores a los que no pueda atacar.
 
 ### Ejecución
 
@@ -176,3 +206,7 @@ Un menú muy cuidado, con el estilo de madera y pergamino del mod, que reúne en
   - las que faltan por desbloquear, con su requisito (qué misión y dónde se consigue);
   - de cada una: qué hace, si es activa o pasiva, su coste de estamina o maná, su tiempo de recarga y su daño o efectos, calculados con las estadísticas actuales del personaje.
 - Antes de implementarlo se harán maquetas para elegir el diseño, como se hizo con el estilo de las pantallas.
+
+## Mapa (Xaero)
+
+Xaero's Minimap y Xaero's World Map son obligatorios en el cliente. Los edificios de la aldea se marcan solos, solo en el mapa grande. Las misiones que manden a un lugar concreto marcarán su destino en el mapa mientras estén activas (bloque 6), con el tipo «destino» de Xaero.

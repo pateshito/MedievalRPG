@@ -87,6 +87,9 @@ public final class ModItems {
         return COIN_POUCH.get();
     }
 
+    private static final DeferredItem<net.minecraft.world.item.BlockItem> GUILD_BOARD =
+            ITEMS.registerSimpleBlockItem("guild_board", ModBlocks.GUILD_BOARD);
+
     private ModItems() {}
 
     public static void register(IEventBus bus, MedievalVillagers villagers) {
@@ -116,6 +119,8 @@ public final class ModItems {
             event.accept(HONEY_MEAD);
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(IMPROVED_WHEAT_SEEDS);
+        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(GUILD_BOARD);
         } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
             event.accept(TRAVELERS_CLOAK);
         }

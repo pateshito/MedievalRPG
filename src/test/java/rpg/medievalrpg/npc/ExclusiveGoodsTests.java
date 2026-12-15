@@ -22,8 +22,6 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.accessory.Accessories;
 import rpg.medievalrpg.economy.TradeCatalog;
 import rpg.medievalrpg.gametest.TestPlayers;
-import rpg.medievalrpg.inventory.BackAccessorySlot;
-import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModComponents;
 import rpg.medievalrpg.registry.ModItems;
 
@@ -137,19 +135,16 @@ public final class ExclusiveGoodsTests {
         var player = player(helper, "rpg-cloak");
         var speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
         double base = speed.getValue();
-        var slot = player.inventoryMenu.slots.stream().filter(BackAccessorySlot.class::isInstance).findFirst().orElse(null);
-        check(slot != null, "the inventory has no back slot");
-        check(!slot.mayPlace(new ItemStack(Items.IRON_SWORD)), "the back slot accepted a sword");
-
-        player.getInventory().setItem(9, new ItemStack(ModItems.travelersCloak()));
-        player.inventoryMenu.quickMoveStack(player, InventoryMenu.INV_SLOT_START);
-        check(player.getData(ModAttachments.EQUIPPED_BACK).is(ModItems.travelersCloak()), "shift-click did not equip the cloak");
-        check(player.getInventory().getItem(9).isEmpty(), "the cloak stayed in the inventory");
+        check(Accessories.fitsBack(new ItemStack(ModItems.travelersCloak())), "the cloak is not tagged for the back slot");
+        check(!Accessories.fitsBack(new ItemStack(Items.IRON_SWORD)), "a sword is tagged for the back slot");
+        check(Accessories.equip(player, Accessories.BACK_SLOT, new ItemStack(ModItems.travelersCloak())),
+                "the player has no Curios back slot");
+        check(Accessories.wearing(player, ModItems.travelersCloak()), "the cloak is not worn");
         Accessories.onPlayerTick(new PlayerTickEvent.Post(player));
         check(speed.getValue() > base * 1.09, "the cloak did not raise speed: " + speed.getValue() + " from " + base);
 
-        player.inventoryMenu.quickMoveStack(player, player.inventoryMenu.slots.indexOf(slot));
-        check(player.getData(ModAttachments.EQUIPPED_BACK).isEmpty(), "the cloak was not taken off");
+        check(Accessories.unequip(player, ModItems.travelersCloak()) == 1, "the cloak was not found to take off");
+        check(!Accessories.wearing(player, ModItems.travelersCloak()), "the cloak was not taken off");
         Accessories.onPlayerTick(new PlayerTickEvent.Post(player));
         check(Math.abs(speed.getValue() - base) < 1.0E-6, "the speed bonus outlived the cloak");
         TestPlayers.leave(player);

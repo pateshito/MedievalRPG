@@ -15,6 +15,8 @@ import java.util.Map;
 import java.util.Optional;
 
 final class StarterVillageData extends SavedData {
+    StarterVillageData() {}
+
     private static final Factory<StarterVillageData> FACTORY =
             new Factory<>(StarterVillageData::new, StarterVillageData::load);
     private BlockPos plaza;
@@ -26,6 +28,7 @@ final class StarterVillageData extends SavedData {
     private int radius = 56;
     private final Map<BlockPos, List<BlockPos>> farms = new HashMap<>();
     private List<BlockPos> patrol = List.of();
+    private List<VillageLandmark> landmarks = List.of();
 
     static StarterVillageData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_starter_village");
@@ -76,8 +79,13 @@ final class StarterVillageData extends SavedData {
         return patrol;
     }
 
+    /** Buildings of a finished village; empty for villages built before landmarks were recorded. */
+    List<VillageLandmark> landmarks() {
+        return complete ? landmarks : List.of();
+    }
+
     void complete(BlockPos center, BlockPos entrance, int inhabitants, int radius,
-                  Map<BlockPos, List<BlockPos>> farms, List<BlockPos> patrol) {
+                  Map<BlockPos, List<BlockPos>> farms, List<BlockPos> patrol, List<VillageLandmark> landmarks) {
         setPlaza(center);
         this.entrance = entrance.immutable();
         this.inhabitants = inhabitants;
@@ -85,12 +93,13 @@ final class StarterVillageData extends SavedData {
         this.farms.clear();
         this.farms.putAll(farms);
         this.patrol = List.copyOf(patrol);
+        this.landmarks = landmarks.stream().limit(VillageLandmark.LIMIT).toList();
         preparing = false;
         complete = true;
         failed = false;
     }
 
-    private static StarterVillageData load(CompoundTag data, HolderLookup.Provider registries) {
+    static StarterVillageData load(CompoundTag data, HolderLookup.Provider registries) {
         var state = new StarterVillageData();
         if (data.contains("plaza", Tag.TAG_LONG)) {
             state.plaza = BlockPos.of(data.getLong("plaza"));
@@ -114,6 +123,16 @@ final class StarterVillageData extends SavedData {
             }
         }
         state.patrol = Arrays.stream(data.getLongArray("patrol")).limit(8).mapToObj(BlockPos::of).toList();
+        var landmarks = data.getList("landmarks", Tag.TAG_COMPOUND);
+        var loaded = new java.util.ArrayList<VillageLandmark>();
+        for (int i = 0; i < Math.min(VillageLandmark.LIMIT, landmarks.size()); i++) {
+            var landmark = landmarks.getCompound(i);
+            var role = landmark.getString("role");
+            if (!role.isEmpty() && landmark.contains("pos", Tag.TAG_LONG)) {
+                loaded.add(new VillageLandmark(role, BlockPos.of(landmark.getLong("pos"))));
+            }
+        }
+        state.landmarks = List.copyOf(loaded);
         return state;
     }
 
@@ -141,6 +160,16 @@ final class StarterVillageData extends SavedData {
             data.put("farms", entries);
         }
         if (!patrol.isEmpty()) data.putLongArray("patrol", patrol.stream().mapToLong(BlockPos::asLong).toArray());
+        if (!landmarks.isEmpty()) {
+            var entries = new ListTag();
+            for (var landmark : landmarks) {
+                var entry = new CompoundTag();
+                entry.putString("role", landmark.role());
+                entry.putLong("pos", landmark.pos().asLong());
+                entries.add(entry);
+            }
+            data.put("landmarks", entries);
+        }
         if (preparing) {
             data.putBoolean("preparing", true);
         }

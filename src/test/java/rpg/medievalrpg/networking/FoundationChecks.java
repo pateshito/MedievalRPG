@@ -33,7 +33,10 @@ public final class FoundationChecks {
         checkProgression();
         checkXpCurveAndSources();
         checkProfessionCatalog();
+        checkVitals();
+        checkLandmarkPacket();
         checkCharacterCatalog();
+        checkSkillCatalog();
         checkCharacterIdentity();
         checkRebirth();
         checkCurrency();
@@ -143,6 +146,29 @@ public final class FoundationChecks {
         }
     }
 
+    private static void checkLandmarkPacket() {
+        var packet = new MapPackets.Landmarks(java.util.List.of(
+                new rpg.medievalrpg.village.VillageLandmark("guild", new net.minecraft.core.BlockPos(5, 70, -9))));
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        MapPackets.Landmarks.CODEC.encode(buffer, packet);
+        require(MapPackets.Landmarks.CODEC.decode(buffer).equals(packet), "Village landmarks did not survive the network");
+    }
+
+    private static void checkVitals() {
+        var vitals = rpg.medievalrpg.player.progression.Vitals.FULL.resolve(40, 30);
+        require(vitals.mana() == 40 && vitals.stamina() == 30, "Full vitals did not resolve to the maxima");
+        var spent = vitals.with(rpg.medievalrpg.player.progression.Vitals.Resource.MANA, 10);
+        require(spent.regenerate(1.5, 2, 40, 30).mana() == 11.5 && spent.regenerate(100, 2, 40, 30).mana() == 40,
+                "Regeneration passed the maximum");
+        require(new rpg.medievalrpg.player.progression.Vitals(50, 50).resolve(40, 30).mana() == 40,
+                "Vitals stayed above a lowered maximum");
+        var base = DerivedAttributes.calculate(attribute -> 0);
+        require(base.staminaRegen() == DerivedAttributes.BASE_STAMINA_REGEN && base.manaRegen() == DerivedAttributes.BASE_MANA_REGEN,
+                "Wrong base regeneration");
+        require(DerivedAttributes.calculate(attribute -> attribute == RpgAttribute.RESISTANCE ? 10 : 0).staminaRegen() == 2.5,
+                "Resistance must speed up stamina regeneration");
+    }
+
     private static void checkProfessionCatalog() {
         var catalog = rpg.medievalrpg.player.training.ProfessionCatalog.DEFAULT;
         require(catalog.maxProfessions() == 2, "Players must start with two profession slots");
@@ -161,6 +187,23 @@ public final class FoundationChecks {
                 "{\"schema_version\":1,\"max_professions\":2,\"professions\":{\"swords\":{\"master\":\"barracks\",\"costs\":[{\"item\":\"minecraft:iron_ingot\",\"count\":1}]}}}");
         require(rpg.medievalrpg.player.training.ProfessionCatalog.CODEC
                 .parse(com.mojang.serialization.JsonOps.INSTANCE, mastery).error().isPresent(), "A weapon mastery became a profession");
+        require(catalog.professions().values().stream().flatMap(p -> p.costs().stream())
+                .noneMatch(cost -> cost.item().map(id -> id.getPath().contains("emerald")).orElse(false)
+                        || cost.tag().map(id -> id.getPath().contains("emerald")).orElse(false)),
+                "A default lesson asks for emeralds");
+        // A file from an older version: trading asked for an emerald, mining for coal.
+        var old = rpg.medievalrpg.player.training.ProfessionCatalog.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                com.google.gson.JsonParser.parseString("{\"schema_version\":1,\"max_professions\":2,\"professions\":{"
+                        + "\"trading\":{\"master\":\"guild\",\"costs\":[{\"item\":\"minecraft:emerald\",\"count\":1}]},"
+                        + "\"mining\":{\"master\":\"smithy\",\"costs\":[{\"item\":\"minecraft:coal\",\"count\":5}]}}}"))
+                .getOrThrow();
+        var fixed = old.withoutEmeralds();
+        var trading = fixed.professions().get(rpg.medievalrpg.player.training.TrainingTrack.TRADING);
+        require(trading.master().equals("guild") && trading.costs().equals(catalog.professions()
+                .get(rpg.medievalrpg.player.training.TrainingTrack.TRADING).costs()), "The emerald lesson was not replaced");
+        require(fixed.professions().get(rpg.medievalrpg.player.training.TrainingTrack.MINING).costs().getFirst().count() == 5,
+                "A lesson without emeralds was changed");
+        require(catalog.withoutEmeralds() == catalog, "The default catalog was rewritten");
     }
 
     private static void checkXpCurveAndSources() throws Exception {
@@ -300,10 +343,72 @@ public final class FoundationChecks {
         var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
         require(catalog.skills().size() == 10, "Incomplete skill catalog");
         var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
-        require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 5,
+        require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 2,
                 "Mage skill or level requirement was not loaded");
         require(mage.multiplier(RpgAttribute.STRENGTH) > 0 && mage.multiplier(RpgAttribute.INTELLIGENCE) == 1.5,
                 "Mage strengths and weaknesses changed");
+    }
+
+    private static void checkSkillCatalog() throws Exception {
+        var characters = CharacterCatalog.loadBuiltIn();
+        var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
+        require(skills.list().size() == 30, "The first batch has three skills per class");
+        var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
+        for (var language : new String[]{"es_es", "en_us"}) {
+            try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
+                    "/assets/medievalrpg/lang/" + language + ".json"), java.nio.charset.StandardCharsets.UTF_8)) {
+                languages.add(com.google.gson.JsonParser.parseReader(reader).getAsJsonObject());
+            }
+        }
+        for (var entry : characters.classes().entrySet()) {
+            var own = skills.of(entry.getKey());
+            require(own.size() == 3 && own.stream().anyMatch(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active)
+                    && own.stream().anyMatch(skill -> !skill.active()), entry.getKey() + " needs actives and a passive");
+            require(own.getFirst().quest().after().isEmpty() && own.stream().skip(1)
+                    .allMatch(skill -> skill.quest().after().isPresent()), entry.getKey() + " quest chain is broken");
+            for (var signature : entry.getValue().skills()) {
+                var skill = skills.skill(signature).orElseThrow(() -> new IllegalStateException("Missing " + signature));
+                var listed = characters.skills().get(signature);
+                require(skill.archetype().equals(entry.getKey()) && skill.active() == listed.kind().equals("active")
+                        && skill.quest().minLevel() == listed.unlockLevel(), signature + " disagrees with the class catalog");
+            }
+        }
+        for (var skill : skills.list()) {
+            var path = skill.id().getPath();
+            for (var language : languages) {
+                for (var key : new String[]{"skill.medievalrpg." + path, "skill.medievalrpg." + path + ".description",
+                        "quest.medievalrpg." + path}) {
+                    require(language.has(key), "Missing translation " + key);
+                }
+                var effect = skill.effect();
+                if (effect.type().equals("bonus")) require(language.has("skill.medievalrpg.bonus." + effect.target().orElseThrow()),
+                        "Missing bonus text for " + path);
+                if (effect.type().equals("attribute")) require(language.has("skill.medievalrpg.effect.attribute."
+                        + effect.target().orElseThrow().replace(':', '.')), "Missing attribute text for " + path);
+                var objective = skill.quest().objective();
+                if (objective.tag() || objective.target().filter("monster"::equals).isPresent()) {
+                    String id = objective.tag() ? objective.targetId().replace(':', '.') : "monster";
+                    require(language.has("quest.medievalrpg.target." + id), "Missing target text for " + path);
+                }
+            }
+        }
+        var power = skills.skill(ResourceLocation.parse("medievalrpg:power_strike")).orElseThrow().effect();
+        require(power.power("damage", 10, 5) == 4 + 0.3 * 10 + 5 && power.power("damage", -3, 0) == 4,
+                "Skill power is base + per point × points + weapon, never below base");
+
+        var state = rpg.medievalrpg.player.skill.SkillState.EMPTY;
+        var bolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
+        var nova = ResourceLocation.parse("medievalrpg:frost_nova");
+        state = state.unlock(bolt).equipIfFree(bolt).unlock(nova).equipIfFree(nova);
+        require(state.slot(0).orElseThrow().equals(bolt) && state.slot(1).orElseThrow().equals(nova), "Auto-equip order");
+        state = state.equip(2, java.util.Optional.of(bolt));
+        require(state.slot(0).isEmpty() && state.slot(2).orElseThrow().equals(bolt), "Equipping moves a skill between slots");
+        state = state.withQuest(ResourceLocation.parse("medievalrpg:mana_flow"), new rpg.medievalrpg.player.skill.SkillState.QuestProgress(0,
+                java.util.Optional.of(new net.minecraft.core.BlockPos(300, 70, -20))));
+        var encoded = rpg.medievalrpg.player.skill.SkillState.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, state).getOrThrow();
+        var decoded = rpg.medievalrpg.player.skill.SkillState.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, encoded).getOrThrow();
+        require(decoded.equals(state), "Skill state does not survive saving");
+        require(state.unlock(ResourceLocation.parse("medievalrpg:mana_flow")).quests().isEmpty(), "Unlocking ends the quest");
     }
 
     private static void checkCharacterIdentity() {

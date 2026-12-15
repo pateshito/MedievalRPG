@@ -14,7 +14,6 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.item.CoinPouchItem;
-import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModComponents;
 import rpg.medievalrpg.registry.ModItems;
 
@@ -52,7 +51,7 @@ public final class PouchPackets {
         if (!mayUse(player)) {
             return;
         }
-        var pouch = player.getData(ModAttachments.EQUIPPED_POUCH);
+        var pouch = rpg.medievalrpg.accessory.Accessories.pouch(player);
         if (pouch.getItem() instanceof CoinPouchItem) {
             offer(player, pouch);
         } else {
@@ -79,7 +78,7 @@ public final class PouchPackets {
             return;
         }
         OFFERS.remove(player);
-        var pouch = player.getData(ModAttachments.EQUIPPED_POUCH);
+        var pouch = rpg.medievalrpg.accessory.Accessories.pouch(player);
         if (pouch != offer.pouch || !(pouch.getItem() instanceof CoinPouchItem)) {
             PacketDistributor.sendToPlayer(player, new Snapshot(packet.token(), 0, false));
             return;

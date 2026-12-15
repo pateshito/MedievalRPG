@@ -207,7 +207,10 @@ public final class StarterSettlement {
             farms.put(placement.at(plot.template().assignment()), cropPositions(templates.get(plot.template().id()), placement));
         }
         int inhabitants = populate(level, site);
-        data.complete(plan.center(), site.gate(), inhabitants, OrganicVillagePlan.DISTRICT_RADIUS, farms, site.patrol());
+        data.complete(plan.center(), site.gate(), inhabitants, OrganicVillagePlan.DISTRICT_RADIUS, farms, site.patrol(),
+                landmarks(site));
+        data.setDirty();
+        rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
         LogUtils.getLogger().info("Medieval RPG starter settlement built at {}, with {} plots and {} residents",
                 plan.center(), plan.plots().size(), inhabitants);
         return true;
@@ -688,6 +691,25 @@ public final class StarterSettlement {
                 .stream().map(StructureTemplate.StructureBlockInfo::pos).toList();
     }
 
+    /** One landmark per building: its door for houses and shops, the centre for the plaza. */
+    private static List<VillageLandmark> landmarks(BuildSite site) {
+        var landmarks = new ArrayList<VillageLandmark>();
+        for (var plot : site.plan().plots()) {
+            var template = plot.template();
+            var placement = TemplatePlacement.at(plot, site.floors().get(plot));
+            var pos = plot.role() == StarterVillagePlan.Role.PLAZA
+                    ? placement.at(new BlockPos(template.width() / 2, template.entrance().getY(), template.depth() / 2))
+                    : placement.at(template.entrance());
+            landmarks.add(new VillageLandmark(plot.role().name(), pos));
+        }
+        return landmarks;
+    }
+
+    /** Buildings of the finished starter village, in the overworld. */
+    public static List<VillageLandmark> landmarks(ServerLevel overworld) {
+        return StarterVillageData.get(overworld).landmarks();
+    }
+
     public static List<BlockPos> patrolPoints(ServerLevel level) {
         return StarterVillageData.get(level).patrol();
     }
@@ -815,7 +837,8 @@ public final class StarterSettlement {
                 continue;
             }
             int y = site.floors().get(plot);
-            int residents = plot.role() == StarterVillagePlan.Role.HOME ? 2 : 1;
+            // Homes get a couple; the guild gets its master and the class instructor.
+            int residents = plot.role() == StarterVillagePlan.Role.HOME || plot.role() == StarterVillagePlan.Role.GUILD ? 2 : 1;
             var layout = TemplatePlacement.at(plot, y);
             var template = plot.template();
             var front = layout.rotation().rotate(template.front());
@@ -823,9 +846,10 @@ public final class StarterSettlement {
             for (int i = 0; i < residents; i++) {
                 var position = approach.relative(front, i);
                 position = position.atY(site.roads().getOrDefault(position.atY(0), y));
-                var role = plot.role().name().toLowerCase(java.util.Locale.ROOT);
-                var assignment = i == 0 || template.secondBed() != null
-                        ? layout.at(i == 0 ? template.assignment() : template.secondBed()) : null;
+                boolean instructor = plot.role() == StarterVillagePlan.Role.GUILD && i == 1;
+                var role = instructor ? NpcRoles.INSTRUCTOR : plot.role().name().toLowerCase(java.util.Locale.ROOT);
+                var assignment = i == 0 || instructor || template.secondBed() != null
+                        ? layout.at(i == 0 || instructor ? template.assignment() : template.secondBed()) : null;
                 if (plot.role() == StarterVillagePlan.Role.HOME) {
                     if (assignment == null) {
                         // A cottage with one bed: the second resident gets a new bed in a free corner.
@@ -849,8 +873,35 @@ public final class StarterSettlement {
                     count++;
                 }
             }
+            if (plot.role() == StarterVillagePlan.Role.GUILD) {
+                placeGuildBoard(level, layout.at(template.entrance()), front);
+            }
         }
         return count;
+    }
+
+    /**
+     * Puts the guild's notice board beside its door, facing the street: the first spot two or three blocks to either
+     * side, one or two blocks out, with ground below and room above. Returns where, or null if none fits.
+     */
+    public static BlockPos placeGuildBoard(ServerLevel level, BlockPos entrance, Direction front) {
+        var side = front.getClockWise();
+        for (int along : new int[]{2, -2, 3, -3}) {
+            for (int out = 1; out <= 2; out++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    for (int sign : new int[]{1, -1}) {
+                        var pos = entrance.relative(front, out).relative(side, along).above(dy * sign);
+                        if (level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
+                                && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
+                            level.setBlock(pos, rpg.medievalrpg.registry.ModBlocks.GUILD_BOARD.get().defaultBlockState()
+                                    .setValue(rpg.medievalrpg.block.GuildBoardBlock.FACING, front), FLAGS);
+                            return pos;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static void put(ServerLevel level, int x, int y, int z, Block block) {

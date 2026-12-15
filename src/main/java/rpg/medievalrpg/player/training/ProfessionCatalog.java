@@ -45,6 +45,25 @@ public record ProfessionCatalog(int maxProfessions, Map<TrainingTrack, Professio
         professions = Map.copyOf(professions);
     }
 
+    /**
+     * Emeralds are not money in this mod. A lesson that asks for them in any of its costs falls back to the default
+     * cost of that profession; files written by older versions asked for an emerald for trading.
+     */
+    public ProfessionCatalog withoutEmeralds() {
+        var fixed = new java.util.EnumMap<TrainingTrack, Profession>(TrainingTrack.class);
+        boolean changed = false;
+        for (var entry : professions.entrySet()) {
+            var profession = entry.getValue();
+            var fallback = DEFAULT.professions.get(entry.getKey());
+            if (fallback != null && profession.costs().stream().anyMatch(Cost::emerald)) {
+                profession = new Profession(profession.master(), fallback.costs());
+                changed = true;
+            }
+            fixed.put(entry.getKey(), profession);
+        }
+        return changed ? new ProfessionCatalog(maxProfessions, fixed) : this;
+    }
+
     /** Professions taught by residents with {@code role}, in a stable order. */
     public List<TrainingTrack> taughtBy(String role) {
         var taught = new ArrayList<TrainingTrack>();
@@ -65,6 +84,12 @@ public record ProfessionCatalog(int maxProfessions, Map<TrainingTrack, Professio
                 Codec.intRange(1, 64 * 36).fieldOf("count").forGetter(Cost::count)
         ).apply(instance, Cost::new)).validate(cost -> cost.item.isPresent() != cost.tag.isPresent()
                 ? DataResult.success(cost) : DataResult.error(() -> "A cost needs either an item or a tag"));
+
+        /** True for emeralds, emerald blocks and any tag about emeralds. */
+        boolean emerald() {
+            return item.map(id -> id.getPath().contains("emerald")).orElse(false)
+                    || tag.map(id -> id.getPath().contains("emerald")).orElse(false);
+        }
 
         static Cost item(String id, int count) {
             return new Cost(Optional.of(ResourceLocation.parse(id)), Optional.empty(), count);
@@ -116,7 +141,7 @@ public record ProfessionCatalog(int maxProfessions, Map<TrainingTrack, Professio
         map.put(TrainingTrack.TAILORING, new Profession("market", List.of(Cost.tag("minecraft:wool", 8))));
         map.put(TrainingTrack.COOKING, new Profession("inn", List.of(Cost.tag("c:foods/raw_fish", 8),
                 Cost.tag("c:foods/raw_meat", 8))));
-        map.put(TrainingTrack.TRADING, new Profession("guild", List.of(Cost.item("minecraft:emerald", 1))));
+        map.put(TrainingTrack.TRADING, new Profession("guild", List.of(Cost.item("minecraft:paper", 16))));
         map.put(TrainingTrack.HUNTING, new Profession("barracks", List.of(Cost.item("minecraft:leather", 8))));
         // There is no woodcutter building yet: the storehouse keeper, who stores the village timber, teaches it.
         map.put(TrainingTrack.WOODCUTTING, new Profession("storehouse", List.of(Cost.tag("minecraft:logs", 16))));

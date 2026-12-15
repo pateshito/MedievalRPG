@@ -2,26 +2,33 @@ package rpg.medievalrpg.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import rpg.medievalrpg.client.gui.MedievalButton;
-import rpg.medievalrpg.client.gui.MedievalGui;
-import rpg.medievalrpg.client.gui.MedievalScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.TradePackets;
 
 import java.util.List;
 
+/**
+ * A merchant's counter: buy and sell tabs with coin prices, plus a profession tab for settlement masters.
+ * Layout, from the top: title cloth, bookmark tabs, a line that says what the tab is for, the quantity selector,
+ * the list of goods, then the player's and the merchant's money and a hint.
+ */
 final class TradeScreen extends MedievalScreen {
     private static final String KEY = "trade.medievalrpg.";
-    private static final int WIDTH = 272;
-    private static final int ROW = 20;
-    private static final int MAX_ROWS = 8;
-    private static final int LIST = 47;
+    private static final String PROFESSION = "profession.medievalrpg.";
+    private static final int WIDTH = 240;
+    private static final int HEIGHT = 218;
+    private static final int ROW = 24;
+    private static final int KNOWN_ROW = 20;
+    private static final int ROW_BUTTON = 58;
+    /** Height of the money and hint area at the bottom, frame included. */
+    private static final int FOOTER = 56;
     private TradePackets.Offer offer;
     private boolean buying = true;
     /** Third tab: professions the resident teaches and the ones the player knows. */
@@ -50,45 +57,103 @@ final class TradeScreen extends MedievalScreen {
         rebuildWidgets();
     }
 
+    // ---- layout
+
+    private int innerLeft() {
+        return left + 12;
+    }
+
+    private int innerWidth() {
+        return panelWidth - 24;
+    }
+
+    private int tabsY() {
+        return top + 14;
+    }
+
+    private int quantityY() {
+        return top + 46;
+    }
+
+    private int listY() {
+        return learning ? top + 46 : top + 62;
+    }
+
+    private int listHeight() {
+        return top + panelHeight - FOOTER - listY();
+    }
+
+    private int footerY() {
+        return top + panelHeight - FOOTER + 4;
+    }
+
+    private int rowY(int row) {
+        return listY() + 2 + row * ROW;
+    }
+
+    private int visibleRows() {
+        return Math.max(1, (listHeight() - 4) / ROW);
+    }
+
+    private int shownRows() {
+        return Math.max(0, Math.min(entries().size() - scroll, visibleRows()));
+    }
+
+    private int maxScroll() {
+        return Math.max(0, entries().size() - visibleRows());
+    }
+
+    private List<TradePackets.Entry> entries() {
+        return buying ? offer.sells() : offer.buys();
+    }
+
     @Override
     protected void init() {
-        layout(WIDTH, LIST + 52 + MAX_ROWS * ROW);
-        int tabX = left + 12;
+        layout(WIDTH, HEIGHT);
+        int tabX = innerLeft();
         if (hasShop()) {
-            button(Component.translatable(KEY + "tab_buy"), button -> switchTab(true, false), tabX, top + 17, 64, 18)
-                    .selected(buying && !learning).active = !buying || learning;
-            button(Component.translatable(KEY + "tab_sell"), button -> switchTab(false, false), tabX + 68, top + 17, 64, 18)
-                    .selected(!buying && !learning).active = buying || learning;
-            tabX += 136;
+            tabX = tab(Component.translatable(KEY + "tab_buy"), tabX, buying && !learning, () -> switchTab(true, false));
+            tabX = tab(Component.translatable(KEY + "tab_sell"), tabX, !buying && !learning, () -> switchTab(false, false));
         }
         if (!offer.lessons().isEmpty()) {
-            button(Component.translatable(KEY + "tab_learn"), button -> switchTab(buying, true), tabX, top + 17, 64, 18)
-                    .selected(learning).active = !learning;
+            tab(Component.translatable(KEY + "tab_learn"), tabX, learning, () -> switchTab(buying, true));
         }
         if (learning) {
             initLessons();
         } else {
             scroll = Math.clamp(scroll, 0, maxScroll());
-            button(Component.literal("−"), button -> changeQuantity(-step()), left + panelWidth - 82, top + 17, 18, 18);
-            button(Component.literal("+"), button -> changeQuantity(step()), left + panelWidth - 30, top + 17, 18, 18);
+            int qx = innerLeft() + font.width(Component.translatable(KEY + "quantity")) + 6;
+            button(Component.literal("−"), button -> changeQuantity(-step()), qx, quantityY(), 12, 12)
+                    .active = quantity > 1;
+            button(Component.literal("+"), button -> changeQuantity(step()), qx + 38, quantityY(), 12, 12)
+                    .active = quantity < 64;
             var entries = entries();
             for (int row = 0; row < shownRows(); row++) {
                 int index = scroll + row;
                 var entry = entries.get(index);
-                long total = entry.price() * quantity;
-                var label = Component.translatable(KEY + (buying ? "buy_button" : "sell_button"), money(total));
-                var button = button(label, pressed -> request(index), left + panelWidth - 98, rowY(row) + 1, 84, 18);
-                button.active = !waiting && allowed(entry);
+                var verb = Component.translatable(KEY + (buying ? "tab_buy" : "tab_sell"));
+                Component label = quantity == 1 ? verb : Component.empty().append(verb).append(" ×" + quantity);
+                var button = button(label, pressed -> request(index), innerLeft() + innerWidth() - ROW_BUTTON - 8,
+                        rowY(row) + 4, ROW_BUTTON, 16);
+                button.active = !waiting && reason(entry) == null;
                 var reason = reason(entry);
-                if (reason != null) button.setTooltip(Tooltip.create(reason));
+                var total = Component.translatable(KEY + (buying ? "total_cost" : "total_gain"), money(entry.price() * quantity));
+                button.setTooltip(Tooltip.create(reason == null ? total
+                        : Component.empty().append(reason).append("\n").append(total)));
             }
         }
-        button(Component.translatable("gui.done"), button -> onClose(), left + panelWidth - 86, top + panelHeight - 30, 74, 18);
+        button(Component.translatable(KEY + "close"), button -> onClose(), innerLeft() + innerWidth() - 46,
+                footerY() + 8, 46, 16);
     }
 
-    // ---- Professions tab ----
+    /** Adds a bookmark tab and returns where the next one starts. */
+    private int tab(Component label, int x, boolean chosen, Runnable action) {
+        int width = font.width(label) + 16;
+        button(label, button -> action.run(), x, tabsY(), width, 15).tab(chosen);
+        return x + width + 3;
+    }
 
-    private static final String PROFESSION = "profession.medievalrpg.";
+    // ---- professions tab
 
     private static Component professionName(String id) {
         return Component.translatable("training.medievalrpg." + id);
@@ -98,27 +163,41 @@ final class TradeScreen extends MedievalScreen {
         return offer.known().stream().anyMatch(known -> known.profession().equals(profession));
     }
 
-    /** Row of the first known profession: lessons first, then a heading row, then the known professions. */
-    private int knownStart() {
-        return offer.lessons().size() + 1;
+    private int lessonRows() {
+        return Math.min(offer.lessons().size(), Math.max(1, (listHeight() - 18 - KNOWN_ROW) / ROW));
+    }
+
+    private int knownHeadingY() {
+        return rowY(lessonRows()) + 4;
+    }
+
+    private int knownY(int index) {
+        return knownHeadingY() + 13 + index * KNOWN_ROW;
+    }
+
+    private int knownRows() {
+        int room = (listY() + listHeight() - knownHeadingY() - 13) / KNOWN_ROW;
+        return Math.max(0, Math.min(offer.known().size(), room));
     }
 
     private void initLessons() {
-        for (int index = 0; index < offer.lessons().size(); index++) {
+        for (int index = 0; index < lessonRows(); index++) {
             var lesson = offer.lessons().get(index);
             boolean known = knows(lesson.profession());
             Component reason = known ? Component.translatable(PROFESSION + "already_known", professionName(lesson.profession()))
                     : offer.known().size() >= offer.maxProfessions() ? Component.translatable(PROFESSION + "no_slot_hint", offer.maxProfessions())
                     : !lesson.affordable() ? Component.translatable(PROFESSION + "missing_items_hint") : null;
             var button = button(Component.translatable(PROFESSION + (known ? "known_button" : "learn_button")),
-                    pressed -> sendLearn(lesson.profession(), true), left + panelWidth - 98, rowY(index) + 1, 84, 18);
+                    pressed -> sendLearn(lesson.profession(), true), innerLeft() + innerWidth() - ROW_BUTTON - 4,
+                    rowY(index) + 4, ROW_BUTTON, 16);
             button.active = !waiting && reason == null;
-            if (reason != null) button.setTooltip(Tooltip.create(reason));
+            button.setTooltip(Tooltip.create(reason != null ? reason : Component.translatable(PROFESSION + "learn_hint")));
         }
-        for (int index = 0; index < offer.known().size() && knownStart() + index < MAX_ROWS; index++) {
+        for (int index = 0; index < knownRows(); index++) {
             var known = offer.known().get(index);
             var button = button(Component.translatable(PROFESSION + "forget_button"),
-                    pressed -> sendLearn(known.profession(), false), left + panelWidth - 98, rowY(knownStart() + index) + 1, 84, 18);
+                    pressed -> sendLearn(known.profession(), false), innerLeft() + innerWidth() - ROW_BUTTON - 4,
+                    knownY(index) + 2, ROW_BUTTON, 16);
             button.active = !waiting;
             button.setTooltip(Tooltip.create(Component.translatable(PROFESSION + "forget_hint")));
         }
@@ -132,65 +211,57 @@ final class TradeScreen extends MedievalScreen {
     }
 
     private void renderLessons(GuiGraphics graphics, int mouseX, int mouseY) {
-        int textWidth = panelWidth - 98 - 54;
-        for (int index = 0; index < offer.lessons().size(); index++) {
+        int x = innerLeft();
+        int textWidth = innerWidth() - ROW_BUTTON - 4 - 44 - 4;
+        if (offer.lessons().isEmpty()) {
+            MedievalGui.ink(graphics, font, Component.translatable(PROFESSION + "teaches_nothing"), x + 4, rowY(0) + 8,
+                    MedievalGui.INK_SOFT);
+        }
+        for (int index = 0; index < lessonRows(); index++) {
             var lesson = offer.lessons().get(index);
             int y = rowY(index);
             var costs = lesson.costs();
             for (int icon = 0; icon < Math.min(2, costs.size()); icon++) {
-                int x = left + 13 + icon * 18;
-                graphics.renderItem(costs.get(icon), x, y + 2);
-                graphics.renderItemDecorations(font, costs.get(icon), x, y + 2);
-                if (mouseX >= x && mouseX < x + 16 && mouseY >= y + 2 && mouseY < y + 18) {
+                int ix = x + 3 + icon * 19;
+                graphics.renderItem(costs.get(icon), ix + 1, y + 4);
+                graphics.renderItemDecorations(font, costs.get(icon), ix + 1, y + 4);
+                if (mouseX >= ix && mouseX < ix + 18 && mouseY >= y + 3 && mouseY < y + 21) {
                     graphics.renderTooltip(font, costs.get(icon), mouseX, mouseY);
                 }
             }
             graphics.drawString(font, font.plainSubstrByWidth(professionName(lesson.profession()).getString(), textWidth),
-                    left + 52, y + 2, MedievalGui.INK, false);
-            MutableComponent cost = Component.empty();
+                    x + 44, y + 4, MedievalGui.INK, false);
+            MutableComponent cost = Component.translatable(PROFESSION + "offering");
             for (int option = 0; option < costs.size(); option++) {
                 if (option > 0) cost.append(Component.translatable(PROFESSION + "or"));
-                cost.append(costs.get(option).getCount() + " × ").append(costs.get(option).getHoverName());
+                cost.append(costs.get(option).getCount() + " ").append(costs.get(option).getHoverName());
             }
-            graphics.drawString(font, font.plainSubstrByWidth(cost.getString(), textWidth), left + 52, y + 11,
+            graphics.drawString(font, font.plainSubstrByWidth(cost.getString(), textWidth), x + 44, y + 14,
                     lesson.affordable() ? MedievalGui.INK_SOFT : MedievalGui.CRIMSON, false);
         }
-        int headingY = rowY(offer.lessons().size());
+        int headingY = knownHeadingY();
+        MedievalGui.rule(graphics, x, headingY - 3, innerWidth());
         MedievalGui.ink(graphics, font, Component.translatable(PROFESSION + "known_heading", offer.known().size(),
-                offer.maxProfessions()), left + 14, headingY + 6, MedievalGui.CRIMSON);
+                offer.maxProfessions()), x + 2, headingY + 1, MedievalGui.CRIMSON);
         if (offer.known().isEmpty()) {
-            MedievalGui.ink(graphics, font, Component.translatable(PROFESSION + "none_known"), left + 14,
-                    rowY(knownStart()) + 6, MedievalGui.INK_SOFT);
+            MedievalGui.ink(graphics, font, Component.translatable(PROFESSION + "none_known"), x + 4, knownY(0) + 5,
+                    MedievalGui.INK_SOFT);
         }
-        for (int index = 0; index < offer.known().size() && knownStart() + index < MAX_ROWS; index++) {
+        for (int index = 0; index < knownRows(); index++) {
             var known = offer.known().get(index);
-            int y = rowY(knownStart() + index);
-            graphics.drawString(font, professionName(known.profession()), left + 14, y + 2, MedievalGui.INK, false);
+            int y = knownY(index);
+            graphics.drawString(font, professionName(known.profession()), x + 4, y + 1, MedievalGui.INK, false);
             graphics.drawString(font, Component.translatable(PROFESSION + "rank", known.xp() / 100, known.xp()),
-                    left + 14, y + 11, MedievalGui.INK_SOFT, false);
+                    x + 4, y + 11, MedievalGui.INK_SOFT, false);
         }
     }
 
-    private int rowY(int row) {
-        return top + LIST + 4 + row * ROW;
-    }
-
-    private int visibleRows() {
-        return Math.max(1, (panelHeight - LIST - 52) / ROW);
-    }
-
-    private int shownRows() {
-        return Math.min(entries().size() - scroll, visibleRows());
-    }
-
-    private int maxScroll() {
-        return Math.max(0, entries().size() - visibleRows());
-    }
+    // ---- shop tabs
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int next = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
-        if (next != scroll) {
+        if (!learning && next != scroll) {
             scroll = next;
             rebuildWidgets();
             return true;
@@ -201,10 +272,6 @@ final class TradeScreen extends MedievalScreen {
     @Override
     protected Component heading() {
         return Component.translatable(KEY + "heading", offer.merchant(), Component.translatable(KEY + "role." + offer.role()));
-    }
-
-    private List<TradePackets.Entry> entries() {
-        return buying ? offer.sells() : offer.buys();
     }
 
     private void switchTab(boolean toBuying, boolean toLearning) {
@@ -221,10 +288,6 @@ final class TradeScreen extends MedievalScreen {
     private void changeQuantity(int delta) {
         quantity = Math.clamp(quantity + delta, 1, 64);
         rebuildWidgets();
-    }
-
-    private boolean allowed(TradePackets.Entry entry) {
-        return reason(entry) == null;
     }
 
     private Component reason(TradePackets.Entry entry) {
@@ -248,6 +311,7 @@ final class TradeScreen extends MedievalScreen {
         rebuildWidgets();
     }
 
+    /** Short text amount such as «1o 2p 3c», for tooltips and messages. */
     static Component money(long copper) {
         MutableComponent text = Component.empty();
         long gold = Currency.GOLD.units(copper);
@@ -270,78 +334,108 @@ final class TradeScreen extends MedievalScreen {
         return text;
     }
 
+    // ---- drawing
+
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.renderBackground(graphics, mouseX, mouseY, delta);
-        MedievalGui.divider(graphics, left + 12, top + 39, panelWidth - 24);
+        int x = innerLeft();
+        int width = innerWidth();
+        MedievalGui.rule(graphics, x, tabsY() + 15, width);
+        if (!learning) {
+            int boxX = x + font.width(Component.translatable(KEY + "quantity")) + 6 + 14;
+            MedievalGui.inset(graphics, boxX, quantityY(), 22, 12);
+        }
+        MedievalGui.inset(graphics, x, listY(), width, listHeight());
         if (learning) {
-            for (int row = 0; row < offer.lessons().size(); row++) {
+            for (int row = 0; row < lessonRows(); row++) {
                 int y = rowY(row);
-                MedievalGui.stripe(graphics, left + 10, y, panelWidth - 20, ROW, row);
-                MedievalGui.inset(graphics, left + 12, y + 1, 18, 18);
-                MedievalGui.inset(graphics, left + 30, y + 1, 18, 18);
-            }
-            for (int row = 0; row < offer.known().size() && knownStart() + row < MAX_ROWS; row++) {
-                MedievalGui.stripe(graphics, left + 10, rowY(knownStart() + row), panelWidth - 20, ROW, row);
+                MedievalGui.stripe(graphics, x + 2, y, width - 4, ROW, row);
+                MedievalGui.itemFrame(graphics, x + 3, y + 3);
+                MedievalGui.itemFrame(graphics, x + 22, y + 3);
             }
         } else {
-            MedievalGui.inset(graphics, left + panelWidth - 62, top + 17, 30, 18);
             for (int row = 0; row < shownRows(); row++) {
                 int y = rowY(row);
-                MedievalGui.stripe(graphics, left + 10, y, panelWidth - 20, ROW, row);
-                MedievalGui.inset(graphics, left + 12, y + 1, 18, 18);
+                MedievalGui.stripe(graphics, x + 2, y, width - 4, ROW, row);
+                MedievalGui.itemFrame(graphics, x + 3, y + 3);
+            }
+            if (maxScroll() > 0) {
+                int trackX = x + width - 6;
+                int trackTop = listY() + 3;
+                int trackHeight = listHeight() - 6;
+                graphics.fill(trackX, trackTop, trackX + 3, trackTop + trackHeight, 0x40372519);
+                int thumb = Math.max(10, trackHeight * visibleRows() / entries().size());
+                int thumbTop = trackTop + (trackHeight - thumb) * scroll / maxScroll();
+                graphics.fill(trackX, thumbTop, trackX + 3, thumbTop + thumb, MedievalGui.INK_SOFT);
             }
         }
-        MedievalGui.divider(graphics, left + 12, top + panelHeight - 45, panelWidth - 24);
+        MedievalGui.rule(graphics, x, footerY(), width);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
+        int x = innerLeft();
+        String purpose = learning ? "purpose_learn" : buying ? "purpose_buy" : "purpose_sell";
+        var purposeText = Component.translatable(KEY + purpose, offer.maxProfessions());
+        graphics.drawString(font, font.plainSubstrByWidth(purposeText.getString(), innerWidth()), x, top + 34,
+                MedievalGui.INK_SOFT, false);
         if (learning) {
             renderLessons(graphics, mouseX, mouseY);
-            renderFunds(graphics);
-            return;
+        } else {
+            renderShop(graphics, mouseX, mouseY);
         }
-        MedievalGui.centered(graphics, font, Component.literal("×" + quantity), left + panelWidth - 47, top + 22,
+        renderFooter(graphics);
+    }
+
+    private void renderShop(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = innerLeft();
+        var quantityLabel = Component.translatable(KEY + "quantity");
+        MedievalGui.ink(graphics, font, quantityLabel, x, quantityY() + 2);
+        int boxX = x + font.width(quantityLabel) + 6 + 14;
+        MedievalGui.centered(graphics, font, Component.literal(Integer.toString(quantity)), boxX + 11, quantityY() + 2,
                 MedievalGui.INK);
+        MedievalGui.ink(graphics, font, Component.translatable(KEY + "quantity_hint"), boxX + 40, quantityY() + 2,
+                MedievalGui.INK_SOFT);
 
         var entries = entries();
         if (entries.isEmpty()) {
             MedievalGui.ink(graphics, font, Component.translatable(KEY + (buying ? "nothing_for_sale" : "buys_nothing")),
-                    left + 14, top + LIST + 10, MedievalGui.INK_SOFT);
+                    x + 6, listY() + 8, MedievalGui.INK_SOFT);
         }
-        int textWidth = panelWidth - 98 - 38;
+        int textWidth = innerWidth() - ROW_BUTTON - 8 - 25 - 4;
         for (int row = 0; row < shownRows(); row++) {
             var entry = entries.get(scroll + row);
             int y = rowY(row);
-            graphics.renderItem(entry.item(), left + 13, y + 2);
-            graphics.renderItemDecorations(font, entry.item(), left + 13, y + 2);
+            graphics.renderItem(entry.item(), x + 4, y + 4);
+            graphics.renderItemDecorations(font, entry.item(), x + 4, y + 4);
             String name = font.plainSubstrByWidth(entry.item().getHoverName().getString(), textWidth);
-            graphics.drawString(font, name, left + 34, y + 2, MedievalGui.INK, false);
-            var detail = Component.translatable(KEY + (buying ? "unit_stock" : "unit_wanted"), money(entry.price()), entry.available());
-            graphics.drawString(font, font.plainSubstrByWidth(detail.getString(), textWidth), left + 34, y + 11,
-                    MedievalGui.INK_SOFT, false);
-            if (mouseX >= left + 13 && mouseX < left + 29 && mouseY >= y + 2 && mouseY < y + 18) {
+            graphics.drawString(font, name, x + 25, y + 4, MedievalGui.INK, false);
+            int priceEnd = x + 25 + MedievalGui.coins(graphics, font, entry.price(), x + 25, y + 14, MedievalGui.INK_SOFT);
+            int stockX = Math.max(priceEnd + 2, x + 72);
+            MedievalGui.icon(graphics, MedievalGui.ICON_STOCK, stockX, y + 13);
+            boolean none = entry.available() == 0;
+            var stock = Component.translatable(KEY + (buying ? (none ? "sold_out" : "stock_left")
+                    : (none ? "wants_none" : "wants_more")), entry.available());
+            graphics.drawString(font, font.plainSubstrByWidth(stock.getString(), x + 25 + textWidth - stockX - 11),
+                    stockX + 11, y + 14, none ? MedievalGui.CRIMSON : MedievalGui.INK_SOFT, false);
+            if (mouseX >= x + 3 && mouseX < x + 21 && mouseY >= y + 3 && mouseY < y + 21) {
                 graphics.renderTooltip(font, entry.item(), mouseX, mouseY);
             }
         }
-        if (maxScroll() > 0) {
-            String arrows = (scroll > 0 ? "▲" : " ") + (scroll < maxScroll() ? "▼" : " ");
-            graphics.drawString(font, arrows, left + panelWidth - 14 - font.width(arrows), top + panelHeight - 54,
-                    MedievalGui.INK_SOFT, false);
-        }
-        renderFunds(graphics);
     }
 
-    private void renderFunds(GuiGraphics graphics) {
-        int fundsY = top + panelHeight - 36;
-        var funds = Component.translatable(KEY + "funds", "");
-        MedievalGui.ink(graphics, font, funds, left + 14, fundsY + 1);
-        MedievalGui.coins(graphics, font, offer.funds(), left + 14 + font.width(funds), fundsY, MedievalGui.INK);
-        if (!hasShop()) return;
-        var capital = Component.translatable(KEY + "capital", "");
-        MedievalGui.ink(graphics, font, capital, left + 14, fundsY + 14, MedievalGui.INK_SOFT);
-        MedievalGui.coins(graphics, font, offer.capital(), left + 14 + font.width(capital), fundsY + 13, MedievalGui.INK_SOFT);
+    private void renderFooter(GuiGraphics graphics) {
+        int x = innerLeft();
+        int y = footerY();
+        MedievalGui.ink(graphics, font, Component.translatable(KEY + "your_money"), x, y + 5, MedievalGui.INK_SOFT);
+        MedievalGui.coins(graphics, font, offer.funds(), x, y + 17, MedievalGui.INK);
+        if (hasShop()) {
+            MedievalGui.ink(graphics, font, Component.translatable(KEY + "their_money"), x + 92, y + 5, MedievalGui.INK_SOFT);
+            MedievalGui.coins(graphics, font, offer.capital(), x + 92, y + 17, MedievalGui.INK);
+        }
+        String hint = learning ? PROFESSION + "tab_hint" : KEY + (buying ? "hint_buy" : "hint_sell");
+        MedievalGui.hint(graphics, font, Component.translatable(hint), x, y + 32, innerWidth());
     }
 }

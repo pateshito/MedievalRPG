@@ -22,11 +22,14 @@ import java.util.Set;
 public final class NpcRoles {
     /** Lives in a house, raises a family and holds no post. */
     public static final String NEIGHBOR = "home";
+    /** Class instructor of the guild: offers class quests (DISEÑO_PROGRESION.md, section 6). */
+    public static final String INSTRUCTOR = "instructor";
     private static final Map<String, VillagerProfession> PROFESSIONS = Map.of(
             "smithy", VillagerProfession.TOOLSMITH,
             "farm", VillagerProfession.FARMER,
             "market", VillagerProfession.SHEPHERD,
             "guild", VillagerProfession.LIBRARIAN,
+            INSTRUCTOR, VillagerProfession.CLERIC,
             "inn", VillagerProfession.FISHERMAN,
             "barracks", VillagerProfession.WEAPONSMITH,
             "town_hall", VillagerProfession.CARTOGRAPHER,
@@ -100,6 +103,24 @@ public final class NpcRoles {
         successor.cropPositions = null;
         successor.capital = -1;
         population.setDirty();
+    }
+
+    /**
+     * Guild posts of villages that have never had a class instructor, for settlements generated before instructors
+     * existed: one per village, the guild master's post.
+     */
+    static List<Post> missingInstructors(NpcPopulation population) {
+        var served = new HashSet<BlockPos>();
+        for (var resident : population.residents.values()) {
+            if (resident.role.equals(INSTRUCTOR) || resident.trade.equals(INSTRUCTOR)) served.add(resident.village);
+        }
+        var posts = new ArrayList<Post>();
+        for (var resident : population.living) {
+            if (resident.role.equals("guild") && resident.work != null && served.add(resident.village)) {
+                posts.add(new Post(INSTRUCTOR, resident.village, resident.work, resident.workArea, null));
+            }
+        }
+        return posts;
     }
 
     /** Fills every vacant post that has a successor and returns who was appointed. */

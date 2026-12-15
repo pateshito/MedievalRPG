@@ -102,6 +102,10 @@ public final class TemplateFurnishing {
                 }
             }
         }
+        // Only the floor reached from the station without crossing a door and under a roof is "inside": porches,
+        // eaves and yards are not, even when walls surround them on three sides. Without room inside, no bed.
+        if (station == null) return null;
+        var inside = interior(level, plot, station);
         BlockPos best = null;
         Direction bestFacing = null;
         double bestScore = -1;
@@ -111,7 +115,8 @@ public final class TemplateFurnishing {
                 var foot = new BlockPos(x, y, z);
                 for (var facing : Direction.Plane.HORIZONTAL) {
                     var head = foot.relative(facing);
-                    if (!plot.contains(head.getX(), head.getZ()) || !fits(level, foot) || !fits(level, head)
+                    if (!inside.contains(foot) || !inside.contains(head)
+                            || !plot.contains(head.getX(), head.getZ()) || !fits(level, foot) || !fits(level, head)
                             || !solid(level, head.relative(facing)) || !indoors(level, foot) || nearDoor(level, foot)
                             || nearDoor(level, head) || foot.distManhattan(entrance) < 3 || foot.distManhattan(station) < 2
                             || head.distManhattan(station) < 2) {
@@ -133,6 +138,57 @@ public final class TemplateFurnishing {
         level.setBlock(best, bed.setValue(BedBlock.PART, BedPart.FOOT), FLAGS);
         level.setBlock(head, bed.setValue(BedBlock.PART, BedPart.HEAD), FLAGS);
         return head;
+    }
+
+    private static final int INTERIOR_LIMIT = 4_096;
+
+    /**
+     * Walkable cells of the building that holds {@code station}: a flood fill from the station through open, roofed
+     * cells of the plot that never passes through a door. Steps of one block up or down are allowed.
+     */
+    static java.util.Set<BlockPos> interior(ServerLevel level, StarterVillagePlan.Plot plot, BlockPos station) {
+        var inside = new java.util.HashSet<BlockPos>();
+        var queue = new java.util.ArrayDeque<BlockPos>();
+        for (var direction : Direction.Plane.HORIZONTAL) {
+            for (int dy = -1; dy <= 1; dy++) {
+                var start = station.relative(direction).above(dy);
+                if (open(level, plot, start) && inside.add(start)) queue.add(start);
+            }
+        }
+        while (!queue.isEmpty() && inside.size() < INTERIOR_LIMIT) {
+            var cell = queue.poll();
+            for (var direction : Direction.Plane.HORIZONTAL) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    var next = cell.relative(direction).above(dy);
+                    if (!inside.contains(next) && open(level, plot, next)) {
+                        inside.add(next);
+                        queue.add(next);
+                    }
+                }
+            }
+        }
+        return inside;
+    }
+
+    /** A cell someone can stand in: inside the plot, room to stand, ground below, a roof above and no door. */
+    private static boolean open(ServerLevel level, StarterVillagePlan.Plot plot, BlockPos pos) {
+        if (!plot.contains(pos.getX(), pos.getZ())) return false;
+        var state = level.getBlockState(pos);
+        if (state.getBlock() instanceof DoorBlock || level.getBlockState(pos.above()).getBlock() instanceof DoorBlock) {
+            return false;
+        }
+        // Carpets, slabs and other low blocks can be walked over; anything taller blocks the way.
+        var shape = state.getCollisionShape(level, pos);
+        if (!shape.isEmpty() && shape.max(Direction.Axis.Y) > 0.5
+                || !level.getBlockState(pos.above()).getCollisionShape(level, pos.above()).isEmpty()) {
+            return false;
+        }
+        var below = pos.below();
+        if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) return false;
+        for (int up = 2; up <= REACH + 4; up++) {
+            if (!level.getBlockState(pos.above(up)).isAir()) return true;
+        }
+        return false;
     }
 
     private static boolean fits(ServerLevel level, BlockPos pos) {

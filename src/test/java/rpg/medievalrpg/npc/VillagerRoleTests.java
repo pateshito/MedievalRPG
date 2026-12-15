@@ -216,6 +216,35 @@ public final class VillagerRoleTests {
         helper.succeed();
     }
 
+    // Design block 6: villages from before instructors get one class instructor, once, at the guild station.
+    @GameTest(template = PLATFORM)
+    public static void oldVillagesGetOneInstructor(GameTestHelper helper) {
+        var population = new NpcPopulation();
+        var village = new BlockPos(200, 64, 200);
+        var master = resident("guild master", 50, false, village);
+        master.role = "guild";
+        master.trade = "guild";
+        master.work = new BlockPos(210, 64, 200);
+        master.workArea = new int[]{205, 195, 215, 205};
+        population.add(master);
+        var posts = NpcRoles.missingInstructors(population);
+        check(posts.size() == 1 && posts.getFirst().role().equals(NpcRoles.INSTRUCTOR)
+                && posts.getFirst().work().equals(master.work), "the old guild was not given an instructor post");
+        check(NpcRoles.worker(NpcRoles.INSTRUCTOR) && NpcRoles.profession(NpcRoles.INSTRUCTOR) != null,
+                "the instructor is not a worker with a profession");
+        var instructor = resident("instructor", 40, true, village);
+        instructor.role = NpcRoles.INSTRUCTOR;
+        instructor.trade = NpcRoles.INSTRUCTOR;
+        instructor.work = master.work;
+        population.add(instructor);
+        check(NpcRoles.missingInstructors(population).isEmpty(), "a village with an instructor got another one");
+        population.died(instructor);
+        check(NpcRoles.missingInstructors(population).isEmpty(), "a dead instructor was replaced by a new spawn");
+        check(NpcRoles.vacancies(population).stream().anyMatch(post -> post.role().equals(NpcRoles.INSTRUCTOR)),
+                "a dead instructor did not leave a vacancy for a successor");
+        helper.succeed();
+    }
+
     private static NpcPopulation.Resident resident(String name, int years, boolean female, BlockPos village) {
         var resident = new NpcPopulation.Resident(id(name), new NpcIdentity(name, HUMAN, "patient", female, years,
                 Optional.empty()), "Test", true, Long.MAX_VALUE);

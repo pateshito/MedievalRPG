@@ -53,6 +53,14 @@ public final class ProfessionSettings {
 
     private ProfessionCatalog read() throws IOException {
         var json = JsonParser.parseString(Files.readString(path));
-        return ProfessionCatalog.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IOException::new);
+        var read = ProfessionCatalog.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow(IOException::new);
+        var fixed = read.withoutEmeralds();
+        if (fixed != read) {
+            LOGGER.warn("Medieval RPG professions in {} asked for emeralds, which are not used as payment; "
+                    + "those lessons now use their default cost and the file was updated", path);
+            var updated = ProfessionCatalog.CODEC.encodeStart(JsonOps.INSTANCE, fixed).getOrThrow();
+            Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(updated) + "\n");
+        }
+        return fixed;
     }
 }

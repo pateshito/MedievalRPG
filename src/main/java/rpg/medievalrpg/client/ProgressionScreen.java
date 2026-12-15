@@ -19,7 +19,8 @@ final class ProgressionScreen extends MedievalScreen {
     private static final String KEY = "progression.medievalrpg.";
     private static final int INK = MedievalGui.INK;
     private static final int MAROON = MedievalGui.CRIMSON;
-    private static final int TABLE = 58;
+    /** Offset of the table header from the top of the window; rows start 11 pixels below. */
+    private static final int TABLE = 64;
     private static final int ROW = 13;
     private static final RpgAttribute[] ATTRIBUTES = RpgAttribute.values();
     private final EnumMap<RpgAttribute, Integer> draft = new EnumMap<>(RpgAttribute.class);
@@ -29,9 +30,14 @@ final class ProgressionScreen extends MedievalScreen {
     private ProgressionPackets.Snapshot snapshot;
     private int waitTicks;
     private long submittedRevision;
+    /** Pages of the character menu. The last one opened stays chosen while the game runs. */
+    enum Tab { SUMMARY, ATTRIBUTES, STATS, SKILLS }
+
+    private static Tab tab = Tab.SUMMARY;
     private boolean showDerived;
     private Button confirm;
     private Button clear;
+    private final SkillsPage skills = new SkillsPage(this);
 
     ProgressionScreen() {
         super(Component.translatable(KEY + "title"));
@@ -39,40 +45,51 @@ final class ProgressionScreen extends MedievalScreen {
 
     @Override
     protected void init() {
-        layout(312, 228);
+        layout(300, 234);
         if (snapshot == null) {
             snapshot = ProgressionClient.snapshot(minecraft);
         }
         increase.clear();
         decrease.clear();
-        addRenderableWidget(Button.builder(Component.translatable(KEY + (showDerived ? "attributes" : "derived")),
-                button -> {
-                    showDerived = !showDerived;
-                    rebuildWidgets();
-                }).bounds(left + panelWidth - 110, top + 37, 98, 16).build(MedievalButton::new));
-        if (!showDerived) {
+        confirm = null;
+        clear = null;
+        showDerived = tab == Tab.STATS;
+        int tabX = left + 12;
+        for (var page : Tab.values()) {
+            var label = Component.translatable(KEY + "tab." + page.name().toLowerCase(Locale.ROOT));
+            int width = font.width(label) + 14;
+            button(label, button -> {
+                tab = page;
+                rebuildWidgets();
+            }, tabX, top + 14, width, 15).tab(tab == page);
+            tabX += width + 3;
+        }
+        if (tab == Tab.ATTRIBUTES) {
             for (int index = 0; index < ATTRIBUTES.length; index++) {
                 var attribute = ATTRIBUTES[index];
-                int y = top + TABLE + 16 + index * ROW;
+                int y = top + TABLE + 11 + index * ROW;
                 var name = Component.translatable(attribute.translationKey());
                 decrease.put(attribute, addRenderableWidget(Button.builder(Component.literal("−"),
                                 button -> change(attribute, -1)).createNarration(
                                 ignored -> Component.translatable(KEY + "subtract_point", name))
-                        .bounds(left + panelWidth - 46, y, 15, 12).build(MedievalButton::new)));
+                        .bounds(left + panelWidth - 42, y, 13, 12).build(MedievalButton::new)));
                 increase.put(attribute, addRenderableWidget(Button.builder(Component.literal("+"),
                                 button -> change(attribute, 1)).createNarration(
                                 ignored -> Component.translatable(KEY + "add_point", name))
-                        .bounds(left + panelWidth - 29, y, 15, 12).build(MedievalButton::new)));
+                        .bounds(left + panelWidth - 27, y, 13, 12).build(MedievalButton::new)));
             }
             confirm = addRenderableWidget(Button.builder(Component.translatable(KEY + "confirm"), button -> submit())
-                    .bounds(left + 12, top + panelHeight - 28, 90, 18).build(MedievalButton::new));
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(KEY + "confirm_hint")))
+                    .bounds(left + 12, top + panelHeight - 30, 70, 16).build(MedievalButton::new));
             clear = addRenderableWidget(Button.builder(Component.translatable(KEY + "cancel"), button -> {
                 draft.clear();
                 refreshButtons();
-            }).bounds(left + 106, top + panelHeight - 28, 90, 18).build(MedievalButton::new));
+            }).bounds(left + 86, top + panelHeight - 30, 84, 16).build(MedievalButton::new));
+        } else if (tab == Tab.SKILLS) {
+            skills.init();
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> onClose())
-                .bounds(left + panelWidth - 86, top + panelHeight - 28, 74, 18).build(MedievalButton::new));
+        addRenderableWidget(Button.builder(Component.translatable("trade.medievalrpg.close"), button -> onClose())
+                .bounds(left + panelWidth - 62, top + panelHeight - 30, 50, 16).build(MedievalButton::new));
         refreshButtons();
     }
 
@@ -90,6 +107,9 @@ final class ProgressionScreen extends MedievalScreen {
             waitTicks--;
         }
         refreshButtons();
+        if (tab == Tab.SKILLS) {
+            skills.tick();
+        }
     }
 
     private int remaining() {
@@ -117,7 +137,7 @@ final class ProgressionScreen extends MedievalScreen {
     }
 
     private void refreshButtons() {
-        if (showDerived || confirm == null) {
+        if (tab != Tab.ATTRIBUTES || confirm == null) {
             return;
         }
         boolean ready = snapshot != null && waitTicks == 0;
@@ -149,22 +169,54 @@ final class ProgressionScreen extends MedievalScreen {
             MedievalGui.ink(graphics, font, Component.translatable(KEY + "unavailable"), left + 12, top + 56);
             return;
         }
-        MedievalGui.ink(graphics, font, ProgressionClient.progressText(snapshot), left + 12, top + 17);
-        double progress = snapshot.nextLevelXp() == 0 ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
-        MedievalGui.bar(graphics, left + 12, top + 28, panelWidth - 24, 6, progress);
-        int remaining = remaining();
-        MedievalGui.ink(graphics, font, Component.translatable(KEY + "points", remaining), left + 12, top + 41,
-                remaining > 0 ? MAROON : INK);
-        renderDescriptions(graphics, mouseX, mouseY);
+        switch (tab) {
+            case SUMMARY -> SummaryPage.render(this, graphics, mouseX, mouseY);
+            case SKILLS -> skills.render(graphics, mouseX, mouseY);
+            default -> {
+                renderLevel(graphics, top + 34);
+                int x = left + 12;
+                int width = panelWidth - 24;
+                // points to spend and how to learn what each line does
+                int remaining = remaining();
+                var points = Component.translatable(KEY + "points", "");
+                MedievalGui.ink(graphics, font, points, x + 4, top + 50);
+                graphics.drawString(font, Integer.toString(remaining), x + 4 + font.width(points), top + 50,
+                        remaining > 0 ? MAROON : INK, false);
+                int hintX = x + 4 + font.width(points) + font.width(Integer.toString(remaining)) + 10;
+                MedievalGui.hint(graphics, font, Component.translatable(KEY + (showDerived ? "derived_hint" : "attribute_hint")),
+                        hintX, top + 50, x + width - hintX - 2);
+                renderDescriptions(graphics, mouseX, mouseY);
+            }
+        }
+    }
+
+    /** Level shield, XP bar and XP numbers on one line, across the inner width starting at {@code x}. */
+    void renderLevel(GuiGraphics graphics, int y) {
+        renderLevel(graphics, left + 12, y, panelWidth - 24);
+    }
+
+    void renderLevel(GuiGraphics graphics, int x, int y, int width) {
+        MedievalGui.icon(graphics, MedievalGui.ICON_LEVEL, x, y);
+        var level = Component.translatable("hud.medievalrpg.level", snapshot.state().level());
+        MedievalGui.ink(graphics, font, level, x + 11, y + 1);
+        boolean capped = snapshot.nextLevelXp() == 0;
+        double progress = capped ? 1.0 : (double) snapshot.state().xp() / snapshot.nextLevelXp();
+        String xp = capped ? Component.translatable("hud.medievalrpg.max").getString()
+                : snapshot.state().xp() + "/" + snapshot.nextLevelXp() + " XP";
+        int barX = x + 11 + font.width(level) + 6;
+        int xpX = x + width - font.width(xp);
+        MedievalGui.meter(graphics, MedievalGui.BAR_PROGRESS, barX, y + 2, xpX - 6 - barX, 5, progress);
+        graphics.drawString(font, xp, xpX, y + 1, MedievalGui.INK_SOFT, false);
     }
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.renderBackground(graphics, mouseX, mouseY, delta);
-        MedievalGui.inset(graphics, left + 10, top + TABLE, panelWidth - 20, panelHeight - TABLE - 34);
-        if (snapshot == null) {
+        MedievalGui.rule(graphics, left + 12, top + 29, panelWidth - 24);
+        if (snapshot == null || tab == Tab.SUMMARY || tab == Tab.SKILLS) {
             return;
         }
+        MedievalGui.inset(graphics, left + 12, top + 47, panelWidth - 24, 14);
         if (showDerived) {
             drawDerived(graphics);
         } else {
@@ -172,21 +224,73 @@ final class ProgressionScreen extends MedievalScreen {
         }
     }
 
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (tab == Tab.SKILLS && skills.mouseClicked(mouseX, mouseY, button)) return true;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (tab == Tab.SKILLS && skills.mouseReleased(mouseX, mouseY, button)) return true;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    // ---- access for the pages
+
+    ProgressionPackets.Snapshot snapshot() {
+        return snapshot;
+    }
+
+    int remainingPoints() {
+        return remaining();
+    }
+
+    net.minecraft.client.gui.Font font() {
+        return font;
+    }
+
+    int left() {
+        return left;
+    }
+
+    int top() {
+        return top;
+    }
+
+    int panelWidth() {
+        return panelWidth;
+    }
+
+    int panelHeight() {
+        return panelHeight;
+    }
+
+    <T extends net.minecraft.client.gui.components.events.GuiEventListener & net.minecraft.client.gui.components.Renderable
+            & net.minecraft.client.gui.narration.NarratableEntry> T add(T widget) {
+        return addRenderableWidget(widget);
+    }
+
+    void refresh() {
+        rebuildWidgets();
+    }
+
     private void drawAttributes(GuiGraphics graphics) {
-        int baseX = left + panelWidth - 142;
-        int investedX = left + panelWidth - 109;
-        int totalX = left + panelWidth - 73;
-        drawColumn(graphics, "base", baseX, top + TABLE + 5);
-        drawColumn(graphics, "invested", investedX, top + TABLE + 5);
-        drawColumn(graphics, "effective", totalX, top + TABLE + 5);
+        int baseX = left + panelWidth - 150;
+        int investedX = left + panelWidth - 112;
+        int totalX = left + panelWidth - 72;
+        graphics.drawString(font, Component.translatable(KEY + "attribute"), left + 16, top + TABLE, MAROON, false);
+        drawColumn(graphics, "base", baseX, top + TABLE);
+        drawColumn(graphics, "invested", investedX, top + TABLE);
+        drawColumn(graphics, "effective", totalX, top + TABLE);
         for (int index = 0; index < ATTRIBUTES.length; index++) {
             var attribute = ATTRIBUTES[index];
-            int y = top + TABLE + 16 + index * ROW;
+            int y = top + TABLE + 11 + index * ROW;
             MedievalGui.stripe(graphics, left + 12, y - 1, panelWidth - 24, ROW, index);
             int spent = snapshot.state().pointsIn(attribute);
             int pending = draft.getOrDefault(attribute, 0);
             graphics.drawString(font, Component.translatable(attribute.translationKey()), left + 16, y + 2, INK, false);
-            drawValue(graphics, Integer.toString(RpgAttribute.BASE), baseX, y + 2, INK);
+            drawValue(graphics, Integer.toString(RpgAttribute.BASE), baseX, y + 2, MedievalGui.INK_SOFT);
             drawValue(graphics, pending == 0 ? Integer.toString(spent) : spent + "+" + pending, investedX, y + 2, INK);
             drawValue(graphics, String.format(Locale.ROOT, "%.1f", effective(attribute)), totalX, y + 2,
                     pending == 0 ? INK : MAROON);
@@ -229,10 +333,11 @@ final class ProgressionScreen extends MedievalScreen {
             new Stat("magic_ward", Format.FLAT, false, DerivedAttributes::magicWard),
             new Stat("trade", Format.PERCENT, false, DerivedAttributes::tradeBonus),
             new Stat("luck", Format.FLAT, false, DerivedAttributes::luck),
-            new Stat("stamina", Format.PLAIN, true, DerivedAttributes::stamina),
-            new Stat("mana", Format.PLAIN, true, DerivedAttributes::mana),
-            new Stat("mana_regen", Format.PLAIN, true, DerivedAttributes::manaRegen),
-            new Stat("magical_damage", Format.FLAT, true, DerivedAttributes::magicalDamage));
+            new Stat("stamina", Format.PLAIN, false, DerivedAttributes::stamina),
+            new Stat("stamina_regen", Format.PLAIN, false, DerivedAttributes::staminaRegen),
+            new Stat("mana", Format.PLAIN, false, DerivedAttributes::mana),
+            new Stat("mana_regen", Format.PLAIN, false, DerivedAttributes::manaRegen),
+            new Stat("magical_damage", Format.FLAT, false, DerivedAttributes::magicalDamage));
     private static final int STAT_GAP = 11;
     private static final int STAT_ROWS = 10;
 
@@ -245,7 +350,7 @@ final class ProgressionScreen extends MedievalScreen {
     }
 
     private int statY(int index) {
-        return top + TABLE + 5 + (index % STAT_ROWS) * STAT_GAP;
+        return top + TABLE + 2 + (index % STAT_ROWS) * STAT_GAP;
     }
 
     private void drawDerived(GuiGraphics graphics) {
@@ -290,9 +395,9 @@ final class ProgressionScreen extends MedievalScreen {
                 }
             }
         } else {
-            int nameEnd = left + panelWidth - 160;
+            int nameEnd = left + panelWidth - 170;
             for (int index = 0; index < ATTRIBUTES.length; index++) {
-                int y = top + TABLE + 16 + index * ROW;
+                int y = top + TABLE + 11 + index * ROW;
                 if (mouseX >= left + 12 && mouseX < nameEnd && mouseY >= y - 1 && mouseY < y - 1 + ROW) {
                     description = Component.translatable(ATTRIBUTES[index].translationKey() + ".desc");
                 }

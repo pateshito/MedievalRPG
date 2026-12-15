@@ -74,5 +74,6 @@ public final class CoinPouchItem extends Item {
         tooltip.add(Component.translatable("pouch.medievalrpg.balance", gold, silver, copper).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("pouch.medievalrpg.deposit").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("pouch.medievalrpg.withdraw").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("accessory.medievalrpg.belt_slot").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

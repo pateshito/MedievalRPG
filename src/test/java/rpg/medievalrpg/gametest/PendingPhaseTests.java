@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
-import rpg.medievalrpg.inventory.CoinPouchSlot;
+import rpg.medievalrpg.accessory.Accessories;
 import rpg.medievalrpg.item.CoinPouchItem;
 import rpg.medievalrpg.networking.PouchPackets;
 import rpg.medievalrpg.networking.RebirthPackets;
@@ -151,16 +151,13 @@ public final class PendingPhaseTests {
         helper.succeed();
     }
 
-    // Phase 5: deposit, withdrawal, equip slot, transfer between slots and persistence across reconnects.
+    // Phase 5: deposit, withdrawal, the Curios belt slot, moving pouches out of the old slot and persistence.
     @GameTest(template = PLATFORM)
     public static void coinPouchFlowsAndPersistence(GameTestHelper helper) {
         var profile = new GameProfile(UUID.randomUUID(), "rpg-pouch");
         var player = join(helper, profile);
         moveTo(helper, player, 4, 2, 4);
         var menu = player.inventoryMenu;
-        int pouchSlot = menu.slots.indexOf(menu.slots.stream().filter(CoinPouchSlot.class::isInstance).findFirst().orElse(null));
-        check(pouchSlot >= 0, "the coin pouch slot is missing from the inventory menu");
-        check(!menu.getSlot(pouchSlot).mayPlace(new ItemStack(Items.STONE)), "the pouch slot accepts other items");
 
         var pouchItem = item("medievalrpg:coin_pouch");
         var silver = item("medievalrpg:silver_coin");
@@ -180,19 +177,19 @@ public final class PendingPhaseTests {
         menu.clicked(9, 1, ClickType.PICKUP, player);
         check(balance(player.getInventory().getItem(9)) == 23_000 && menu.getCarried().isEmpty(), "re-deposit failed");
 
-        menu.clicked(9, 0, ClickType.QUICK_MOVE, player);
-        check(player.getInventory().getItem(9).isEmpty(), "shift-click did not move the pouch out of the inventory");
-        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 23_000, "the equipped pouch lost its balance");
+        check(Accessories.equip(player, Accessories.BELT, player.getInventory().removeItemNoUpdate(9)),
+                "the player has no Curios belt slot");
+        check(balance(Accessories.pouch(player)) == 23_000, "the worn pouch lost its balance");
 
         PouchPackets.open(player);
         PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "silver", 5));
         check(player.getInventory().countItem(silver) == 5, "withdrawing 5 silver gave " + player.getInventory().countItem(silver));
-        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "the withdrawal debited the wrong amount");
+        check(balance(Accessories.pouch(player)) == 22_500, "the withdrawal debited the wrong amount");
 
         PouchPackets.open(player);
         PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "gold", 64));
         check(player.getInventory().countItem(gold) == 0, "an unaffordable withdrawal gave coins");
-        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "an unaffordable withdrawal changed the balance");
+        check(balance(Accessories.pouch(player)) == 22_500, "an unaffordable withdrawal changed the balance");
 
         var inventory = player.getInventory();
         for (int index = 0; index < inventory.items.size(); index++) {
@@ -201,21 +198,24 @@ public final class PendingPhaseTests {
         PouchPackets.open(player);
         PouchPackets.withdraw(player, new PouchPackets.Withdraw(offerToken(PouchPackets.class, player), "copper", 1));
         check(inventory.countItem(copper) == 0, "a withdrawal into a full inventory gave coins");
-        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "a failed withdrawal changed the balance");
+        check(balance(Accessories.pouch(player)) == 22_500, "a failed withdrawal changed the balance");
         inventory.clearContent();
-
-        menu.clicked(pouchSlot, 0, ClickType.QUICK_MOVE, player);
-        check(player.getData(ModAttachments.EQUIPPED_POUCH).isEmpty(), "shift-click did not unequip the pouch");
-        int moved = slotOf(player, pouchItem);
-        check(moved >= 0 && balance(inventory.getItem(moved)) == 22_500, "the unequipped pouch lost its balance");
-        menu.clicked(moved < 9 ? moved + 36 : moved, 0, ClickType.QUICK_MOVE, player);
-        check(balance(player.getData(ModAttachments.EQUIPPED_POUCH)) == 22_500, "re-equipping lost the balance");
 
         leave(player);
         var reconnected = join(helper, profile);
-        var restored = reconnected.getData(ModAttachments.EQUIPPED_POUCH);
-        check(restored.getItem() instanceof CoinPouchItem && balance(restored) == 22_500, "the equipped pouch was not saved");
-        check(reconnected.inventoryMenu.getSlot(pouchSlot).getItem() == restored, "the slot does not show the saved pouch");
+        var restored = Accessories.pouch(reconnected);
+        check(restored.getItem() instanceof CoinPouchItem && balance(restored) == 22_500, "the worn pouch was not saved");
+
+        // A pouch and a cloak left in the slots of older versions move to Curios; a second pouch goes to the inventory.
+        reconnected.setData(ModAttachments.LEGACY_POUCH, pouch(99));
+        reconnected.setData(ModAttachments.LEGACY_BACK, new ItemStack(item("medievalrpg:travelers_cloak")));
+        Accessories.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(reconnected));
+        check(!reconnected.hasData(ModAttachments.LEGACY_POUCH) && !reconnected.hasData(ModAttachments.LEGACY_BACK),
+                "the old slots were not emptied");
+        check(balance(Accessories.pouch(reconnected)) == 22_500, "migration replaced the worn pouch");
+        int spare = slotOf(reconnected, pouchItem);
+        check(spare >= 0 && balance(reconnected.getInventory().getItem(spare)) == 99, "the old pouch was not returned");
+        check(Accessories.wearing(reconnected, item("medievalrpg:travelers_cloak")), "the old cloak was not moved to the back slot");
         leave(reconnected);
         helper.succeed();
     }
@@ -231,7 +231,7 @@ public final class PendingPhaseTests {
             rule.set(false, server);
             var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-death"));
             moveTo(helper, player, 4, 2, 4);
-            player.setData(ModAttachments.EQUIPPED_POUCH, pouch(12_345));
+            check(Accessories.equip(player, Accessories.BELT, pouch(12_345)), "no belt slot");
             player.die(player.damageSources().generic());
             var drops = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(8),
                     entity -> entity.getItem().getItem() instanceof CoinPouchItem);
@@ -239,16 +239,16 @@ public final class PendingPhaseTests {
             check(balance(drops.get(0).getItem()) == 12_345, "the dropped pouch lost its balance");
             drops.forEach(Entity::discard);
             var respawned = server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
-            check(respawned.getData(ModAttachments.EQUIPPED_POUCH).isEmpty(), "the pouch was both dropped and kept");
+            check(Accessories.pouch(respawned).isEmpty(), "the pouch was both dropped and kept");
 
             rule.set(true, server);
-            respawned.setData(ModAttachments.EQUIPPED_POUCH, pouch(777));
+            check(Accessories.equip(respawned, Accessories.BELT, pouch(777)), "no belt slot after respawn");
             respawned.die(respawned.damageSources().generic());
             var kept = level.getEntitiesOfClass(ItemEntity.class, respawned.getBoundingBox().inflate(8),
                     entity -> entity.getItem().getItem() instanceof CoinPouchItem);
             check(kept.isEmpty(), "keepInventory still dropped the pouch");
             var again = server.getPlayerList().respawn(respawned, false, Entity.RemovalReason.KILLED);
-            check(balance(again.getData(ModAttachments.EQUIPPED_POUCH)) == 777, "keepInventory lost the equipped pouch");
+            check(balance(Accessories.pouch(again)) == 777, "keepInventory lost the worn pouch");
             leave(again);
         } finally {
             rule.set(original, server);
@@ -406,6 +406,31 @@ public final class PendingPhaseTests {
         check(training(player, TrainingTrack.HUNTING) == 5, "a bred animal gave hunting XP");
 
         leave(player);
+        helper.succeed();
+    }
+
+    // Design block 5: mana and stamina start full, only spending lowers them, they persist on reconnect and refill on death.
+    @GameTest(template = PLATFORM)
+    public static void vitalsSpendPersistAndRefill(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var vitals = Medievalrpg.vitals();
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-vitals");
+        var player = join(helper, profile);
+        moveTo(helper, player, 4, 2, 4);
+        var full = vitals.current(player);
+        check(full.mana() == 20 && full.stamina() == 20, "a new player should start with 20 mana and 20 stamina, had " + full);
+
+        check(vitals.spend(player, rpg.medievalrpg.player.progression.Vitals.Resource.MANA, 15), "could not spend 15 mana");
+        check(!vitals.spend(player, rpg.medievalrpg.player.progression.Vitals.Resource.MANA, 10), "spent more mana than available");
+        check(!vitals.spend(player, rpg.medievalrpg.player.progression.Vitals.Resource.STAMINA, -5), "a negative cost was accepted");
+        check(vitals.current(player).mana() == 5 && vitals.current(player).stamina() == 20, "wrong values after spending");
+
+        leave(player);
+        var reconnected = join(helper, profile);
+        check(vitals.current(reconnected).mana() == 5, "mana was not saved on reconnect");
+        var respawned = server.getPlayerList().respawn(reconnected, false, Entity.RemovalReason.KILLED);
+        check(vitals.current(respawned).mana() == 20, "a respawned player did not start with full mana");
+        leave(respawned);
         helper.succeed();
     }
 

@@ -71,6 +71,8 @@ En el arranque del servidor se lee `config/medieval_rpg/professions.json` y se g
 | `max_professions` | Profesiones a la vez por jugador. Predeterminado 2. |
 | `professions` | Mapa de profesión a `{ "master": rol, "costs": [...] }`. Cada coste es `{ "item": id, "count": n }` o `{ "tag": etiqueta, "count": n }`. Basta con una de las opciones (de una a cuatro). |
 
+Las esmeraldas no son moneda en este mod: si un coste pide esmeraldas (el objeto, su bloque o una etiqueta de esmeraldas), esa profesión usa su entrega predeterminada, se avisa en el registro y el archivo se reescribe.
+
 Profesiones: `mining`, `woodcutting`, `farming`, `smithing`, `tailoring`, `cooking`, `trading` y `hunting`. Las maestrías de armas (`swords`, `axes`) no se aprenden y se rechazan aquí. Roles de maestro: `smithy`, `farm`, `market`, `inn`, `guild`, `barracks`, `storehouse` y `town_hall`.
 
 | Profesión | Maestro | Entrega predeterminada |
@@ -80,7 +82,7 @@ Profesiones: `mining`, `woodcutting`, `farming`, `smithing`, `tailoring`, `cooki
 | Agricultura | granjero (`farm`) | 16 de trigo |
 | Sastrería | sastre del mercado (`market`) | 8 de lana (`minecraft:wool`) |
 | Cocina | tabernero (`inn`) | 8 de pescado crudo (`c:foods/raw_fish`) o 8 de carne cruda (`c:foods/raw_meat`) |
-| Comercio | maestro del gremio (`guild`) | 1 esmeralda |
+| Comercio | maestro del gremio (`guild`) | 16 de papel |
 | Caza | guardia del cuartel (`barracks`) | 8 de cuero |
 | Tala | guarda del almacén (`storehouse`) | 16 troncos (`minecraft:logs`) |
 
@@ -145,3 +147,12 @@ En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera 
 - Cada lista admite hasta 8 entradas. Un oficio no puede comprar un objeto por más de lo que lo vende, para impedir beneficios infinitos al revender.
 
 Un `trade.json` con `schema_version` 1 se mueve a `trade.v1.json` y se genera el catálogo nuevo. Si quieres conservar precios propios, cópialos desde la copia. Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.
+
+## Interfaz (cliente)
+
+Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, o en `config/medievalrpg-client.toml`. Los cambios se aplican al momento.
+
+| Opción | Uso |
+|---|---|
+| `hudScale` | Tamaño de la placa de nivel, XP, maná y estamina, en porcentaje. De 50 a 150; por defecto 75. |
+| `hudCorner` | Esquina donde se dibuja: `AUTO` (por defecto), `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT` o `BOTTOM_RIGHT`. `AUTO` la pone arriba, en el lado contrario al minimapa de Xaero: a la derecha si el minimapa está arriba a la izquierda y a la izquierda en cualquier otro caso. Arriba a la derecha, la placa baja para no tapar los iconos de efectos. |

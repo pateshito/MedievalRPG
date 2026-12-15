@@ -1,0 +1,61 @@
+package rpg.medievalrpg.networking;
+
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.village.StarterSettlement;
+import rpg.medievalrpg.village.VillageLandmark;
+
+import java.util.List;
+import java.util.Optional;
+
+/** Server to client: the buildings of the starter village (overworld), for the client's map markers. */
+public final class MapPackets {
+    private MapPackets() {}
+
+    public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar(ProfileSnapshot.PROTOCOL).playToClient(Landmarks.TYPE, Landmarks.CODEC, (packet, context) -> {
+            var player = context.player();
+            if (player.level().isClientSide()) {
+                player.setData(ModAttachments.CLIENT_LANDMARKS, Optional.of(packet));
+            }
+        });
+    }
+
+    public static void synchronize(ServerPlayer player) {
+        if (!(player instanceof FakePlayer)) {
+            PacketDistributor.sendToPlayer(player, new Landmarks(StarterSettlement.landmarks(player.getServer().overworld())));
+        }
+    }
+
+    public static void broadcast(MinecraftServer server) {
+        server.getPlayerList().getPlayers().forEach(MapPackets::synchronize);
+    }
+
+    public record Landmarks(List<VillageLandmark> landmarks) implements CustomPacketPayload {
+        static final Type<Landmarks> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "village_landmarks"));
+        private static final StreamCodec<ByteBuf, VillageLandmark> LANDMARK = StreamCodec.composite(
+                ByteBufCodecs.stringUtf8(32), VillageLandmark::role, BlockPos.STREAM_CODEC, VillageLandmark::pos, VillageLandmark::new);
+        static final StreamCodec<ByteBuf, Landmarks> CODEC = LANDMARK.apply(ByteBufCodecs.list(VillageLandmark.LIMIT))
+                .map(Landmarks::new, Landmarks::landmarks);
+
+        public Landmarks {
+            landmarks = List.copyOf(landmarks);
+        }
+
+        @Override
+        public Type<Landmarks> type() {
+            return TYPE;
+        }
+    }
+}

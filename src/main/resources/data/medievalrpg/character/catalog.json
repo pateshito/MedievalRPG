@@ -195,43 +195,43 @@
   "skills": {
     "medievalrpg:power_strike": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:iron_guard": {
       "kind": "passive",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:steady_aim": {
       "kind": "passive",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:trailcraft": {
       "kind": "passive",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:shadow_step": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:arcane_bolt": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:wild_magic": {
       "kind": "passive",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:beacon_of_light": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:mending_prayer": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     },
     "medievalrpg:roots_grasp": {
       "kind": "active",
-      "unlock_level": 5
+      "unlock_level": 2
     }
   }
 }

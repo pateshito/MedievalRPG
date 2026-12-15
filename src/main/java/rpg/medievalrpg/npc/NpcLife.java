@@ -210,6 +210,9 @@ public final class NpcLife {
         var population = NpcPopulation.get(level);
         if (level.getGameTime() % 200 == 0) {
             NpcRoles.fillVacancies(population);
+            for (var post : NpcRoles.missingInstructors(population)) {
+                spawnInstructor(level, post);
+            }
         }
         int budget = Math.min(8, population.living.size());
         for (int index = 0; index < budget && !population.living.isEmpty(); index++) {
@@ -240,6 +243,28 @@ public final class NpcLife {
                 routine(level, population, resident, villager);
             }
         }
+    }
+
+    /** Gives a village generated before instructors existed its class instructor, next to the guild station. */
+    boolean spawnInstructor(ServerLevel level, NpcRoles.Post post) {
+        if (!level.hasChunkAt(post.work())) return false;
+        for (var position : BlockPos.withinManhattan(post.work(), 3, 1, 3)) {
+            if (!level.hasChunkAt(position) || !level.getBlockState(position).isAir()
+                    || !level.getBlockState(position.above()).isAir()
+                    || !level.getBlockState(position.below()).isFaceSturdy(level, position.below(), net.minecraft.core.Direction.UP)) {
+                continue;
+            }
+            if (villagers.spawnResident(level, position.immutable(), post.village(), post.work(), NpcRoles.INSTRUCTOR, null,
+                    0, NpcRoles.profession(NpcRoles.INSTRUCTOR), post.workArea(), null)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the villager is a settlement's class instructor. */
+    public static boolean instructor(Villager villager) {
+        return !villager.isBaby() && NpcRoles.INSTRUCTOR.equals(villager.getPersistentData().getString(ROLE));
     }
 
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
