@@ -1,31 +1,136 @@
 package rpg.medievalrpg.player.training;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.progression.XpRewards;
 import rpg.medievalrpg.registry.ModAttachments;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
+/**
+ * Profession and weapon mastery XP. Professions give XP only once learned from a master (DISEÑO_PROGRESION.md,
+ * section 4); masteries are always trained. XP of a forgotten profession is kept and returns when it is learned again.
+ */
 public final class TrainingService {
+    static final int MINING_XP = 10;
+    static final int WOODCUTTING_XP = 10;
+    static final int MASTERY_XP = 10;
+    static final int FARMING_XP = 3;
+    static final int SMITHING_XP = 10;
+    static final int TAILORING_XP = 5;
+    static final int COOKING_XP = 2;
+    static final int TRADING_XP = 5;
+    static final int HUNTING_XP = 5;
+    /** Spawns of animals that were not bred, hatched from eggs, summoned or caged. */
+    private static final Set<MobSpawnType> WILD_SPAWNS = Set.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION,
+            MobSpawnType.STRUCTURE, MobSpawnType.EVENT, MobSpawnType.JOCKEY);
+    /** Food that can be crafted back and forth from a storage block; crafting it is not cooking. */
+    private static final Set<net.minecraft.world.item.Item> STORAGE_FOOD = Set.of(Items.DRIED_KELP, Items.HONEY_BOTTLE);
     private final CharacterCatalog catalog;
+    private final Supplier<ProfessionCatalog> professions;
+    private final Map<ServerPlayer, Set<TrainingTrack>> hinted = new WeakHashMap<>();
 
-    public TrainingService(CharacterCatalog catalog) {
+    public TrainingService(CharacterCatalog catalog, Supplier<ProfessionCatalog> professions) {
         this.catalog = catalog;
+        this.professions = professions;
     }
+
+    public ProfessionCatalog professions() {
+        return professions.get();
+    }
+
+    public static List<TrainingTrack> learned(ServerPlayer player) {
+        return player.getData(ModAttachments.LEARNED_PROFESSIONS);
+    }
+
+    public static boolean knows(ServerPlayer player, TrainingTrack track) {
+        return !track.profession() || learned(player).contains(track);
+    }
+
+    // ---- Learning ----
+
+    /** The first way to pay for {@code track} that the player's inventory covers. */
+    public Optional<ProfessionCatalog.Cost> affordable(ServerPlayer player, TrainingTrack track) {
+        var profession = professions.get().professions().get(track);
+        if (profession == null) {
+            return Optional.empty();
+        }
+        for (var cost : profession.costs()) {
+            int owned = 0;
+            for (var stack : player.getInventory().items) {
+                if (cost.matches(stack)) owned += stack.getCount();
+            }
+            if (owned >= cost.count()) {
+                return Optional.of(cost);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Learns {@code track} from a resident with {@code role}. Returns a result key for the player's message. */
+    public String learn(ServerPlayer player, String role, TrainingTrack track) {
+        var catalog = professions.get();
+        var profession = catalog.professions().get(track);
+        if (profession == null || !profession.master().equals(role)) return "not_taught";
+        var known = learned(player);
+        if (known.contains(track)) return "already_known";
+        if (known.size() >= catalog.maxProfessions()) return "no_slot";
+        var cost = affordable(player, track);
+        if (cost.isEmpty()) return "missing_items";
+        int left = cost.get().count();
+        for (var stack : player.getInventory().items) {
+            if (left == 0) break;
+            if (cost.get().matches(stack)) {
+                int taken = Math.min(left, stack.getCount());
+                stack.shrink(taken);
+                left -= taken;
+            }
+        }
+        player.getInventory().setChanged();
+        var updated = new ArrayList<>(known);
+        updated.add(track);
+        player.setData(ModAttachments.LEARNED_PROFESSIONS, List.copyOf(updated));
+        return "learned";
+    }
+
+    /** Forgets {@code track} for free; its XP is kept. */
+    public boolean forget(ServerPlayer player, TrainingTrack track) {
+        var known = learned(player);
+        if (!known.contains(track)) return false;
+        player.setData(ModAttachments.LEARNED_PROFESSIONS, known.stream().filter(other -> other != track).toList());
+        return true;
+    }
+
+    // ---- XP sources ----
 
     public void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (event.getLevel() instanceof ServerLevel level && isTrainingBlock(event.getPlacedBlock())) {
@@ -36,23 +141,37 @@ public final class TrainingService {
     }
 
     public void onKill(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof Monster mob) || mob.getSpawnType() != MobSpawnType.NATURAL
-                || !(event.getSource().getEntity() instanceof ServerPlayer player)
-                || event.getSource().getDirectEntity() != player || !event.getSource().is(DamageTypes.PLAYER_ATTACK)) {
+        var source = event.getSource();
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        var weapon = player.getMainHandItem();
-        TrainingTrack track = weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS
-                : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
-        if (track != null && !mob.getPersistentData().getBoolean("medievalrpg:mastery_awarded")) {
-            mob.getPersistentData().putBoolean("medievalrpg:mastery_awarded", true);
-            award(player, track, 10);
+        boolean melee = source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK);
+        boolean arrow = source.getDirectEntity() instanceof AbstractArrow;
+        if (event.getEntity() instanceof Monster mob && mob.getSpawnType() == MobSpawnType.NATURAL && melee) {
+            var weapon = player.getMainHandItem();
+            TrainingTrack track = weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS
+                    : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
+            if (track != null && !mob.getPersistentData().getBoolean("medievalrpg:mastery_awarded")) {
+                mob.getPersistentData().putBoolean("medievalrpg:mastery_awarded", true);
+                award(player, track, MASTERY_XP);
+            }
+        } else if (event.getEntity() instanceof Animal animal && wild(animal) && (melee || arrow)
+                && !animal.isBaby() && !animal.getPersistentData().getBoolean("medievalrpg:hunting_awarded")) {
+            animal.getPersistentData().putBoolean("medievalrpg:hunting_awarded", true);
+            award(player, TrainingTrack.HUNTING, HUNTING_XP);
         }
+    }
+
+    private static boolean wild(Mob mob) {
+        return mob.getSpawnType() != null && WILD_SPAWNS.contains(mob.getSpawnType());
     }
 
     /** Returns false when the block was an ore or log placed by a player, which must not give any XP. */
     public boolean onHarvest(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool) {
         if (!isTrainingBlock(state)) {
+            if (XpRewards.matureCrop(state)) {
+                award(player, TrainingTrack.FARMING, FARMING_XP);
+            }
             return true;
         }
         var chunk = level.getChunkAt(pos);
@@ -61,15 +180,73 @@ public final class TrainingService {
             return false;
         }
         if (state.is(Tags.Blocks.ORES) && tool.is(ItemTags.PICKAXES)) {
-            award(player, TrainingTrack.MINING, 10);
+            award(player, TrainingTrack.MINING, MINING_XP);
         } else if (state.is(BlockTags.LOGS) && tool.is(ItemTags.AXES)) {
-            award(player, TrainingTrack.WOODCUTTING, 10);
+            award(player, TrainingTrack.WOODCUTTING, WOODCUTTING_XP);
         }
         return true;
     }
 
+    public void onCrafted(PlayerEvent.ItemCraftedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        var track = craftingTrack(event.getCrafting());
+        if (track != null) {
+            award(player, track, switch (track) {
+                case SMITHING -> SMITHING_XP;
+                case TAILORING -> TAILORING_XP;
+                default -> COOKING_XP + 1;
+            });
+        }
+    }
+
+    /** The profession trained by crafting {@code result}, or null. */
+    static TrainingTrack craftingTrack(ItemStack result) {
+        if (result.isEmpty()) return null;
+        if (result.getItem() instanceof ArmorItem) {
+            // Leather armor is the dyeable kind.
+            return result.is(ItemTags.DYEABLE) ? TrainingTrack.TAILORING : TrainingTrack.SMITHING;
+        }
+        if (result.is(ItemTags.SWORDS) || result.is(ItemTags.AXES) || result.is(ItemTags.PICKAXES)
+                || result.is(ItemTags.SHOVELS) || result.is(ItemTags.HOES) || result.is(Items.SHIELD)
+                || result.is(Items.ANVIL) || result.is(Items.SHEARS)) {
+            return TrainingTrack.SMITHING;
+        }
+        if (result.is(ItemTags.WOOL_CARPETS) || result.is(ItemTags.BEDS) || result.is(ItemTags.BANNERS)) {
+            return TrainingTrack.TAILORING;
+        }
+        if (result.has(DataComponents.FOOD) && !STORAGE_FOOD.contains(result.getItem())) {
+            return TrainingTrack.COOKING;
+        }
+        return null;
+    }
+
+    public void onSmelted(PlayerEvent.ItemSmeltedEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSmelting().has(DataComponents.FOOD)) {
+            award(player, TrainingTrack.COOKING, COOKING_XP * Math.max(1, event.getSmelting().getCount()));
+        }
+    }
+
+    /** A completed trade with a resident, already within the daily limit. */
+    public void onTrade(ServerPlayer player) {
+        award(player, TrainingTrack.TRADING, TRADING_XP);
+    }
+
     private void award(ServerPlayer player, TrainingTrack track, int base) {
         if (player instanceof FakePlayer || player.isCreative() || player.isSpectator()) {
+            return;
+        }
+        if (!knows(player, track)) {
+            // Tell once per session where the profession is learned, instead of on every action.
+            if (hinted.computeIfAbsent(player, ignored -> EnumSet.noneOf(TrainingTrack.class)).add(track)) {
+                var profession = professions.get().professions().get(track);
+                if (profession != null) {
+                    player.displayClientMessage(Component.translatable("training.medievalrpg.unlearned",
+                            Component.translatable(track.translationKey()),
+                            Component.translatable("trade.medievalrpg.role." + profession.master())), false);
+                }
+            }
             return;
         }
         var race = player.getData(ModAttachments.PLAYER_PROFILE).character()
@@ -84,9 +261,9 @@ public final class TrainingService {
             return;
         }
         updated.put(track, next);
-        player.setData(ModAttachments.TRAINING_XP, java.util.Map.copyOf(updated));
+        player.setData(ModAttachments.TRAINING_XP, Map.copyOf(updated));
         player.displayClientMessage(Component.translatable("training.medievalrpg.gain",
-                Component.translatable("training.medievalrpg." + track.getSerializedName()), next - current, track.rank(next)), true);
+                Component.translatable(track.translationKey()), next - current, track.rank(next)), true);
     }
 
     private static boolean isTrainingBlock(BlockState state) {

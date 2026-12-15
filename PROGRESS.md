@@ -76,7 +76,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] XP independiente y persistente para minería, tala, espadas y hachas, con aviso de progreso.
 - [x] Afinidades enanas conectadas a minería, tala y maestría de hachas.
 - [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
-- [ ] Añadir menú, recetas y habilidades.
+- [x] Profesiones aprendidas con un maestro y una entrega, máximo 2, abandono gratis conservando la XP (`DISEÑO_PROGRESION.md`, bloque 4). Seis profesiones nuevas con XP propia. GameTest `professionsLearnedFromMasters`.
+- [ ] Probar en el cliente la pestaña «Oficio» y las fuentes de XP de herrería, sastrería y cocina.
+- [ ] Ventajas de cada profesión (velocidad, productos, recetas) y menú, recetas y habilidades.
 - [ ] Ampliar el catálogo de profesiones y maestrías según la especificación.
 
 ## Fase 7 — NPC y apariencias · En progreso

@@ -130,9 +130,13 @@ Se mantiene la protección contra colocar y romper el mismo bloque. Las acciones
 | Posada | tabernero | Cocina | 8 de pescado o carne |
 | Gremio | maestro del gremio | Comercio | 1 esmeralda |
 | Cuartel | guardia | Caza | 8 de cuero |
-| Leñador (edificio pendiente) | — | Tala | — |
+| Almacén (mientras no haya leñador) | guarda del almacén | Tala | 16 troncos |
 
-Las entregas se definen en un JSON.
+Las entregas se definen en `professions.json`.
+
+XP de cada profesión: minería 10 por mineral natural con pico; tala 10 por tronco natural con hacha; agricultura 3 por cultivo maduro; herrería 10 por herramienta, arma o armadura de metal fabricada; sastrería 5 por armadura de cuero, alfombra, cama o estandarte; cocina 2 por comida del horno y 3 por comida fabricada; comercio 5 por compra o venta dentro del límite diario; caza 5 por animal salvaje adulto.
+
+Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, productos extra, recetas propias).
 
 ## 5. Maná y estamina
 

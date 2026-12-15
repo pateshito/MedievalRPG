@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Profesiones que se aprenden con un maestro
+
+- Las profesiones se aprenden hablando con su maestro en la aldea, en la nueva pestaña «Oficio» de su pantalla. No cuestan monedas, pero hay que entregarle materiales: 8 lingotes de hierro para Herrería, 16 de carbón para Minería, 16 de trigo para Agricultura, 8 de lana para Sastrería, 8 de pescado o carne cruda para Cocina, 1 esmeralda para Comercio, 8 de cuero para Caza y 16 troncos para Tala.
+- Como máximo se tienen 2 profesiones. Abandonar una es gratis y su experiencia se conserva para cuando vuelvas a aprenderla.
+- Sin la profesión no se gana su experiencia. La primera vez se avisa de qué maestro la enseña. Las maestrías de espadas y hachas siguen sin necesitar maestro.
+- Seis profesiones nuevas con experiencia propia: Agricultura (cultivos maduros), Herrería (herramientas, armas y armaduras de metal), Sastrería (armaduras de cuero, alfombras, camas y estandartes), Cocina (comida fabricada o del horno), Comercio (compras y ventas, con el mismo límite diario que la XP general) y Caza (animales salvajes adultos, no criados).
+- El guarda del almacén enseña Tala mientras no exista un edificio de leñador.
+- Nuevo archivo `config/medieval_rpg/professions.json`. El protocolo de red pasa a la versión 11: cliente y servidor deben actualizarse a la vez.
+- Los jugadores que ya tenían experiencia de minería o tala la conservan, pero tienen que aprender el oficio para seguir subiéndolo.
+
 ## XP según la actividad
 
 - La XP RPG general depende de lo que haces. Un monstruo da la mitad de su vida máxima: un zombi 10, un enderman 20, el Wither 150. Los minerales dan según su rareza: carbón 1, hierro 3, diamante 15, esmeralda 20, restos ancestrales 30. Un cultivo maduro da 1, una captura de pesca 2 (5 si es un tesoro) y cada compra o venta con un aldeano 1, hasta 20 al día.

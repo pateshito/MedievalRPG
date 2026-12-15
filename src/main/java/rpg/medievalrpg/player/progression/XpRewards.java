@@ -86,7 +86,7 @@ public final class XpRewards {
         }
     }
 
-    static boolean matureCrop(BlockState state) {
+    public static boolean matureCrop(BlockState state) {
         var block = state.getBlock();
         if (block instanceof CropBlock crop) {
             return crop.isMaxAge(state);
@@ -114,18 +114,24 @@ public final class XpRewards {
                 || stack.is(Items.NAUTILUS_SHELL) || stack.isEnchanted();
     }
 
-    /** A completed purchase or sale with a resident. Limited per in-game day so trades cannot be farmed. */
-    public void onTrade(ServerPlayer player) {
+    /**
+     * A completed purchase or sale with a resident. Limited per in-game day so trades cannot be farmed. Returns true
+     * if the trade was within the limit, so the trading profession can use the same limit.
+     */
+    public boolean onTrade(ServerPlayer player) {
+        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator()) {
+            return false;
+        }
         var xp = sources.get();
         var data = player.getPersistentData();
         long day = player.serverLevel().getGameTime() / DAY;
         int count = data.getLong(TRADE_DAY) == day ? data.getInt(TRADE_COUNT) : 0;
         if (count >= xp.tradeDailyLimit()) {
-            return;
+            return false;
         }
-        if (award(player, xp.tradeXp())) {
-            data.putLong(TRADE_DAY, day);
-            data.putInt(TRADE_COUNT, count + 1);
-        }
+        data.putLong(TRADE_DAY, day);
+        data.putInt(TRADE_COUNT, count + 1);
+        award(player, xp.tradeXp());
+        return true;
     }
 }

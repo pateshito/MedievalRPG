@@ -61,6 +61,31 @@ En el arranque del servidor se lee `config/medieval_rpg/xp_sources.json` y se ge
 
 Solo dan XP los bloques con la etiqueta `c:ores`, que son los que el mod protege contra colocar y romper el mismo bloque. Un mineral roto sin la herramienta adecuada no da XP. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados. Los cambios requieren reiniciar el servidor lógico.
 
+## Profesiones
+
+En el arranque del servidor se lee `config/medieval_rpg/professions.json` y se genera si falta. Define qué residente enseña cada profesión y qué hay que entregarle.
+
+| Campo | Uso |
+|---|---|
+| `schema_version` | Debe valer 1. |
+| `max_professions` | Profesiones a la vez por jugador. Predeterminado 2. |
+| `professions` | Mapa de profesión a `{ "master": rol, "costs": [...] }`. Cada coste es `{ "item": id, "count": n }` o `{ "tag": etiqueta, "count": n }`. Basta con una de las opciones (de una a cuatro). |
+
+Profesiones: `mining`, `woodcutting`, `farming`, `smithing`, `tailoring`, `cooking`, `trading` y `hunting`. Las maestrías de armas (`swords`, `axes`) no se aprenden y se rechazan aquí. Roles de maestro: `smithy`, `farm`, `market`, `inn`, `guild`, `barracks`, `storehouse` y `town_hall`.
+
+| Profesión | Maestro | Entrega predeterminada |
+|---|---|---|
+| Herrería | herrero (`smithy`) | 8 lingotes de hierro |
+| Minería | herrero (`smithy`) | 16 de carbón |
+| Agricultura | granjero (`farm`) | 16 de trigo |
+| Sastrería | sastre del mercado (`market`) | 8 de lana (`minecraft:wool`) |
+| Cocina | tabernero (`inn`) | 8 de pescado crudo (`c:foods/raw_fish`) o 8 de carne cruda (`c:foods/raw_meat`) |
+| Comercio | maestro del gremio (`guild`) | 1 esmeralda |
+| Caza | guardia del cuartel (`barracks`) | 8 de cuero |
+| Tala | guarda del almacén (`storehouse`) | 16 troncos (`minecraft:logs`) |
+
+Reducir `max_professions` no quita profesiones ya aprendidas, pero impide aprender nuevas hasta quedar por debajo del límite. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados.
+
 ## Skins de aldeanos
 
 `config/medieval_rpg/villager_skins.json` contiene exactamente cuatro listas: `male`, `female`, `boy` y `girl`. Cada entrada es una URL HTTPS directa en el puerto 443. En una instalación nueva, el archivo se genera con la skin adulta validada en las categorías `male` y `female`. Las categorías infantiles empiezan vacías y usan apariencias locales. El servidor selecciona una URL al crear al aldeano y la conserva con su identidad. El comando administrativo `/rpg skin reload` valida y recarga las listas para nuevas selecciones.

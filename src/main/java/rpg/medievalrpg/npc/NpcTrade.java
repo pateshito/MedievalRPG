@@ -13,6 +13,8 @@ import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.TradeCatalog;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.TradePackets;
+import rpg.medievalrpg.player.training.TrainingService;
+import rpg.medievalrpg.player.training.TrainingTrack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,13 +44,50 @@ public final class NpcTrade {
         catalog = source;
     }
 
+    /** Residents without a shop that teach a profession open the same screen with only the lessons. */
+    private static final TradeCatalog.Shop NO_SHOP = new TradeCatalog.Shop(0, List.of(), List.of(), List.of(), List.of());
+
+    private static TradeCatalog.Shop shopOf(NpcPopulation.Resident resident) {
+        if (resident == null) return null;
+        var shop = catalog.get().shops().get(resident.role);
+        if (shop != null) return shop;
+        var training = Medievalrpg.training();
+        return training != null && !training.professions().taughtBy(resident.role).isEmpty() ? NO_SHOP : null;
+    }
+
     static boolean open(ServerPlayer player, Villager villager) {
         var resident = resident(player, villager);
-        var shop = resident == null ? null : catalog.get().shops().get(resident.role);
+        var shop = shopOf(resident);
         if (shop == null || !inReach(player, villager)) return false;
-        prepare(player, villager, resident, shop);
+        if (shop != NO_SHOP) prepare(player, villager, resident, shop);
         send(player, villager, resident, shop);
         return true;
+    }
+
+    /** Learns or forgets a profession through the open screen of a resident. */
+    public static void learn(ServerPlayer player, TradePackets.Learn request) {
+        var session = SESSIONS.get(player);
+        if (session == null || !session.token.equals(request.token())) return;
+        SESSIONS.remove(player);
+        var villager = session.villager;
+        var resident = resident(player, villager);
+        var shop = shopOf(resident);
+        var training = Medievalrpg.training();
+        if (shop == null || training == null || !player.isAlive() || !villager.isAlive()
+                || villager.level() != player.level() || !inReach(player, villager)) {
+            PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
+            return;
+        }
+        var track = java.util.Arrays.stream(TrainingTrack.values())
+                .filter(candidate -> candidate.profession() && candidate.getSerializedName().equals(request.profession()))
+                .findFirst().orElse(null);
+        if (track != null) {
+            String result = request.learn() ? training.learn(player, resident.role, track)
+                    : training.forget(player, track) ? "forgotten" : "not_known";
+            player.displayClientMessage(Component.translatable("profession.medievalrpg." + result,
+                    Component.translatable(track.translationKey())), true);
+        }
+        send(player, villager, resident, shop);
     }
 
     public static void request(ServerPlayer player, TradePackets.Request request) {
@@ -57,7 +96,7 @@ public final class NpcTrade {
         SESSIONS.remove(player);
         var villager = session.villager;
         var resident = resident(player, villager);
-        var shop = resident == null ? null : catalog.get().shops().get(resident.role);
+        var shop = shopOf(resident);
         if (shop == null || !player.isAlive() || !villager.isAlive() || villager.level() != player.level()
                 || !inReach(player, villager)) {
             PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
@@ -70,8 +109,9 @@ public final class NpcTrade {
             String result = request.buy() ? sell(player, villager, resident, offer, quantity)
                     : buy(player, villager, resident, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
-            if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null) {
-                Medievalrpg.xpRewards().onTrade(player);
+            if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null
+                    && Medievalrpg.xpRewards().onTrade(player) && Medievalrpg.training() != null) {
+                Medievalrpg.training().onTrade(player);
             }
         }
         send(player, villager, resident, shop);
@@ -150,10 +190,28 @@ public final class NpcTrade {
                     return new TradePackets.Entry(new ItemStack(offer.resolve()), price, wanted(stock, resident, offer, price));
                 })
                 .toList();
+        var lessons = new ArrayList<TradePackets.Lesson>();
+        var known = new ArrayList<TradePackets.Known>();
+        int maxProfessions = 0;
+        var training = Medievalrpg.training();
+        if (training != null) {
+            var professions = training.professions();
+            maxProfessions = professions.maxProfessions();
+            for (var track : professions.taughtBy(resident.role)) {
+                var costs = professions.professions().get(track).costs().stream()
+                        .map(rpg.medievalrpg.player.training.ProfessionCatalog.Cost::icon).toList();
+                lessons.add(new TradePackets.Lesson(track.getSerializedName(), costs,
+                        training.affordable(player, track).isPresent()));
+            }
+            var xp = player.getData(rpg.medievalrpg.registry.ModAttachments.TRAINING_XP);
+            for (var track : TrainingService.learned(player)) {
+                known.add(new TradePackets.Known(track.getSerializedName(), xp.getOrDefault(track, 0)));
+            }
+        }
         var token = UUID.randomUUID();
         SESSIONS.put(player, new Session(token, villager));
         PacketDistributor.sendToPlayer(player, new TradePackets.Offer(token, true, resident.identity.name(), resident.role,
-                Wallet.funds(player), resident.capital, sells, buys));
+                Wallet.funds(player), Math.max(0, resident.capital), sells, buys, lessons, known, maxProfessions));
     }
 
     private static double tradeBonus(ServerPlayer player) {

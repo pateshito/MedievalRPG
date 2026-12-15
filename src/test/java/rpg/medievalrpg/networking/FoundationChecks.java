@@ -32,6 +32,7 @@ public final class FoundationChecks {
         checkProgressionSettings();
         checkProgression();
         checkXpCurveAndSources();
+        checkProfessionCatalog();
         checkCharacterCatalog();
         checkCharacterIdentity();
         checkRebirth();
@@ -140,6 +141,26 @@ public final class FoundationChecks {
             Files.deleteIfExists(path);
             Files.deleteIfExists(directory);
         }
+    }
+
+    private static void checkProfessionCatalog() {
+        var catalog = rpg.medievalrpg.player.training.ProfessionCatalog.DEFAULT;
+        require(catalog.maxProfessions() == 2, "Players must start with two profession slots");
+        require(catalog.taughtBy("smithy").equals(List.of(TrainingTrack.MINING, TrainingTrack.SMITHING))
+                        && catalog.taughtBy("storehouse").equals(List.of(TrainingTrack.WOODCUTTING))
+                        && catalog.taughtBy("home").isEmpty(), "Wrong masters");
+        for (var track : TrainingTrack.values()) {
+            require(track.profession() == catalog.professions().containsKey(track),
+                    "Every profession needs a master and no mastery may have one: " + track);
+        }
+        var json = rpg.medievalrpg.player.training.ProfessionCatalog.CODEC
+                .encodeStart(com.mojang.serialization.JsonOps.INSTANCE, catalog).getOrThrow();
+        require(rpg.medievalrpg.player.training.ProfessionCatalog.CODEC
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow().equals(catalog), "Professions did not round-trip");
+        var mastery = com.google.gson.JsonParser.parseString(
+                "{\"schema_version\":1,\"max_professions\":2,\"professions\":{\"swords\":{\"master\":\"barracks\",\"costs\":[{\"item\":\"minecraft:iron_ingot\",\"count\":1}]}}}");
+        require(rpg.medievalrpg.player.training.ProfessionCatalog.CODEC
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, mastery).error().isPresent(), "A weapon mastery became a profession");
     }
 
     private static void checkXpCurveAndSources() throws Exception {

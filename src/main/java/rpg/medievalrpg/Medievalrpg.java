@@ -54,9 +54,10 @@ public final class Medievalrpg {
         var progressionSettings = new ProgressionSettings(configDirectory.resolve("progression.json"));
         var tradeSettings = new TradeSettings(configDirectory.resolve("trade.json"));
         var xpSettings = new rpg.medievalrpg.config.XpSettings(configDirectory.resolve("xp_sources.json"));
+        var professionSettings = new rpg.medievalrpg.config.ProfessionSettings(configDirectory.resolve("professions.json"));
         NpcTrade.setCatalog(tradeSettings::catalog);
         var catalog = CharacterCatalog.loadBuiltIn();
-        training = new TrainingService(catalog);
+        training = new TrainingService(catalog, professionSettings::catalog);
         var progression = new ProgressionService(progressionSettings, catalog);
         Medievalrpg.progression = progression;
         xpRewards = new rpg.medievalrpg.player.progression.XpRewards(progression, xpSettings::sources);
@@ -88,6 +89,7 @@ public final class Medievalrpg {
             progressionSettings.loadAtStartup();
             tradeSettings.loadAtStartup();
             xpSettings.loadAtStartup();
+            professionSettings.loadAtStartup();
             LOGGER.info("Medieval RPG foundations initialized");
         });
         gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);
@@ -119,6 +121,8 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, xpRewards::onItemFished);
         gameBus.addListener(EventPriority.LOWEST, training::onPlace);
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
+        gameBus.addListener(EventPriority.LOWEST, training::onCrafted);
+        gameBus.addListener(EventPriority.LOWEST, training::onSmelted);
         gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.accessory.Accessories::onPlayerTick);
     }

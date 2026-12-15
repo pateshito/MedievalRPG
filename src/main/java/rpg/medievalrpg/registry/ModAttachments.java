@@ -65,6 +65,13 @@ public final class ModAttachments {
                     .serialize(Codec.unboundedMap(TrainingTrack.CODEC, Codec.intRange(0, 1_000_000)))
                     .copyOnDeath().build());
 
+    /** Professions the player has learned from a master, in learning order. Their XP stays in {@link #TRAINING_XP}. */
+    public static final Supplier<AttachmentType<java.util.List<TrainingTrack>>> LEARNED_PROFESSIONS =
+            TYPES.register("learned_professions", () -> AttachmentType.<java.util.List<TrainingTrack>>builder(() -> java.util.List.of())
+                    .serialize(TrainingTrack.CODEC.listOf().xmap(list -> list.stream().filter(TrainingTrack::profession)
+                            .distinct().toList(), java.util.List::copyOf), learned -> !learned.isEmpty())
+                    .copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Set<Long>>> PLACED_TRAINING_BLOCKS =
             TYPES.register("placed_training_blocks", () -> AttachmentType.<Set<Long>>builder(() -> new HashSet<>())
                     .serialize(Codec.LONG.listOf().xmap(HashSet::new, java.util.ArrayList::new), placed -> !placed.isEmpty())

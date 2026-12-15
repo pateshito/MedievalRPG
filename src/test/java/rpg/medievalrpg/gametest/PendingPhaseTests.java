@@ -264,6 +264,8 @@ public final class PendingPhaseTests {
         var player = join(helper, profile);
         moveTo(helper, player, 4, 2, 4);
         becomeDwarf(player);
+        // Professions give XP only once learned (design block 4); weapon masteries need nothing.
+        player.setData(ModAttachments.LEARNED_PROFESSIONS, java.util.List.of(TrainingTrack.MINING, TrainingTrack.WOODCUTTING));
 
         helper.setBlock(new BlockPos(2, 2, 2), Blocks.IRON_ORE);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
@@ -357,6 +359,52 @@ public final class PendingPhaseTests {
             Medievalrpg.xpRewards().onTrade(player);
         }
         check(state(player).xp() == 56, "trades should give 1 XP each up to 20 a day, total was " + state(player).xp());
+        leave(player);
+        helper.succeed();
+    }
+
+    // Design block 4: professions are learned from a master with an offering, at most two, and forgetting keeps the XP.
+    @GameTest(template = PLATFORM)
+    public static void professionsLearnedFromMasters(GameTestHelper helper) {
+        var training = Medievalrpg.training();
+        var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-professions"));
+        moveTo(helper, player, 4, 2, 4);
+
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.COAL_ORE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 2)));
+        check(training(player, TrainingTrack.MINING) == 0, "mining XP without knowing the profession");
+
+        check(training.learn(player, "smithy", TrainingTrack.MINING).equals("missing_items"), "learned without the offering");
+        check(training.learn(player, "farm", TrainingTrack.MINING).equals("not_taught"), "the farmer taught mining");
+        player.getInventory().add(new ItemStack(Items.COAL, 20));
+        check(training.learn(player, "smithy", TrainingTrack.MINING).equals("learned"), "mining was not learned");
+        check(player.getInventory().countItem(Items.COAL) == 4, "the offering did not take exactly 16 coal");
+        check(training.learn(player, "smithy", TrainingTrack.MINING).equals("already_known"), "mining was learned twice");
+
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.COAL_ORE);
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 2)));
+        check(training(player, TrainingTrack.MINING) == 10, "mining XP after learning should be 10");
+
+        player.getInventory().add(new ItemStack(Items.WHEAT, 16));
+        check(training.learn(player, "farm", TrainingTrack.FARMING).equals("learned"), "farming was not learned");
+        player.getInventory().add(new ItemStack(Items.LEATHER, 8));
+        check(training.learn(player, "barracks", TrainingTrack.HUNTING).equals("no_slot"), "a third profession was learned");
+        check(player.getInventory().countItem(Items.LEATHER) == 8, "a refused lesson took the offering");
+
+        check(training.forget(player, TrainingTrack.MINING), "mining could not be forgotten");
+        check(training(player, TrainingTrack.MINING) == 10, "forgetting lost the XP");
+        check(training.learn(player, "barracks", TrainingTrack.HUNTING).equals("learned"), "hunting was not learned after leaving mining");
+
+        var cow = EntityType.COW.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 6)), MobSpawnType.NATURAL);
+        check(cow != null, "the test cow did not spawn");
+        cow.hurt(player.damageSources().playerAttack(player), 1_000);
+        check(training(player, TrainingTrack.HUNTING) == 5, "hunting a wild cow should give 5 XP");
+        var bred = EntityType.COW.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 6)), MobSpawnType.BREEDING);
+        check(bred != null, "the bred cow did not spawn");
+        bred.hurt(player.damageSources().playerAttack(player), 1_000);
+        check(training(player, TrainingTrack.HUNTING) == 5, "a bred animal gave hunting XP");
+
         leave(player);
         helper.succeed();
     }
