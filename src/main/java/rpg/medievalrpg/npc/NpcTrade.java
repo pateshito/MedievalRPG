@@ -7,6 +7,8 @@ import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.economy.CharismaPricing;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.TradeCatalog;
 import rpg.medievalrpg.economy.Wallet;
@@ -66,7 +68,7 @@ public final class NpcTrade {
         if (quantity >= 1 && quantity <= 64 && request.index() >= 0 && request.index() < offers.size()) {
             var offer = offers.get(request.index());
             String result = request.buy() ? sell(player, villager, resident, offer, quantity)
-                    : buy(player, villager, resident, offer, quantity);
+                    : buy(player, villager, resident, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
         }
         send(player, villager, resident, shop);
@@ -78,7 +80,7 @@ public final class NpcTrade {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
         if (stockOf(stock, item) < quantity) return "out_of_stock";
-        long cost = offer.price() * quantity;
+        long cost = CharismaPricing.purchase(offer.price(), tradeBonus(player)) * quantity;
         if (Wallet.funds(player) < cost) return "cannot_afford";
         var goods = new ArrayList<ItemStack>();
         int left = quantity;
@@ -99,16 +101,17 @@ public final class NpcTrade {
 
     /** The resident buys {@code quantity} plain units from the player. */
     private static String buy(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
-                              TradeCatalog.Offer offer, int quantity) {
+                              TradeCatalog.Shop shop, TradeCatalog.Offer offer, int quantity) {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
-        if (quantity > wanted(stock, resident, offer)) {
-            return resident.capital < offer.price() * quantity ? "no_capital" : "not_needed";
+        long price = salePrice(player, shop, offer);
+        if (quantity > wanted(stock, resident, offer, price)) {
+            return resident.capital < price * quantity ? "no_capital" : "not_needed";
         }
         if (Wallet.plainCount(player.getInventory().items, item) < quantity) return "missing_items";
         var simulated = copy(stock);
         if (!Wallet.insert(simulated, new ItemStack(item, quantity))) return "npc_full";
-        long total = offer.price() * quantity;
+        long total = price * quantity;
         if (!Wallet.receive(player, total, item, quantity)) return "no_space";
         Wallet.insert(stock, new ItemStack(item, quantity));
         villager.getInventory().setChanged();
@@ -133,11 +136,16 @@ public final class NpcTrade {
     private static void send(ServerPlayer player, Villager villager, NpcPopulation.Resident resident,
                              TradeCatalog.Shop shop) {
         var stock = villager.getInventory().getItems();
+        double bonus = tradeBonus(player);
         var sells = shop.sells().stream()
-                .map(offer -> new TradePackets.Entry(new ItemStack(offer.resolve()), offer.price(), stockOf(stock, offer.resolve())))
+                .map(offer -> new TradePackets.Entry(new ItemStack(offer.resolve()),
+                        CharismaPricing.purchase(offer.price(), bonus), stockOf(stock, offer.resolve())))
                 .toList();
         var buys = shop.buys().stream()
-                .map(offer -> new TradePackets.Entry(new ItemStack(offer.resolve()), offer.price(), wanted(stock, resident, offer)))
+                .map(offer -> {
+                    long price = salePrice(player, shop, offer);
+                    return new TradePackets.Entry(new ItemStack(offer.resolve()), price, wanted(stock, resident, offer, price));
+                })
                 .toList();
         var token = UUID.randomUUID();
         SESSIONS.put(player, new Session(token, villager));
@@ -145,8 +153,20 @@ public final class NpcTrade {
                 Wallet.funds(player), resident.capital, sells, buys));
     }
 
-    private static int wanted(List<ItemStack> stock, NpcPopulation.Resident resident, TradeCatalog.Offer offer) {
-        long affordable = Math.max(0, resident.capital) / offer.price();
+    private static double tradeBonus(ServerPlayer player) {
+        var progression = Medievalrpg.progression();
+        return progression == null ? 0 : progression.stats(player).tradeBonus();
+    }
+
+    /** What the resident pays the player for one unit, after Charisma and the anti-resale rule. */
+    private static long salePrice(ServerPlayer player, TradeCatalog.Shop shop, TradeCatalog.Offer offer) {
+        long residentSale = shop.sells().stream().filter(sale -> sale.item().equals(offer.item()))
+                .mapToLong(TradeCatalog.Offer::price).findFirst().orElse(-1);
+        return CharismaPricing.sale(offer.price(), tradeBonus(player), residentSale);
+    }
+
+    private static int wanted(List<ItemStack> stock, NpcPopulation.Resident resident, TradeCatalog.Offer offer, long price) {
+        long affordable = Math.max(0, resident.capital) / price;
         int room = Math.max(0, offer.limit() - stockOf(stock, offer.resolve()));
         return (int) Math.min(room, affordable);
     }

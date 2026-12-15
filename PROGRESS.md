@@ -30,6 +30,9 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Usuario confirma que la fase funciona. Los registros confirman conexión y recepción del perfil en servidor dedicado.
 - [x] Refinar el aspecto del menú. El usuario señaló que el diseño era demasiado simple y eligió el estilo «madera y pergamino», que ya usan todas las pantallas del mod, el HUD y las ranuras del inventario.
 - [ ] Revisar en el cliente el aspecto de las pantallas nuevas con distintas escalas de interfaz y en los dos idiomas.
+- [x] Los nueve atributos tienen efecto, con números fijos, rendimiento decreciente desde el punto 10 y suelo del 25 % (`DISEÑO_PROGRESION.md`, bloque 1). Críticos, flechas, protección mágica, armadura por encima de 30, regeneración, Carisma en el comercio y descripciones en el libro.
+- [ ] Probar en el cliente el libro con 19 estadísticas y sus descripciones, los críticos y la protección mágica.
+- [ ] Bloque 2 del diseño: fuentes de XP según el enemigo, el mineral, los cultivos, la pesca y el comercio, y curva de niveles con término cuadrático.
 
 Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 

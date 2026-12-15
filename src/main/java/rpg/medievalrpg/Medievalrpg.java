@@ -108,6 +108,9 @@ public final class Medievalrpg {
         gameBus.addListener(profiles::onRespawn);
         gameBus.addListener(profiles::onDimensionChanged);
         gameBus.addListener(progression::onPlayerTick);
+        var attributeEffects = new rpg.medievalrpg.player.progression.AttributeEffects(progression);
+        gameBus.addListener(attributeEffects::onIncomingDamage);
+        gameBus.addListener(attributeEffects::onPlayerTick);
         gameBus.addListener(EventPriority.LOWEST, progression::onMonsterDeath);
         gameBus.addListener(EventPriority.LOWEST, training::onPlace);
         gameBus.addListener(EventPriority.LOWEST, training::onKill);

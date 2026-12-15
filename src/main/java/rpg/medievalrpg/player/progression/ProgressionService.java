@@ -25,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.WeakHashMap;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
 
 public final class ProgressionService {
@@ -33,6 +34,11 @@ public final class ProgressionService {
     private static final ResourceLocation DAMAGE = modifierId("strength");
     private static final ResourceLocation ARMOR = modifierId("resistance");
     private static final ResourceLocation SPEED = modifierId("agility");
+    private static final ResourceLocation KNOCKBACK = modifierId("strength_knockback");
+    private static final ResourceLocation KNOCKBACK_RESISTANCE = modifierId("resistance_knockback");
+    private static final ResourceLocation ATTACK_SPEED = modifierId("agility_attack_speed");
+    private static final ResourceLocation SAFE_FALL = modifierId("agility_safe_fall");
+    private static final ResourceLocation LUCK = modifierId("luck");
     private final ProgressionSettings settings;
     private final CharacterCatalog catalog;
     private final Map<ServerPlayer, Double> pendingScale = new WeakHashMap<>();
@@ -145,17 +151,32 @@ public final class ProgressionService {
         player.getData(ModAttachments.PLAYER_PROFILE).progression().ifPresent(state -> applyAttributes(player, state));
     }
 
-    private void applyAttributes(ServerPlayer player, ProgressionState state) {
-        var identity = player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null);
-        var stats = DerivedAttributes.calculate(attribute -> {
+    /** Secondary statistics of a player from its invested points and racial and class multipliers. */
+    public DerivedAttributes stats(ServerPlayer player) {
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        var state = profile.progression().orElse(ProgressionState.INITIAL);
+        return stats(profile.character().orElse(null), state);
+    }
+
+    private DerivedAttributes stats(CharacterIdentity identity, ProgressionState state) {
+        return DerivedAttributes.calculate(attribute -> {
             double multiplier = identity == null ? 1 : catalog.multiplier(identity, attribute);
             return (RpgAttribute.BASE + state.pointsIn(attribute)) * multiplier - RpgAttribute.BASE;
         });
+    }
+
+    private void applyAttributes(ServerPlayer player, ProgressionState state) {
+        var stats = stats(player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null), state);
         float previousHealth = player.getHealth();
         apply(player, Attributes.MAX_HEALTH, HEALTH, stats.healthBonus());
-        apply(player, Attributes.ATTACK_DAMAGE, DAMAGE, stats.physicalDamageBonus());
-        apply(player, Attributes.ARMOR, ARMOR, stats.armorBonus());
+        apply(player, Attributes.ATTACK_DAMAGE, DAMAGE, stats.meleeDamage());
+        apply(player, Attributes.ATTACK_KNOCKBACK, KNOCKBACK, stats.knockback());
+        apply(player, Attributes.ARMOR, ARMOR, stats.armor());
+        apply(player, Attributes.KNOCKBACK_RESISTANCE, KNOCKBACK_RESISTANCE, stats.knockbackResistance());
         apply(player, Attributes.MOVEMENT_SPEED, SPEED, stats.speedBonus());
+        apply(player, Attributes.ATTACK_SPEED, ATTACK_SPEED, stats.attackSpeed());
+        apply(player, Attributes.SAFE_FALL_DISTANCE, SAFE_FALL, stats.safeFall());
+        apply(player, Attributes.LUCK, LUCK, stats.luck());
         if (previousHealth > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }

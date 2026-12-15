@@ -155,6 +155,7 @@ final class ProgressionScreen extends MedievalScreen {
         int remaining = remaining();
         MedievalGui.ink(graphics, font, Component.translatable(KEY + "points", remaining), left + 12, top + 41,
                 remaining > 0 ? MAROON : INK);
+        renderDescriptions(graphics, mouseX, mouseY);
     }
 
     @Override
@@ -207,27 +208,102 @@ final class ProgressionScreen extends MedievalScreen {
         return (RpgAttribute.BASE + snapshot.state().pointsIn(attribute) + draft.getOrDefault(attribute, 0)) * factor;
     }
 
-    private void drawDerived(GuiGraphics graphics) {
-        var stats = DerivedAttributes.calculate(attribute ->
-                effective(attribute) - RpgAttribute.BASE);
-        int x = left + 16;
-        int y = top + TABLE + 7;
-        int gap = 11;
-        drawStat(graphics, "health", stats.healthBonus(), x, y);
-        drawStat(graphics, "damage", stats.physicalDamageBonus(), x, y + gap);
-        drawStat(graphics, "armor", stats.armorBonus(), x, y + gap * 2);
-        drawStat(graphics, "speed", stats.speedBonus() * 1000, x, y + gap * 3);
-        drawStat(graphics, "mana", stats.mana(), x, y + gap * 4);
-        drawStat(graphics, "stamina", stats.stamina(), x, y + gap * 5);
-        drawStat(graphics, "magical_damage", stats.magicalDamage(), x, y + gap * 6);
-        drawStat(graphics, "crit_chance", stats.criticalChance(), x, y + gap * 7);
-        drawStat(graphics, "crit_damage", stats.criticalDamage(), x, y + gap * 8);
-        drawStat(graphics, "magic_resist", stats.magicalResistance(), x, y + gap * 9);
-        drawStat(graphics, "mana_regen", stats.manaRegen(), x, y + gap * 10);
+    /** How a derived statistic is printed. */
+    private enum Format { FLAT, PLAIN, PERCENT, SPEED }
+
+    private record Stat(String id, Format format, boolean unused, java.util.function.ToDoubleFunction<DerivedAttributes> value) {}
+
+    private static final java.util.List<Stat> STATS = java.util.List.of(
+            new Stat("health", Format.FLAT, false, DerivedAttributes::healthBonus),
+            new Stat("health_regen", Format.PERCENT, false, DerivedAttributes::healthRegen),
+            new Stat("damage", Format.FLAT, false, DerivedAttributes::meleeDamage),
+            new Stat("knockback", Format.FLAT, false, DerivedAttributes::knockback),
+            new Stat("armor", Format.FLAT, false, DerivedAttributes::armor),
+            new Stat("knockback_resistance", Format.PERCENT, false, DerivedAttributes::knockbackResistance),
+            new Stat("arrow_damage", Format.FLAT, false, DerivedAttributes::arrowDamage),
+            new Stat("crit_chance", Format.PERCENT, false, DerivedAttributes::criticalChance),
+            new Stat("crit_damage", Format.FLAT, false, DerivedAttributes::criticalDamage),
+            new Stat("speed", Format.SPEED, false, DerivedAttributes::speedBonus),
+            new Stat("attack_speed", Format.FLAT, false, DerivedAttributes::attackSpeed),
+            new Stat("safe_fall", Format.FLAT, false, DerivedAttributes::safeFall),
+            new Stat("magic_ward", Format.FLAT, false, DerivedAttributes::magicWard),
+            new Stat("trade", Format.PERCENT, false, DerivedAttributes::tradeBonus),
+            new Stat("luck", Format.FLAT, false, DerivedAttributes::luck),
+            new Stat("stamina", Format.PLAIN, true, DerivedAttributes::stamina),
+            new Stat("mana", Format.PLAIN, true, DerivedAttributes::mana),
+            new Stat("mana_regen", Format.PLAIN, true, DerivedAttributes::manaRegen),
+            new Stat("magical_damage", Format.FLAT, true, DerivedAttributes::magicalDamage));
+    private static final int STAT_GAP = 11;
+    private static final int STAT_ROWS = 10;
+
+    private int statColumnWidth() {
+        return (panelWidth - 28) / 2;
     }
 
-    private void drawStat(GuiGraphics graphics, String key, double value, int x, int y) {
-        String number = String.format(Locale.ROOT, "%.1f", value);
-        graphics.drawString(font, Component.translatable(KEY + key, number), x, y, INK, false);
+    private int statX(int index) {
+        return left + 14 + (index / STAT_ROWS) * (statColumnWidth() + 4);
+    }
+
+    private int statY(int index) {
+        return top + TABLE + 5 + (index % STAT_ROWS) * STAT_GAP;
+    }
+
+    private void drawDerived(GuiGraphics graphics) {
+        var stats = DerivedAttributes.calculate(attribute -> effective(attribute) - RpgAttribute.BASE);
+        int width = statColumnWidth();
+        for (int index = 0; index < STATS.size(); index++) {
+            var stat = STATS.get(index);
+            int x = statX(index);
+            int y = statY(index);
+            MedievalGui.stripe(graphics, x, y - 1, width, STAT_GAP, index % STAT_ROWS);
+            int color = stat.unused() ? MedievalGui.INK_SOFT : INK;
+            graphics.drawString(font, Component.translatable(KEY + "stat." + stat.id()), x + 3, y + 1, color, false);
+            String value = format(stat.format(), stat.value().applyAsDouble(stats)) + (stat.unused() ? "*" : "");
+            graphics.drawString(font, value, x + width - 3 - font.width(value), y + 1, color, false);
+        }
+    }
+
+    private static String format(Format format, double value) {
+        return switch (format) {
+            case FLAT -> String.format(Locale.ROOT, "%+.1f", value);
+            case PLAIN -> String.format(Locale.ROOT, "%.1f", value);
+            case PERCENT -> String.format(Locale.ROOT, "%+.1f%%", value * 100);
+            // Movement speed bonus relative to the player's base speed of 0.1.
+            case SPEED -> String.format(Locale.ROOT, "%+.1f%%", value * 1000);
+        };
+    }
+
+    private void renderDescriptions(GuiGraphics graphics, int mouseX, int mouseY) {
+        Component description = null;
+        if (showDerived) {
+            int width = statColumnWidth();
+            for (int index = 0; index < STATS.size(); index++) {
+                int x = statX(index);
+                int y = statY(index);
+                if (mouseX >= x && mouseX < x + width && mouseY >= y - 1 && mouseY < y - 1 + STAT_GAP) {
+                    var stat = STATS.get(index);
+                    description = Component.translatable(KEY + "stat." + stat.id() + ".desc");
+                    if (stat.unused()) {
+                        description = Component.empty().append(description).append("\n")
+                                .append(Component.translatable(KEY + "unused"));
+                    }
+                }
+            }
+        } else {
+            int nameEnd = left + panelWidth - 160;
+            for (int index = 0; index < ATTRIBUTES.length; index++) {
+                int y = top + TABLE + 16 + index * ROW;
+                if (mouseX >= left + 12 && mouseX < nameEnd && mouseY >= y - 1 && mouseY < y - 1 + ROW) {
+                    description = Component.translatable(ATTRIBUTES[index].translationKey() + ".desc");
+                }
+            }
+        }
+        if (description != null) {
+            var lines = new java.util.ArrayList<net.minecraft.util.FormattedCharSequence>();
+            for (String paragraph : description.getString().split("\n")) {
+                lines.addAll(font.split(Component.literal(paragraph), 200));
+            }
+            graphics.renderTooltip(font, lines, mouseX, mouseY);
+        }
     }
 }

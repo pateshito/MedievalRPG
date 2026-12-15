@@ -135,6 +135,32 @@ public final class FoundationChecks {
         }
     }
 
+    private static void checkAttributeCurve() {
+        require(DerivedAttributes.curve(10) == 10 && DerivedAttributes.curve(-2) == -2, "Curve changed the first points");
+        require(Math.abs(DerivedAttributes.curve(50) - 37.73) < 0.01 && Math.abs(DerivedAttributes.curve(250) - 95.45) < 0.01,
+                "Wrong diminishing returns");
+        double previous = DerivedAttributes.curve(1000);
+        require(DerivedAttributes.curve(1001) - previous >= DerivedAttributes.FLOOR - 1e-9, "A point fell below the floor");
+        var strong = DerivedAttributes.calculate(attribute -> attribute == RpgAttribute.STRENGTH ? 10 : 0);
+        require(Math.abs(strong.meleeDamage() - 1) < 1e-9, "Ten strength points must give one damage");
+        var penalized = DerivedAttributes.calculate(attribute -> attribute == RpgAttribute.AGILITY ? -2 : 0);
+        require(penalized.speedBonus() < 0, "A racial penalty was ignored");
+        var extreme = DerivedAttributes.calculate(attribute -> 50_000);
+        require(extreme.knockbackResistance() < 1 && extreme.tradeBonus() < 0.5 && extreme.criticalChance() == 1
+                        && extreme.criticalDamage() > 1, "A percentage reached its limit or a critical overflow was lost");
+        require(DerivedAttributes.calculate(attribute -> 0).criticalChance() == DerivedAttributes.BASE_CRIT_CHANCE,
+                "Wrong base critical chance");
+        for (double bonus : new double[]{-0.5, 0, 0.1, 0.35, 0.49}) {
+            for (long price : new long[]{1, 3, 10, 999}) {
+                require(rpg.medievalrpg.economy.CharismaPricing.sale(price, bonus, price)
+                        <= rpg.medievalrpg.economy.CharismaPricing.purchase(price, bonus), "Charisma allowed resale profit");
+                require(rpg.medievalrpg.economy.CharismaPricing.purchase(price, bonus) >= 1, "A purchase became free");
+            }
+        }
+        require(rpg.medievalrpg.economy.CharismaPricing.purchase(100, 0.24) == 76
+                && rpg.medievalrpg.economy.CharismaPricing.sale(50, 0.24, -1) == 62, "Wrong Charisma prices");
+    }
+
     private static void checkProgression() {
         var baseProfile = PlayerProfile.create(FIRST_LOGIN);
         var initial = baseProfile.progression().orElseThrow();
@@ -156,7 +182,9 @@ public final class FoundationChecks {
         var assigned = leveled.assign(allocation.revision(), allocation.investments()).orElseThrow();
         require(assigned.availablePoints() == 5 && assigned.pointsIn(RpgAttribute.VITALITY) == 2, "Wrong remaining balance");
         require(assigned.assign(allocation.revision(), allocation.investments()).isEmpty(), "Repeated request spent points");
-        require(DerivedAttributes.calculate(assigned::pointsIn).healthBonus() == 1, "Vitality did not affect health");
+        require(Math.abs(DerivedAttributes.calculate(assigned::pointsIn).healthBonus() - 0.4) < 1e-9,
+                "Vitality did not affect health");
+        checkAttributeCurve();
 
         var capped = assigned.gainXp(Integer.MAX_VALUE, rules);
         require(capped.level() == 3 && capped.xp() == 0 && capped.availablePoints() == 10, "Incorrect level cap");

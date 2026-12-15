@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Atributos que hacen algo
+
+- Los nueve atributos tienen efecto. Destreza da críticos reales y daño de flechas. Sabiduría protege del daño mágico (pociones, brujas, evocadores, Wither, aliento de dragón, Warden). Carisma mejora los precios con los aldeanos. Suerte sube la suerte de Minecraft y el crítico. Agilidad añade velocidad de ataque y caídas sin daño. Resistencia añade resistencia al empuje y Vitalidad, regeneración de vida.
+- Todas las bonificaciones son números fijos y sin tope. Cada punto vale el 100 % hasta el 10.º y después rinde algo menos, nunca por debajo del 25 %. Fuerza da +1 de daño con 10 puntos.
+- Las penalizaciones de raza se siguen notando desde el principio.
+- El libro del personaje muestra 19 estadísticas en dos columnas. Al pasar el ratón por un atributo o una estadística aparece qué hace. Maná, estamina y daño mágico aparecen marcados como «sin uso todavía».
+- Nuevo `DISEÑO_PROGRESION.md` con las decisiones de atributos, XP, aldeanos, profesiones, maná, estamina y habilidades.
+
 ## Interfaz medieval de madera y pergamino
 
 - Todas las pantallas del mod comparten un estilo nuevo: marco de roble con remaches de hierro, interior de pergamino, cinta carmesí con el título, botones de madera tallada, separadores dorados y barras de hierro con relleno dorado. El estilo se eligió entre tres maquetas (madera y pergamino, piedra y heráldica, códice iluminado).
