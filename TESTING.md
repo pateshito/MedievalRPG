@@ -347,3 +347,15 @@ Pendiente en el cliente: abrir la tienda de los tres oficios en una aldea nueva,
 
 No probado en el cliente: el aspecto de las pantallas nuevas (carta de personaje, libro del personaje, comercio, bolsa, árbol genealógico y Renacimiento), el HUD y las ranuras del inventario. Hay que revisar que no se solapen textos con escalas de interfaz 2, 3 y 4 y en español e inglés, que la cinta del título no se recorte en ventanas pequeñas, que la tienda se desplace con la rueda cuando un oficio vende 8 artículos y que los tooltips cambien de color solo en las pantallas del mod.
 
+
+## Roles y rutina de los aldeanos
+
+`./gradlew --offline build` termina bien, con `foundationChecks`. `./gradlew --offline runGameTestServer`: 25 casos obligatorios pasan. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/VillagerRoleTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `residentsIgnoreJobBlocks` | Junto a un compostador y un atril, en 300 ticks, ni un vecino sin profesión ni un herrero del asentamiento reclaman un bloque de trabajo. El vecino sigue sin profesión y el herrero conserva la suya sin mesa de herrería. Como control, un aldeano vanilla en la misma situación pierde la profesión. |
+| `apprenticesSucceedTheirParents` | Un trabajador puede casarse con un vecino, dos trabajadores no, y dos vecinos a 200 bloques tampoco. El hijo hereda el oficio del trabajador. Al morir el herrero, el aprendiz adulto se muda a la herrería con su parcela y su cama, y el puesto deja de estar vacante. Una granja sin aprendiz la ocupa el vecino sin oficio. Ni el niño aprendiz ni otros vecinos cambian de rol. El oficio se guarda y se carga, y un guardado anterior sin él toma el rol del trabajador. |
+| `neighboursStayHomeAndRunErrands` | Con 400 vecinos, cada uno hace como mucho un recado al día, siempre de día y a un comercio. A mediodía está fuera entre el 2 % y el 25 %, más curiosos que reservados. Se cancela un paseo a 30 bloques de casa, se respeta uno alrededor de la casa y no se retiene a quien hace un recado. Pareja e hijos cuentan como familia y los desconocidos no. Solo algunas parejas de desconocidos se tratan en un día dado. |
+
+No probado en el cliente: una aldea durante un día completo (vecinos dentro de casa y en el jardín, recados que entran en los comercios y la vuelta a casa), la sucesión con entidades cargadas tras la muerte de un trabajador (mudanza, cama y cambio de aspecto) y la carga de un mundo existente cuyos vecinos tenían profesión.

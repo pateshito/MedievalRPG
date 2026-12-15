@@ -10,7 +10,9 @@
     "PlayerPouchDropsMixin",
     "HarvestTrainingMixin",
     "HarvestFarmlandMixin",
-    "VillagerBreedingMixin"
+    "VillagerBreedingMixin",
+    "VillagerJobMixin",
+    "VillagerGoalPackagesMixin"
   ],
   "client": [
     "ToastComponentMixin",

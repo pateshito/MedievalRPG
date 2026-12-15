@@ -128,6 +128,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Altura de cada edificio según el conector de su plantilla, sin peldaños hundidos.
 - [x] Caminos que bordean las laderas, laterales en rampa, medios escalones con losas y pavimento de empedrado a tierra.
 - [x] Edificios tudor y suizos de Towns and Towers para todo el pueblo, con dependencia obligatoria.
+- [x] Sin búsqueda de trabajo vanilla en las aldeas del mod: ningún residente toma un bloque de trabajo, cambia de profesión por uno ni la pierde por no tenerlo. El ayuntamiento y el almacén tienen rol fijo y profesión vanilla propia.
+- [x] Herencia de oficio: un trabajador puede casarse con un vecino y sus hijos nacen en la casa del vecino como aprendices de su oficio. Cuando un puesto queda sin titular, lo ocupa un aprendiz adulto del oficio o, si no lo hay, un vecino adulto sin oficio.
+- [x] Rutina hogareña: los vecinos pasan el día en su casa y alrededor de ella, y cada día algunos hacen un recado al mercado, la herrería o la posada. Sin reuniones vanilla en la campana, y cotilleos casi solo en familia.
+- [ ] Revisar en el cliente una aldea durante un día completo: vecinos en casa, recados a los comercios y sucesión tras la muerte de un trabajador.
 - [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
 - [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
 - [ ] Conectar inventarios de trabajo, transportistas y almacén.
