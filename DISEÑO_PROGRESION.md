@@ -9,7 +9,7 @@ Decisiones de diseño acordadas el 14-12-2026. Completan la especificación maes
 3. Roles y rutina de los aldeanos.
 4. Profesiones del jugador.
 5. Maná y estamina con barras en el HUD.
-6. Árbol de habilidades.
+6. Habilidades: misiones de clase (versión mínima del sistema de misiones), maestros y tablero del gremio, ejecución de habilidades y menú del personaje.
 
 ## 1. Atributos
 
@@ -140,6 +140,35 @@ Las entregas se definen en un JSON.
 - **Solo las habilidades los gastan.** Las habilidades físicas usan estamina y las mágicas, maná. Correr y golpear no gastan nada.
 - Barras en el HUD existente.
 
-## 6. Árbol de habilidades
+## 6. Habilidades y menú del personaje
 
-Pendiente de diseñar. Restricciones ya acordadas: las habilidades activas gastan estamina o maná, el daño de los hechizos escala con Inteligencia y el de las técnicas con Fuerza o Destreza, siempre con números fijos.
+### Cómo se desbloquean
+
+- **No hay puntos de habilidad.** Las habilidades se desbloquean completando **misiones de clase**.
+- **Solo las de tu clase.** Cada jugador ve y puede hacer únicamente las misiones de la clase que eligió al crear el personaje.
+- Las misiones de clase las dan un **instructor de clase**, un NPC nuevo que está fijo en el edificio del gremio, o el **tablero del gremio**.
+- Completar una misión de clase desbloquea una habilidad concreta. El requisito de cada habilidad es transparente: qué misión hay que completar y, si aplica, un nivel o un atributo mínimo.
+- Esto exige una versión mínima del sistema de misiones (especificación, sección 22): aceptar, seguir el progreso, entregar y recibir la recompensa, con validación en el servidor.
+
+### Catálogo por clase
+
+- Cada clase tiene **10 habilidades activas y 10 pasivas**: 200 habilidades y sus misiones para las 10 clases. Se implementarán por tandas, empezando por unas pocas por clase.
+
+### Ejecución
+
+- **Activas:** solo se llevan **3 habilidades equipadas**, una por tecla: **Z, X y C**. Se eligen en el menú del personaje arrastrando una habilidad desbloqueada a una de las tres casillas, rotuladas Z, X y C. Una casilla sin habilidad se ve como un cuadro vacío. Las teclas se pueden reasignar. En vanilla, X y C cargan y guardan barras en creativo; el mod usa el contexto de conflicto de teclas de NeoForge para no chocar con ellas.
+- **Pasivas:** una vez desbloqueadas, se pueden activar o desactivar a voluntad desde el menú del personaje.
+- Las habilidades activas gastan estamina (físicas) o maná (mágicas) y tienen tiempo de recarga, todo validado en el servidor.
+- El daño de los hechizos escala con Inteligencia y el de las técnicas con Fuerza o Destreza, siempre con números fijos.
+
+### Menú del personaje
+
+Un menú muy cuidado, con el estilo de madera y pergamino del mod, que reúne en un solo sitio:
+
+- **Resumen del personaje:** nombre, raza, clase, nivel y XP, y una descripción general.
+- **Atributos y estadísticas:** lo que hoy muestra el libro del personaje, con sus descripciones.
+- **Habilidades:**
+  - las desbloqueadas, que se arrastran a las casillas Z, X y C para equiparlas;
+  - las que faltan por desbloquear, con su requisito (qué misión y dónde se consigue);
+  - de cada una: qué hace, si es activa o pasiva, su coste de estamina o maná, su tiempo de recarga y su daño o efectos, calculados con las estadísticas actuales del personaje.
+- Antes de implementarlo se harán maquetas para elegir el diseño, como se hizo con el estilo de las pantallas.
