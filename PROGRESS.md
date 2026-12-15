@@ -32,7 +32,8 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [ ] Revisar en el cliente el aspecto de las pantallas nuevas con distintas escalas de interfaz y en los dos idiomas.
 - [x] Los nueve atributos tienen efecto, con números fijos, rendimiento decreciente desde el punto 10 y suelo del 25 % (`DISEÑO_PROGRESION.md`, bloque 1). Críticos, flechas, protección mágica, armadura por encima de 30, regeneración, Carisma en el comercio y descripciones en el libro.
 - [ ] Probar en el cliente el libro con 19 estadísticas y sus descripciones, los críticos y la protección mágica.
-- [ ] Bloque 2 del diseño: fuentes de XP según el enemigo, el mineral, los cultivos, la pesca y el comercio, y curva de niveles con término cuadrático.
+- [x] Bloque 2 del diseño: fuentes de XP según el enemigo, el mineral, los cultivos, la pesca y el comercio, y curva de niveles con término cuadrático. GameTest `generalXpFromActivities`.
+- [ ] Probar en el cliente la pesca y comprobar el ritmo de subida de nivel jugando.
 
 Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 

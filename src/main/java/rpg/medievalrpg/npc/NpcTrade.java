@@ -70,6 +70,9 @@ public final class NpcTrade {
             String result = request.buy() ? sell(player, villager, resident, offer, quantity)
                     : buy(player, villager, resident, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
+            if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null) {
+                Medievalrpg.xpRewards().onTrade(player);
+            }
         }
         send(player, villager, resident, shop);
     }

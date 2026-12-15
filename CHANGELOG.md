@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## XP según la actividad
+
+- La XP RPG general depende de lo que haces. Un monstruo da la mitad de su vida máxima: un zombi 10, un enderman 20, el Wither 150. Los minerales dan según su rareza: carbón 1, hierro 3, diamante 15, esmeralda 20, restos ancestrales 30. Un cultivo maduro da 1, una captura de pesca 2 (5 si es un tesoro) y cada compra o venta con un aldeano 1, hasta 20 al día.
+- Matar con arco o tridente también da XP. Los monstruos de generadores, huevos o comandos no dan XP; los minerales colocados por jugadores o rotos sin la herramienta adecuada, tampoco.
+- La curva de niveles crece con el cuadrado del nivel: los primeros niveles cuestan casi lo mismo y los últimos mucho más. Llegar a nivel 50 cuesta 76.050 de XP en lugar de 35.625.
+- Nuevo archivo `config/medieval_rpg/xp_sources.json` y nuevo campo opcional `quadratic_xp_per_level` en `progression.json`.
+
 ## Roles y rutina de los aldeanos
 
 - Los aldeanos de las aldeas del mod ya no buscan trabajo como los vanilla. Ningún vecino se queda con un bloque de trabajo libre y ningún trabajador pierde su oficio por no tener cerca su bloque. Los vecinos que habían cogido una profesión en un mundo existente vuelven a ser vecinos al cargarse.

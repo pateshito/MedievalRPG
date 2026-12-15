@@ -302,6 +302,65 @@ public final class PendingPhaseTests {
         helper.succeed();
     }
 
+    // Design block 2: general XP from ores by rarity, mature crops, monsters by health (melee and arrows) and trades.
+    @GameTest(template = PLATFORM)
+    public static void generalXpFromActivities(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-general-xp"));
+        moveTo(helper, player, 4, 2, 4);
+        check(state(player).xp() == 0, "a new player already had XP");
+
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.DIAMOND_ORE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 2)));
+        check(state(player).xp() == 15, "diamond ore should give 15 XP, total was " + state(player).xp());
+
+        var floor = helper.absolutePos(new BlockPos(6, 1, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_ORE));
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
+        helper.assertBlockPresent(Blocks.DIAMOND_ORE, new BlockPos(6, 2, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        player.gameMode.destroyBlock(floor.above());
+        check(state(player).xp() == 15, "a player-placed ore gave XP");
+
+        helper.setBlock(new BlockPos(2, 2, 4), Blocks.IRON_ORE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(2, 2, 4)));
+        check(state(player).xp() == 15, "an ore broken without the right tool gave XP");
+
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.FARMLAND);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 3));
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 1)));
+        check(state(player).xp() == 15, "young wheat gave XP");
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, 7));
+        player.gameMode.destroyBlock(helper.absolutePos(new BlockPos(1, 2, 1)));
+        check(state(player).xp() == 16, "mature wheat should give 1 XP, total was " + state(player).xp());
+
+        var zombie = EntityType.ZOMBIE.spawn(level, helper.absolutePos(new BlockPos(4, 2, 6)), MobSpawnType.NATURAL);
+        check(zombie != null, "the test zombie did not spawn");
+        zombie.hurt(player.damageSources().playerAttack(player), 1_000);
+        check(!zombie.isAlive() && state(player).xp() == 26, "a zombie (20 health) should give 10 XP, total was " + state(player).xp());
+
+        var skeleton = EntityType.SKELETON.spawn(level, helper.absolutePos(new BlockPos(5, 2, 6)), MobSpawnType.NATURAL);
+        check(skeleton != null, "the test skeleton did not spawn");
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(level, player, new ItemStack(Items.ARROW), null);
+        skeleton.hurt(player.damageSources().arrow(arrow, player), 1_000);
+        check(!skeleton.isAlive() && state(player).xp() == 36, "an arrow kill should give 10 XP, total was " + state(player).xp());
+
+        var caged = EntityType.ZOMBIE.spawn(level, helper.absolutePos(new BlockPos(3, 2, 6)), MobSpawnType.SPAWNER);
+        check(caged != null, "the spawner zombie did not spawn");
+        caged.hurt(player.damageSources().playerAttack(player), 1_000);
+        check(!caged.isAlive() && state(player).xp() == 36, "a spawner monster gave XP");
+
+        for (int trade = 0; trade < 25; trade++) {
+            Medievalrpg.xpRewards().onTrade(player);
+        }
+        check(state(player).xp() == 56, "trades should give 1 XP each up to 20 a day, total was " + state(player).xp());
+        leave(player);
+        helper.succeed();
+    }
+
     private static void becomeDwarf(ServerPlayer player) {
         var identity = new CharacterIdentity("Thorin", ResourceLocation.parse("medievalrpg:dwarf"),
                 ResourceLocation.parse("medievalrpg:warrior"));

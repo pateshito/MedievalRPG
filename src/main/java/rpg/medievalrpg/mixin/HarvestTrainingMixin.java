@@ -22,7 +22,10 @@ abstract class HarvestTrainingMixin {
                                            net.minecraft.world.level.block.entity.BlockEntity blockEntity, ItemStack tool) {
         block.playerDestroy(level, player, position, state, blockEntity, tool);
         if (level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
-            Medievalrpg.training().onHarvest(serverPlayer, serverLevel, position, state, tool);
+            if (Medievalrpg.training().onHarvest(serverPlayer, serverLevel, position, state, tool)
+                    && Medievalrpg.xpRewards() != null) {
+                Medievalrpg.xpRewards().onHarvest(serverPlayer, state, tool);
+            }
         }
     }
 }

@@ -31,6 +31,7 @@ public final class FoundationChecks {
         checkSnapshot();
         checkProgressionSettings();
         checkProgression();
+        checkXpCurveAndSources();
         checkCharacterCatalog();
         checkCharacterIdentity();
         checkRebirth();
@@ -121,7 +122,13 @@ public final class FoundationChecks {
                     """;
             Files.writeString(path, valid);
             settings.loadAtStartup();
-            require(settings.rules().equals(new ProgressionRules(3, 10, 5, 2)), "Custom progression rules were lost");
+            require(settings.rules().equals(new ProgressionRules(3, 10, 5, ProgressionRules.DEFAULT_QUADRATIC, 2)),
+                    "Custom progression rules were lost");
+            Files.writeString(path, """
+                    {"schema_version":1,"max_level":3,"first_level_xp":10,"extra_xp_per_level":5,"quadratic_xp_per_level":0,"points_per_level":2}
+                    """);
+            settings.loadAtStartup();
+            require(settings.rules().equals(new ProgressionRules(3, 10, 5, 0, 2)), "The quadratic term was not read");
             String invalid = """
                     {"schema_version":1,"max_level":5,"max_level":0,"first_level_xp":10,"extra_xp_per_level":5,"points_per_level":2}
                     """;
@@ -129,6 +136,49 @@ public final class FoundationChecks {
             settings.loadAtStartup();
             require(settings.rules().equals(ProgressionRules.DEFAULT), "Invalid rules were applied");
             require(Files.readString(path).equals(invalid), "Invalid rules were overwritten");
+        } finally {
+            Files.deleteIfExists(path);
+            Files.deleteIfExists(directory);
+        }
+    }
+
+    private static void checkXpCurveAndSources() throws Exception {
+        var rules = ProgressionRules.DEFAULT;
+        require(rules.xpForNextLevel(1) == 126 && rules.xpForNextLevel(10) == 450 && rules.xpForNextLevel(49) == 3726,
+                "Wrong quadratic level curve");
+        long total = 0;
+        for (int level = 0; level < rules.maxLevel(); level++) {
+            total += rules.xpForNextLevel(level);
+        }
+        require(total == 76_050, "Wrong total XP to the default maximum level");
+        var hardest = new ProgressionRules(ProgressionRules.LEVEL_LIMIT, 1_000_000, 100_000, ProgressionRules.QUADRATIC_LIMIT, 1);
+        require(hardest.xpForNextLevel(ProgressionRules.LEVEL_LIMIT - 1) <= ProgressionRules.XP_PER_LEVEL_LIMIT,
+                "A level can cost more than the stored XP limit");
+
+        var sources = rpg.medievalrpg.player.progression.XpSources.DEFAULT;
+        require(sources.monsterXp(20) == 10 && sources.monsterXp(300) == 150 && sources.monsterXp(1) == 1,
+                "Monster XP must be half its health and at least 1");
+        require(sources.oreXp(ResourceLocation.withDefaultNamespace("diamond_ore"), true) == 15
+                        && sources.oreXp(ResourceLocation.withDefaultNamespace("deepslate_iron_ore"), true) == 3
+                        && sources.oreXp(ResourceLocation.fromNamespaceAndPath("othermod", "tin_ore"), true) == 1
+                        && sources.oreXp(ResourceLocation.withDefaultNamespace("diamond_ore"), false) == 0,
+                "Wrong ore XP");
+        var json = rpg.medievalrpg.player.progression.XpSources.CODEC
+                .encodeStart(com.mojang.serialization.JsonOps.INSTANCE, sources).getOrThrow();
+        require(rpg.medievalrpg.player.progression.XpSources.CODEC
+                .parse(com.mojang.serialization.JsonOps.INSTANCE, json).getOrThrow().equals(sources), "XP sources did not round-trip");
+
+        Path directory = Files.createTempDirectory("medieval-rpg-xp-check-");
+        Path path = directory.resolve("xp_sources.json");
+        try {
+            var settings = new rpg.medievalrpg.config.XpSettings(path);
+            settings.loadAtStartup();
+            require(Files.isRegularFile(path) && settings.sources().equals(sources), "XP source defaults missing");
+            String invalid = "{\"schema_version\":1}";
+            Files.writeString(path, invalid);
+            settings.loadAtStartup();
+            require(settings.sources().equals(sources) && Files.readString(path).equals(invalid),
+                    "Invalid XP sources were applied or overwritten");
         } finally {
             Files.deleteIfExists(path);
             Files.deleteIfExists(directory);
@@ -165,7 +215,7 @@ public final class FoundationChecks {
         var baseProfile = PlayerProfile.create(FIRST_LOGIN);
         var initial = baseProfile.progression().orElseThrow();
         require(initial.equals(ProgressionState.INITIAL), "Old profile did not start at level zero");
-        var rules = new ProgressionRules(3, 100, 25, 5);
+        var rules = new ProgressionRules(3, 100, 25, 0, 5);
         var leveled = initial.gainXp(228, rules);
         require(leveled.level() == 2 && leveled.xp() == 3 && leveled.availablePoints() == 10, "Wrong multi-level reward");
         require(leveled.invested().isEmpty()

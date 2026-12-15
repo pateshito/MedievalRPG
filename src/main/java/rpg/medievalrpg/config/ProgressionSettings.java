@@ -18,8 +18,10 @@ import java.util.Set;
 
 public final class ProgressionSettings {
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Set<String> FIELDS = Set.of("schema_version", "max_level", "first_level_xp",
+    private static final Set<String> REQUIRED = Set.of("schema_version", "max_level", "first_level_xp",
             "extra_xp_per_level", "points_per_level");
+    /** Added after the first release: files written before it keep working with the default value. */
+    private static final String OPTIONAL = "quadratic_xp_per_level";
     private final Path path;
     private ProgressionRules rules = ProgressionRules.DEFAULT;
 
@@ -58,7 +60,7 @@ public final class ProgressionSettings {
             reader.beginObject();
             while (reader.hasNext()) {
                 String field = reader.nextName();
-                if (!FIELDS.contains(field) || values.has(field)) {
+                if (!(REQUIRED.contains(field) || field.equals(OPTIONAL)) || values.has(field)) {
                     throw new IOException("Unexpected or duplicate field: " + field);
                 }
                 if (reader.peek() != JsonToken.NUMBER) {
@@ -71,8 +73,8 @@ public final class ProgressionSettings {
                 values.addProperty(field, Integer.parseInt(number));
             }
             reader.endObject();
-            if (reader.peek() != JsonToken.END_DOCUMENT || !values.keySet().equals(FIELDS)) {
-                throw new IOException("Expected one object with fields " + FIELDS);
+            if (reader.peek() != JsonToken.END_DOCUMENT || !values.keySet().containsAll(REQUIRED)) {
+                throw new IOException("Expected one object with fields " + REQUIRED + " and optionally " + OPTIONAL);
             }
             return ProgressionRules.CODEC.parse(JsonOps.INSTANCE, values).getOrThrow(message -> new IOException(message));
         }

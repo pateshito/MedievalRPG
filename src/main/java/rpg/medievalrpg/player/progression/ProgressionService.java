@@ -5,14 +5,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageTypes;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Monster;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 import rpg.medievalrpg.Medievalrpg;
@@ -90,18 +86,6 @@ public final class ProgressionService {
                     next.level(), next.earnedPoints() - state.earnedPoints()), false);
         }
         return true;
-    }
-
-    public void onMonsterDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Monster monster && monster.getSpawnType() == MobSpawnType.NATURAL
-                && event.getSource().getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer)
-                && !player.isCreative() && !player.isSpectator() && event.getSource().getDirectEntity() == player
-                && event.getSource().is(DamageTypes.PLAYER_ATTACK)
-                && !monster.getPersistentData().getBoolean("medievalrpg:combat_xp_awarded")) {
-            if (awardXp(player, 10)) {
-                monster.getPersistentData().putBoolean("medievalrpg:combat_xp_awarded", true);
-            }
-        }
     }
 
     public void assign(ServerPlayer player, long revision, Map<RpgAttribute, Integer> points) {

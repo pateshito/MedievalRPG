@@ -50,20 +50,22 @@ public final class TrainingService {
         }
     }
 
-    public void onHarvest(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool) {
+    /** Returns false when the block was an ore or log placed by a player, which must not give any XP. */
+    public boolean onHarvest(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state, ItemStack tool) {
         if (!isTrainingBlock(state)) {
-            return;
+            return true;
         }
         var chunk = level.getChunkAt(pos);
         if (chunk.getData(ModAttachments.PLACED_TRAINING_BLOCKS).remove(pos.asLong())) {
             chunk.setUnsaved(true);
-            return;
+            return false;
         }
         if (state.is(Tags.Blocks.ORES) && tool.is(ItemTags.PICKAXES)) {
             award(player, TrainingTrack.MINING, 10);
         } else if (state.is(BlockTags.LOGS) && tool.is(ItemTags.AXES)) {
             award(player, TrainingTrack.WOODCUTTING, 10);
         }
+        return true;
     }
 
     private void award(ServerPlayer player, TrainingTrack track, int base) {

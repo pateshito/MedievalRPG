@@ -44,6 +44,7 @@ public final class Medievalrpg {
     public static final String MODID = "medievalrpg";
     private static TrainingService training;
     private static ProgressionService progression;
+    private static rpg.medievalrpg.player.progression.XpRewards xpRewards;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public Medievalrpg(IEventBus modBus, ModContainer container) {
@@ -52,11 +53,13 @@ public final class Medievalrpg {
         var settings = new ServerSettings(configDirectory.resolve("settings.json"));
         var progressionSettings = new ProgressionSettings(configDirectory.resolve("progression.json"));
         var tradeSettings = new TradeSettings(configDirectory.resolve("trade.json"));
+        var xpSettings = new rpg.medievalrpg.config.XpSettings(configDirectory.resolve("xp_sources.json"));
         NpcTrade.setCatalog(tradeSettings::catalog);
         var catalog = CharacterCatalog.loadBuiltIn();
         training = new TrainingService(catalog);
         var progression = new ProgressionService(progressionSettings, catalog);
         Medievalrpg.progression = progression;
+        xpRewards = new rpg.medievalrpg.player.progression.XpRewards(progression, xpSettings::sources);
         var profiles = new PlayerProfiles(settings, progression);
 
         var onboarding = new CharacterOnboarding(catalog, progression);
@@ -84,6 +87,7 @@ public final class Medievalrpg {
             skinSettings.reload();
             progressionSettings.loadAtStartup();
             tradeSettings.loadAtStartup();
+            xpSettings.loadAtStartup();
             LOGGER.info("Medieval RPG foundations initialized");
         });
         gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);
@@ -111,7 +115,8 @@ public final class Medievalrpg {
         var attributeEffects = new rpg.medievalrpg.player.progression.AttributeEffects(progression);
         gameBus.addListener(attributeEffects::onIncomingDamage);
         gameBus.addListener(attributeEffects::onPlayerTick);
-        gameBus.addListener(EventPriority.LOWEST, progression::onMonsterDeath);
+        gameBus.addListener(EventPriority.LOWEST, xpRewards::onMonsterDeath);
+        gameBus.addListener(EventPriority.LOWEST, xpRewards::onItemFished);
         gameBus.addListener(EventPriority.LOWEST, training::onPlace);
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
         gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
@@ -123,6 +128,10 @@ public final class Medievalrpg {
 
     public static ProgressionService progression() {
         return progression;
+    }
+
+    public static rpg.medievalrpg.player.progression.XpRewards xpRewards() {
+        return xpRewards;
     }
 
     public static void logCharacterLoadFailure(Throwable failure) {

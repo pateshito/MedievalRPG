@@ -25,6 +25,7 @@ En el arranque del servidor se lee `config/medieval_rpg/progression.json` y se g
   "max_level": 50,
   "first_level_xp": 100,
   "extra_xp_per_level": 25,
+  "quadratic_xp_per_level": 1,
   "points_per_level": 5
 }
 ```
@@ -35,11 +36,30 @@ En el arranque del servidor se lee `config/medieval_rpg/progression.json` y se g
 | `max_level` | 1–500 |
 | `first_level_xp` | 1–1.000.000 |
 | `extra_xp_per_level` | 1–100.000 |
+| `quadratic_xp_per_level` | 0–100, opcional (1 si falta) |
 | `points_per_level` | 1–100 |
 
-Se necesitan `first_level_xp + extra_xp_per_level × nivel actual` puntos de XP para subir. El excedente pasa al siguiente nivel y se descarta al alcanzar el máximo. Un archivo inválido se conserva y se registran los errores al arrancar con los valores predeterminados. Todos los campos son obligatorios.
+Se necesitan `first_level_xp + extra_xp_per_level × nivel + quadratic_xp_per_level × nivel²` puntos de XP para subir. Con los valores predeterminados, del nivel 1 al 2 cuesta 126, del 49 al 50 cuesta 3.726 y llegar a 50 cuesta 76.050 en total. Con `quadratic_xp_per_level` a 0 la curva es lineal, como antes de este campo. El excedente pasa al siguiente nivel y se descarta al alcanzar el máximo. Un archivo inválido se conserva y se registran los errores al arrancar con los valores predeterminados. Todos los campos son obligatorios salvo `quadratic_xp_per_level`, para que los archivos anteriores sigan siendo válidos.
 
 Los cambios requieren reiniciar el servidor lógico. Los niveles y puntos ya ganados se conservan. Reducir el máximo suspende las nuevas ganancias para perfiles en el máximo o por encima. El siguiente premio aplica la nueva curva a los jugadores que aún pueden subir.
+
+## Fuentes de XP
+
+En el arranque del servidor se lee `config/medieval_rpg/xp_sources.json` y se genera si falta. Define la XP RPG general de cada actividad. La XP de profesiones y maestrías es aparte.
+
+| Campo | Predeterminado | Uso |
+|---|---|---|
+| `schema_version` | 1 | Debe valer 1. |
+| `monster_health_factor` | 0,5 | XP por monstruo = vida máxima × factor, mínimo 1 (zombi 10, Wither 150). 0 desactiva la fuente. Cuenta el golpe cuerpo a cuerpo y las flechas o tridentes del jugador. Solo los monstruos de aparición natural, generación de chunks, estructuras, patrullas, eventos, jinetes y generadores de desafío, además del Wither y el dragón. Los de generador, huevo o comando no dan XP. |
+| `ore_xp` | carbón, cobre y cuarzo 1 · redstone y oro del Nether 2 · hierro 3 · lapislázuli 4 · oro 5 · diamante 15 · esmeralda 20 · restos ancestrales 30 | XP por bloque, con su variante de pizarra profunda. |
+| `default_ore_xp` | 1 | Bloques con la etiqueta `c:ores` que no están en `ore_xp`, como los minerales de otros mods. |
+| `crop_xp` | 1 | Cultivo maduro cosechado, verruga del Nether madura o cacao maduro. |
+| `fishing_xp` | 2 | Captura de pesca. |
+| `fishing_treasure_xp` | 5 | Captura con un tesoro: libro encantado, etiqueta, montura, caparazón de nautilo u objeto encantado. |
+| `trade_xp` | 1 | Compra o venta completada con un residente. |
+| `trade_daily_limit` | 20 | Operaciones con XP por jugador y día del juego. |
+
+Solo dan XP los bloques con la etiqueta `c:ores`, que son los que el mod protege contra colocar y romper el mismo bloque. Un mineral roto sin la herramienta adecuada no da XP. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados. Los cambios requieren reiniciar el servidor lógico.
 
 ## Skins de aldeanos
 
