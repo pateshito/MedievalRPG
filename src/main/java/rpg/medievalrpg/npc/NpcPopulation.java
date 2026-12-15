@@ -45,7 +45,7 @@ final class NpcPopulation extends SavedData {
         setDirty();
     }
 
-    private static NpcPopulation load(CompoundTag tag, HolderLookup.Provider registries) {
+    static NpcPopulation load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new NpcPopulation();
         for (var element : tag.getList("residents", Tag.TAG_COMPOUND)) {
             var row = (CompoundTag) element;
@@ -64,6 +64,8 @@ final class NpcPopulation extends SavedData {
                 member.nextBirth = row.getLong("next_birth");
                 member.work = row.contains("work", Tag.TAG_LONG) ? BlockPos.of(row.getLong("work")) : null;
                 member.role = row.getString("role");
+                member.trade = row.contains("trade", Tag.TAG_STRING) ? row.getString("trade")
+                        : NpcRoles.worker(member.role) ? member.role : "";
                 member.capital = row.contains("capital", Tag.TAG_LONG) ? Math.max(0, row.getLong("capital")) : -1;
                 var area = row.getIntArray("work_area");
                 member.workArea = area.length == 4 ? area : null;
@@ -95,6 +97,7 @@ final class NpcPopulation extends SavedData {
             row.putLong("next_birth", resident.nextBirth);
             row.putLong("village", resident.village.asLong());
             row.putString("role", resident.role);
+            row.putString("trade", resident.trade);
             if (resident.capital >= 0) row.putLong("capital", resident.capital);
             if (resident.workArea != null) row.putIntArray("work_area", resident.workArea);
             if (resident.home != null) row.putLong("home", resident.home.asLong());
@@ -134,6 +137,8 @@ final class NpcPopulation extends SavedData {
         BlockPos work;
         List<BlockPos> cropPositions;
         String role = "";
+        /** The trade the resident practises or, for an apprentice, is destined to; empty for a neighbour without one. */
+        String trade = "";
         /** Copper owned by the resident's shop; -1 until the shop opens for the first time. */
         long capital = -1;
         /** Ground the worker keeps to: {minX, minZ, maxX, maxZ}, the plot of its building. */

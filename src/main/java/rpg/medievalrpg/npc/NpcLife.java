@@ -40,6 +40,7 @@ public final class NpcLife {
     static final String HOUSEHOLD = "medievalrpg:household";
     static final String PARENT_A = "medievalrpg:parent_a";
     static final String PARENT_B = "medievalrpg:parent_b";
+    static final String TRADE = "medievalrpg:trade";
     private static final String LAST_MEAL = "medievalrpg:last_meal";
     private static final long DAY = 24_000;
     private static final int FAMILY_BREAD_RESERVE = 3;
@@ -68,7 +69,8 @@ public final class NpcLife {
         }
         var population = NpcPopulation.get(level);
         var resident = population.residents.get(villager.getUUID());
-        if (resident == null) {
+        boolean fresh = resident == null;
+        if (fresh) {
             resident = register(level, population, villager, MedievalVillagers.identity(villager).orElseThrow());
         }
         age(population, resident, level.getGameTime());
@@ -76,6 +78,16 @@ public final class NpcLife {
             event.setCanceled(true);
             villager.discard();
         } else {
+            if (resident.role.equals(NpcRoles.NEIGHBOR) && resident.work != null) {
+                // Neighbours used to track the job block they had claimed; they hold no post.
+                resident.work = null;
+                population.setDirty();
+            }
+            if (NpcRoles.dropJobSites(villager) || fresh) {
+                // A fresh villager's brain was built before its settlement tags existed: rebuild it without job seeking.
+                villager.refreshBrain(level);
+            }
+            NpcRoles.sync(level, resident, villager);
             var updated = villagers.refreshLifeStage(villager, resident.identity);
             if (!updated.equals(resident.identity)) {
                 resident.identity = updated;
@@ -106,6 +118,7 @@ public final class NpcLife {
                 : tag.contains(WORKER_BED) ? BlockPos.of(tag.getLong(WORKER_BED)) : null;
         resident.work = residential ? null : assignment;
         resident.role = role;
+        resident.trade = NpcRoles.worker(role) ? role : tag.getString(TRADE);
         var area = tag.getIntArray(WORK_AREA);
         resident.workArea = area.length == 4 ? area : null;
         if (tag.hasUUID(PARENT_A)) {
@@ -183,7 +196,10 @@ public final class NpcLife {
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (resident != null && resident.alive && resident.adult()) {
-            NpcWork.confine(resident, villager);
+            NpcRoutine.applySchedule(level, resident, villager);
+            if (!NpcWork.confine(resident, villager)) {
+                NpcRoutine.keepNearHome(resident, villager, level.getDayTime());
+            }
         }
     }
 
@@ -192,6 +208,9 @@ public final class NpcLife {
             return;
         }
         var population = NpcPopulation.get(level);
+        if (level.getGameTime() % 200 == 0) {
+            NpcRoles.fillVacancies(population);
+        }
         int budget = Math.min(8, population.living.size());
         for (int index = 0; index < budget && !population.living.isEmpty(); index++) {
             population.cursor %= population.living.size();
@@ -212,14 +231,7 @@ public final class NpcLife {
                 resident.identity = updated;
                 population.setDirty();
             }
-            if (resident.adult() && resident.role.equals("home")) {
-                var workplace = villager.getBrain().getMemory(MemoryModuleType.JOB_SITE)
-                        .filter(site -> site.dimension() == level.dimension()).map(GlobalPos::pos).orElse(null);
-                if (!java.util.Objects.equals(workplace, resident.work)) {
-                    resident.work = workplace;
-                    population.setDirty();
-                }
-            }
+            NpcRoles.sync(level, resident, villager);
             if (level.getNearestPlayer(villager, 32) != null) {
                 socialize(level, population, resident, villager);
                 routine(level, population, resident, villager);
@@ -236,8 +248,8 @@ public final class NpcLife {
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
             brain.setSchedule(CHILD_SCHEDULE);
             brain.updateActivityFromSchedule(level.getDayTime(), level.getGameTime());
-        } else if (resident.adult() && brain.getSchedule() == CHILD_SCHEDULE) {
-            brain.setSchedule(Schedule.VILLAGER_DEFAULT);
+        } else if (resident.adult() && brain.getSchedule() != NpcRoutine.ADULT_SCHEDULE) {
+            brain.setSchedule(NpcRoutine.ADULT_SCHEDULE);
             brain.updateActivityFromSchedule(level.getDayTime(), level.getGameTime());
         }
         if (brain.isActive(Activity.PANIC) || brain.isActive(Activity.HIDE)
@@ -260,6 +272,8 @@ public final class NpcLife {
             breakfast(level, villager);
         }
         BlockPos target;
+        int near = 2;
+        String errand = NpcRoutine.errand(resident, level.getDayTime());
         if (level.isThundering() || brain.isActive(Activity.REST) || time >= (resident.adult() ? 12_000 : CHILD_BEDTIME)) {
             target = resident.home != null ? resident.home : resident.village;
         } else if (resident.adult() && resident.work != null && time >= 2_000 && time < 9_500) {
@@ -269,10 +283,14 @@ public final class NpcLife {
         } else if (!resident.adult() && time < 8_500 && brain.isActive(Activity.PLAY)) {
             // Let vanilla seek and play with other children.
             return;
-        } else if (resident.adult() && time >= 10_000 && resident.identity.trait().equals("curious")) {
-            target = destination(population, resident, "inn");
+        } else if (errand != null) {
+            target = destination(population, resident, errand);
         } else if (!resident.adult() && time >= 8_500) {
             target = familyVisit(level, population, resident);
+        } else if (resident.adult() && resident.home != null) {
+            // Neighbours spend the day in and around their house.
+            target = resident.home;
+            near = NpcRoutine.HOME_NEAR;
         } else {
             target = resident.village;
         }
@@ -280,11 +298,12 @@ public final class NpcLife {
             // Workers live at their workplace: off-hours and evenings are spent inside the building too.
             target = resident.work;
         }
-        walkTo(level, villager, brain, target);
+        walkTo(level, villager, brain, target, near);
     }
 
-    private static void walkTo(ServerLevel level, Villager villager, net.minecraft.world.entity.ai.Brain<Villager> brain, BlockPos target) {
-        if (level.hasChunkAt(target) && target.distSqr(villager.blockPosition()) > 4
+    private static void walkTo(ServerLevel level, Villager villager, net.minecraft.world.entity.ai.Brain<Villager> brain,
+                               BlockPos target, int near) {
+        if (level.hasChunkAt(target) && target.distSqr(villager.blockPosition()) > near * near
                 && brain.getMemory(MemoryModuleType.WALK_TARGET)
                         .filter(walk -> walk.getTarget().currentBlockPosition().equals(target)).isEmpty()) {
             brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 0.5F, brain.isActive(Activity.REST) ? 1 : 2));
@@ -317,15 +336,42 @@ public final class NpcLife {
                 || Math.floorMod(level.getGameTime() / 20 + resident.id.hashCode(), 11) != 0) {
             return;
         }
+        long day = level.getDayTime() / DAY;
         for (var neighbor : level.getEntitiesOfClass(Villager.class, villager.getBoundingBox().inflate(4),
                 other -> other != villager && MedievalVillagers.isSettlementResident(other))) {
             var friend = population.residents.get(neighbor.getUUID());
-            if (friend != null && resident.village.equals(friend.village)) {
-                changeRelation(population, resident, friend.id, 2, DAY, level.getGameTime());
-                changeRelation(population, friend, resident.id, 2, DAY, level.getGameTime());
+            if (friend == null || !resident.village.equals(friend.village)) continue;
+            // Residents keep to their family; an outsider is only an acquaintance on the odd day.
+            int amount = family(resident, friend) ? 2 : acquainted(resident.id, friend.id, day) ? 1 : 0;
+            if (amount > 0) {
+                changeRelation(population, resident, friend.id, amount, DAY, level.getGameTime());
+                changeRelation(population, friend, resident.id, amount, DAY, level.getGameTime());
                 break;
             }
         }
+    }
+
+    /** Partners, parents, children, siblings and members of one household. */
+    static boolean family(NpcPopulation.Resident a, NpcPopulation.Resident b) {
+        return a.id.equals(b.partner) || b.id.equals(a.partner)
+                || a.id.equals(b.parentA) || a.id.equals(b.parentB) || b.id.equals(a.parentA) || b.id.equals(a.parentB)
+                || sharesParent(a, b) || a.household != null && a.household.equals(b.household);
+    }
+
+    /** One pair of non-relatives in eight gets on with each other on a given day. */
+    static boolean acquainted(UUID a, UUID b, long day) {
+        long pair = (a.getMostSignificantBits() ^ a.getLeastSignificantBits()) + (b.getMostSignificantBits() ^ b.getLeastSignificantBits());
+        long mixed = (pair ^ day * 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
+        return Math.floorMod(mixed ^ (mixed >>> 31), 8) == 0;
+    }
+
+    /** Vanilla gossip between settlement residents: always in the family, rarely with anyone else. */
+    public static boolean mayGossip(ServerLevel level, Villager speaker, Villager listener) {
+        if (!MedievalVillagers.isSettlementResident(speaker) || !MedievalVillagers.isSettlementResident(listener)) return true;
+        var population = NpcPopulation.get(level);
+        var a = population.residents.get(speaker.getUUID());
+        var b = population.residents.get(listener.getUUID());
+        return a == null || b == null || family(a, b) || acquainted(a.id, b.id, level.getDayTime() / DAY);
     }
 
     private static BlockPos destination(NpcPopulation population, NpcPopulation.Resident resident, String role) {
@@ -336,16 +382,15 @@ public final class NpcLife {
 
     private void familyTick(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
         long now = level.getGameTime();
-        if (!resident.adult() || resident.home == null || !resident.role.equals("home") || resident.nextBirth > now) {
+        if (!resident.adult() || resident.nextBirth > now || !householder(resident) && !NpcRoles.worker(resident.role)) {
             return;
         }
         resident.nextBirth = now + DAY;
         population.setDirty();
         if (resident.partner == null) {
             for (var other : population.living) {
-                if (other != resident && other.adult() && other.home != null && other.role.equals("home") && other.partner == null
-                        && resident.identity.female() != other.identity.female() && resident.village.equals(other.village)
-                        && other.home.distSqr(resident.home) <= 64 * 64 && !related(population, resident, other)) {
+                if (other != resident && other.partner == null && resident.identity.female() != other.identity.female()
+                        && mayMarry(resident, other) && !related(population, resident, other)) {
                     marry(population, resident, other);
                     break;
                 }
@@ -353,10 +398,23 @@ public final class NpcLife {
             return;
         }
         var partner = population.residents.get(resident.partner);
-        if (!NpcLifeSettings.BIRTHS.get() || !resident.identity.female() || partner == null || !partner.alive
-                || resident.identity.years() > 42 || population.living.size() >= NpcLifeSettings.POPULATION_LIMIT.get()
-                || !(level.getEntity(partner.id) instanceof Villager other) || villager.distanceToSqr(other) > 64
-                || !hasBread(villager) || !hasBread(other)) {
+        // Children are born in the neighbour's house; a couple of neighbours counts births on the woman's turn.
+        if (partner == null || !partner.alive || !householder(resident)
+                || householder(partner) && !resident.identity.female()) {
+            return;
+        }
+        var mother = resident.identity.female() ? resident : partner;
+        var father = mother == resident ? partner : resident;
+        // A worker partner stays in its building, so only a neighbour partner has to be at home with bread.
+        Villager other = null;
+        if (householder(partner)) {
+            if (!(level.getEntity(partner.id) instanceof Villager found) || villager.distanceToSqr(found) > 64 || !hasBread(found)) {
+                return;
+            }
+            other = found;
+        }
+        if (!NpcLifeSettings.BIRTHS.get() || mother.identity.years() > 42
+                || population.living.size() >= NpcLifeSettings.POPULATION_LIMIT.get() || !hasBread(villager)) {
             return;
         }
         var reserved = new HashSet<BlockPos>();
@@ -367,14 +425,33 @@ public final class NpcLife {
             if (!level.hasChunkAt(position) || reserved.contains(position)) continue;
             var state = level.getBlockState(position);
             if (!(state.getBlock() instanceof BedBlock) || state.getValue(BedBlock.PART) != BedPart.HEAD) continue;
-            if (villagers.spawnChild(level, position.immutable(), resident, partner)) {
+            if (villagers.spawnChild(level, position.immutable(), resident, mother, father,
+                    NpcRoles.inheritedTrade(mother, father))) {
                 takeBread(villager, FAMILY_BREAD_RESERVE);
-                takeBread(other, FAMILY_BREAD_RESERVE);
+                if (other != null) takeBread(other, FAMILY_BREAD_RESERVE);
                 resident.nextBirth = now + DAY * NpcLifeSettings.BIRTH_COOLDOWN_DAYS.get();
                 population.setDirty();
                 break;
             }
         }
+    }
+
+    /** A neighbour with a house, where its family lives. */
+    static boolean householder(NpcPopulation.Resident resident) {
+        return resident.role.equals(NpcRoles.NEIGHBOR) && resident.home != null && resident.household != null;
+    }
+
+    /**
+     * Two adults of one village can marry when at least one has a house for the family: two neighbours, or a worker
+     * and a neighbour. Two workers cannot, since neither has a house. They must live within 64 blocks of each other.
+     */
+    static boolean mayMarry(NpcPopulation.Resident a, NpcPopulation.Resident b) {
+        if (!a.adult() || !b.adult() || !a.alive || !b.alive || !a.village.equals(b.village)) return false;
+        boolean aHouse = householder(a), bHouse = householder(b);
+        if (!(aHouse && (bHouse || NpcRoles.worker(b.role)) || bHouse && NpcRoles.worker(a.role))) return false;
+        var anchorA = aHouse ? a.home : a.work;
+        var anchorB = bHouse ? b.home : b.work;
+        return anchorA != null && anchorB != null && anchorA.distSqr(anchorB) <= 64 * 64;
     }
 
     private static boolean related(NpcPopulation population, NpcPopulation.Resident a, NpcPopulation.Resident b) {
@@ -494,7 +571,7 @@ public final class NpcLife {
         return true;
     }
 
-    private static boolean sharesParent(NpcPopulation.Resident a, NpcPopulation.Resident b) {
+    static boolean sharesParent(NpcPopulation.Resident a, NpcPopulation.Resident b) {
         return a.parentA != null && (a.parentA.equals(b.parentA) || a.parentA.equals(b.parentB))
                 || a.parentB != null && (a.parentB.equals(b.parentA) || a.parentB.equals(b.parentB));
     }

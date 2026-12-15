@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Roles y rutina de los aldeanos
+
+- Los aldeanos de las aldeas del mod ya no buscan trabajo como los vanilla. Ningún vecino se queda con un bloque de trabajo libre y ningún trabajador pierde su oficio por no tener cerca su bloque. Los vecinos que habían cogido una profesión en un mundo existente vuelven a ser vecinos al cargarse.
+- El ayuntamiento y el almacén tienen un trabajador con oficio fijo: cartógrafo en el ayuntamiento y peletero en el almacén. Ya no se apropian de los bloques de trabajo de otros.
+- Un trabajador puede casarse con un vecino. Los hijos viven en la casa del vecino y nacen como aprendices del oficio del trabajador. Los hijos de dos vecinos heredan el aprendizaje de un padre si lo tiene.
+- Cuando muere un trabajador, su puesto pasa a un aprendiz adulto de ese oficio, que se muda al edificio con su cama y su profesión. Si no hay aprendiz, lo ocupa un vecino adulto sin oficio. Es el único caso en que alguien cambia de rol.
+- Los vecinos pasan el día en su casa y alrededor de ella en lugar de deambular por la plaza. Cada día unos cuantos salen a hacer un recado al mercado, la herrería o la posada y vuelven a casa: los curiosos más a menudo, los reservados menos.
+- Se acabaron las reuniones vanilla en la campana. Los aldeanos cotillean y hacen amistad sobre todo con su familia; con el resto, solo de vez en cuando.
+
 ## Atributos que hacen algo
 
 - Los nueve atributos tienen efecto. Destreza da críticos reales y daño de flechas. Sabiduría protege del daño mágico (pociones, brujas, evocadores, Wither, aliento de dragón, Warden). Carisma mejora los precios con los aldeanos. Suerte sube la suerte de Minecraft y el crítico. Agilidad añade velocidad de ataque y caídas sin daño. Resistencia añade resistencia al empuje y Vitalidad, regeneración de vida.

@@ -18,7 +18,6 @@ import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.npc.VillagerProfession;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -29,10 +28,10 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import rpg.medievalrpg.npc.MedievalVillagers;
+import rpg.medievalrpg.npc.NpcRoles;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -810,13 +809,6 @@ public final class StarterSettlement {
     private int populate(ServerLevel level, BuildSite site) {
         var plan = site.plan();
         int count = 0;
-        Map<StarterVillagePlan.Role, VillagerProfession> jobs = new EnumMap<>(StarterVillagePlan.Role.class);
-        jobs.put(StarterVillagePlan.Role.SMITHY, VillagerProfession.TOOLSMITH);
-        jobs.put(StarterVillagePlan.Role.FARM, VillagerProfession.FARMER);
-        jobs.put(StarterVillagePlan.Role.MARKET, VillagerProfession.SHEPHERD);
-        jobs.put(StarterVillagePlan.Role.GUILD, VillagerProfession.LIBRARIAN);
-        jobs.put(StarterVillagePlan.Role.INN, VillagerProfession.FISHERMAN);
-        jobs.put(StarterVillagePlan.Role.BARRACKS, VillagerProfession.WEAPONSMITH);
         var takenBeds = new java.util.HashSet<BlockPos>();
         for (var plot : plan.plots()) {
             if (plot.role() == StarterVillagePlan.Role.PLAZA) {
@@ -853,7 +845,7 @@ public final class StarterSettlement {
                     if (bed != null) takenBeds.add(bed);
                 }
                 if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
-                        jobs.getOrDefault(plot.role(), VillagerProfession.NONE), workArea, bed)) {
+                        NpcRoles.profession(role), workArea, bed)) {
                     count++;
                 }
             }

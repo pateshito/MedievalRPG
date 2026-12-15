@@ -101,7 +101,9 @@ public final class MedievalVillagers {
         return level.addFreshEntity(villager);
     }
 
-    boolean spawnChild(ServerLevel level, BlockPos bed, NpcPopulation.Resident mother, NpcPopulation.Resident father) {
+    /** A newborn in the householder's house, apprentice of {@code trade} (empty for none). */
+    boolean spawnChild(ServerLevel level, BlockPos bed, NpcPopulation.Resident householder, NpcPopulation.Resident mother,
+                       NpcPopulation.Resident father, String trade) {
         var child = EntityType.VILLAGER.create(level);
         if (child == null) return false;
         var random = level.getRandom();
@@ -119,10 +121,11 @@ public final class MedievalVillagers {
             child.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
             if (!level.noCollision(child)) continue;
             var tag = child.getPersistentData();
-            tag.putLong(NpcLife.VILLAGE, mother.village.asLong());
+            tag.putLong(NpcLife.VILLAGE, householder.village.asLong());
             tag.putLong(NpcLife.ASSIGNMENT, bed.asLong());
-            tag.putString(NpcLife.ROLE, "home");
-            tag.putLong(NpcLife.HOUSEHOLD, mother.household.asLong());
+            tag.putString(NpcLife.ROLE, NpcRoles.NEIGHBOR);
+            tag.putLong(NpcLife.HOUSEHOLD, householder.household.asLong());
+            if (!trade.isEmpty()) tag.putString(NpcLife.TRADE, trade);
             tag.putUUID(NpcLife.PARENT_A, mother.id);
             tag.putUUID(NpcLife.PARENT_B, father.id);
             return level.addFreshEntity(child);
