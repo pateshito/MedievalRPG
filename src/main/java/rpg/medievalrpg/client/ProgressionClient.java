@@ -57,6 +57,15 @@ public final class ProgressionClient {
             }
         });
         FamilySnapshot.setScreenHandler(snapshot -> Minecraft.getInstance().setScreen(new FamilyScreen(snapshot)));
+        rpg.medievalrpg.networking.DialoguePackets.setReplyHandler(reply -> {
+            if (Minecraft.getInstance().screen instanceof DialogueScreen dialogue) dialogue.reply(reply);
+        });
+        rpg.medievalrpg.networking.DialoguePackets.setScreenHandler(open -> {
+            var game = Minecraft.getInstance();
+            if (game.player != null && (game.screen == null || game.screen instanceof DialogueScreen)) {
+                game.setScreen(new DialogueScreen(open));
+            }
+        });
         RebirthPackets.setPromptHandler(prompt -> Minecraft.getInstance().setScreen(new RebirthScreen(prompt)));
         CharacterOnboarding.setScreenHandler(context -> {
             var game = Minecraft.getInstance();

@@ -1,1 +1,6 @@
-{"parent": "medievalrpg:block/guild_board"}
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "medievalrpg:item/guild_board"
+  }
+}

@@ -126,7 +126,8 @@ final class NpcPopulation extends SavedData {
 
     static final class Resident {
         final UUID id;
-        final String surname;
+        /** Apellido de la familia; cambia al casarse si el habitante se une a la casa de su cónyuge. */
+        String surname;
         NpcIdentity identity;
         boolean alive;
         long nextBirthday;
@@ -143,6 +144,9 @@ final class NpcPopulation extends SavedData {
         long capital = -1;
         /** Ground the worker keeps to: {minX, minZ, maxX, maxZ}, the plot of its building. */
         int[] workArea;
+        /** Cells inside the worker's building, not saved: worked out again from the world now and then. */
+        java.util.Set<BlockPos> interior;
+        long interiorUntil;
         UUID partner;
         UUID parentA;
         UUID parentB;

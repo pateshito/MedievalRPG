@@ -45,16 +45,16 @@ public final class WorkerHomeTests {
 
         var outside = helper.absolutePos(new BlockPos(8, 2, 8));
         brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(outside, 0.5F, 1));
-        check(NpcWork.confine(resident, villager), "a walk out of the plot was not cancelled");
+        check(NpcWork.confine(helper.getLevel(), resident, villager), "a walk out of the plot was not cancelled");
         check(brain.getMemory(MemoryModuleType.WALK_TARGET).isEmpty(), "the worker still walks out of its plot");
 
         var inside = helper.absolutePos(new BlockPos(5, 2, 5));
         brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(inside, 0.5F, 1));
-        check(!NpcWork.confine(resident, villager), "a walk inside the plot was cancelled");
+        check(!NpcWork.confine(helper.getLevel(), resident, villager), "a walk inside the plot was cancelled");
 
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.teleportTo(outside.getX() + 0.5, outside.getY(), outside.getZ() + 0.5);
-        NpcWork.confine(resident, villager);
+        NpcWork.confine(helper.getLevel(), resident, villager);
         check(brain.getMemory(MemoryModuleType.WALK_TARGET)
                         .filter(walk -> walk.getTarget().currentBlockPosition().equals(resident.work)).isPresent(),
                 "a worker outside its plot was not sent back to its station");
@@ -63,13 +63,63 @@ public final class WorkerHomeTests {
         guard.role = "barracks";
         guard.work = resident.work;
         brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(outside, 0.5F, 1));
-        check(!NpcWork.confine(guard, villager), "a patrolling guard was confined");
+        check(!NpcWork.confine(helper.getLevel(), guard, villager), "a patrolling guard was confined");
 
         var saved = new NpcPopulation();
         saved.add(resident);
         var tag = saved.save(new CompoundTag(), helper.getLevel().registryAccess());
         var row = tag.getList("residents", 10).getCompound(0);
         check(row.getIntArray("work_area").length == 4, "the work area was not saved");
+        villager.discard();
+        helper.succeed();
+    }
+
+    /** A worker whose station is under a roof stays inside the building, not just inside its plot. */
+    @GameTest(template = PLATFORM)
+    public static void workersStayInsideTheirBuilding(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // A 4×4 room: walls at x and z 1 and 6, from y 2 to 4, a roof at y 5, and an open doorway on the south side.
+        for (int x = 1; x <= 6; x++) {
+            for (int z = 1; z <= 6; z++) {
+                helper.setBlock(x, 5, z, net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+                if (x == 1 || x == 6 || z == 1 || z == 6) {
+                    for (int y = 2; y <= 4; y++) helper.setBlock(x, y, z, net.minecraft.world.level.block.Blocks.OAK_PLANKS);
+                }
+            }
+        }
+        helper.setBlock(3, 2, 6, net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState());
+        helper.setBlock(3, 3, 6, net.minecraft.world.level.block.Blocks.OAK_DOOR.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        helper.setBlock(2, 2, 2, net.minecraft.world.level.block.Blocks.SMITHING_TABLE);
+
+        var villager = EntityType.VILLAGER.spawn(level, helper.absolutePos(new BlockPos(4, 2, 4)), MobSpawnType.COMMAND);
+        check(villager != null, "the villager did not spawn");
+        villager.setNoAi(true);
+        var identity = new NpcIdentity("Hugo", ResourceLocation.parse("medievalrpg:human"), "curious", false, 40, Optional.empty());
+        var resident = new NpcPopulation.Resident(villager.getUUID(), identity, "Smith", true, Long.MAX_VALUE);
+        resident.role = "smithy";
+        resident.work = helper.absolutePos(new BlockPos(2, 2, 2));
+        var corner = helper.absolutePos(new BlockPos(0, 2, 0));
+        resident.workArea = new int[]{corner.getX(), corner.getZ(), corner.getX() + 8, corner.getZ() + 8};
+        check(NpcWork.interior(level, resident).size() >= NpcWork.MIN_INTERIOR, "the room was not seen as a building");
+        var brain = villager.getBrain();
+
+        // Still inside the plot, but outdoors: cancelled.
+        var yard = helper.absolutePos(new BlockPos(7, 2, 7));
+        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(yard, 0.5F, 1));
+        check(NpcWork.confine(level, resident, villager), "a walk out of the building was not cancelled");
+        check(brain.getMemory(MemoryModuleType.WALK_TARGET).isEmpty(), "the worker still walks out of its building");
+
+        var room = helper.absolutePos(new BlockPos(5, 2, 5));
+        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(room, 0.5F, 1));
+        check(!NpcWork.confine(level, resident, villager), "a walk inside the building was cancelled");
+
+        brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        villager.teleportTo(yard.getX() + 0.5, yard.getY(), yard.getZ() + 0.5);
+        NpcWork.confine(level, resident, villager);
+        check(brain.getMemory(MemoryModuleType.WALK_TARGET)
+                        .filter(walk -> walk.getTarget().currentBlockPosition().equals(resident.work)).isPresent(),
+                "a worker in the yard was not sent back to its station");
         villager.discard();
         helper.succeed();
     }

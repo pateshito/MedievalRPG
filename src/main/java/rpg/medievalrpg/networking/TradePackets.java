@@ -41,7 +41,10 @@ public final class TradePackets {
     }
 
     /** One line of the shop. For sales {@code available} is the stock; for purchases, how many the NPC still takes. */
+    /** {@code available} es {@link #REFUSED} si el aldeano no quiere vender eso a este jugador. */
     public record Entry(ItemStack item, long price, int available) {
+        public static final int REFUSED = -1;
+
         static final StreamCodec<RegistryFriendlyByteBuf, Entry> CODEC = StreamCodec.composite(
                 ItemStack.STREAM_CODEC, Entry::item, ByteBufCodecs.VAR_LONG, Entry::price,
                 ByteBufCodecs.VAR_INT, Entry::available, Entry::new);

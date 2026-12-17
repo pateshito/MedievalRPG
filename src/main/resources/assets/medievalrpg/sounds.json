@@ -1,0 +1,82 @@
+{
+  "voice.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/u1",
+        "preload": true
+      }
+    ]
+  }
+}

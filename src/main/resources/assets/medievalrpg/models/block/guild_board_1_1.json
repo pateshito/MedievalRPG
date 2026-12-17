@@ -1,0 +1,147 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "minecraft:block/dark_oak_planks",
+  "board": "medievalrpg:block/guild_board",
+  "wood": "minecraft:block/dark_oak_planks",
+  "back": "minecraft:block/spruce_planks"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    6
+   ],
+   "to": [
+    16,
+    16,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5.3333,
+      0.0,
+      10.6667,
+      5.3333
+     ],
+     "texture": "#board"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#back"
+    },
+    "east": {
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ],
+     "texture": "#wood"
+    },
+    "west": {
+     "uv": [
+      6,
+      0,
+      10,
+      16
+     ],
+     "texture": "#wood"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      16,
+      10
+     ],
+     "texture": "#wood"
+    },
+    "down": {
+     "uv": [
+      0,
+      6,
+      16,
+      10
+     ],
+     "texture": "#wood"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    14,
+    3
+   ],
+   "to": [
+    16,
+    16,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#wood"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      2
+     ],
+     "texture": "#wood"
+    },
+    "east": {
+     "uv": [
+      3,
+      0,
+      13,
+      2
+     ],
+     "texture": "#wood"
+    },
+    "west": {
+     "uv": [
+      3,
+      0,
+      13,
+      2
+     ],
+     "texture": "#wood"
+    },
+    "up": {
+     "uv": [
+      0,
+      3,
+      16,
+      13
+     ],
+     "texture": "#wood"
+    },
+    "down": {
+     "uv": [
+      0,
+      3,
+      16,
+      13
+     ],
+     "texture": "#wood"
+    }
+   }
+  }
+ ]
+}

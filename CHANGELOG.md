@@ -1,5 +1,72 @@
 # Historial de cambios
 
+## Fase 12 — Encargos de los aldeanos
+
+- Cada 15 minutos de juego activo, cada aldea con un jugador cerca elige al azar a un adulto sin encargos pendientes, y este ofrece un encargo según su oficio. El herrero pide hierro o carbón, el granjero harina de hueso o semillas, el sastre cuero, hilo o lana, el tabernero patatas, zanahorias o miel, y el gremio papel o caza de monstruos. Los guardias piden cazar zombis, esqueletos o arañas, el ayuntamiento troncos o piedra, el almacén trigo, y los vecinos pan, troncos, antorchas o que se limpien de monstruos los alrededores. Se prefiere lo que le falta al taller para producir.
+- Una oferta que nadie acepta caduca a los 30 minutos. El reloj es tiempo de servidor activo: no corre con la partida pausada ni con el servidor apagado, y dormir o `/time set` no lo cambian. Tras una pausa larga no salen ofertas de golpe.
+- Sobre el aldeano aparece un «!» dorado si tiene una oferta, un «?» gris si tienes un encargo suyo en curso y un «?» dorado si ya puedes entregarlo. Los encargos de otro jugador no se te muestran.
+- En la conversación aparece el botón **Encargo**. La ventana muestra lo que pide, la recompensa en monedas y XP y el tiempo que le queda a la oferta, con botones para aceptar, entregar y abandonar. La tecla **J** abre el diario con tus encargos y su progreso desde cualquier sitio.
+- Solo un jugador puede aceptar cada oferta, y como mucho se llevan 3 a la vez. Un aldeano que te odia no te pide nada. Al entregar, el servidor quita los objetos una sola vez, paga en la bolsa (o en monedas si no hay bolsa o no cabe), da XP y sube la amistad. El aldeano guarda lo entregado en su inventario, así que su taller puede usarlo.
+- Un tendero aparta la recompensa de su capital al ofrecer el encargo y la recupera si caduca o fracasa. Un vecino sin capital paga con dinero de la aldea.
+- Si el aldeano muere, su encargo fracasa. Abandonar un encargo también lo da por fracasado y baja un poco la amistad. Un encargo terminado, fracasado o caducado no vuelve nunca.
+- Todo es configurable en `config/medieval_rpg/errands.json`: intervalo, duración de la oferta, alcance por aldea o global, radio de actividad, límites y la lista de encargos por oficio.
+- Comandos de administración: `/rpg errands list` muestra los encargos abiertos y lo que falta para la próxima ronda, y `/rpg errands round` fuerza una ronda en todas las aldeas.
+
+## Nombres y apellidos aleatorios
+
+- Los aldeanos reciben un nombre al azar de una lista de 219 nombres de hombre y 209 de mujer. Al fundar una aldea, cada familia sortea uno de 322 apellidos. Se evita repetir nombres y apellidos dentro de la misma aldea mientras queden libres.
+- Los apellidos siguen el linaje: los hijos llevan el del padre y cada cónyuge conserva el suyo, así que un matrimonio ya no parece de primos. Las madres llevan su apellido de soltera. Dos familias distintas de la misma aldea no comparten apellido mientras queden libres.
+- Las familias fundadoras tienen sentido: cada casa es un matrimonio (de edades parecidas) o, en dos de cada cinco, un viudo o una viuda con su hijo. El niño tiene padre y madre: el que vive con él y el cónyuge difunto. Ya no hay niños de 5 años cuyos padres murieron con más de 50, ni niños viviendo solos: si el adulto de la casa no llega a aparecer, el segundo habitante también es adulto.
+- Todos los adultos fundadores, también los trabajadores, tienen padres ya fallecidos que los tuvieron con edades creíbles (el padre entre 20 y 37 años, la madre entre 18 y 35).
+- Dos aldeanos solo se casan si no se llevan más de 12 años.
+- Los antepasados del árbol genealógico también tienen nombres al azar, y la conversación muestra nombre y apellido.
+- Los aldeanos vanilla de otras aldeas tienen un nombre fijo de la misma lista.
+- Las listas están en `data/medievalrpg/villager_names.json`. Para usar las tuyas, copia ese archivo a `config/medieval_rpg/villager_names.json` y edítalo. Los aldeanos y las familias que ya existían no cambian: las reglas nuevas se aplican a las aldeas nuevas.
+
+## Aldeanos que te odian
+
+- Cada aldeano tiene una opinión de ti antes de conocerte, solo porque existes. A la mayoría le das igual y a algunos les caes bien de entrada, pero hay quien te tiene manía y quien te odia sin motivo. Es siempre la misma para ese aldeano y ese jugador, así que otro jugador puede caerle bien.
+- Depende del carácter: los gruñones, los orgullosos y los reservados odian con más facilidad, los alegres y los pacientes casi nunca, y los niños son más confiados.
+- Quien te odia de nacimiento es rencoroso: la amistad que ganas con él se reduce a la mitad. Se le puede ganar, pero cuesta.
+- **Hostil (amistad −20 o menos):** te saluda con desprecio, te insulta cuando una charla sale mal y reconoce de mala gana cuando sale bien. Te cobra un 25 % más, te paga un 20 % menos y no te vende la cuarta parte más cara de su mercancía. No te enseña oficios y, si es el instructor, no te da misiones de clase. El tablero del gremio sigue funcionando.
+- **Enemigo (−50 o menos):** te insulta solo con verte («Hueles a establo»). Te cobra un 60 % más, te paga un 40 % menos y no te vende la mitad más cara de su mercancía.
+- **Amigo íntimo (+50 o más):** te hace un 10 % de descuento y te paga un 5 % más.
+- En la tienda, lo que no te vende aparece como «No te lo vende». Al abrirla, un aviso te dice que no le caes bien.
+- Los aldeanos que ya te conocían conservan su amistad. La actitud innata solo cuenta con los que aún no te conocen.
+
+## Socializar con los aldeanos
+
+- La conversación tiene un botón **Socializar** con seis formas de hablarle al aldeano: **Charlar**, **Bromear**, **Halagar**, **Contar algo**, **Preguntar** (por su vida) y **Animar**. El aldeano responde con su voz, y la amistad sube o baja según cómo le siente. Un «+4 ♥» o «−3 ♥» flotante lo indica.
+- Cada forma de hablar abre una lista de frases concretas: hay ocho de cada una, 48 en total, y se ofrecen cuatro al azar, distintas cada vez. Por ejemplo, en Bromear puede salir el chiste de la gallina, el del fraile o burlarse de la nariz del molinero. En Preguntar, por su familia, por su trabajo o por si le llega el dinero.
+- Cada frase toca temas: comida, trabajo, familia, aventuras, naturaleza, cotilleos, fe, dinero, animales o música. A cada aldeano le encantan dos y detesta otros dos, siempre los mismos. Una frase sobre un tema favorito sale mucho mejor y da más amistad, y el aldeano lo dice («¡Ay, la comida! Podría hablar de eso todo el día»). Uno que detesta sale mucho peor y quita más («No me hables de dioses»). Así se van descubriendo sus gustos.
+- Algunas frases son arriesgadas, como burlarse de alguien, el chiste del fraile o preguntar por el dinero: salen bien menos a menudo, pero ganan o pierden más. Otras son seguras, como «¿Qué tal te ha ido el día?», y dan poco pero casi nunca fallan.
+- Repetir una frase de las tres últimas aburre, y usar la misma forma de hablar dos veces seguidas resta un poco.
+- Cada aldeano tiene un carácter. A los tres de antes (paciente, curioso, reservado) se suman alegre, gruñón, orgulloso y tímido, cada uno con sus propios saludos. A cada carácter le gustan cosas distintas: al orgulloso le encantan los halagos y que le pregunten por su vida, al reservado le incomoda que le adulen, el gruñón odia las bromas pero agradece que le dejen quejarse, el curioso quiere historias y el alegre se ríe de todo. A los niños les gustan más las bromas y las historias.
+- El ánimo de cada aldeano cambia cada día, de «un humor de perros» a «un humor excelente». Los alegres suelen estar de mejor humor y los gruñones de peor. La lluvia y la noche lo empeoran, y una buena charla lo mejora durante un rato. Con buen ánimo todo sale mejor, y **Animar** solo funciona si el aldeano está de bajón.
+- El carácter, el ánimo y la amistad se ven bajo el diálogo: enemigo, hostil, desconocido, conocido, amigo, buen amigo o mejor amigo, con una barra.
+- A partir de la cuarta charla seguida se gana menos. Tras ocho en dos minutos, el aldeano se cansa de hablar y hay que dejarle un rato.
+- La amistad es la misma que ya cambiaban el pan, los saludos y los golpes. A partir de 20 el aldeano saluda como amigo y por debajo de −20 como hostil. Los aldeanos vanilla también guardan la amistad. Charlar no retrasa el siguiente regalo de pan.
+- Mientras hablas con un aldeano, deja lo que estaba haciendo: se te acerca si estás a más de dos bloques y medio, se queda quieto delante de ti y te mira. Al cerrar la conversación (Adiós, Escape o alejarte más de 8 bloques) vuelve a su rutina. Vale también para los aldeanos vanilla y el comerciante ambulante. Si duerme, no se levanta.
+- El protocolo de red pasa a la versión 15.
+
+## Conversaciones con los aldeanos
+
+- Hablar con cualquier aldeano (clic derecho con la mano vacía) abre una ventana de diálogo en la parte baja de la pantalla, con su nombre y edad en una cinta y el aldeano todavía visible en el mundo. Vale para todos: vecinos, trabajadores con oficio, el instructor de clase, aldeanos vanilla de otras aldeas y el comerciante ambulante.
+- Comerciar y pedir misiones se hace ahora desde la conversación: los aldeanos con tienda o lecciones tienen un botón **Comerciar** y el instructor de clase, **Misiones**. Mayús + clic derecho sigue mostrando la familia y entregando pan o materiales.
+- Los aldeanos y el comerciante ambulante ya no hacen sus sonidos vanilla (murmullos, sí/no, comercio, trabajo, celebración, daño y muerte). Solo se les oye cuando hablas con ellos. Los pasos se siguen oyendo.
+- El texto aparece letra a letra y el aldeano balbucea mientras habla, una sílaba por letra, con pausas en comas y puntos y el tono algo más alto al final de las preguntas. Un clic sobre el diálogo (o Espacio) muestra la frase entera al instante.
+- Cada aldeano tiene su voz: cuatro masculinas (grave, ronca, cálida, animada) y cuatro femeninas (suave, dulce, clara, aguda). Se sortea según su género y no cambia nunca. Los niños hablan más agudo y más rápido. El volumen sigue el control «Voz/Habla» de las opciones de sonido.
+- Botones: **Charlar** dice otra frase de su repertorio (cuatro por carácter: paciente, curioso, reservado, niño, amigo, hostil o comerciante), **Familia** abre su árbol genealógico (solo habitantes de las aldeas del mod) y **Adiós** cierra. Los aldeanos vanilla reciben un género, una voz y un carácter fijos sorteados a partir de su UUID. La ventana se cierra sola si el aldeano se aleja más de 8 bloques.
+- Los sonidos se generan con `tools/villager_voice.py`.
+- El protocolo de red pasa a la versión 14: cliente y servidor deben actualizarse a la vez.
+
+## Tablero del gremio grande y trabajadores dentro de su edificio
+
+- El tablero del gremio mide ahora 3 bloques de ancho y 2 de alto, para que se vea desde la calle: un panel de madera con un estandarte rojo con escudo y espadas y cuatro avisos clavados. Al colocarlo desde el inventario se construye entero si hay sitio, al romper cualquier pieza se rompe todo y suelta un solo tablero, y usar cualquier pieza abre las misiones. No lo mueven los pistones.
+- En las aldeas nuevas se coloca a un lado de la puerta del gremio, sin taparla, mirando a la calle. Si el suelo no es plano, se apoya en postes de abeto.
+- El tablero de un bloque de las versiones anteriores crece solo a 3×2 cuando un jugador está cerca, si tiene sitio.
+- Los trabajadores (herrero, granjero, sastre, tabernero, maestro e instructor del gremio, ayuntamiento y almacén) ya no deambulan por el patio de su parcela: se quedan dentro de su edificio. Si alguno está fuera, vuelve a su puesto. El granjero sí sale a cosechar sus cultivos. Si el puesto de un trabajador no está bajo techo, sigue limitado a su parcela como antes.
+
 ## Habilidades de clase y misiones de clase (bloque 6, primera parte)
 
 - Cada clase tiene ya tres habilidades: dos activas y una pasiva, 30 en total. No hay puntos de habilidad: cada una se aprende completando su misión de clase, y solo se ven las de tu clase. Las misiones van en orden: la segunda pide haber aprendido la primera, y cada una pide un nivel (2, 5 y 8).
@@ -13,6 +80,7 @@
 - El libro del personaje (tecla P) es ahora el menú del personaje, con cuatro pestañas: Resumen, Atributos, Estadísticas y Habilidades. Recuerda la última pestaña abierta.
 - **Resumen:** tu personaje en un marco, que sigue al ratón, junto con nombre, raza, clase, nivel y XP, y una descripción de la clase. Debajo van vida, maná, estamina y armadura actuales, habilidades aprendidas, puntos sin repartir y las misiones en curso con su progreso.
 - **Habilidades** (diseño «Libro»): una cuadrícula con las activas arriba y las pasivas abajo, diez casillas cada una. Las que faltan llevan candado. Al elegir una, su página dice qué hace con números calculados con tus atributos, cuánto cuesta, su recarga, cómo escala y, si está bloqueada, qué misión la da y desde qué nivel.
+- Si el texto de la página no cabe, se desplaza con la rueda del ratón y una barra roja a la derecha indica la posición.
 - Arrastra una habilidad activa a Z, X o C para equiparla. Arrastrarla fuera de su tecla o hacer clic derecho en la tecla la vacía. Las pasivas aprendidas tienen un botón para activarlas o desactivarlas.
 - En Estadísticas, maná, estamina, su regeneración y el daño mágico ya no llevan la marca de «sin uso todavía».
 

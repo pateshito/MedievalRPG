@@ -1,0 +1,654 @@
+package rpg.medievalrpg.npc;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.economy.Wallet;
+import rpg.medievalrpg.networking.ErrandPackets;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import java.util.function.Supplier;
+
+/**
+ * Personal errands of settlement villagers (master specification, section 22).
+ *
+ * <p>The clock is a counter of server ticks kept in the overworld's saved data: it only moves while the server runs
+ * and is not paused, and sleeping or {@code /time set} do not touch it. Every {@code interval} of that time, each
+ * settlement with a player nearby picks a random adult resident with nothing pending and offers one errand that suits
+ * its role, preferring materials its workshop lacks. An offer nobody accepts expires after {@code offer} minutes.
+ * The next round is always scheduled from the current time, so a long pause never produces a burst of offers.
+ *
+ * <p>One player takes an offer; from then on only that player sees it. A shopkeeper puts the reward aside from its
+ * capital when it makes the offer and gets it back if the errand expires or fails; a neighbour without capital pays
+ * from the village, an explicit money source. Delivered goods go into the villager's inventory, where its workshop
+ * can use them. Finished, failed and expired errands are removed and never come back.
+ */
+public final class NpcErrands {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    /** How close the player has to be to the villager to accept or hand in. */
+    public static final double REACH = 8;
+    /** Villagers farther than this from a player show it no marks. */
+    static final double MARK_RANGE = 64;
+    private static final RandomSource RANDOM = RandomSource.create();
+    private static Supplier<ErrandCatalog> catalog = () -> ErrandCatalog.DEFAULT;
+    /** The marks each player was last sent, so an unchanged list is not sent again. */
+    private static final Map<ServerPlayer, List<ErrandPackets.Mark>> SENT_MARKS = new WeakHashMap<>();
+    /** The villager each player opened the journal from, to refresh the same view after an answer. */
+    private static final Map<ServerPlayer, UUID> OPENED_FROM = new WeakHashMap<>();
+
+    public enum State {
+        AVAILABLE, ACCEPTED, IN_PROGRESS, READY_TO_TURN_IN, COMPLETED, FAILED, EXPIRED;
+
+        /** Taken by a player and not finished yet. */
+        public boolean taken() {
+            return this == ACCEPTED || this == IN_PROGRESS || this == READY_TO_TURN_IN;
+        }
+
+        public boolean open() {
+            return this == AVAILABLE || taken();
+        }
+    }
+
+    static final class Errand {
+        final UUID id;
+        final String definition;
+        final String type;
+        final String target;
+        final int count;
+        final long copper;
+        final int xp;
+        final int friendship;
+        final int timeLimitTicks;
+        final UUID giver;
+        final String giverName;
+        final BlockPos village;
+        final long created;
+        final long offerUntil;
+        /** Whether the reward was put aside from the giver's capital. */
+        final boolean funded;
+        State state = State.AVAILABLE;
+        UUID player;
+        int progress;
+        /** Clock time by which an accepted errand has to be handed in; 0 without a limit. */
+        long deadline;
+
+        Errand(UUID id, String definition, String type, String target, int count, long copper, int xp, int friendship,
+               int timeLimitTicks, UUID giver, String giverName, BlockPos village, long created, long offerUntil,
+               boolean funded) {
+            this.id = id;
+            this.definition = definition;
+            this.type = type;
+            this.target = target;
+            this.count = count;
+            this.copper = copper;
+            this.xp = xp;
+            this.friendship = friendship;
+            this.timeLimitTicks = timeLimitTicks;
+            this.giver = giver;
+            this.giverName = giverName;
+            this.village = village;
+            this.created = created;
+            this.offerUntil = offerUntil;
+            this.funded = funded;
+        }
+
+        boolean gather() {
+            return ErrandCatalog.GATHER.equals(type);
+        }
+
+        CompoundTag save() {
+            var tag = new CompoundTag();
+            tag.putUUID("id", id);
+            tag.putString("definition", definition);
+            tag.putString("type", type);
+            tag.putString("target", target);
+            tag.putInt("count", count);
+            tag.putLong("copper", copper);
+            tag.putInt("xp", xp);
+            tag.putInt("friendship", friendship);
+            tag.putInt("time_limit", timeLimitTicks);
+            tag.putUUID("giver", giver);
+            tag.putString("giver_name", giverName);
+            tag.putLong("village", village.asLong());
+            tag.putLong("created", created);
+            tag.putLong("offer_until", offerUntil);
+            tag.putBoolean("funded", funded);
+            tag.putString("state", state.name());
+            if (player != null) tag.putUUID("player", player);
+            tag.putInt("progress", progress);
+            tag.putLong("deadline", deadline);
+            return tag;
+        }
+
+        static Errand load(CompoundTag tag) {
+            var errand = new Errand(tag.getUUID("id"), tag.getString("definition"), tag.getString("type"),
+                    tag.getString("target"), Math.max(1, tag.getInt("count")),
+                    Math.clamp(tag.getLong("copper"), 0, Currency.MAX_BALANCE), Math.max(0, tag.getInt("xp")),
+                    Math.max(0, tag.getInt("friendship")), Math.max(0, tag.getInt("time_limit")), tag.getUUID("giver"),
+                    tag.getString("giver_name"), BlockPos.of(tag.getLong("village")), tag.getLong("created"),
+                    tag.getLong("offer_until"), tag.getBoolean("funded"));
+            try {
+                errand.state = State.valueOf(tag.getString("state"));
+            } catch (IllegalArgumentException unknown) {
+                errand.state = State.FAILED;
+            }
+            errand.player = tag.hasUUID("player") ? tag.getUUID("player") : null;
+            errand.progress = Math.clamp(tag.getInt("progress"), 0, errand.count);
+            errand.deadline = tag.getLong("deadline");
+            return errand;
+        }
+    }
+
+    /** Errands and their clock, kept with the overworld. */
+    static final class Data extends SavedData {
+        private static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load);
+        long clock;
+        long nextRound = -1;
+        final Map<UUID, Errand> errands = new LinkedHashMap<>();
+        /** The last resident of each village that made an offer, so the next round picks someone else. */
+        final Map<Long, UUID> lastGiver = new LinkedHashMap<>();
+
+        static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_errands");
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            var data = new Data();
+            data.clock = Math.max(0, tag.getLong("clock"));
+            data.nextRound = tag.contains("next_round") ? tag.getLong("next_round") : -1;
+            for (var element : tag.getList("errands", Tag.TAG_COMPOUND)) {
+                var row = (CompoundTag) element;
+                if (!row.hasUUID("id") || !row.hasUUID("giver")) continue;
+                var errand = Errand.load(row);
+                if (errand.state.open()) data.errands.put(errand.id, errand);
+            }
+            var last = tag.getCompound("last_giver");
+            for (String key : last.getAllKeys()) {
+                try {
+                    if (last.hasUUID(key)) data.lastGiver.put(Long.parseLong(key), last.getUUID(key));
+                } catch (NumberFormatException ignored) {
+                    // A key written by another version; dropping it only allows a repeated giver once.
+                }
+            }
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            tag.putInt("version", 1);
+            tag.putLong("clock", clock);
+            tag.putLong("next_round", nextRound);
+            var rows = new ListTag();
+            for (var errand : errands.values()) rows.add(errand.save());
+            tag.put("errands", rows);
+            var last = new CompoundTag();
+            lastGiver.forEach((village, giver) -> last.putUUID(Long.toString(village), giver));
+            tag.put("last_giver", last);
+            return tag;
+        }
+    }
+
+    private NpcErrands() {}
+
+    public static void setCatalog(Supplier<ErrandCatalog> source) {
+        catalog = source;
+    }
+
+    static ErrandCatalog catalog() {
+        return catalog.get();
+    }
+
+    // ---- clock and rounds
+
+    public static void onServerTick(ServerTickEvent.Post event) {
+        var server = event.getServer();
+        var data = Data.get(server);
+        data.clock++;
+        if (data.nextRound < 0) data.nextRound = data.clock + catalog().intervalTicks();
+        if (data.clock % 20 == 0) {
+            update(server, data);
+            data.setDirty();
+        }
+        if (data.clock >= data.nextRound) {
+            data.nextRound = data.clock + catalog().intervalTicks();
+            round(server.overworld(), false);
+        }
+    }
+
+    /**
+     * One round of offers: one per active settlement, or one in a random active settlement with the global scope.
+     * {@code force} ignores whether a player is near. Returns how many errands were offered.
+     */
+    public static int round(ServerLevel level, boolean force) {
+        var data = Data.get(level.getServer());
+        var population = NpcPopulation.get(level);
+        var villages = new ArrayList<BlockPos>(new LinkedHashSet<>(population.living.stream()
+                .filter(NpcPopulation.Resident::adult).map(resident -> resident.village).toList()));
+        Collections.shuffle(villages, new java.util.Random(RANDOM.nextLong()));
+        var settings = catalog();
+        int offered = 0;
+        for (var village : villages) {
+            if (!force && !active(level, village, settings.activeRadius())) continue;
+            String problem = offer(level, data, population, village);
+            if (problem == null) {
+                offered++;
+                if (settings.scope().equals(ErrandCatalog.SCOPE_GLOBAL)) break;
+            } else {
+                LOGGER.debug("No errand offered in the village at {}: {}", village.toShortString(), problem);
+            }
+        }
+        if (villages.isEmpty()) LOGGER.debug("No errand offered: there are no settlements");
+        return offered;
+    }
+
+    private static boolean active(ServerLevel level, BlockPos village, int radius) {
+        double squared = (double) radius * radius;
+        return level.players().stream().anyMatch(player -> !player.isSpectator()
+                && player.distanceToSqr(village.getX() + 0.5, player.getY(), village.getZ() + 0.5) <= squared);
+    }
+
+    /** Makes one offer in a village; returns why none could be made, or null. */
+    static String offer(ServerLevel level, Data data, NpcPopulation population, BlockPos village) {
+        var settings = catalog();
+        long available = data.errands.values().stream()
+                .filter(errand -> errand.state == State.AVAILABLE && errand.village.equals(village)).count();
+        if (available >= settings.maxAvailablePerVillage()) return "the village already has its maximum of offers";
+        var busy = new java.util.HashSet<UUID>();
+        for (var errand : data.errands.values()) busy.add(errand.giver);
+        var candidates = new ArrayList<NpcPopulation.Resident>();
+        for (var resident : population.living) {
+            if (resident.alive && resident.adult() && resident.village.equals(village) && !busy.contains(resident.id)
+                    && settings.definitions().stream().anyMatch(definition -> definition.servesRole(resident.role))) {
+                candidates.add(resident);
+            }
+        }
+        if (candidates.size() > 1) {
+            var last = data.lastGiver.get(village.asLong());
+            candidates.removeIf(resident -> resident.id.equals(last));
+        }
+        if (candidates.isEmpty()) return "no resident can make an offer";
+        var giver = candidates.get(RANDOM.nextInt(candidates.size()));
+        var definition = choose(level, giver, settings);
+        if (definition == null) return "no errand suits " + giver.role;
+        int count = definition.min() + RANDOM.nextInt(definition.max() - definition.min() + 1);
+        long copper = definition.copper(count);
+        boolean funded = giver.capital >= copper && copper > 0;
+        if (funded) {
+            giver.capital -= copper;
+            population.setDirty();
+        }
+        String name = giver.identity.name() + (giver.surname.isEmpty() ? "" : " " + giver.surname);
+        var errand = new Errand(UUID.randomUUID(), definition.id(), definition.type(), definition.target(), count,
+                copper, definition.xp(), definition.friendship(), definition.timeLimitMinutes() * 1_200, giver.id, name,
+                village, data.clock, data.clock + settings.offerTicks(), funded);
+        data.errands.put(errand.id, errand);
+        data.lastGiver.put(village.asLong(), giver.id);
+        data.setDirty();
+        LOGGER.debug("{} offers the errand {} ({} × {})", name, definition.id(), count, definition.target());
+        return null;
+    }
+
+    /** A random definition for the giver's role; materials its workshop is short of weigh three times as much. */
+    private static ErrandCatalog.Definition choose(ServerLevel level, NpcPopulation.Resident giver,
+                                                   ErrandCatalog settings) {
+        var options = settings.definitions().stream().filter(definition -> definition.servesRole(giver.role)).toList();
+        if (options.isEmpty()) return null;
+        var shop = NpcTrade.catalog().shops().get(giver.role);
+        var entity = level.getEntity(giver.id) instanceof Villager villager ? villager : null;
+        int[] weights = new int[options.size()];
+        int total = 0;
+        for (int index = 0; index < options.size(); index++) {
+            var definition = options.get(index);
+            int weight = definition.weight();
+            if (shop != null && entity != null && definition.gather() && !definition.target().startsWith("#")) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(definition.target()));
+                int stock = entity.getInventory().countItem(item);
+                boolean short_ = shop.production().stream().flatMap(recipe -> recipe.inputs().stream())
+                        .anyMatch(input -> input.resolve() == item && stock < input.count() * 2);
+                if (short_) weight *= 3;
+            }
+            weights[index] = weight;
+            total += weight;
+        }
+        int draw = RANDOM.nextInt(total);
+        for (int index = 0; index < options.size(); index++) {
+            draw -= weights[index];
+            if (draw < 0) return options.get(index);
+        }
+        return options.getLast();
+    }
+
+    // ---- upkeep
+
+    /** Once a second: expiry, deadlines, missing givers, the state of gather errands and the marks. */
+    static void update(MinecraftServer server, Data data) {
+        var level = server.overworld();
+        var population = NpcPopulation.get(level);
+        for (var errand : List.copyOf(data.errands.values())) {
+            var giver = population.residents.get(errand.giver);
+            var owner = errand.player == null ? null : server.getPlayerList().getPlayer(errand.player);
+            if (giver == null || !giver.alive) {
+                close(server, data, errand, errand.state == State.AVAILABLE ? State.EXPIRED : State.FAILED,
+                        "errand.medievalrpg.failed.giver", owner);
+            } else if (errand.state == State.AVAILABLE && data.clock >= errand.offerUntil) {
+                close(server, data, errand, State.EXPIRED, null, null);
+            } else if (errand.state.taken() && errand.deadline > 0 && data.clock >= errand.deadline) {
+                close(server, data, errand, State.FAILED, "errand.medievalrpg.failed.late", owner);
+            } else if (errand.state.taken() && errand.gather() && owner != null) {
+                refreshGather(errand, owner);
+            }
+        }
+        for (var player : server.getPlayerList().getPlayers()) sendMarks(player, data);
+    }
+
+    /** A gather errand is ready while the player carries enough plain units of what is asked. */
+    private static void refreshGather(Errand errand, ServerPlayer player) {
+        int carried = Math.min(errand.count,
+                Wallet.plainCount(player.getInventory().items, ErrandCatalog.items(errand.target)));
+        errand.progress = carried;
+        errand.state = carried >= errand.count ? State.READY_TO_TURN_IN
+                : carried > 0 ? State.IN_PROGRESS : State.ACCEPTED;
+    }
+
+    /** Ends an errand for good: gives back the reward put aside and tells its player, if any, why. */
+    private static void close(MinecraftServer server, Data data, Errand errand, State end, String message,
+                              ServerPlayer owner) {
+        errand.state = end;
+        data.errands.remove(errand.id);
+        data.setDirty();
+        if (end != State.COMPLETED) refund(server.overworld(), errand);
+        if (owner != null && message != null) {
+            owner.displayClientMessage(Component.translatable(message, title(errand), errand.giverName), false);
+        }
+    }
+
+    private static void refund(ServerLevel level, Errand errand) {
+        if (!errand.funded) return;
+        var population = NpcPopulation.get(level);
+        var giver = population.residents.get(errand.giver);
+        if (giver != null) {
+            giver.capital = Math.min(Currency.MAX_BALANCE, Math.max(0, giver.capital) + errand.copper);
+            population.setDirty();
+        }
+    }
+
+    // ---- the player
+
+    /** Whether talking to this villager has anything to do with errands for this player. */
+    static boolean concerns(ServerPlayer player, Villager villager) {
+        var data = Data.get(player.server);
+        return data.errands.values().stream().anyMatch(errand -> errand.giver.equals(villager.getUUID())
+                && (errand.state == State.AVAILABLE || player.getUUID().equals(errand.player)));
+    }
+
+    /** Opens the journal from a villager: what it offers now and the player's own errands. */
+    static void open(ServerPlayer player, Villager villager) {
+        OPENED_FROM.put(player, villager.getUUID());
+        send(player, villager);
+    }
+
+    /** Opens the journal from its key, away from any villager. */
+    public static void showJournal(ServerPlayer player) {
+        OPENED_FROM.remove(player);
+        send(player, null);
+    }
+
+    private static void send(ServerPlayer player, Villager villager) {
+        if (player instanceof FakePlayer) return;
+        var data = Data.get(player.server);
+        var offers = new ArrayList<ErrandPackets.View>();
+        var mine = new ArrayList<ErrandPackets.View>();
+        for (var errand : data.errands.values()) {
+            if (player.getUUID().equals(errand.player)) {
+                if (mine.size() < 16) mine.add(view(data, errand));
+            } else if (villager != null && errand.state == State.AVAILABLE && errand.giver.equals(villager.getUUID())
+                    && offers.size() < 8) {
+                offers.add(view(data, errand));
+            }
+        }
+        String name = villager == null ? "" : MedievalVillagers.identity(villager).map(NpcIdentity::name).orElse("");
+        PacketDistributor.sendToPlayer(player, new ErrandPackets.Journal(villager == null ? -1 : villager.getId(), name,
+                offers, mine, catalog().maxActivePerPlayer()));
+    }
+
+    private static ErrandPackets.View view(Data data, Errand errand) {
+        long until = errand.state == State.AVAILABLE ? errand.offerUntil : errand.deadline;
+        int seconds = until <= 0 ? -1 : (int) Math.max(0, (until - data.clock) / 20);
+        return new ErrandPackets.View(errand.id, errand.type, ErrandCatalog.icon(errand.type, errand.target),
+                ErrandCatalog.label(errand.type, errand.target), errand.count, errand.progress, errand.copper,
+                errand.xp, errand.state.ordinal(), seconds, errand.giverName);
+    }
+
+    /** Accepts, hands in or abandons an errand, as the player asked from the journal. */
+    public static void act(ServerPlayer player, UUID id, int action) {
+        var data = Data.get(player.server);
+        var errand = data.errands.get(id);
+        String problem;
+        if (errand == null) {
+            problem = "gone";
+        } else {
+            problem = switch (action) {
+                case ErrandPackets.ACCEPT -> accept(player, data, errand);
+                case ErrandPackets.TURN_IN -> turnIn(player, data, errand);
+                case ErrandPackets.ABANDON -> abandon(player, data, errand);
+                default -> "gone";
+            };
+        }
+        if (problem != null) {
+            player.displayClientMessage(Component.translatable("errand.medievalrpg.problem." + problem), true);
+        }
+        sendMarks(player, data);
+        var from = OPENED_FROM.get(player);
+        send(player, from != null && player.serverLevel().getEntity(from) instanceof Villager villager ? villager : null);
+    }
+
+    private static Villager giverNearby(ServerPlayer player, Errand errand) {
+        return player.serverLevel().getEntity(errand.giver) instanceof Villager villager && villager.isAlive()
+                && player.distanceToSqr(villager) <= REACH * REACH ? villager : null;
+    }
+
+    /** Takes an offer; returns a problem key or null. Only one player can take each offer. */
+    static String accept(ServerPlayer player, Data data, Errand errand) {
+        if (errand.state != State.AVAILABLE) return "taken";
+        var villager = giverNearby(player, errand);
+        if (villager == null) return "away";
+        if (NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) return "distrust";
+        long mine = data.errands.values().stream()
+                .filter(other -> player.getUUID().equals(other.player) && other.state.taken()).count();
+        if (mine >= catalog().maxActivePerPlayer()) return "full";
+        errand.state = State.ACCEPTED;
+        errand.player = player.getUUID();
+        errand.deadline = errand.timeLimitTicks > 0 ? data.clock + errand.timeLimitTicks : 0;
+        if (errand.gather()) refreshGather(errand, player);
+        data.setDirty();
+        player.displayClientMessage(Component.translatable("errand.medievalrpg.accepted", title(errand),
+                errand.giverName), false);
+        return null;
+    }
+
+    /** Hands in a finished errand: takes the goods once, pays the reward and the XP. */
+    static String turnIn(ServerPlayer player, Data data, Errand errand) {
+        if (!player.getUUID().equals(errand.player) || !errand.state.taken()) return "not_yours";
+        var villager = giverNearby(player, errand);
+        if (villager == null) return "away";
+        var goods = new ArrayList<ItemStack>();
+        if (errand.gather()) {
+            var wanted = ErrandCatalog.items(errand.target);
+            if (Wallet.plainCount(player.getInventory().items, wanted) < errand.count) return "missing_items";
+            int left = errand.count;
+            for (var stack : player.getInventory().items) {
+                if (left == 0) break;
+                if (wanted.test(stack) && stack.getComponentsPatch().isEmpty()) {
+                    int taken = Math.min(left, stack.getCount());
+                    goods.add(stack.copyWithCount(taken));
+                    left -= taken;
+                }
+            }
+            if (!Wallet.exchange(player, wanted, errand.count, errand.copper)) return "no_room";
+        } else {
+            if (errand.progress < errand.count) return "unfinished";
+            if (!Wallet.exchange(player, stack -> false, 0, errand.copper)) return "no_room";
+        }
+        // The villager keeps what it asked for, as far as it has room: its workshop can use it.
+        var stock = villager.getInventory().getItems();
+        for (var stack : goods) Wallet.insert(stock, stack);
+        villager.getInventory().setChanged();
+        close(player.server, data, errand, State.COMPLETED, null, null);
+        if (errand.xp > 0 && Medievalrpg.progression() != null) Medievalrpg.progression().awardXp(player, errand.xp);
+        if (errand.friendship > 0) NpcSocial.changeFriendship(player, villager, errand.friendship);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
+        player.displayClientMessage(Component.translatable("errand.medievalrpg.completed", title(errand),
+                money(errand.copper), errand.xp), false);
+        return null;
+    }
+
+    /** Gives up an errand: it fails for good and the villager is a little disappointed. */
+    static String abandon(ServerPlayer player, Data data, Errand errand) {
+        if (!player.getUUID().equals(errand.player) || !errand.state.taken()) return "not_yours";
+        close(player.server, data, errand, State.FAILED, "errand.medievalrpg.abandoned", player);
+        if (player.serverLevel().getEntity(errand.giver) instanceof Villager villager) {
+            NpcSocial.changeFriendship(player, villager, -2);
+        }
+        return null;
+    }
+
+    /** Counts a kill for the killer's hunt errands. */
+    public static void onKill(LivingDeathEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        var data = Data.get(player.server);
+        for (var errand : data.errands.values()) {
+            if (!player.getUUID().equals(errand.player) || !errand.state.taken() || errand.gather()
+                    || errand.progress >= errand.count || !ErrandCatalog.counts(errand.target, event.getEntity())) {
+                continue;
+            }
+            errand.progress++;
+            errand.state = errand.progress >= errand.count ? State.READY_TO_TURN_IN : State.IN_PROGRESS;
+            data.setDirty();
+            player.displayClientMessage(Component.translatable(errand.state == State.READY_TO_TURN_IN
+                    ? "errand.medievalrpg.ready" : "errand.medievalrpg.progress", title(errand), errand.progress,
+                    errand.count, errand.giverName), true);
+        }
+    }
+
+    // ---- marks
+
+    /** Sends the player the marks over nearby givers if they changed since the last time. */
+    static void sendMarks(ServerPlayer player, Data data) {
+        if (player instanceof FakePlayer) return;
+        var marks = marks(player, data);
+        if (marks.equals(SENT_MARKS.get(player))) return;
+        SENT_MARKS.put(player, marks);
+        PacketDistributor.sendToPlayer(player, new ErrandPackets.Marks(marks));
+    }
+
+    /** Ready to hand in outranks a new offer, which outranks an errand in progress. */
+    static List<ErrandPackets.Mark> marks(ServerPlayer player, Data data) {
+        if (player.level() != player.server.overworld()) return List.of();
+        var kinds = new LinkedHashMap<Integer, Integer>();
+        for (var errand : data.errands.values()) {
+            int kind;
+            if (errand.state == State.AVAILABLE) {
+                kind = ErrandPackets.MARK_OFFER;
+            } else if (player.getUUID().equals(errand.player)) {
+                kind = errand.state == State.READY_TO_TURN_IN ? ErrandPackets.MARK_READY : ErrandPackets.MARK_PROGRESS;
+            } else {
+                continue;
+            }
+            var entity = player.serverLevel().getEntity(errand.giver);
+            if (entity == null || entity.distanceToSqr(player) > MARK_RANGE * MARK_RANGE) continue;
+            kinds.merge(entity.getId(), kind, (old, next) -> rank(next) > rank(old) ? next : old);
+        }
+        var marks = new ArrayList<ErrandPackets.Mark>();
+        kinds.forEach((entity, kind) -> marks.add(new ErrandPackets.Mark(entity, kind)));
+        return marks.size() > 256 ? List.copyOf(marks.subList(0, 256)) : List.copyOf(marks);
+    }
+
+    private static int rank(int kind) {
+        return switch (kind) {
+            case ErrandPackets.MARK_READY -> 2;
+            case ErrandPackets.MARK_OFFER -> 1;
+            default -> 0;
+        };
+    }
+
+    // ---- text
+
+    /** «Bring 6 × Iron Ingot» or «Hunt 4 × Zombie». */
+    static Component title(Errand errand) {
+        return Component.translatable("errand.medievalrpg.title." + errand.type, errand.count,
+                Component.translatable(ErrandCatalog.label(errand.type, errand.target)));
+    }
+
+    /** Short amount such as «1p 20c», with the same keys as the shop. */
+    static Component money(long copper) {
+        MutableComponent text = Component.empty();
+        long gold = Currency.GOLD.units(copper);
+        long silver = Currency.SILVER.units(copper % Currency.GOLD.copperValue());
+        long rest = copper % Currency.SILVER.copperValue();
+        boolean any = false;
+        if (gold > 0) {
+            text.append(Component.translatable("trade.medievalrpg.gold_short", gold));
+            any = true;
+        }
+        if (silver > 0) {
+            if (any) text.append(" ");
+            text.append(Component.translatable("trade.medievalrpg.silver_short", silver));
+            any = true;
+        }
+        if (rest > 0 || !any) {
+            if (any) text.append(" ");
+            text.append(Component.translatable("trade.medievalrpg.copper_short", rest));
+        }
+        return text;
+    }
+
+    // ---- administration and tests
+
+    /** The open errands, for the debug command. */
+    public static List<String> describe(MinecraftServer server) {
+        var data = Data.get(server);
+        var lines = new ArrayList<String>();
+        for (var errand : data.errands.values()) {
+            long left = ((errand.state == State.AVAILABLE ? errand.offerUntil : errand.deadline) - data.clock) / 20;
+            lines.add(errand.giverName + " — " + errand.definition + " ×" + errand.count + " — " + errand.state
+                    + (errand.player == null ? "" : " — " + errand.player) + " — " + errand.progress + "/" + errand.count
+                    + (errand.state == State.AVAILABLE || errand.deadline > 0 ? " — " + left + " s" : ""));
+        }
+        return lines;
+    }
+
+    /** Seconds of active server time until the next round. */
+    public static long secondsToNextRound(MinecraftServer server) {
+        var data = Data.get(server);
+        return Math.max(0, (data.nextRound - data.clock) / 20);
+    }
+}

@@ -881,23 +881,48 @@ public final class StarterSettlement {
     }
 
     /**
-     * Puts the guild's notice board beside its door, facing the street: the first spot two or three blocks to either
-     * side, one or two blocks out, with ground below and room above. Returns where, or null if none fits.
+     * Puts the guild's notice board, three blocks wide and two high, beside its door, facing the street, so it is seen from afar. It tries both
+     * sides of the door, one to three blocks out from the front, at the door's height or up to two blocks above or
+     * below. The board must not cover the doorway, its six cells must be free, and at least two of the three cells along
+     * its bottom must stand on solid ground; the others get a spruce post down to the ground, at most three blocks.
+     * Returns the bottom-left part, or null if no spot fits.
      */
     public static BlockPos placeGuildBoard(ServerLevel level, BlockPos entrance, Direction front) {
-        var side = front.getClockWise();
-        for (int along : new int[]{2, -2, 3, -3}) {
-            for (int out = 1; out <= 2; out++) {
-                for (int dy = 0; dy <= 2; dy++) {
-                    for (int sign : new int[]{1, -1}) {
-                        var pos = entrance.relative(front, out).relative(side, along).above(dy * sign);
-                        if (level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir()
-                                && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP)) {
-                            level.setBlock(pos, rpg.medievalrpg.registry.ModBlocks.GUILD_BOARD.get().defaultBlockState()
-                                    .setValue(rpg.medievalrpg.block.GuildBoardBlock.FACING, front), FLAGS);
-                            return pos;
+        var board = (rpg.medievalrpg.block.GuildBoardBlock) rpg.medievalrpg.registry.ModBlocks.GUILD_BOARD.get();
+        var right = rpg.medievalrpg.block.GuildBoardBlock.right(front);
+        for (int along : new int[]{2, -4, 3, -5}) {
+            for (int out = 1; out <= 3; out++) {
+                for (int dy : new int[]{0, 1, -1, 2, -2}) {
+                    var origin = entrance.relative(front, out).relative(right, along).above(dy);
+                    if (!rpg.medievalrpg.block.GuildBoardBlock.fits(level, origin, front,
+                            pos -> level.getBlockState(pos).canBeReplaced())) {
+                        continue;
+                    }
+                    var posts = new java.util.ArrayList<BlockPos>();
+                    int grounded = 0;
+                    boolean supported = true;
+                    for (int column = 0; column < rpg.medievalrpg.block.GuildBoardBlock.WIDTH && supported; column++) {
+                        var below = rpg.medievalrpg.block.GuildBoardBlock.part(origin, front, column, 0).below();
+                        if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
+                            grounded++;
+                            continue;
+                        }
+                        int depth = 1;
+                        while (depth <= 3 && !level.getBlockState(below.below(depth))
+                                .isFaceSturdy(level, below.below(depth), Direction.UP)) {
+                            depth++;
+                        }
+                        if (depth > 3) supported = false;
+                        for (int step = 0; step < depth; step++) posts.add(below.below(step));
+                    }
+                    if (!supported || grounded < 2) continue;
+                    for (var post : posts) {
+                        if (level.getBlockState(post).canBeReplaced()) {
+                            level.setBlock(post, Blocks.SPRUCE_LOG.defaultBlockState(), FLAGS);
                         }
                     }
+                    board.build(level, origin, front, null);
+                    return origin;
                 }
             }
         }

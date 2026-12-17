@@ -13,7 +13,8 @@ public final class ModBlocks {
     public static final DeferredBlock<ImprovedWheatBlock> IMPROVED_WHEAT = BLOCKS.registerBlock("improved_wheat",
             ImprovedWheatBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.WHEAT));
     public static final DeferredBlock<rpg.medievalrpg.block.GuildBoardBlock> GUILD_BOARD = BLOCKS.registerBlock("guild_board",
-            rpg.medievalrpg.block.GuildBoardBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion());
+            rpg.medievalrpg.block.GuildBoardBlock::new, BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
 
     private ModBlocks() {}
 

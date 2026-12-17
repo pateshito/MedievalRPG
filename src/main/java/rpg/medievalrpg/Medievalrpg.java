@@ -59,6 +59,8 @@ public final class Medievalrpg {
         var xpSettings = new rpg.medievalrpg.config.XpSettings(configDirectory.resolve("xp_sources.json"));
         var professionSettings = new rpg.medievalrpg.config.ProfessionSettings(configDirectory.resolve("professions.json"));
         NpcTrade.setCatalog(tradeSettings::catalog);
+        var errandSettings = new rpg.medievalrpg.config.ErrandSettings(configDirectory.resolve("errands.json"));
+        rpg.medievalrpg.npc.NpcErrands.setCatalog(errandSettings::catalog);
         var catalog = CharacterCatalog.loadBuiltIn();
         training = new TrainingService(catalog, professionSettings::catalog);
         var progression = new ProgressionService(progressionSettings, catalog);
@@ -76,6 +78,7 @@ public final class Medievalrpg {
         ModComponents.register(modBus);
         rpg.medievalrpg.registry.ModBlocks.register(modBus);
         var skinSettings = new VillagerSkinSettings(configDirectory.resolve("villager_skins.json"));
+        rpg.medievalrpg.npc.NpcNames.setOverride(configDirectory.resolve("villager_names.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
         ModItems.register(modBus, villagers);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
@@ -91,6 +94,8 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(FamilySnapshot::register);
+        modBus.addListener(rpg.medievalrpg.networking.DialoguePackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.ErrandPackets::register);
 
         var gameBus = NeoForge.EVENT_BUS;
         gameBus.addListener((ServerAboutToStartEvent event) -> {
@@ -98,6 +103,7 @@ public final class Medievalrpg {
             skinSettings.reload();
             progressionSettings.loadAtStartup();
             tradeSettings.loadAtStartup();
+            errandSettings.loadAtStartup();
             xpSettings.loadAtStartup();
             professionSettings.loadAtStartup();
             LOGGER.info("Medieval RPG foundations initialized");
@@ -115,6 +121,7 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOW, life::onJoin);
         gameBus.addListener(life::onTick);
         gameBus.addListener(life::onVillagerTick);
+        gameBus.addListener(rpg.medievalrpg.npc.NpcSocial::onConversationTick);
         gameBus.addListener(NpcGuards::onTick);
         gameBus.addListener(EventPriority.LOWEST, life::onDeath);
         gameBus.addListener(life::onDamage);
@@ -132,6 +139,8 @@ public final class Medievalrpg {
         gameBus.addListener(skills::onIncomingDamage);
         gameBus.addListener(quests::onPlayerTick);
         gameBus.addListener(EventPriority.LOWEST, quests::onKill);
+        gameBus.addListener(rpg.medievalrpg.npc.NpcErrands::onServerTick);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcErrands::onKill);
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
                 vitals.synchronize(player, true);

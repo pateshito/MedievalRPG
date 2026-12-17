@@ -43,18 +43,66 @@ final class NpcWork {
         return pos.getX() >= area[0] && pos.getZ() >= area[1] && pos.getX() <= area[2] && pos.getZ() <= area[3];
     }
 
-    /** Cancels walks that leave the plot and sends a worker found outside back to its station. */
-    static boolean confine(NpcPopulation.Resident resident, Villager villager) {
+    private static final int INTERIOR_REFRESH = 6_000;
+    /** A building with fewer cells than this under its roof is not one: the worker keeps to the plot instead. */
+    static final int MIN_INTERIOR = 6;
+
+    /**
+     * Cells under the roof of the worker's building, reached from its station without passing a door. Worked out
+     * again every five minutes so that rebuilt or damaged buildings are noticed.
+     */
+    static java.util.Set<BlockPos> interior(ServerLevel level, NpcPopulation.Resident resident) {
+        if (resident.work == null) return java.util.Set.of();
+        if (resident.interior == null || level.getGameTime() >= resident.interiorUntil) {
+            if (!level.hasChunkAt(resident.work)) return resident.interior == null ? java.util.Set.of() : resident.interior;
+            var area = area(resident);
+            resident.interior = rpg.medievalrpg.village.TemplateFurnishing.interior(level,
+                    (x, z) -> x >= area[0] && z >= area[1] && x <= area[2] && z <= area[3], resident.work);
+            resident.interiorUntil = level.getGameTime() + INTERIOR_REFRESH;
+        }
+        return resident.interior;
+    }
+
+    /**
+     * Whether a confined worker may stand at or walk to {@code pos}: inside its building (or right next to an inside
+     * cell, like the station, a bed, a chest or the doorway), and for a farmer also beside its crops. Workers whose
+     * station is not under a roof keep to their plot as before.
+     */
+    static boolean allowed(ServerLevel level, NpcPopulation.Resident resident, BlockPos pos) {
+        var cells = interior(level, resident);
+        if (cells.size() < MIN_INTERIOR) return inside(resident, pos);
+        if (pos.closerThan(resident.work, 2.5) || resident.home != null && pos.closerThan(resident.home, 2.5)) return true;
+        if (cells.contains(pos) || cells.contains(pos.above()) || cells.contains(pos.below())) return true;
+        for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var next = pos.relative(direction);
+            if (cells.contains(next) || cells.contains(next.above()) || cells.contains(next.below())) return true;
+        }
+        if (resident.role.equals("farm") && resident.cropPositions != null) {
+            for (var crop : resident.cropPositions) {
+                if (Math.abs(crop.getX() - pos.getX()) <= 2 && Math.abs(crop.getZ() - pos.getZ()) <= 2
+                        && Math.abs(crop.getY() - pos.getY()) <= 3) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Keeps a worker inside its building: cancels walks that lead out of it and sends a worker found outside back to
+     * its station. Farmers may also go to their crops.
+     */
+    static boolean confine(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
         if (!confined(resident) || villager.isPassenger() || villager.isLeashed()) return false;
         var brain = villager.getBrain();
         var walk = brain.getMemory(MemoryModuleType.WALK_TARGET);
         boolean changed = false;
-        if (walk.isPresent() && !inside(resident, walk.get().getTarget().currentBlockPosition())) {
+        if (walk.isPresent() && !allowed(level, resident, walk.get().getTarget().currentBlockPosition())) {
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.PATH);
             changed = true;
         }
-        if (!inside(resident, villager.blockPosition()) && brain.getMemory(MemoryModuleType.WALK_TARGET).isEmpty()) {
+        if (!allowed(level, resident, villager.blockPosition()) && brain.getMemory(MemoryModuleType.WALK_TARGET).isEmpty()) {
             brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(resident.work, 0.6F, 1));
             changed = true;
         }

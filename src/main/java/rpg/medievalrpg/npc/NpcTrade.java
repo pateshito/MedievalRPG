@@ -37,7 +37,8 @@ public final class NpcTrade {
     static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
     private static Supplier<TradeCatalog> catalog = () -> TradeCatalog.DEFAULT;
 
-    record Session(UUID token, AbstractVillager villager) {}
+    /** An open shop screen: the token that guards it and what was shown, kept to check requests against it. */
+    record Session(UUID token, AbstractVillager villager, TradePackets.Offer offer) {}
 
     /** Who stands behind the counter. */
     private interface Counter {
@@ -132,12 +133,23 @@ public final class NpcTrade {
                 ? NO_SHOP : null;
     }
 
+    /** Whether {@link #open} would show a shop or lessons for this villager. */
+    static boolean available(ServerPlayer player, AbstractVillager villager) {
+        return shopOf(counter(player, villager)) != null;
+    }
+
     static boolean open(ServerPlayer player, AbstractVillager villager) {
         var counter = counter(player, villager);
         var shop = shopOf(counter);
         if (shop == null || !inReach(player, villager)) return false;
         if (shop != NO_SHOP) prepare(player, villager, counter, shop);
         send(player, villager, counter, shop);
+        int friendship = NpcSocial.friendship(player, villager);
+        if (NpcSocial.purchaseFactor(friendship) > 1) {
+            player.displayClientMessage(Component.translatable(
+                    friendship <= NpcSocial.ENEMY ? "trade.medievalrpg.hated" : "trade.medievalrpg.disliked",
+                    counter.name()), true);
+        }
         return true;
     }
 
@@ -153,6 +165,11 @@ public final class NpcTrade {
         if (shop == null || training == null || !counter.teaches() || !player.isAlive() || !villager.isAlive()
                 || villager.level() != player.level() || !inReach(player, villager)) {
             PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
+            return;
+        }
+        if (request.learn() && NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) {
+            player.displayClientMessage(Component.translatable("trade.medievalrpg.refuses_teaching", counter.name()), true);
+            send(player, villager, counter, shop);
             return;
         }
         var track = java.util.Arrays.stream(TrainingTrack.values())
@@ -199,8 +216,10 @@ public final class NpcTrade {
                                TradeCatalog.Offer offer, int quantity) {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
+        var shop = shopOf(counter);
+        if (shop != null && refused(player, villager, shop).contains(offer)) return "refused";
         if (stockOf(stock, item) < quantity) return "out_of_stock";
-        long cost = CharismaPricing.purchase(offer.price(), tradeBonus(player)) * quantity;
+        long cost = purchasePrice(player, villager, offer.price()) * quantity;
         if (Wallet.funds(player) < cost) return "cannot_afford";
         var goods = new ArrayList<ItemStack>();
         int left = quantity;
@@ -224,7 +243,7 @@ public final class NpcTrade {
                               TradeCatalog.Shop shop, TradeCatalog.Offer offer, int quantity) {
         var item = offer.resolve();
         var stock = villager.getInventory().getItems();
-        long price = salePrice(player, shop, offer);
+        long price = salePrice(player, villager, shop, offer);
         if (quantity > wanted(stock, counter, offer, price)) {
             return counter.capital() < price * quantity ? "no_capital" : "not_needed";
         }
@@ -271,14 +290,15 @@ public final class NpcTrade {
     private static void send(ServerPlayer player, AbstractVillager villager, Counter counter,
                              TradeCatalog.Shop shop) {
         var stock = villager.getInventory().getItems();
-        double bonus = tradeBonus(player);
+        var refused = refused(player, villager, shop);
         var sells = shop.sells().stream()
                 .map(offer -> new TradePackets.Entry(new ItemStack(offer.resolve()),
-                        CharismaPricing.purchase(offer.price(), bonus), stockOf(stock, offer.resolve())))
+                        purchasePrice(player, villager, offer.price()),
+                        refused.contains(offer) ? TradePackets.Entry.REFUSED : stockOf(stock, offer.resolve())))
                 .toList();
         var buys = shop.buys().stream()
                 .map(offer -> {
-                    long price = salePrice(player, shop, offer);
+                    long price = salePrice(player, villager, shop, offer);
                     return new TradePackets.Entry(new ItemStack(offer.resolve()), price, wanted(stock, counter, offer, price));
                 })
                 .toList();
@@ -289,7 +309,8 @@ public final class NpcTrade {
         if (training != null) {
             var professions = training.professions();
             maxProfessions = professions.maxProfessions();
-            for (var track : counter.teaches() ? professions.taughtBy(counter.role()) : List.<TrainingTrack>of()) {
+            boolean teaches = counter.teaches() && !NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager));
+            for (var track : teaches ? professions.taughtBy(counter.role()) : List.<TrainingTrack>of()) {
                 var costs = professions.professions().get(track).costs().stream()
                         .map(rpg.medievalrpg.player.training.ProfessionCatalog.Cost::icon).toList();
                 lessons.add(new TradePackets.Lesson(track.getSerializedName(), costs,
@@ -301,9 +322,16 @@ public final class NpcTrade {
             }
         }
         var token = UUID.randomUUID();
-        SESSIONS.put(player, new Session(token, villager));
-        PacketDistributor.sendToPlayer(player, new TradePackets.Offer(token, true, counter.name(), counter.label(),
-                Wallet.funds(player), Math.max(0, counter.capital()), sells, buys, lessons, known, maxProfessions));
+        var offer = new TradePackets.Offer(token, true, counter.name(), counter.label(),
+                Wallet.funds(player), Math.max(0, counter.capital()), sells, buys, lessons, known, maxProfessions);
+        SESSIONS.put(player, new Session(token, villager, offer));
+        PacketDistributor.sendToPlayer(player, offer);
+    }
+
+    /** What the player's open shop screen shows, or null. */
+    static TradePackets.Offer lastOffer(ServerPlayer player) {
+        var session = SESSIONS.get(player);
+        return session == null ? null : session.offer();
     }
 
     private static double tradeBonus(ServerPlayer player) {
@@ -311,11 +339,35 @@ public final class NpcTrade {
         return progression == null ? 0 : progression.stats(player).tradeBonus();
     }
 
-    /** What the resident pays the player for one unit, after Charisma and the anti-resale rule. */
-    private static long salePrice(ServerPlayer player, TradeCatalog.Shop shop, TradeCatalog.Offer offer) {
+    /** What the player pays for one unit: Charisma lowers it, and a villager who dislikes the player raises it. */
+    private static long purchasePrice(ServerPlayer player, AbstractVillager villager, long base) {
+        double factor = NpcSocial.purchaseFactor(NpcSocial.friendship(player, villager));
+        long price = CharismaPricing.purchase(base, tradeBonus(player));
+        return Math.max(1, Math.min(Currency.MAX_BALANCE, Math.round(price * factor)));
+    }
+
+    /**
+     * What the resident pays the player for one unit, after Charisma, the friendship and the anti-resale rule: never
+     * more than the resident would charge the player for the same item.
+     */
+    private static long salePrice(ServerPlayer player, AbstractVillager villager, TradeCatalog.Shop shop,
+                                  TradeCatalog.Offer offer) {
+        double factor = NpcSocial.saleFactor(NpcSocial.friendship(player, villager));
+        long price = Math.max(1, Math.round(CharismaPricing.sale(offer.price(), tradeBonus(player), -1) * factor));
         long residentSale = shop.sells().stream().filter(sale -> sale.item().equals(offer.item()))
                 .mapToLong(TradeCatalog.Offer::price).findFirst().orElse(-1);
-        return CharismaPricing.sale(offer.price(), tradeBonus(player), residentSale);
+        return residentSale < 0 ? price : Math.min(price, purchasePrice(player, villager, residentSale));
+    }
+
+    /** The goods the villager will not sell this player because it thinks the player does not deserve them. */
+    private static java.util.Set<TradeCatalog.Offer> refused(ServerPlayer player, AbstractVillager villager,
+                                                             TradeCatalog.Shop shop) {
+        double share = NpcSocial.refusedShare(NpcSocial.friendship(player, villager));
+        if (share <= 0 || shop.sells().isEmpty()) return java.util.Set.of();
+        int count = Math.max(1, (int) Math.floor(shop.sells().size() * share));
+        var dearest = new ArrayList<>(shop.sells());
+        dearest.sort(java.util.Comparator.comparingLong(TradeCatalog.Offer::price).reversed());
+        return java.util.Set.copyOf(dearest.subList(0, Math.min(count, dearest.size())));
     }
 
     private static int wanted(List<ItemStack> stock, Counter counter, TradeCatalog.Offer offer, long price) {

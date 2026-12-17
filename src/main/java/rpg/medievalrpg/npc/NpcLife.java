@@ -1,6 +1,7 @@
 package rpg.medievalrpg.npc;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import rpg.medievalrpg.village.StarterSettlement;
@@ -29,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class NpcLife {
@@ -41,6 +43,7 @@ public final class NpcLife {
     static final String PARENT_A = "medievalrpg:parent_a";
     static final String PARENT_B = "medievalrpg:parent_b";
     static final String TRADE = "medievalrpg:trade";
+    static final String SURNAME = "medievalrpg:surname";
     private static final String LAST_MEAL = "medievalrpg:last_meal";
     private static final long DAY = 24_000;
     private static final int FAMILY_BREAD_RESERVE = 3;
@@ -51,8 +54,6 @@ public final class NpcLife {
             .changeActivityAt(8_500, Activity.IDLE)
             .changeActivityAt(CHILD_BEDTIME, Activity.REST)
             .build();
-    private static final List<String> SURNAMES = List.of("Ashford", "Blackwood", "Briar", "Dale", "Hawthorn",
-            "Oakley", "Reed", "Stone", "Thorne", "Westfall");
     private final MedievalVillagers villagers;
     private final CharacterCatalog catalog;
 
@@ -110,8 +111,7 @@ public final class NpcLife {
         BlockPos address = residential ? assignment : village;
         var household = tag.contains(HOUSEHOLD) ? BlockPos.of(tag.getLong(HOUSEHOLD))
                 : StarterSettlement.legacyHousehold(level, village, address);
-        String surname = SURNAMES.get(Math.floorMod((int) household.asLong(), SURNAMES.size()));
-        var resident = new NpcPopulation.Resident(villager.getUUID(), identity, surname, true, level.getGameTime() + year());
+        var resident = new NpcPopulation.Resident(villager.getUUID(), identity, "", true, level.getGameTime() + year());
         resident.village = village;
         resident.household = residential ? household : null;
         resident.home = residential ? assignment
@@ -121,23 +121,34 @@ public final class NpcLife {
         resident.trade = NpcRoles.worker(role) ? role : tag.getString(TRADE);
         var area = tag.getIntArray(WORK_AREA);
         resident.workArea = area.length == 4 ? area : null;
+        var random = level.getRandom();
         if (tag.hasUUID(PARENT_A)) {
+            // Nacido en la aldea: trae sus padres y el apellido del padre.
             resident.parentA = tag.getUUID(PARENT_A);
             resident.parentB = tag.hasUUID(PARENT_B) ? tag.getUUID(PARENT_B) : null;
-        } else if (residential) {
-            var relative = population.living.stream().filter(other -> village.equals(other.village)
+            resident.surname = tag.contains(SURNAME) ? tag.getString(SURNAME) : fatherSurname(population, resident, random);
+        } else if (!resident.adult()) {
+            // Hijo de una familia fundadora: vive con su padre o su madre, que enviudó.
+            var parent = population.living.stream().filter(other -> village.equals(other.village)
                     && household.equals(other.household) && other.adult() && other.partner == null).findFirst();
-            if (!resident.adult() && relative.isPresent()) {
-                var elder = relative.get();
-                if (foundingFamily(household) == 0 && elder.parentA != null) {
-                    resident.parentA = elder.parentA;
-                    resident.parentB = elder.parentB;
-                } else {
-                    resident.parentA = elder.id;
-                }
-            } else if (resident.adult()) {
-                addAncestors(population, resident);
-                relative.filter(other -> other.identity.female() != identity.female()).ifPresent(other -> marry(population, resident, other));
+            if (parent.isPresent()) {
+                var elder = parent.get();
+                var spouse = deceasedSpouse(population, elder, random);
+                var father = elder.identity.female() ? spouse : elder;
+                var mother = father == elder ? spouse : elder;
+                resident.parentA = father.id;
+                resident.parentB = mother.id;
+            }
+            resident.surname = fatherSurname(population, resident, random);
+        } else {
+            // Adulto fundador: apellido propio de su linaje, distinto del de su cónyuge y del resto de la aldea.
+            resident.surname = NpcNames.surname(random, surnamesIn(population, village));
+            addAncestors(population, resident, random);
+            if (residential) {
+                population.living.stream().filter(other -> village.equals(other.village)
+                                && household.equals(other.household) && other.adult() && other.partner == null
+                                && other.identity.female() != identity.female() && agesSuit(resident, other))
+                        .findFirst().ifPresent(other -> marry(population, resident, other));
             }
         }
         population.add(resident);
@@ -147,14 +158,68 @@ public final class NpcLife {
         return resident;
     }
 
-    private static void addAncestors(NpcPopulation population, NpcPopulation.Resident resident) {
-        int parentAge = Math.min(1000, resident.identity.years() + 22);
+    /** Apellidos que ya lleva algún linaje de la aldea, vivos o difuntos, para que dos familias no se repitan. */
+    private static Set<String> surnamesIn(NpcPopulation population, BlockPos village) {
+        var taken = new HashSet<String>();
+        for (var other : population.residents.values()) {
+            if (village.equals(other.village)) taken.add(other.surname);
+        }
+        return taken;
+    }
+
+    /** Los hijos llevan el apellido del padre; si no se conoce, uno nuevo. */
+    private static String fatherSurname(NpcPopulation population, NpcPopulation.Resident child, RandomSource random) {
+        var father = population.residents.get(child.parentA);
+        if (father != null && !father.surname.isEmpty()) return father.surname;
+        return NpcNames.surname(random, surnamesIn(population, child.village));
+    }
+
+    /**
+     * El cónyuge difunto de un viudo o una viuda fundadores: de su misma edad aproximada, con su propio apellido y
+     * sus propios padres. Ella conserva su apellido de soltera; los hijos llevan el del padre.
+     */
+    private static NpcPopulation.Resident deceasedSpouse(NpcPopulation population, NpcPopulation.Resident elder,
+                                                         RandomSource random) {
+        var id = UUID.nameUUIDFromBytes((elder.id + "/spouse").getBytes(StandardCharsets.UTF_8));
+        var existing = population.residents.get(id);
+        if (existing != null) return existing;
+        boolean female = !elder.identity.female();
+        int years = Math.max(18, elder.identity.years() + random.nextInt(9) - 4);
+        var identity = new NpcIdentity(NpcNames.firstName(female, random, Set.of()), elder.identity.race(), "reserved",
+                female, years, Optional.empty());
+        var spouse = new NpcPopulation.Resident(id, identity,
+                NpcNames.surname(random, surnamesIn(population, elder.village)), false, 0);
+        spouse.village = elder.village;
+        population.add(spouse);
+        addAncestors(population, spouse, random);
+        return spouse;
+    }
+
+    /** Nombres de pila de los vivos de una aldea, para no repetirlos al nombrar a alguien nuevo. */
+    static Set<String> namesIn(ServerLevel level, BlockPos village) {
+        var names = new HashSet<String>();
+        if (village == null) return names;
+        for (var other : NpcPopulation.get(level).living) {
+            if (village.equals(other.village)) names.add(other.identity.name());
+        }
+        return names;
+    }
+
+    /**
+     * Los padres ya fallecidos de un adulto fundador. El padre le da el apellido; la madre lleva el suyo de soltera.
+     * Le tuvieron con edades creíbles: él entre 20 y 37 años, ella entre 18 y 35.
+     */
+    private static void addAncestors(NpcPopulation population, NpcPopulation.Resident resident, RandomSource random) {
+        var taken = surnamesIn(population, resident.village);
+        taken.add(resident.surname);
         for (int index = 0; index < 2; index++) {
             var id = UUID.nameUUIDFromBytes((resident.id.toString() + "/parent/" + index).getBytes(StandardCharsets.UTF_8));
             boolean mother = index == 1;
-            var identity = new NpcIdentity(mother ? "Alys" : "Aldred", resident.identity.race(), "reserved",
-                    mother, parentAge, Optional.empty());
-            var ancestor = new NpcPopulation.Resident(id, identity, resident.surname, false, 0);
+            int age = Math.min(1000, resident.identity.years() + (mother ? 18 : 20) + random.nextInt(18));
+            var identity = new NpcIdentity(NpcNames.firstName(mother, random, Set.of()), resident.identity.race(),
+                    "reserved", mother, age, Optional.empty());
+            String surname = mother ? NpcNames.surname(random, taken) : resident.surname;
+            var ancestor = new NpcPopulation.Resident(id, identity, surname, false, 0);
             ancestor.village = resident.village;
             population.add(ancestor);
             if (mother) {
@@ -163,6 +228,11 @@ public final class NpcLife {
                 resident.parentA = id;
             }
         }
+    }
+
+    /** Dos adultos solo se casan si no se llevan más de 12 años. */
+    static boolean agesSuit(NpcPopulation.Resident a, NpcPopulation.Resident b) {
+        return Math.abs(a.identity.years() - b.identity.years()) <= 12;
     }
 
     private static long year() {
@@ -188,16 +258,16 @@ public final class NpcLife {
         population.setDirty();
     }
 
-    /** Keeps workers inside their building's plot, overriding vanilla wandering, gossip and meeting points. */
+    /** Keeps workers inside their building, overriding vanilla wandering, gossip and meeting points. */
     public void onVillagerTick(net.neoforged.neoforge.event.tick.EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Villager villager) || villager.tickCount % 5 != 0
                 || !(villager.level() instanceof ServerLevel level) || !villager.getPersistentData().contains(ROLE)) {
             return;
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
-        if (resident != null && resident.alive && resident.adult()) {
+        if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
             NpcRoutine.applySchedule(level, resident, villager);
-            if (!NpcWork.confine(resident, villager)) {
+            if (!NpcWork.confine(level, resident, villager)) {
                 NpcRoutine.keepNearHome(resident, villager, level.getDayTime());
             }
         }
@@ -319,7 +389,7 @@ public final class NpcLife {
         } else {
             target = resident.village;
         }
-        if (NpcWork.confined(resident) && !NpcWork.inside(resident, target)) {
+        if (NpcWork.confined(resident) && !NpcWork.allowed(level, resident, target)) {
             // Workers live at their workplace: off-hours and evenings are spent inside the building too.
             target = resident.work;
         }
@@ -471,7 +541,9 @@ public final class NpcLife {
      * and a neighbour. Two workers cannot, since neither has a house. They must live within 64 blocks of each other.
      */
     static boolean mayMarry(NpcPopulation.Resident a, NpcPopulation.Resident b) {
-        if (!a.adult() || !b.adult() || !a.alive || !b.alive || !a.village.equals(b.village)) return false;
+        if (!a.adult() || !b.adult() || !a.alive || !b.alive || !a.village.equals(b.village) || !agesSuit(a, b)) {
+            return false;
+        }
         boolean aHouse = householder(a), bHouse = householder(b);
         if (!(aHouse && (bHouse || NpcRoles.worker(b.role)) || bHouse && NpcRoles.worker(a.role))) return false;
         var anchorA = aHouse ? a.home : a.work;
@@ -493,7 +565,8 @@ public final class NpcLife {
         ancestors(population, population.residents.get(member.parentB), depth - 1, ids);
     }
 
-    private static void marry(NpcPopulation population, NpcPopulation.Resident a, NpcPopulation.Resident b) {
+    /** Casa a dos habitantes. Cada cónyuge conserva su apellido; los hijos llevarán el del padre. */
+    static void marry(NpcPopulation population, NpcPopulation.Resident a, NpcPopulation.Resident b) {
         a.partner = b.id;
         b.partner = a.id;
         population.setDirty();
@@ -531,26 +604,48 @@ public final class NpcLife {
         var population = NpcPopulation.get(level);
         var resident = population.residents.get(villager.getUUID());
         if (resident == null) return;
-        changeRelation(population, resident, player.getUUID(), amount, cooldown, level.getGameTime());
+        changeRelation(population, resident, player.getUUID(), amount, cooldown, level.getGameTime(),
+                NpcSocial.disposition(villager, player.getUUID()));
     }
 
     private static void changeRelation(NpcPopulation population, NpcPopulation.Resident resident, UUID other,
                                        int amount, long cooldown, long now) {
+        changeRelation(population, resident, other, amount, cooldown, now, 0);
+    }
+
+    /** {@code initial} es la amistad de partida si aún no se conocían: la actitud innata, para un jugador. */
+    private static void changeRelation(NpcPopulation population, NpcPopulation.Resident resident, UUID other,
+                                       int amount, long cooldown, long now, int initial) {
         var previous = resident.relationships.get(other);
         if (previous != null && now - previous.tick() < cooldown) return;
         if (previous == null && resident.relationships.size() == 32) {
             resident.relationships.pollFirstEntry();
         }
-        int score = previous == null ? 0 : previous.score();
+        int score = previous == null ? initial : previous.score();
         resident.relationships.put(other, new NpcPopulation.Relation(Math.clamp(score + amount, -100, 100), now));
         population.setDirty();
+    }
+
+    /**
+     * Cambia la amistad sin tocar la hora del último cambio, que marca cuándo acepta otro regalo o cuenta otro saludo:
+     * charlar con un aldeano no le impide recibir pan.
+     */
+    static void adjustRelation(ServerLevel level, NpcPopulation.Resident resident, UUID other, int amount, int initial) {
+        var previous = resident.relationships.get(other);
+        if (previous == null && resident.relationships.size() == 32) {
+            resident.relationships.pollFirstEntry();
+        }
+        int score = previous == null ? initial : previous.score();
+        long tick = previous == null ? level.getGameTime() - 1_000_000L : previous.tick();
+        resident.relationships.put(other, new NpcPopulation.Relation(Math.clamp(score + amount, -100, 100), tick));
+        NpcPopulation.get(level).setDirty();
     }
 
     static int relationScore(ServerPlayer player, Villager villager) {
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
         if (resident == null) return 0;
         var relation = resident.relationships.get(player.getUUID());
-        return relation == null ? 0 : relation.score();
+        return relation == null ? NpcSocial.disposition(villager, player.getUUID()) : relation.score();
     }
 
     static boolean offerBread(ServerPlayer player, Villager villager) {

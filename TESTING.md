@@ -359,3 +359,17 @@ No probado en el cliente: el aspecto de las pantallas nuevas (carta de personaje
 | `neighboursStayHomeAndRunErrands` | Con 400 vecinos, cada uno hace como mucho un recado al día, siempre de día y a un comercio. A mediodía está fuera entre el 2 % y el 25 %, más curiosos que reservados. Se cancela un paseo a 30 bloques de casa, se respeta uno alrededor de la casa y no se retiene a quien hace un recado. Pareja e hijos cuentan como familia y los desconocidos no. Solo algunas parejas de desconocidos se tratan en un día dado. |
 
 No probado en el cliente: una aldea durante un día completo (vecinos dentro de casa y en el jardín, recados que entran en los comercios y la vuelta a casa), la sucesión con entidades cargadas tras la muerte de un trabajador (mudanza, cama y cambio de aspecto) y la carga de un mundo existente cuyos vecinos tenían profesión.
+
+## Fase 12 — Encargos
+
+`./gradlew --offline build` termina bien. `./gradlew --offline runGameTestServer` pasó tres veces seguidas con 47 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/ErrandTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `errandOfferedAcceptedAndDelivered` | El herrero ofrece un encargo de entrega y aparta la recompensa de su capital, y no ofrece un segundo. No se puede entregar sin aceptar, y un segundo jugador no puede aceptar uno ya aceptado. El jugador ve la marca. Sin los objetos no se entrega. Con ellos pasa a `READY_TO_TURN_IN`, y al entregar se quitan exactamente las unidades pedidas, se paga la recompensa una sola vez y el herrero guarda los objetos. |
+| `unacceptedOfferExpiresAndRefunds` | La oferta dura 30 minutos de reloj activo: sigue abierta un tick antes, caduca al llegar y devuelve la recompensa al capital. |
+| `huntErrandCountsKillsAndGiverDeathFails` | El guardia pide una caza. Las muertes causadas por el jugador cuentan hasta `READY_TO_TURN_IN`, y la entrega paga. Un segundo encargo fracasa al morir el guardia. |
+
+Los tests fijan la amistad en 30, porque la actitud innata sale de los UUID aleatorios y un resultado hostil rechazaría el encargo. En una de las ejecuciones previas falló una vez `classQuestUnlocksAndUsesSkill` («power strike did not work on a zombie in front»). Ese test no usa los encargos y pasó en las tres ejecuciones siguientes, así que parece un fallo intermitente que ya existía.
+
+No probado en el cliente: el botón «Encargo» de la conversación, la ventana y el diario (tecla J), las marcas «!» y «?» sobre los aldeanos y los textos en los dos idiomas. Para probarlo rápido: `/rpg errands round` cerca de una aldea, hablar con el aldeano que tenga el «!» y consultar el estado con `/rpg errands list`.

@@ -81,6 +81,8 @@ public final class NpcTradeTests {
         equipPouch(player, 300);
         var villager = smith(helper, new BlockPos(5, 2, 4));
         var resident = NpcPopulation.get(helper.getLevel()).residents.get(villager.getUUID());
+        // Exact prices: a smith who happens to dislike this player would charge more.
+        NpcSocial.setFriendship(player, villager, 0);
 
         check(NpcTrade.open(player, villager), "the smith did not open a shop");
         check(resident.capital == 500, "starting capital should be 500, was " + resident.capital);
@@ -170,6 +172,7 @@ public final class NpcTradeTests {
         check(armorer != null, "the villager did not spawn");
         armorer.setNoAi(true);
         armorer.setVillagerData(armorer.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.ARMORER));
+        NpcSocial.setFriendship(player, armorer, 0);
 
         armorer.mobInteract(player, net.minecraft.world.InteractionHand.MAIN_HAND);
         check(player.containerMenu == player.inventoryMenu && armorer.getTradingPlayer() == null,

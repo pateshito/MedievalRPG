@@ -148,6 +148,36 @@ En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera 
 
 Un `trade.json` con `schema_version` 1 se mueve a `trade.v1.json` y se genera el catálogo nuevo. Si quieres conservar precios propios, cópialos desde la copia. Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.
 
+## Encargos
+
+En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se genera con los valores predeterminados si falta. Si el archivo no es válido, se registra el error, se usan los valores predeterminados y el archivo no se sobrescribe.
+
+```json
+{
+  "schema_version": 1,
+  "interval_minutes": 15,
+  "offer_minutes": 30,
+  "scope": "village",
+  "active_radius": 160,
+  "max_available_per_village": 3,
+  "max_active_per_player": 3,
+  "definitions": [
+    { "id": "smith_iron", "roles": ["smithy"], "type": "gather", "target": "minecraft:iron_ingot",
+      "min": 3, "max": 6, "base_copper": 10, "copper_per_unit": 12, "xp": 25 },
+    { "id": "guard_zombies", "roles": ["barracks"], "type": "hunt", "target": "minecraft:zombie",
+      "min": 3, "max": 6, "base_copper": 15, "copper_per_unit": 8, "xp": 35, "time_limit_minutes": 0 }
+  ]
+}
+```
+
+- `interval_minutes` y `offer_minutes` son minutos de tiempo de servidor activo (1–1440). Cada intervalo se hace una ronda y las ofertas sin aceptar caducan pasado `offer_minutes`.
+- `scope`: con `village`, cada aldea que tenga un jugador a menos de `active_radius` bloques de su plaza ofrece un encargo por ronda. Con `global`, solo lo ofrece una de esas aldeas, elegida al azar.
+- `max_available_per_village` limita las ofertas abiertas de cada aldea, y `max_active_per_player`, los encargos que un jugador lleva a la vez.
+- Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
+- `type` es `gather` (traer objetos, que el aldeano se queda) o `hunt` (matar criaturas). `target` es un ID de objeto o de entidad, una etiqueta escrita `#namespace:ruta`, o `monster` para cualquier monstruo hostil (solo en `hunt`).
+- La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
+- Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
+
 ## Interfaz (cliente)
 
 Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, o en `config/medievalrpg-client.toml`. Los cambios se aplican al momento.

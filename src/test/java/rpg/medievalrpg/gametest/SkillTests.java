@@ -180,20 +180,49 @@ public final class SkillTests {
         player.hurt(player.damageSources().fellOutOfWorld(), 10);
         check(Math.abs(before - player.getHealth() - 10) < 0.05, "a disabled passive still reduced damage");
 
-        var entrance = helper.absolutePos(new BlockPos(4, 2, 4));
-        var board = StarterSettlement.placeGuildBoard(helper.getLevel(), entrance, Direction.NORTH);
-        check(board != null, "no place was found for the guild board");
-        var state = helper.getLevel().getBlockState(board);
-        check(state.is(ModBlocks.GUILD_BOARD.get()) && state.getValue(GuildBoardBlock.FACING) == Direction.NORTH,
-                "the guild board was not placed facing the street");
-        check(board.distManhattan(entrance) <= 6, "the guild board is far from the door");
+        var level = helper.getLevel();
+        var entrance = helper.absolutePos(new BlockPos(6, 2, 4));
+        var origin = StarterSettlement.placeGuildBoard(level, entrance, Direction.NORTH);
+        check(origin != null, "no place was found for the guild board");
+        var block = (GuildBoardBlock) ModBlocks.GUILD_BOARD.get();
+        for (int column = 0; column < GuildBoardBlock.WIDTH; column++) {
+            for (int row = 0; row < GuildBoardBlock.HEIGHT; row++) {
+                var state = level.getBlockState(GuildBoardBlock.part(origin, Direction.NORTH, column, row));
+                check(state.is(block) && state.getValue(GuildBoardBlock.FACING) == Direction.NORTH
+                                && state.getValue(GuildBoardBlock.COLUMN) == column && state.getValue(GuildBoardBlock.ROW) == row,
+                        "part " + column + "," + row + " of the guild board is missing or wrong: " + state);
+            }
+        }
+        check(origin.distManhattan(entrance) <= 10, "the guild board is far from the door");
+        for (int along = -1; along <= 1; along++) {
+            check(!level.getBlockState(entrance.relative(Direction.NORTH).relative(Direction.WEST, along)).is(block),
+                    "the guild board blocks the door");
+        }
+        // Breaking one part takes the whole board down.
+        level.destroyBlock(GuildBoardBlock.part(origin, Direction.NORTH, 2, 1), false);
+        for (int column = 0; column < GuildBoardBlock.WIDTH; column++) {
+            for (int row = 0; row < GuildBoardBlock.HEIGHT; row++) {
+                check(!level.getBlockState(GuildBoardBlock.part(origin, Direction.NORTH, column, row)).is(block),
+                        "part " + column + "," + row + " survived when the board was broken");
+            }
+        }
+        // A one-block board from an earlier version grows into a whole board where there is room.
+        var lone = helper.absolutePos(new BlockPos(4, 2, 7));
+        level.setBlockAndUpdate(lone, block.defaultBlockState().setValue(GuildBoardBlock.FACING, Direction.SOUTH));
+        check(block.grow(level, lone, level.getBlockState(lone)), "the one-block board did not grow");
+        var grown = GuildBoardBlock.origin(level.getBlockState(lone), lone);
+        check(level.getBlockState(GuildBoardBlock.part(grown, Direction.SOUTH, GuildBoardBlock.WIDTH - 1, GuildBoardBlock.HEIGHT - 1)).is(block),
+                "the grown board is not 3x2");
+        level.destroyBlock(lone, false);
         TestPlayers.leave(player);
         helper.succeed();
     }
 
     private static BlockPos openBoard(GameTestHelper helper, ServerPlayer player) {
         var board = helper.absolutePos(new BlockPos(2, 2, 2));
-        helper.getLevel().setBlockAndUpdate(board, ModBlocks.GUILD_BOARD.get().defaultBlockState());
+        // A part that is not the bottom-left one never grows into a whole board, which would stand in the way here.
+        helper.getLevel().setBlockAndUpdate(board, ModBlocks.GUILD_BOARD.get().defaultBlockState()
+                .setValue(GuildBoardBlock.COLUMN, 1));
         Medievalrpg.quests().open(player, new ClassQuests.Giver(Optional.empty(), Optional.of(board)), "");
         return board;
     }

@@ -291,6 +291,9 @@ final class TradeScreen extends MedievalScreen {
     }
 
     private Component reason(TradePackets.Entry entry) {
+        if (entry.available() == TradePackets.Entry.REFUSED) {
+            return Component.translatable(KEY + "refused");
+        }
         if (entry.available() < quantity) {
             return Component.translatable(KEY + (buying ? "out_of_stock" : "not_needed"));
         }
@@ -415,8 +418,10 @@ final class TradeScreen extends MedievalScreen {
             int priceEnd = x + 25 + MedievalGui.coins(graphics, font, entry.price(), x + 25, y + 14, MedievalGui.INK_SOFT);
             int stockX = Math.max(priceEnd + 2, x + 72);
             MedievalGui.icon(graphics, MedievalGui.ICON_STOCK, stockX, y + 13);
-            boolean none = entry.available() == 0;
-            var stock = Component.translatable(KEY + (buying ? (none ? "sold_out" : "stock_left")
+            boolean refused = entry.available() == TradePackets.Entry.REFUSED;
+            boolean none = entry.available() <= 0;
+            var stock = refused ? Component.translatable(KEY + "refused_short")
+                    : Component.translatable(KEY + (buying ? (none ? "sold_out" : "stock_left")
                     : (none ? "wants_none" : "wants_more")), entry.available());
             graphics.drawString(font, font.plainSubstrByWidth(stock.getString(), x + 25 + textWidth - stockX - 11),
                     stockX + 11, y + 14, none ? MedievalGui.CRIMSON : MedievalGui.INK_SOFT, false);

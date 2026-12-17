@@ -40,6 +40,9 @@ final class SkillsPage {
     private double pressX;
     private double pressY;
     private boolean dragging;
+    /** First line shown on the details page, and how far it can go for the skill shown last. */
+    private int pageScroll;
+    private int pageMaxScroll;
 
     SkillsPage(ProgressionScreen screen) {
         this.screen = screen;
@@ -175,6 +178,7 @@ final class SkillsPage {
         if (skill != null && button == 0) {
             if (!skill.id().equals(selected)) {
                 selected = skill.id();
+                pageScroll = 0;
                 screen.refresh();
             }
             if (skill.active() && learned(skill)) press(skill.id(), -1, mouseX, mouseY);
@@ -205,9 +209,18 @@ final class SkillsPage {
         } else if (moved && from >= 0 && target < 0) {
             equip(from, null);
         } else if (!moved && from >= 0) {
+            if (!skill.equals(selected)) pageScroll = 0;
             selected = skill;
             screen.refresh();
         }
+        return true;
+    }
+
+    /** The mouse wheel scrolls the details page when its text does not fit. */
+    boolean mouseScrolled(double scrollY) {
+        int next = Math.clamp(pageScroll - (int) Math.signum(scrollY), 0, pageMaxScroll);
+        if (next == pageScroll) return false;
+        pageScroll = next;
         return true;
     }
 
@@ -325,36 +338,47 @@ final class SkillsPage {
         boolean toggle = !skill.active() && learned(skill);
         int bottom = py + PAGE_HEIGHT - (toggle ? 21 : 4);
         var lines = new ArrayList<Line>();
-        add(lines, font, SkillText.kindLine(skill), pw - 10, MedievalGui.INK_SOFT);
-        add(lines, font, Component.translatable(skill.translationKey() + ".description"), pw - 10, MedievalGui.INK);
-        add(lines, font, SkillText.effectLine(skill, player), pw - 10, MedievalGui.INK);
+        add(lines, font, SkillText.kindLine(skill), pw - 16, MedievalGui.INK_SOFT);
+        add(lines, font, Component.translatable(skill.translationKey() + ".description"), pw - 16, MedievalGui.INK);
+        add(lines, font, SkillText.effectLine(skill, player), pw - 16, MedievalGui.INK);
         skill.effect().stat().ifPresent(stat -> add(lines, font, Component.translatable("skill.medievalrpg.scaling",
                 Component.translatable(stat.translationKey()), SkillText.number(skill.effect().value("per_point")),
-                SkillText.number(SkillText.points(player, stat))), pw - 10, MedievalGui.INK_SOFT));
+                SkillText.number(SkillText.points(player, stat))), pw - 16, MedievalGui.INK_SOFT));
         if (skill.effect().value("weapon") > 0) {
             add(lines, font, Component.translatable("skill.medievalrpg.weapon",
-                    SkillText.number(skill.effect().value("weapon") * 100)), pw - 10, MedievalGui.INK_SOFT);
+                    SkillText.number(skill.effect().value("weapon") * 100)), pw - 16, MedievalGui.INK_SOFT);
         }
         if (!learned(skill)) {
             var quest = skill.quest();
-            add(lines, font, Component.translatable(KEY + "how"), pw - 10, MedievalGui.CRIMSON);
+            add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
             add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id()))),
-                    pw - 10, MedievalGui.INK);
+                    pw - 16, MedievalGui.INK);
             var active = snapshot.quest(skill.id());
             if (active.isPresent()) {
                 add(lines, font, Component.translatable(KEY + "in_progress", SkillText.progress(skill, active.get(), player)),
-                        pw - 10, GREEN);
+                        pw - 16, GREEN);
             } else {
-                add(lines, font, Component.translatable(KEY + "where", quest.minLevel()), pw - 10, MedievalGui.INK_SOFT);
+                add(lines, font, Component.translatable(KEY + "where", quest.minLevel()), pw - 16, MedievalGui.INK_SOFT);
                 quest.after().ifPresent(after -> add(lines, font, Component.translatable("quest.medievalrpg.locked_after",
-                        Component.translatable(ClassQuests.questKey(after))), pw - 10, MedievalGui.INK_SOFT));
+                        Component.translatable(ClassQuests.questKey(after))), pw - 16, MedievalGui.INK_SOFT));
             }
         }
-        int y = py + 28;
-        for (var line : lines) {
-            if (y + 9 > bottom) break;
-            graphics.drawString(font, line.text(), px + 5, y, line.color(), false);
-            y += 10;
+        int textTop = py + 28;
+        int visible = Math.max(1, (bottom - textTop) / 10);
+        pageMaxScroll = Math.max(0, lines.size() - visible);
+        pageScroll = Math.clamp(pageScroll, 0, pageMaxScroll);
+        for (int i = 0; i < visible && pageScroll + i < lines.size(); i++) {
+            var line = lines.get(pageScroll + i);
+            graphics.drawString(font, line.text(), px + 5, textTop + i * 10, line.color(), false);
+        }
+        if (pageMaxScroll > 0) {
+            // A thin scrollbar on the right edge of the page.
+            int trackX = px + pw - 6;
+            int trackHeight = visible * 10 - 2;
+            graphics.fill(trackX, textTop, trackX + 3, textTop + trackHeight, 0x40301A0C);
+            int thumb = Math.max(8, trackHeight * visible / lines.size());
+            int thumbY = textTop + (trackHeight - thumb) * pageScroll / pageMaxScroll;
+            graphics.fill(trackX, thumbY, trackX + 3, thumbY + thumb, MedievalGui.CRIMSON);
         }
     }
 

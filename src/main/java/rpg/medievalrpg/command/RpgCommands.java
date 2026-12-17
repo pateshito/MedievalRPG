@@ -110,10 +110,27 @@ public final class RpgCommands {
                         .then(literal("survey").executes(context -> surveyVillage(context.getSource())))
                         .then(literal("build_plaza").requires(source -> source.hasPermission(4))
                                 .executes(context -> buildPlaza(context.getSource()))))
+                .then(literal("errands").requires(source -> source.hasPermission(2))
+                        .then(literal("list").executes(context -> listErrands(context.getSource())))
+                        .then(literal("round").executes(context -> {
+                            var source = context.getSource();
+                            int offered = rpg.medievalrpg.npc.NpcErrands.round(source.getServer().overworld(), true);
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.errands.round", offered), true);
+                            return offered;
+                        })))
                 .then(literal("debug").requires(source -> source.hasPermission(2))
                         .executes(context -> debug(context.getSource())))
                 .then(literal("reload").requires(source -> source.hasPermission(2))
                         .executes(context -> reload(context.getSource()))));
+    }
+
+    private int listErrands(CommandSourceStack source) {
+        var server = source.getServer();
+        var lines = rpg.medievalrpg.npc.NpcErrands.describe(server);
+        long next = rpg.medievalrpg.npc.NpcErrands.secondsToNextRound(server);
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.errands.list", lines.size(), next), false);
+        for (var line : lines) source.sendSuccess(() -> Component.literal(" • " + line), false);
+        return lines.size();
     }
 
     private int characterInfo(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

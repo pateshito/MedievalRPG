@@ -147,6 +147,17 @@ public final class TemplateFurnishing {
      * cells of the plot that never passes through a door. Steps of one block up or down are allowed.
      */
     static java.util.Set<BlockPos> interior(ServerLevel level, StarterVillagePlan.Plot plot, BlockPos station) {
+        return interior(level, plot::contains, station);
+    }
+
+    /** Columns of ground a building flood fill may enter. */
+    @FunctionalInterface
+    public interface Ground {
+        boolean contains(int x, int z);
+    }
+
+    /** {@link #interior(ServerLevel, StarterVillagePlan.Plot, BlockPos)} for any ground, such as a worker's plot. */
+    public static java.util.Set<BlockPos> interior(ServerLevel level, Ground plot, BlockPos station) {
         var inside = new java.util.HashSet<BlockPos>();
         var queue = new java.util.ArrayDeque<BlockPos>();
         for (var direction : Direction.Plane.HORIZONTAL) {
@@ -171,7 +182,7 @@ public final class TemplateFurnishing {
     }
 
     /** A cell someone can stand in: inside the plot, room to stand, ground below, a roof above and no door. */
-    private static boolean open(ServerLevel level, StarterVillagePlan.Plot plot, BlockPos pos) {
+    private static boolean open(ServerLevel level, Ground plot, BlockPos pos) {
         if (!plot.contains(pos.getX(), pos.getZ())) return false;
         var state = level.getBlockState(pos);
         if (state.getBlock() instanceof DoorBlock || level.getBlockState(pos.above()).getBlock() instanceof DoorBlock) {

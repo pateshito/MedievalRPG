@@ -13,11 +13,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import rpg.medievalrpg.networking.DialoguePackets;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
 
@@ -26,15 +29,15 @@ import java.util.List;
 public final class MedievalVillagers {
     private static final String LEGACY_IDENTITY = "medievalrpg:npc_identity";
     private static final ResourceLocation SCALE = ResourceLocation.parse("medievalrpg:npc_racial_scale");
-    private static final List<String> MALE_NAMES = List.of("Alaric", "Rowan", "Cedric");
-    private static final List<String> FEMALE_NAMES = List.of("Elin", "Maela", "Isolde");
-    private static final List<String> PERSONALITIES = List.of("patient", "curious", "reserved");
+    private static final List<String> PERSONALITIES = NpcSocial.PERSONALITIES;
     private final CharacterCatalog catalog;
     private final VillagerSkinSettings skins;
 
     public MedievalVillagers(CharacterCatalog catalog, VillagerSkinSettings skins) {
         this.catalog = catalog;
         this.skins = skins;
+        DialoguePackets.setActionHandler(MedievalVillagers::act);
+        DialoguePackets.setInteractHandler(NpcSocial::interact);
     }
 
     public boolean spawn(ServerLevel level, BlockPos pos, boolean child) {
@@ -44,7 +47,11 @@ public final class MedievalVillagers {
     public boolean spawnResident(ServerLevel level, BlockPos pos, BlockPos center, BlockPos assignment, String role,
                                  BlockPos household, int residentIndex, VillagerProfession profession, int[] workArea,
                                  BlockPos workerBed) {
-        boolean child = household != null && residentIndex == 1 && NpcLife.foundingFamily(household) < 2;
+        // Dos de cada cinco casas son un viudo o una viuda con su hijo; el resto, un matrimonio. Un niño nunca vive
+        // solo: si el adulto de la casa no llegó a aparecer, el segundo habitante también es adulto.
+        boolean child = household != null && residentIndex == 1 && NpcLife.foundingFamily(household) < 2
+                && NpcPopulation.get(level).living.stream().anyMatch(other -> household.equals(other.household)
+                && center.equals(other.village) && other.adult());
         return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea, workerBed);
     }
 
@@ -69,7 +76,6 @@ public final class MedievalVillagers {
         }
         boolean female = household == null ? random.nextBoolean()
                 : (Math.floorMod(household.hashCode(), 2) == 0) == (residentIndex == 0);
-        var names = female ? FEMALE_NAMES : MALE_NAMES;
         int years;
         if (household == null) {
             years = child ? 5 + random.nextInt(10)
@@ -77,7 +83,7 @@ public final class MedievalVillagers {
         } else {
             years = child ? 5 + random.nextInt(7) : 30 + random.nextInt(12);
         }
-        var identity = new NpcIdentity(names.get(random.nextInt(names.size())), selected.getKey(),
+        var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, center)), selected.getKey(),
                 PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, years, skins.pick(female, child, random));
         configure(villager, identity);
         if (!level.noCollision(villager) || !level.getFluidState(pos).isEmpty()) {
@@ -108,9 +114,8 @@ public final class MedievalVillagers {
         if (child == null) return false;
         var random = level.getRandom();
         boolean female = random.nextBoolean();
-        var names = female ? FEMALE_NAMES : MALE_NAMES;
         var race = random.nextBoolean() ? mother.identity.race() : father.identity.race();
-        var identity = new NpcIdentity(names.get(random.nextInt(names.size())), race,
+        var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)), race,
                 PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random));
         configure(child, identity);
         for (var position : BlockPos.withinManhattan(bed, 2, 1, 2)) {
@@ -125,6 +130,7 @@ public final class MedievalVillagers {
             tag.putLong(NpcLife.ASSIGNMENT, bed.asLong());
             tag.putString(NpcLife.ROLE, NpcRoles.NEIGHBOR);
             tag.putLong(NpcLife.HOUSEHOLD, householder.household.asLong());
+            tag.putString(NpcLife.SURNAME, father.surname);
             if (!trade.isEmpty()) tag.putString(NpcLife.TRADE, trade);
             tag.putUUID(NpcLife.PARENT_A, mother.id);
             tag.putUUID(NpcLife.PARENT_B, father.id);
@@ -179,7 +185,7 @@ public final class MedievalVillagers {
         var race = ResourceLocation.tryParse(old.getString("race"));
         if (race != null && catalog.races().containsKey(race)) {
             String name = old.getString("name");
-            configure(villager, new NpcIdentity(name, race, old.getString("personality"), FEMALE_NAMES.contains(name),
+            configure(villager, new NpcIdentity(name, race, old.getString("personality"), NpcNames.isFemaleName(name),
                     25, java.util.Optional.empty()));
             villager.getPersistentData().remove(LEGACY_IDENTITY);
         }
@@ -192,47 +198,93 @@ public final class MedievalVillagers {
     }
 
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
-        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
-                && event.getTarget() instanceof net.minecraft.world.entity.npc.WanderingTrader trader
-                && player.getMainHandItem().isEmpty() && NpcTrade.open(player, trader)) {
+        if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
+                || !(event.getTarget() instanceof AbstractVillager target)) {
+            return;
+        }
+        if (target instanceof Villager villager && player.isShiftKeyDown()
+                && (NpcWork.offerMaterial(player, villager) || NpcLife.offerBread(player, villager))) {
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;
         }
-        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer player
-                && event.getTarget() instanceof Villager villager) {
-            if (player.isShiftKeyDown() && (NpcWork.offerMaterial(player, villager) || NpcLife.offerBread(player, villager))) {
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                event.setCanceled(true);
-                return;
-            }
-            if (!player.getMainHandItem().isEmpty()) return;
+        if (!player.getMainHandItem().isEmpty()) return;
+        if (target instanceof Villager villager) {
             if (player.isShiftKeyDown() && NpcLife.showFamily(player, villager)) {
                 event.setCancellationResult(InteractionResult.SUCCESS);
                 event.setCanceled(true);
                 return;
             }
             NpcLife.changeRelation(player.serverLevel(), villager, player, 1, 1_200);
-            if (NpcLife.instructor(villager) && rpg.medievalrpg.Medievalrpg.quests() != null) {
-                rpg.medievalrpg.Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(
-                        java.util.Optional.of(villager), java.util.Optional.empty()),
-                        identity(villager).map(NpcIdentity::name).orElse(""));
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                event.setCanceled(true);
-                return;
+        }
+        talk(player, target);
+        event.setCancellationResult(InteractionResult.SUCCESS);
+        event.setCanceled(true);
+    }
+
+    /**
+     * Abre la conversación con cualquier aldeano: los del mod con su nombre, edad y carácter; los vanilla y el
+     * comerciante ambulante con un género y un carácter sorteados a partir de su UUID. Desde ahí se comercia, se
+     * piden misiones o se ve la familia, según lo que ofrezca.
+     */
+    private static void talk(ServerPlayer player, AbstractVillager target) {
+        var uuid = target.getUUID();
+        long seed = uuid.getMostSignificantBits() ^ uuid.getLeastSignificantBits();
+        var identity = target instanceof Villager villager ? identity(villager) : java.util.Optional.<NpcIdentity>empty();
+        boolean female = Math.floorMod(seed >>> 7, 2) == 0;
+        String name = target.hasCustomName() ? target.getCustomName().getString()
+                : target instanceof Villager ? NpcNames.stableFirstName(female, seed) : "";
+        int years = -1;
+        String trait = NpcSocial.personality(uuid, identity);
+        if (identity.isPresent()) {
+            var resident = NpcPopulation.get(player.serverLevel()).residents.get(uuid);
+            name = identity.get().name() + (resident != null && !resident.surname.isEmpty() ? " " + resident.surname : "");
+            female = identity.get().female();
+            years = identity.get().years();
+        }
+        if (years < 0 && target instanceof Villager villager && villager.isBaby()) years = 8;
+        int actions = 0;
+        if (target instanceof Villager) actions |= DialoguePackets.SOCIAL;
+        if (target instanceof Villager villager
+                && NpcPopulation.get(player.serverLevel()).residents.containsKey(villager.getUUID())) {
+            actions |= DialoguePackets.FAMILY;
+        }
+        if (NpcTrade.available(player, target)) actions |= DialoguePackets.TRADE;
+        if (target instanceof Villager villager && NpcLife.instructor(villager)
+                && rpg.medievalrpg.Medievalrpg.quests() != null
+                && !NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) {
+            actions |= DialoguePackets.QUESTS;
+        }
+        if (target instanceof Villager villager && NpcErrands.concerns(player, villager)) {
+            actions |= DialoguePackets.ERRANDS;
+        }
+        NpcSocial.startConversation(target, player);
+        PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
+                NpcVoice.of(uuid, female).ordinal(), actions,
+                NpcSocial.state(player, target, trait, years >= 0 && years < 18)));
+    }
+
+    private static void act(ServerPlayer player, AbstractVillager target, int action) {
+        NpcSocial.endConversation(target, player);
+        switch (action) {
+            case DialoguePackets.FAMILY -> {
+                if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
             }
-            if (NpcTrade.open(player, villager)) {
-                event.setCancellationResult(InteractionResult.SUCCESS);
-                event.setCanceled(true);
-                return;
+            case DialoguePackets.TRADE -> NpcTrade.open(player, target);
+            case DialoguePackets.ERRANDS -> {
+                if (target instanceof Villager villager) NpcErrands.open(player, villager);
             }
-            identity(villager).ifPresent(identity -> {
-                String trait = PERSONALITIES.contains(identity.trait()) ? identity.trait() : "reserved";
-                int relation = NpcLife.relationScore(player, villager);
-                String key = relation <= -20 ? "hostile" : relation >= 20 ? "friend"
-                        : identity.years() < 18 ? "child" : trait;
-                player.displayClientMessage(Component.translatable("dialogue.medievalrpg." + key, identity.name(), identity.years()), false);
-            });
+            case DialoguePackets.QUESTS -> {
+                if (target instanceof Villager villager && NpcLife.instructor(villager)
+                        && rpg.medievalrpg.Medievalrpg.quests() != null
+                        && !NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) {
+                    rpg.medievalrpg.Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(
+                            java.util.Optional.of(villager), java.util.Optional.empty()),
+                            identity(villager).map(NpcIdentity::name).orElse(""));
+                }
+            }
+            default -> {
+            }
         }
     }
 

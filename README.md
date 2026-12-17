@@ -46,13 +46,15 @@ La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CO
 
 ## Habilidades de clase
 
-Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, junto a su puerta. Habla con el instructor o usa el tablero para ver las misiones de tu clase. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.
+Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, un gran panel de 3 bloques de ancho y 2 de alto junto a su puerta. Habla con el instructor o usa el tablero para ver las misiones de tu clase. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.
 
 Las habilidades activas se usan con **Z**, **X** y **C** (reasignables en Controles) y gastan estamina o maná. Al aprender una se coloca sola en la primera tecla libre, y sus casillas aparecen a la derecha de la barra rápida con la recarga. En la pestaña Habilidades del menú del personaje puedes arrastrarlas a otra tecla, vaciar una tecla con clic derecho y activar o desactivar las pasivas. Para probar, `/rpg player addxp @s <cantidad>` sube de nivel: la primera misión pide nivel 2.
 
 ## Bolsa de monedas
 
 Ponte la bolsa en la ranura de cinturón de Curios (clic derecho con ella en la mano, o arrástrala en la pestaña de Curios del inventario) y pulsa **B** para abrir el saldo y retirar una cantidad de 1 a 64 monedas de la denominación elegida. La retirada usa una pila compatible o una ranura libre del inventario. Puedes reasignar la tecla en Controles.
+
+Cada 15 minutos de juego, los aldeanos de la aldea en la que estés ofrecen encargos: un «!» dorado sobre la cabeza indica que tienen uno. Habla con ellos y pulsa **Encargo** para ver qué piden, la recompensa y cuánto le queda a la oferta, que caduca a los 30 minutos. Los encargos aceptados muestran un «?» gris sobre el aldeano, y un «?» dorado cuando ya puedes entregarlos. **J** abre el diario con tus encargos. La configuración está en `errands.json` (ver [CONFIGURATION.md](CONFIGURATION.md)). `/rpg errands round` fuerza una ronda para probar.
 
 ## Aldeanos RPG
 

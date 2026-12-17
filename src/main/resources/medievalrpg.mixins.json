@@ -12,7 +12,8 @@
     "VillagerJobMixin",
     "VillagerGoalPackagesMixin",
     "VanillaTradingMixin",
-    "WanderingTraderTradingMixin"
+    "WanderingTraderTradingMixin",
+    "VillagerSilenceMixin"
   ],
   "client": [
     "ToastComponentMixin",

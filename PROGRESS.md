@@ -170,10 +170,18 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Precios según relación, carisma, oferta y demanda, y reposición controlada de capital.
 - [ ] Recompensas de misiones en monedas, recogida automática en la bolsa y conexión del almacén y los transportistas.
 
-## Fase 12 — Misiones dinámicas · Pendiente
+## Fase 12 — Misiones dinámicas · Implementación inicial probada
 
-- [ ] Ofertas aleatorias cada 15 minutos activos y caducidad de ofertas sin aceptar a los 30 minutos.
-- [ ] Objetivos, recompensas en XP y monedas, exclusividad inicial, diario e indicadores.
+- [x] Reloj persistente de tiempo de servidor activo, independiente de la hora del día, y una ronda cada 15 minutos por aldea con un jugador cerca (alcance por aldea o global). Sin ráfagas tras una pausa.
+- [x] Las ofertas sin aceptar caducan a los 30 minutos. Estados `AVAILABLE`, `ACCEPTED`, `IN_PROGRESS`, `READY_TO_TURN_IN`, `COMPLETED`, `FAILED` y `EXPIRED`; los terminados no vuelven.
+- [x] Encargos de entrega y de caza según el oficio, con preferencia por lo que le falta al taller. Catálogo configurable en `errands.json`.
+- [x] Aceptación por un solo jugador, entrega validada en el servidor que consume los objetos una vez, recompensa en la bolsa o en monedas, XP y amistad. Recompensa apartada del capital del tendero y devuelta si caduca o fracasa.
+- [x] Diario (tecla J), botón «Encargo» en la conversación e indicadores «!» y «?» sobre los aldeanos, solo con los encargos propios.
+- [x] Fallo al morir el aldeano, por plazo (si la definición lo pone) o al abandonar. Comandos `/rpg errands list` y `/rpg errands round`.
+- [x] GameTests `errandOfferedAcceptedAndDelivered`, `unacceptedOfferExpiresAndRefunds` y `huntErrandCountsKillsAndGiverDeathFails`.
+- [ ] Probar en el cliente el diario, los botones, los indicadores sobre los aldeanos y la tecla J, en los dos idiomas.
+- [ ] Más tipos: exploración, escolta, búsqueda de personas, fabricación y ayuda familiar.
+- [ ] Encargos según la situación familiar y la personalidad, y marcadores de los encargos en Xaero's Minimap.
 
 ## Fase 13 — Gremios y tablero · Pendiente
 

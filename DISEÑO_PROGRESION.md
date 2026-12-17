@@ -180,7 +180,7 @@ Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, pro
 - Se pueden llevar **tres misiones de clase** a la vez y abandonarlas en cualquier momento. Abandonar una pierde su progreso.
 - Aceptar y entregar exigen estar a 8 bloques o menos del instructor o del tablero desde el que se abrió la pantalla. Abandonar se puede en cualquier parte.
 - La recompensa es la habilidad, XP y monedas. Una habilidad activa nueva se coloca sola en la primera tecla libre.
-- El **instructor de clase** es un puesto fijo del gremio, como el maestro: tiene sucesor si muere. Las aldeas anteriores a este bloque reciben uno junto al puesto del maestro del gremio, una sola vez. El **tablero del gremio** se coloca junto a la puerta del gremio solo en las aldeas nuevas.
+- El **instructor de clase** es un puesto fijo del gremio, como el maestro: tiene sucesor si muere. Las aldeas anteriores a este bloque reciben uno junto al puesto del maestro del gremio, una sola vez. El **tablero del gremio** mide 3 bloques de ancho y 2 de alto para que se vea desde la calle y se coloca junto a la puerta del gremio solo en las aldeas nuevas. Los tableros de un bloque de versiones anteriores crecen a 3×2 si tienen sitio.
 
 ### Fórmulas
 

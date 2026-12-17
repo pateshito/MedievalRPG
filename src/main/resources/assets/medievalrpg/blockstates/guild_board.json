@@ -1,8 +1,94 @@
 {
-  "variants": {
-    "facing=north": {"model": "medievalrpg:block/guild_board"},
-    "facing=east": {"model": "medievalrpg:block/guild_board", "y": 90},
-    "facing=south": {"model": "medievalrpg:block/guild_board", "y": 180},
-    "facing=west": {"model": "medievalrpg:block/guild_board", "y": 270}
+ "variants": {
+  "column=0,facing=north,row=0": {
+   "model": "medievalrpg:block/guild_board_0_0"
+  },
+  "column=0,facing=north,row=1": {
+   "model": "medievalrpg:block/guild_board_0_1"
+  },
+  "column=1,facing=north,row=0": {
+   "model": "medievalrpg:block/guild_board_1_0"
+  },
+  "column=1,facing=north,row=1": {
+   "model": "medievalrpg:block/guild_board_1_1"
+  },
+  "column=2,facing=north,row=0": {
+   "model": "medievalrpg:block/guild_board_2_0"
+  },
+  "column=2,facing=north,row=1": {
+   "model": "medievalrpg:block/guild_board_2_1"
+  },
+  "column=0,facing=east,row=0": {
+   "model": "medievalrpg:block/guild_board_0_0",
+   "y": 90
+  },
+  "column=0,facing=east,row=1": {
+   "model": "medievalrpg:block/guild_board_0_1",
+   "y": 90
+  },
+  "column=1,facing=east,row=0": {
+   "model": "medievalrpg:block/guild_board_1_0",
+   "y": 90
+  },
+  "column=1,facing=east,row=1": {
+   "model": "medievalrpg:block/guild_board_1_1",
+   "y": 90
+  },
+  "column=2,facing=east,row=0": {
+   "model": "medievalrpg:block/guild_board_2_0",
+   "y": 90
+  },
+  "column=2,facing=east,row=1": {
+   "model": "medievalrpg:block/guild_board_2_1",
+   "y": 90
+  },
+  "column=0,facing=south,row=0": {
+   "model": "medievalrpg:block/guild_board_0_0",
+   "y": 180
+  },
+  "column=0,facing=south,row=1": {
+   "model": "medievalrpg:block/guild_board_0_1",
+   "y": 180
+  },
+  "column=1,facing=south,row=0": {
+   "model": "medievalrpg:block/guild_board_1_0",
+   "y": 180
+  },
+  "column=1,facing=south,row=1": {
+   "model": "medievalrpg:block/guild_board_1_1",
+   "y": 180
+  },
+  "column=2,facing=south,row=0": {
+   "model": "medievalrpg:block/guild_board_2_0",
+   "y": 180
+  },
+  "column=2,facing=south,row=1": {
+   "model": "medievalrpg:block/guild_board_2_1",
+   "y": 180
+  },
+  "column=0,facing=west,row=0": {
+   "model": "medievalrpg:block/guild_board_0_0",
+   "y": 270
+  },
+  "column=0,facing=west,row=1": {
+   "model": "medievalrpg:block/guild_board_0_1",
+   "y": 270
+  },
+  "column=1,facing=west,row=0": {
+   "model": "medievalrpg:block/guild_board_1_0",
+   "y": 270
+  },
+  "column=1,facing=west,row=1": {
+   "model": "medievalrpg:block/guild_board_1_1",
+   "y": 270
+  },
+  "column=2,facing=west,row=0": {
+   "model": "medievalrpg:block/guild_board_2_0",
+   "y": 270
+  },
+  "column=2,facing=west,row=1": {
+   "model": "medievalrpg:block/guild_board_2_1",
+   "y": 270
   }
+ }
 }
