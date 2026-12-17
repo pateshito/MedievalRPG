@@ -87,6 +87,10 @@ public final class SkillTests {
                 MobSpawnType.NATURAL);
         check(target != null, "the target zombie did not spawn");
         ((Mob) target).setNoAi(true);
+        // A natural spawn is sometimes a baby or a chicken jockey, lower than the strike's aim: use a plain adult.
+        target.setBaby(false);
+        target.stopRiding();
+        target.teleportTo(target.getX(), target.getY(), target.getZ());
         float health = target.getHealth();
         double stamina = Medievalrpg.vitals().current(player).stamina();
         check(skills.use(player, 0), "power strike did not work on a zombie in front");

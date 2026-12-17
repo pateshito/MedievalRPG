@@ -151,13 +151,17 @@ public final class ExclusiveGoodsTests {
         helper.succeed();
     }
 
+    /** The smallest damage of five hits, so that a random RPG critical cannot change the comparison. */
     private static float damageDealt(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
-        var target = helper.spawnWithNoFreeWill(EntityType.PIG, pos);
-        float before = target.getHealth();
-        target.hurt(player.damageSources().playerAttack(player), 1.0F);
-        float dealt = before - target.getHealth();
-        target.discard();
-        return dealt;
+        float lowest = Float.MAX_VALUE;
+        for (int hit = 0; hit < 5; hit++) {
+            var target = helper.spawnWithNoFreeWill(EntityType.PIG, pos);
+            float before = target.getHealth();
+            target.hurt(player.damageSources().playerAttack(player), 1.0F);
+            lowest = Math.min(lowest, before - target.getHealth());
+            target.discard();
+        }
+        return lowest;
     }
 
     private record Worker(Villager villager, NpcPopulation.Resident resident) {}

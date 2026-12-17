@@ -352,7 +352,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 30, "The first batch has three skills per class");
+        require(skills.list().size() == 60, "The first two batches have six skills per class");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -362,7 +362,7 @@ public final class FoundationChecks {
         }
         for (var entry : characters.classes().entrySet()) {
             var own = skills.of(entry.getKey());
-            require(own.size() == 3 && own.stream().anyMatch(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active)
+            require(own.size() == 6 && own.stream().anyMatch(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active)
                     && own.stream().anyMatch(skill -> !skill.active()), entry.getKey() + " needs actives and a passive");
             require(own.getFirst().quest().after().isEmpty() && own.stream().skip(1)
                     .allMatch(skill -> skill.quest().after().isPresent()), entry.getKey() + " quest chain is broken");

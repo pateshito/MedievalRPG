@@ -10,6 +10,8 @@ public final class HudSettings {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue SCALE;
     public static final ModConfigSpec.EnumValue<Corner> CORNER;
+    public static final ModConfigSpec.IntValue MARK_SCALE;
+    public static final ModConfigSpec.IntValue MARK_DISTANCE;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -19,6 +21,12 @@ public final class HudSettings {
         CORNER = builder.comment("Screen corner where the plate is drawn. AUTO: at the top, on the side away from the minimap.")
                 .translation("medievalrpg.configuration.hudCorner")
                 .defineEnum("hudCorner", Corner.AUTO);
+        MARK_SCALE = builder.comment("Size of the errand marks over villagers' heads, in percent.")
+                .translation("medievalrpg.configuration.errandMarkScale")
+                .defineInRange("errandMarkScale", 100, 50, 300);
+        MARK_DISTANCE = builder.comment("Errand marks farther than this many blocks are not drawn (the server sends up to 64).")
+                .translation("medievalrpg.configuration.errandMarkDistance")
+                .defineInRange("errandMarkDistance", 64, 8, 64);
         SPEC = builder.build();
     }
 
@@ -27,6 +35,14 @@ public final class HudSettings {
     /** Current scale, safe to call before the config file has loaded. */
     static float scale() {
         return SPEC.isLoaded() ? SCALE.get() / 100f : 0.75f;
+    }
+
+    static float markScale() {
+        return SPEC.isLoaded() ? MARK_SCALE.get() / 100f : 1f;
+    }
+
+    static int markDistance() {
+        return SPEC.isLoaded() ? MARK_DISTANCE.get() : 64;
     }
 
     /** The corner to draw in now: a fixed choice, or for AUTO the top corner the minimap does not use. */

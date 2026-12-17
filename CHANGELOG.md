@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Fase 14 — Integraciones, contenido y accesibilidad
+
+- **30 habilidades nuevas**, tres más por clase (una activa y dos pasivas), desbloqueables con misiones de clase a los niveles 11, 14 y 17. Entre ellas la Sacudida de tierra del guerrero, la Carga del guardián del caballero, la Lluvia de flechas del arquero, el Disparo trampa del explorador, la Hoja envenenada del asesino, el Escudo arcano del mago, el Látigo de rayo del hechicero, el Escudo divino del paladín, la Luz purificadora del clérigo y Rejuvenecer del druida. Cada clase tiene ya 6 habilidades.
+- **Accesibilidad:** dos opciones nuevas en Mods → Medieval RPG → Configurar: el tamaño de las marcas de encargo sobre los aldeanos (50–300 %) y la distancia máxima a la que se dibujan (8–64 bloques). Las marcas se distinguen por la forma («!» y «?»), no solo por el color.
+- **Minimapas:** los marcadores de los encargos usan Xaero's Minimap si está instalado y fallan sin romper nada si su API cambia. No hay adaptador para JourneyMap: su API no está disponible en este entorno sin conexión.
+
 ## Fase 13 — Gremios y contratos del tablero
 
 - Cada aldea tiene su **gremio**. Inscribirse es gratis desde el tablero del gremio o hablando con el maestro del gremio (botón **Encargo**), y puedes ser miembro de los gremios de varias aldeas. Darse de baja borra la reputación y abandona los contratos de ese gremio.

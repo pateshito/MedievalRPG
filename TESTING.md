@@ -372,6 +372,17 @@ No probado en el cliente: una aldea durante un día completo (vecinos dentro de 
 
 No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
 
+## Fase 14 — Pruebas finales
+
+`./gradlew --offline build` termina bien (incluye `FoundationChecks`, que ahora exige 60 habilidades, 6 por clase, con sus traducciones). Las repeticiones de `./gradlew --offline runGameTestServer` destaparon dos fallos intermitentes de tests anteriores, no del juego:
+
+- `smithGoodsSharpenAndRepair` comparaba un golpe afilado con uno sin afilar, y a veces el segundo salía crítico RPG (los críticos son aleatorios). Ahora toma el mínimo de cinco golpes de cada tipo.
+- `classQuestUnlocksAndUsesSkill` («power strike did not work on a zombie in front») hacía aparecer el zombi objetivo como aparición natural, que a veces da un zombi bebé o un jinete de gallina, más bajo de lo que apunta el golpe. Ahora el test lo fuerza a adulto y sin montura. Este es el fallo que ya se veía en la fase 12.
+
+Tras las dos correcciones, 14 ejecuciones seguidas pasaron los 54 casos obligatorios.
+
+No probado en el cliente: las habilidades nuevas (efectos, iconos, textos y misiones), las dos opciones de marcas y, en general, todas las pantallas nuevas de las fases 11 a 13.
+
 ## Fase 13 — Gremios y contratos
 
 `runGameTestServer` pasa los 54 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/npc/GuildTests.java`:

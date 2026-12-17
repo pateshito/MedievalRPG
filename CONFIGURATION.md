@@ -148,7 +148,7 @@ En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera 
 - `services` (opcional) son los trabajos que hace: `{ "id": "repair", "price": 4 }`. `repair` cobra `price` por cada décima de durabilidad perdida del objeto de la mano principal; `heal` (curar) y `lodging` (alojamiento, que también fija la reaparición) cobran `price` una vez. Cada servicio puede aparecer una vez por oficio.
 - Los precios se ajustan solos por oferta y demanda: lo que vende sube un 25 % si le queda menos de la mitad de su existencia habitual (la reserva inicial o la mitad de `max_stock`, la mayor) y baja un 10 % si tiene el doble; lo que compra se paga entero hasta la mitad de `limit` y después baja hasta la mitad del precio.
 - Una vez al día, una tienda con menos de la cuarta parte de `starting_capital` recibe una décima parte de él.
-- El almacén (`storehouse`) reparte cada minuto entre los talleres de su aldea: compra a su precio de `buys` lo que les sobre por encima de cuatro tandas de sus recetas y les vende al mismo precio los materiales que les falten.
+- El almacén (`storehouse`) reparte cada minuto entre los talleres de su aldea: compra a su precio de `buys` lo que les sobre por encima de cuatro tandas de sus recetas (salvo lo que el taller vende o compra a los jugadores) y les vende al mismo precio los materiales que les falten.
 
 Si a un `trade.json` le falta alguno de los oficios predeterminados, se añade con sus valores de fábrica al cargarlo, sin reescribir el archivo.
 
@@ -187,10 +187,11 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
   - `visit`: ir a ver a otro residente de la aldea y volver. `target` es `family` (su pareja, sus padres o sus hijos) o `neighbour` (cualquier otro). Cuenta al llegar a 5 bloques de esa persona; si muere, el encargo fracasa.
 - `traits` (opcional) triplica el peso cuando el carácter del aldeano es uno de la lista (`patient`, `curious`, `reserved`, `cheerful`, `grumpy`, `proud`, `shy`). `with_children: true` lo triplica cuando el aldeano tiene hijos pequeños.
 
-Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
 - Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
 - Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
+
+Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
 
 ## Gremios
 
@@ -223,4 +224,6 @@ Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, 
 | Opción | Uso |
 |---|---|
 | `hudScale` | Tamaño de la placa de nivel, XP, maná y estamina, en porcentaje. De 50 a 150; por defecto 75. |
+| `errandMarkScale` | Tamaño de las marcas «!» y «?» sobre los aldeanos, en porcentaje. De 50 a 300; por defecto 100. |
+| `errandMarkDistance` | Distancia máxima, en bloques, a la que se dibujan esas marcas. De 8 a 64; por defecto 64. |
 | `hudCorner` | Esquina donde se dibuja: `AUTO` (por defecto), `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT` o `BOTTOM_RIGHT`. `AUTO` la pone arriba, en el lado contrario al minimapa de Xaero: a la derecha si el minimapa está arriba a la izquierda y a la izquierda en cualquier otro caso. Arriba a la derecha, la placa baja para no tapar los iconos de efectos. |

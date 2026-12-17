@@ -41,7 +41,7 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Menú del personaje con el diseño A «Libro», elegido por el usuario: pestañas Resumen, Atributos, Estadísticas y Habilidades, con arrastre a Z, X y C y pasivas que se activan o desactivan.
 - [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
 - [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
-- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas.
+- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas (segunda tanda hecha en la fase 14: 6 por clase).
 - [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
 - [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
 - [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
@@ -198,8 +198,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Probar en el cliente la pantalla del tablero y el «!» azul.
 - [ ] Gremios temáticos (mercaderes, herreros, magos…) con edificio propio, servicios por rango, jefes y mazmorras propios, y contratos cooperativos.
 
-## Fase 14 — Integraciones y lanzamiento · Pendiente
+## Fase 14 — Integraciones y lanzamiento · En progreso
 
-- [ ] Minimapas opcionales donde exista API compatible.
-- [ ] Ampliación de modelos, culturas, edificios y habilidades.
-- [ ] Balance, optimización, estética, accesibilidad y pruebas finales en cliente y servidor.
+- [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.
+- [x] Segunda tanda de habilidades: 30 nuevas, 6 por clase, con misiones a los niveles 11, 14 y 17.
+- [x] Accesibilidad: tamaño y distancia de las marcas de encargo configurables en el cliente.
+- [x] Pruebas finales en servidor: build y GameTests repetidos.
+- [ ] Completar las habilidades hasta 10 activas y 10 pasivas por clase.
+- [ ] Ampliación de modelos, culturas y edificios (necesita arte nuevo).
+- [ ] Balance con partidas reales, medición de rendimiento con varios jugadores y pruebas finales en el cliente de todas las pantallas.
+- [ ] Decidir si Xaero's Minimap y World Map dejan de ser obligatorios en el cliente (ahora `required` en `neoforge.mods.toml`, aunque el código ya funciona sin ellos).

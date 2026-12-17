@@ -77,7 +77,8 @@ public final class NpcLogistics {
         var items = new LinkedHashSet<Item>();
         for (var stack : workshop.getInventory().getItems()) if (!stack.isEmpty()) items.add(stack.getItem());
         for (var item : items) {
-            if (shop.sells(item)) continue;
+            // What the workshop sells, or buys from players on purpose, stays with it.
+            if (shop.sells(item) || shop.buys().stream().anyMatch(offer -> offer.resolve() == item)) continue;
             long unit = price(storeShop, item);
             if (unit <= 0) continue;
             int have = workshop.getInventory().countItem(item);

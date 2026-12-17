@@ -87,6 +87,8 @@ public final class ErrandClient {
         Integer kind = marks.get(entity.getId());
         if (kind == null) return;
         var game = Minecraft.getInstance();
+        int distance = HudSettings.markDistance();
+        if (game.gameRenderer.getMainCamera().getPosition().distanceToSqr(entity.position()) > (double) distance * distance) return;
         String text = kind == ErrandPackets.MARK_OFFER || kind == ErrandPackets.MARK_GUILD ? "!" : "?";
         int colour = kind == ErrandPackets.MARK_PROGRESS ? GREY : kind == ErrandPackets.MARK_GUILD ? BLUE : GOLD;
         var pose = event.getPoseStack();
@@ -94,7 +96,8 @@ public final class ErrandClient {
         pose.pushPose();
         pose.translate(0, entity.getBbHeight() + 0.85 + bob, 0);
         pose.mulPose(game.getEntityRenderDispatcher().cameraOrientation());
-        pose.scale(0.05F, -0.05F, 0.05F);
+        float scale = 0.05F * HudSettings.markScale();
+        pose.scale(scale, -scale, scale);
         var font = game.font;
         float x = -font.width(text) / 2.0F;
         font.drawInBatch(text, x, 0, colour, true, pose.last().pose(), event.getMultiBufferSource(),
