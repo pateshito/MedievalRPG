@@ -267,6 +267,7 @@ public final class NpcLife {
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (resident != null && resident.alive && takeShelter(level, resident, villager)) return;
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
+            if (NpcLogistics.carry(level, resident, villager)) return;
             var leader = NpcErrands.escortLeader(level, villager.getUUID());
             if (leader != null) {
                 NpcErrands.follow(villager, leader);
@@ -286,10 +287,12 @@ public final class NpcLife {
         var population = NpcPopulation.get(level);
         if (level.getGameTime() % 200 == 0) {
             NpcRoles.fillVacancies(population);
+            if (level.getGameTime() % 1_200 == 0) NpcWork.lodgeWorkers(level, population);
             for (var post : NpcRoles.missingInstructors(population)) {
                 spawnInstructor(level, post);
             }
         }
+        if (level.getGameTime() % 100 == 0) NpcDaily.maybeLunch(level, population);
         int budget = Math.min(8, population.living.size());
         for (int index = 0; index < budget && !population.living.isEmpty(); index++) {
             population.cursor %= population.living.size();
@@ -364,7 +367,7 @@ public final class NpcLife {
 
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
         if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null
-                || NpcGuards.alerted(level, resident.village)) return;
+                || NpcGuards.alerted(level, resident.village) || NpcLogistics.onTrip(resident.id)) return;
         var brain = villager.getBrain();
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
             brain.setSchedule(CHILD_SCHEDULE);
@@ -399,8 +402,12 @@ public final class NpcLife {
             target = resident.home != null ? resident.home : resident.village;
         } else if (resident.adult() && resident.work != null && time >= 2_000 && time < 9_500) {
             target = NpcWork.work(level, resident, villager);
+        } else if (NpcDaily.feast(level.getDayTime()) && !NpcWork.confined(resident)) {
+            target = resident.village;
+            near = 5;
         } else if (!resident.adult() && time >= 2_000 && time < 6_000) {
             target = destination(population, resident, "guild");
+            NpcDaily.lesson(level, population, resident, villager);
         } else if (!resident.adult() && time < 8_500 && brain.isActive(Activity.PLAY)) {
             // Let vanilla seek and play with other children.
             return;

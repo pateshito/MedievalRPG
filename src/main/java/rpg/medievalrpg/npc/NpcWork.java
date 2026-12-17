@@ -38,6 +38,49 @@ final class NpcWork {
                 work.getX() + LEGACY_AREA_RADIUS, work.getZ() + LEGACY_AREA_RADIUS};
     }
 
+    /**
+     * Gives a confined worker without a bed (the farmer and the tailor, whose buildings have no room for one) a free
+     * bed at its village's inn: one inside the innkeeper's plot that is nobody's home. It walks there at night and back
+     * to work in the morning; the confinement lets it reach its bed. Returns how many were lodged.
+     */
+    static int lodgeWorkers(ServerLevel level, NpcPopulation population) {
+        int lodged = 0;
+        for (var resident : population.living) {
+            if (!resident.alive || !resident.adult() || resident.home != null || !confined(resident)
+                    || resident.role.equals("barracks") || resident.role.equals("inn")) {
+                continue;
+            }
+            var innkeeper = population.living.stream().filter(other -> other.alive && other.role.equals("inn")
+                    && other.village.equals(resident.village) && other.work != null).findFirst().orElse(null);
+            if (innkeeper == null || !level.hasChunkAt(innkeeper.work)) continue;
+            var homes = new java.util.HashSet<BlockPos>();
+            for (var other : population.residents.values()) if (other.alive && other.home != null) homes.add(other.home);
+            var area = area(innkeeper);
+            BlockPos free = null;
+            for (int x = area[0]; x <= area[2] && free == null; x++) {
+                for (int z = area[1]; z <= area[3] && free == null; z++) {
+                    for (int y = innkeeper.work.getY() - 2; y <= innkeeper.work.getY() + 12; y++) {
+                        var pos = new BlockPos(x, y, z);
+                        if (!level.hasChunkAt(pos)) continue;
+                        var state = level.getBlockState(pos);
+                        if (state.getBlock() instanceof net.minecraft.world.level.block.BedBlock
+                                && state.getValue(net.minecraft.world.level.block.BedBlock.PART)
+                                == net.minecraft.world.level.block.state.properties.BedPart.HEAD
+                                && !homes.contains(pos)) {
+                            free = pos;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (free == null) continue;
+            resident.home = free;
+            population.setDirty();
+            lodged++;
+        }
+        return lodged;
+    }
+
     static boolean inside(NpcPopulation.Resident resident, BlockPos pos) {
         var area = area(resident);
         return pos.getX() >= area[0] && pos.getZ() >= area[1] && pos.getX() <= area[2] && pos.getZ() <= area[3];

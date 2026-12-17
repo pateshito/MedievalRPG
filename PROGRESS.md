@@ -131,7 +131,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] GameTest de familia, nacimiento, crecimiento, fallecimiento, afinidad y persistencia. Migración y reinicio de un mundo anterior en una copia de servidor dedicado.
 - [x] Verificar la apertura de la ficha familiar con Mayús y clic derecho y el recorrido autónomo de un niño hasta su cama asignada en el cliente.
 - [x] Horario infantil con visita al gremio, juego vanilla, visita a familiares y descanso temprano. Una comida consume pan del inventario para recuperar salud.
-- [ ] Completar la escuela independiente, ampliar las necesidades y los eventos sociales, y medir rendimiento con varios jugadores.
+- [x] Escuela: por la mañana los niños reciben una lección al día si están cerca del instructor o del maestro del gremio, y un adulto con 5 lecciones tiene preferencia para un puesto vacante. Comida: a mediodía la posada sirve una ración de lo que ha cocinado a cada adulto que no ha comido ni lleva pan, guarda dos raciones para viajeros y recupera los cuencos. Fiesta: cada séptimo atardecer los vecinos y los niños se reúnen en la plaza (`NpcDaily`). GameTest `schoolLunchAndFeast`.
+- [ ] Escuela en un edificio propio (necesita arte), más necesidades y eventos sociales, y medir rendimiento con varios jugadores.
 - [ ] Reconciliar producción y consumo abstractos cuando estén disponibles las cadenas de la fase 10.
 
 ## Fase 10 — Profesiones de NPC · En progreso
@@ -153,7 +154,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Rutina hogareña: los vecinos pasan el día en su casa y alrededor de ella, y cada día algunos hacen un recado al mercado, la herrería o la posada. Sin reuniones vanilla en la campana, y cotilleos casi solo en familia.
 - [ ] Revisar en el cliente una aldea durante un día completo: vecinos en casa, recados a los comercios y sucesión tras la muerte de un trabajador.
 - [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
-- [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
+- [x] Camas para el granjero y el sastre: duermen en una cama libre de la posada. Las aldeas nuevas ponen una cama de más en la posada por cada trabajador sin sitio, y en las existentes se les asigna una libre si la hay. GameTest `workersLodgeAtTheInnAndTheStorekeeperWalks`.
 - [x] Conectar inventarios de trabajo, transportistas y almacén (reparto abstracto de `NpcLogistics`, fase 11).
 - [x] Alertas coordinadas: un guardia que ve una amenaza, un vecino herido por un monstruo o un delito avisan a todos los guardias en 48 bloques, y los demás vecinos corren a casa mientras dure la alerta. Delitos (`NpcLaw`): agredir (6), matar (50) o romper puertas, camas, cofres, barriles, campanas, estandartes o puestos de trabajo de la aldea (4) suben la notoriedad, que baja un punto por minuto. Con 10 o más los guardias atacan al jugador y nadie le vende; entregarse a un guardia y pagar 10 cobres por punto lo borra. Lo que coloca el jugador es suyo. GameTest `crimesAlertGuardsAndFinesClearThem`.
 - [ ] Probar en el cliente la persecución de los guardias y el refugio de los vecinos durante un ataque real.
@@ -173,7 +174,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Recompensas de los encargos en monedas, monedas recogidas directas a la bolsa y reparto del almacén entre talleres, pagado y sin crear mercancía (`NpcLogistics`).
 - [x] GameTests `servicesRepairHealAndLodge`, `pricesFollowSupplyAndDemand` y `storehouseCarriesSurplusToWorkshops`.
 - [ ] Probar en el cliente la pestaña «Servicios», la recogida a la bolsa y el reparto del almacén durante un día.
-- [ ] Porteadores que caminen de verdad entre el almacén y los talleres, y comercio entre aldeas (caravanas).
+- [x] Porteador: de día el guarda del almacén recorre a pie los talleres que tienen algo que recoger o recibir y hace el intercambio al llegar. Si no llega en un minuto, o de noche, se liquida sin caminar.
+- [ ] Comercio entre aldeas (caravanas).
 
 ## Fase 12 — Misiones dinámicas · Implementación inicial probada
 

@@ -67,6 +67,7 @@ final class NpcPopulation extends SavedData {
                 member.trade = row.contains("trade", Tag.TAG_STRING) ? row.getString("trade")
                         : NpcRoles.worker(member.role) ? member.role : "";
                 member.capital = row.contains("capital", Tag.TAG_LONG) ? Math.max(0, row.getLong("capital")) : -1;
+                member.schooling = Math.clamp(row.getInt("schooling"), 0, 100);
                 var area = row.getIntArray("work_area");
                 member.workArea = area.length == 4 ? area : null;
                 var relationships = row.getList("relationships", Tag.TAG_COMPOUND);
@@ -99,6 +100,7 @@ final class NpcPopulation extends SavedData {
             row.putString("role", resident.role);
             row.putString("trade", resident.trade);
             if (resident.capital >= 0) row.putLong("capital", resident.capital);
+            if (resident.schooling > 0) row.putInt("schooling", resident.schooling);
             if (resident.workArea != null) row.putIntArray("work_area", resident.workArea);
             if (resident.home != null) row.putLong("home", resident.home.asLong());
             if (resident.household != null) row.putLong("household", resident.household.asLong());
@@ -147,6 +149,8 @@ final class NpcPopulation extends SavedData {
         /** Cells inside the worker's building, not saved: worked out again from the world now and then. */
         java.util.Set<BlockPos> interior;
         long interiorUntil;
+        /** Lessons attended as a child (NpcDaily). */
+        int schooling;
         UUID partner;
         UUID parentA;
         UUID parentB;

@@ -88,6 +88,10 @@ public final class ModItems {
     private static final DeferredItem<rpg.medievalrpg.item.ErrandItem> LOST_KEEPSAKE = ITEMS.registerItem("lost_keepsake",
             rpg.medievalrpg.item.ErrandItem::new, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON));
 
+    public static Item heartyStew() {
+        return HEARTY_STEW.get();
+    }
+
     public static Item errandParcel() {
         return ERRAND_PARCEL.get();
     }

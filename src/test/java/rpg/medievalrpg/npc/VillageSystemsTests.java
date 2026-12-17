@@ -92,6 +92,88 @@ public final class VillageSystemsTests {
         helper.succeed();
     }
 
+    // A farmer without a bed gets a free bed at the inn and may walk to it; the storekeeper walks its goods to the
+    // workshops and settles each one on arrival.
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void workersLodgeAtTheInnAndTheStorekeeperWalks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(4, 1, 0));
+        var inn = resident(helper, new BlockPos(1, 2, 1), "inn", village);
+        var innkeeper = NpcPopulation.get(level).residents.get(inn.getUUID());
+        innkeeper.work = inn.blockPosition();
+        var corner = helper.absolutePos(new BlockPos(0, 2, 0));
+        innkeeper.workArea = new int[]{corner.getX(), corner.getZ(), corner.getX() + 8, corner.getZ() + 3};
+        var bed = net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.EAST);
+        var part = net.minecraft.world.level.block.BedBlock.PART;
+        var foot = net.minecraft.world.level.block.state.properties.BedPart.FOOT;
+        var head = net.minecraft.world.level.block.state.properties.BedPart.HEAD;
+        helper.setBlock(new BlockPos(3, 2, 3), bed.setValue(part, foot));
+        helper.setBlock(new BlockPos(4, 2, 3), bed.setValue(part, head));
+        helper.setBlock(new BlockPos(6, 2, 3), bed.setValue(part, foot));
+        helper.setBlock(new BlockPos(7, 2, 3), bed.setValue(part, head));
+        innkeeper.home = helper.absolutePos(new BlockPos(4, 2, 3));
+        var farm = resident(helper, new BlockPos(7, 2, 1), "farm", village);
+        var farmer = NpcPopulation.get(level).residents.get(farm.getUUID());
+        farmer.work = farm.blockPosition();
+        farmer.workArea = new int[]{farmer.work.getX() - 1, farmer.work.getZ() - 1, farmer.work.getX() + 1, farmer.work.getZ() + 1};
+        NpcWork.lodgeWorkers(level, NpcPopulation.get(level));
+        check(helper.absolutePos(new BlockPos(7, 2, 3)).equals(farmer.home), "the farmer got no free bed at the inn: " + farmer.home);
+        check(NpcWork.allowed(level, farmer, farmer.home), "the farmer may not walk to its bed");
+
+        var store = resident(helper, new BlockPos(9, 2, 9), "storehouse", village);
+        var keeper = NpcPopulation.get(level).residents.get(store.getUUID());
+        farm.getInventory().addItem(new ItemStack(Items.WHEAT, 30));
+        NpcLogistics.TRIPS.put(keeper.id, new NpcLogistics.Trip(java.util.List.of(farmer.id, innkeeper.id),
+                level.getGameTime() + NpcLogistics.LEG_TICKS));
+        check(NpcLogistics.carry(level, keeper, store), "the storekeeper did not set off");
+        check(store.getBrain().getMemory(MemoryModuleType.WALK_TARGET).isPresent(), "the storekeeper does not walk");
+        check(farm.getInventory().countItem(Items.WHEAT) == 30, "goods moved before the storekeeper arrived");
+        store.teleportTo(farm.getX() + 1, farm.getY(), farm.getZ());
+        check(NpcLogistics.carry(level, keeper, store), "the trip ended after the first stop");
+        check(farm.getInventory().countItem(Items.WHEAT) < 30, "arriving at the farm collected nothing");
+        store.teleportTo(inn.getX() + 1, inn.getY(), inn.getZ());
+        check(!NpcLogistics.carry(level, keeper, store) && !NpcLogistics.onTrip(keeper.id), "the trip did not end");
+        check(inn.getInventory().countItem(Items.WHEAT) > 0, "arriving at the inn delivered nothing");
+        helper.succeed();
+    }
+
+    // Children get one lesson a day from a teacher and a schooled adult is preferred for a post; the inn serves
+    // lunch from its stock and keeps a reserve; the feast is every seventh evening.
+    @GameTest(template = PLATFORM)
+    public static void schoolLunchAndFeast(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(2, 1, 9));
+        var population = NpcPopulation.get(level);
+        resident(helper, new BlockPos(1, 2, 1), NpcRoles.INSTRUCTOR, village);
+        var pupil = resident(helper, new BlockPos(2, 2, 2), "home", village);
+        var child = population.residents.get(pupil.getUUID());
+        child.identity = new NpcIdentity("Ada", ResourceLocation.parse("medievalrpg:human"), "curious", true, 8,
+                Optional.empty());
+        check(NpcDaily.lesson(level, population, child, pupil) && child.schooling == 1, "the child got no lesson");
+        check(!NpcDaily.lesson(level, population, child, pupil), "the child got two lessons in a day");
+
+        var elder = population.residents.get(resident(helper, new BlockPos(5, 2, 1), "home", village).getUUID());
+        elder.identity = new NpcIdentity("Bors", ResourceLocation.parse("medievalrpg:human"), "grumpy", false, 60,
+                Optional.empty());
+        var scholar = population.residents.get(resident(helper, new BlockPos(6, 2, 1), "home", village).getUUID());
+        scholar.schooling = NpcDaily.SCHOOLED;
+        var post = new NpcRoles.Post("smithy", village, helper.absolutePos(new BlockPos(8, 2, 8)), null, null);
+        check(NpcRoles.successor(population, post) == scholar, "the schooled neighbour was not preferred");
+
+        var inn = resident(helper, new BlockPos(1, 2, 6), "inn", village);
+        inn.getInventory().addItem(new ItemStack(ModItems.heartyStew(), 4));
+        int served = NpcDaily.lunch(level, population);
+        check(served == 2, "the inn should serve two meals and keep two portions, served " + served);
+        check(inn.getInventory().countItem(ModItems.heartyStew()) == 2 && inn.getInventory().countItem(Items.BOWL) == 2,
+                "the stock after lunch is wrong");
+        check(NpcDaily.lunch(level, population) == 0, "lunch was served twice the same day");
+
+        check(NpcDaily.feast(6 * 24_000L + 10_000) && !NpcDaily.feast(5 * 24_000L + 10_000)
+                && !NpcDaily.feast(6 * 24_000L + 3_000), "the feast is not on the seventh evening");
+        helper.succeed();
+    }
+
     static Villager resident(GameTestHelper helper, BlockPos pos, String role, BlockPos village) {
         var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.COMMAND);
         check(villager != null, "the villager did not spawn");
