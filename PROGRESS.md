@@ -41,7 +41,8 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Menú del personaje con el diseño A «Libro», elegido por el usuario: pestañas Resumen, Atributos, Estadísticas y Habilidades, con arrastre a Z, X y C y pasivas que se activan o desactivan.
 - [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
 - [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
-- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas (tercera tanda hecha en la revisión posterior a la fase 14: 10 por clase, 5 activas y 5 pasivas).
+- [x] Completar el catálogo hasta 10 activas y 10 pasivas por clase: la cuarta tanda añade 100 habilidades, 10 por clase, de los niveles 31 a 49. GameTest `everySkillIsWiredAndUsable` y `FoundationChecks` (200 habilidades, 20 por clase con 10 activas).
+- [ ] Iconos propios para las 200 habilidades (ahora usan objetos vanilla) y probar en el cliente el texto de las pasivas nuevas de velocidad de ataque y caída segura.
 - [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
 - [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
 - [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
