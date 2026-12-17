@@ -150,12 +150,13 @@ public final class ErrandPackets {
      * The guild of the village, shown when the journal is opened from its board or its master. {@code rank} is -1 for a
      * player who is not a member; {@code next} is the reputation for the next rank, or -1 at the top.
      */
-    public record Guild(boolean board, int rank, int reputation, int next) {
+    public record Guild(boolean board, int rank, int reputation, int next, String theme) {
         static final StreamCodec<ByteBuf, Guild> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, Guild::board,
                 ByteBufCodecs.VAR_INT.map(rank -> rank - 1, rank -> rank + 1), Guild::rank,
                 ByteBufCodecs.VAR_INT, Guild::reputation,
                 ByteBufCodecs.VAR_INT.map(next -> next - 1, next -> next + 1), Guild::next,
+                ByteBufCodecs.stringUtf8(32), Guild::theme,
                 Guild::new);
 
         public boolean member() {

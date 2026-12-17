@@ -221,7 +221,7 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "contract_interval_minutes": 20,
   "contract_offer_minutes": 120,
   "max_contracts_per_village": 4,
@@ -229,7 +229,11 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
   "rank_thresholds": [0, 50, 150, 300, 600, 1000, 1600],
   "contracts": [
     { "id": "d_iron", "type": "gather", "target": "minecraft:iron_ingot", "min": 16, "max": 24,
-      "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 }
+      "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 },
+    { "id": "smith_gold", "type": "gather", "target": "minecraft:gold_ingot", "min": 8, "max": 16,
+      "base_copper": 80, "copper_per_unit": 20, "xp": 150, "rank": "C", "reputation": 25, "guild": "smiths" },
+    { "id": "c_raid_party", "type": "hunt", "target": "minecraft:pillager", "min": 8, "max": 12,
+      "base_copper": 150, "copper_per_unit": 20, "xp": 250, "rank": "C", "reputation": 30, "coop": true }
   ]
 }
 ```
@@ -238,6 +242,11 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 - `rank_thresholds` es la reputación de cada rango, de E a SS: siete valores crecientes que empiezan en 0.
 - Cada contrato tiene `type` `gather`, `craft`, `hunt` o `explore` (no `visit`), con los mismos campos que un encargo, más `rank` (el rango mínimo: E, D, C, B, A, S o SS) y `reputation` (la que da al entregarlo). En `explore`, `min` y `max` admiten hasta 1000 bloques; en los demás, hasta 256 unidades.
 - `starting_treasury` es la tesorería inicial de cada gremio. Una vez al día, si está por debajo, recupera una décima parte de ese valor.
+- `guild` (opcional) dice qué gremio publica el contrato. Vacío es el gremio de aventureros (tablero y maestro del gremio); `merchants`, `smiths` y `mages` son los gremios temáticos, que funcionan en edificios que ya existen y los dirige el trabajador del mercado, el herrero o el instructor de clase. Cada gremio temático tiene su propia inscripción, reputación, rangos y tesorería, y sus contratos solo se ven y se entregan hablando con quien lo dirige.
+- Ventajas de los gremios temáticos por rango (E = 0 … SS = 6): los mercaderes dan un 2 % de mejor precio por rango con todos los vecinos de su aldea; los herreros, un 4 % por rango en la herrería; los magos acortan los tiempos de recarga de las habilidades un 3 % por rango (cuenta el mejor rango entre todas las aldeas). La suma de las ventajas de precio, el Carisma y el oficio de comercio no pasa del 50 %.
+- `coop: true` (solo en cacerías) hace un contrato compartido: después de que alguien lo acepte, hasta dos miembros más pueden unirse desde el mismo sitio. Cuentan las muertes de todos, cualquiera puede entregarlo, todos reciben la XP y la reputación, y el dinero se reparte a partes iguales en la bolsa de cada uno (si no cabe, se lo queda quien entrega). Si quien lo aceptó lo abandona, sigue el primer ayudante.
+
+Un `guilds.json` con `schema_version` 1 se copia a `guilds.v1.json` y se le añaden los contratos predeterminados de los gremios temáticos y las cacerías compartidas cuyo `id` no use; el resto del archivo se conserva.
 
 ## Interfaz (cliente)
 

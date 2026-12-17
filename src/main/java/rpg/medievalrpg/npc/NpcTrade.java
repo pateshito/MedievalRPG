@@ -404,16 +404,19 @@ public final class NpcTrade {
         return session == null ? null : session.offer();
     }
 
-    private static double tradeBonus(ServerPlayer player) {
+    /** Charisma, the trading profession and, with a resident, the merchants' and smiths' guilds. */
+    private static double tradeBonus(ServerPlayer player, AbstractVillager villager) {
         var progression = Medievalrpg.progression();
         double charisma = progression == null ? 0 : progression.stats(player).tradeBonus();
-        return charisma + rpg.medievalrpg.player.training.ProfessionPerks.tradeBonus(player);
+        var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
+        return Math.min(0.5, charisma + rpg.medievalrpg.player.training.ProfessionPerks.tradeBonus(player)
+                + NpcGuilds.priceBonus(player, resident));
     }
 
     /** What the player pays for one unit: Charisma lowers it, and a villager who dislikes the player raises it. */
     private static long purchasePrice(ServerPlayer player, AbstractVillager villager, long base) {
         double factor = NpcSocial.purchaseFactor(NpcSocial.friendship(player, villager));
-        long price = CharismaPricing.purchase(base, tradeBonus(player));
+        long price = CharismaPricing.purchase(base, tradeBonus(player, villager));
         return Math.max(1, Math.min(Currency.MAX_BALANCE, Math.round(price * factor)));
     }
 
@@ -426,7 +429,7 @@ public final class NpcTrade {
         double factor = NpcSocial.saleFactor(NpcSocial.friendship(player, villager));
         var stock = villager.getInventory().getItems();
         long base = buyBase(offer, stock);
-        long price = Math.max(1, Math.round(CharismaPricing.sale(base, tradeBonus(player), -1) * factor));
+        long price = Math.max(1, Math.round(CharismaPricing.sale(base, tradeBonus(player, villager), -1) * factor));
         var residentSale = shop.sells().stream().filter(sale -> sale.item().equals(offer.item())).findFirst();
         return residentSale.isEmpty() ? price
                 : Math.min(price, purchasePrice(player, villager, sellBase(shop, residentSale.get(), stock)));

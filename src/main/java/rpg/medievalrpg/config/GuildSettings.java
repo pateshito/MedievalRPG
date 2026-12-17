@@ -32,6 +32,7 @@ public final class GuildSettings {
         catalog = GuildCatalog.DEFAULT;
         try {
             try {
+                migrateVersionOne();
                 catalog = read();
                 return;
             } catch (NoSuchFileException missing) {
@@ -49,6 +50,41 @@ public final class GuildSettings {
             catalog = GuildCatalog.DEFAULT;
             LOGGER.error("Unable to load Medieval RPG guilds from {}: {}", path, ex.getMessage());
         }
+    }
+
+    /**
+     * Version 1 had only the adventurers' guild. Keep it as a backup and add the default themed and shared contracts
+     * whose ids the file does not use; everything else stays as it was.
+     */
+    private void migrateVersionOne() throws IOException {
+        var json = JsonParser.parseString(Files.readString(path));
+        if (!json.isJsonObject() || !json.getAsJsonObject().has("schema_version")
+                || json.getAsJsonObject().get("schema_version").getAsInt() != 1) {
+            return;
+        }
+        var root = json.getAsJsonObject();
+        var contracts = root.has("contracts") && root.get("contracts").isJsonArray()
+                ? root.getAsJsonArray("contracts") : new com.google.gson.JsonArray();
+        var ids = new java.util.HashSet<String>();
+        for (var element : contracts) {
+            if (element.isJsonObject() && element.getAsJsonObject().has("id")) {
+                ids.add(element.getAsJsonObject().get("id").getAsString());
+            }
+        }
+        int added = 0;
+        for (var contract : GuildCatalog.DEFAULT.contracts()) {
+            if ((contract.guild().isEmpty() && !contract.coop()) || !ids.add(contract.id())) continue;
+            var encoded = GuildCatalog.Contract.CODEC.encodeStart(JsonOps.INSTANCE, contract).getOrThrow();
+            contracts.add(encoded);
+            added++;
+        }
+        root.add("contracts", contracts);
+        root.addProperty("schema_version", GuildCatalog.SCHEMA_VERSION);
+        var backup = path.resolveSibling("guilds.v1.json");
+        Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
+        LOGGER.warn("Upgraded the guild catalog to version {} with {} new contracts; the old file is {}",
+                GuildCatalog.SCHEMA_VERSION, added, backup);
     }
 
     private GuildCatalog read() throws IOException {

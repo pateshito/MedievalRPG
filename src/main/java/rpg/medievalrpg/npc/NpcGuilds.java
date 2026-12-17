@@ -57,6 +57,12 @@ public final class NpcGuilds {
     static final class Data extends SavedData {
         private static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load);
         final Map<Long, Guild> guilds = new LinkedHashMap<>();
+        /** The themed guilds (GuildCatalog.THEMES) of each village, by theme. */
+        final Map<String, Map<Long, Guild>> themed = new LinkedHashMap<>();
+
+        Map<Long, Guild> of(String theme) {
+            return theme.isEmpty() ? guilds : themed.computeIfAbsent(theme, key -> new LinkedHashMap<>());
+        }
 
         static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_guilds");
@@ -66,6 +72,8 @@ public final class NpcGuilds {
             var data = new Data();
             for (var element : tag.getList("guilds", Tag.TAG_COMPOUND)) {
                 var row = (CompoundTag) element;
+                String theme = row.getString("theme");
+                if (!theme.isEmpty() && !GuildCatalog.THEMES.containsKey(theme)) continue;
                 var guild = new Guild();
                 guild.treasury = row.contains("treasury") ? Math.clamp(row.getLong("treasury"), 0, Currency.MAX_BALANCE) : -1;
                 guild.refilledDay = row.getLong("refilled_day");
@@ -76,7 +84,7 @@ public final class NpcGuilds {
                         guild.members.put(entry.getUUID("player"), Math.max(0, entry.getInt("reputation")));
                     }
                 }
-                data.guilds.put(row.getLong("village"), guild);
+                data.of(theme).put(row.getLong("village"), guild);
             }
             return data;
         }
@@ -84,9 +92,13 @@ public final class NpcGuilds {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
             var rows = new ListTag();
-            guilds.forEach((village, guild) -> {
+            var all = new LinkedHashMap<String, Map<Long, Guild>>();
+            all.put("", guilds);
+            all.putAll(themed);
+            all.forEach((theme, byVillage) -> byVillage.forEach((village, guild) -> {
                 var row = new CompoundTag();
                 row.putLong("village", village);
+                if (!theme.isEmpty()) row.putString("theme", theme);
                 if (guild.treasury >= 0) row.putLong("treasury", guild.treasury);
                 row.putLong("refilled_day", guild.refilledDay);
                 row.putLong("next_post", guild.nextPost);
@@ -99,7 +111,7 @@ public final class NpcGuilds {
                 });
                 row.put("members", members);
                 rows.add(row);
-            });
+            }));
             tag.putInt("version", 1);
             tag.put("guilds", rows);
             return tag;
@@ -108,8 +120,13 @@ public final class NpcGuilds {
 
     /** The guild of a village, created with its starting treasury the first time it is needed. */
     static Guild guild(MinecraftServer server, BlockPos village) {
+        return guild(server, village, "");
+    }
+
+    /** A guild of a village: the adventurers' ({@code theme} empty) or a themed one. */
+    static Guild guild(MinecraftServer server, BlockPos village, String theme) {
         var data = Data.get(server);
-        var guild = data.guilds.computeIfAbsent(village.asLong(), key -> new Guild());
+        var guild = data.of(theme).computeIfAbsent(village.asLong(), key -> new Guild());
         if (guild.treasury < 0) {
             guild.treasury = catalog().startingTreasury();
             data.setDirty();
@@ -119,8 +136,26 @@ public final class NpcGuilds {
 
     /** The living adult guild master of a village, or null. */
     static NpcPopulation.Resident master(NpcPopulation population, BlockPos village) {
+        return master(population, village, "");
+    }
+
+    /** The role that leads a guild: the guild master, or the worker of a themed guild's building. */
+    static String masterRole(String theme) {
+        return theme.isEmpty() ? MASTER_ROLE : GuildCatalog.THEMES.getOrDefault(theme, MASTER_ROLE);
+    }
+
+    /** The guild a resident of this role leads: "" for the guild master, a theme, or null for none. */
+    static String themeLedBy(String role) {
+        if (MASTER_ROLE.equals(role)) return "";
+        for (var entry : GuildCatalog.THEMES.entrySet()) if (entry.getValue().equals(role)) return entry.getKey();
+        return null;
+    }
+
+    /** The living adult who leads the village's guild of {@code theme}, or null. */
+    static NpcPopulation.Resident master(NpcPopulation population, BlockPos village, String theme) {
+        String role = masterRole(theme);
         for (var resident : population.living) {
-            if (resident.alive && resident.adult() && resident.village.equals(village) && MASTER_ROLE.equals(resident.role)) {
+            if (resident.alive && resident.adult() && resident.village.equals(village) && role.equals(resident.role)) {
                 return resident;
             }
         }
@@ -146,12 +181,51 @@ public final class NpcGuilds {
 
     /** The player's reputation in the village's guild, or -1 if not a member. */
     static int reputation(MinecraftServer server, BlockPos village, UUID player) {
-        var guild = Data.get(server).guilds.get(village.asLong());
+        return reputation(server, village, "", player);
+    }
+
+    static int reputation(MinecraftServer server, BlockPos village, String theme, UUID player) {
+        var guild = Data.get(server).of(theme).get(village.asLong());
         return guild == null ? -1 : guild.members.getOrDefault(player, -1);
     }
 
+    /** The player's rank index in a guild, or -1 if not a member. */
+    static int rank(MinecraftServer server, BlockPos village, String theme, UUID player) {
+        int reputation = reputation(server, village, theme, player);
+        return reputation < 0 ? -1 : catalog().rank(reputation);
+    }
+
+    // ---- what the themed guilds give their members
+
+    /** Better prices: 2 % per merchant rank in the village, plus 4 % per smith rank at the smithy. */
+    public static double priceBonus(ServerPlayer player, NpcPopulation.Resident seller) {
+        if (seller == null) return 0;
+        double bonus = 0.02 * Math.max(0, rank(player.server, seller.village, GuildCatalog.MERCHANTS, player.getUUID()));
+        if ("smithy".equals(seller.role)) {
+            bonus += 0.04 * Math.max(0, rank(player.server, seller.village, GuildCatalog.SMITHS, player.getUUID()));
+        }
+        return bonus;
+    }
+
+    /** Skill cooldowns shrink 3 % per rank in the best mages' guild the player belongs to. */
+    public static double cooldownFactor(ServerPlayer player) {
+        var guilds = Data.get(player.server).themed.get(GuildCatalog.MAGES);
+        int best = -1;
+        if (guilds != null) {
+            for (var guild : guilds.values()) {
+                Integer reputation = guild.members.get(player.getUUID());
+                if (reputation != null) best = Math.max(best, catalog().rank(reputation));
+            }
+        }
+        return 1 - 0.03 * Math.max(0, best);
+    }
+
     static boolean join(ServerPlayer player, BlockPos village) {
-        var guild = guild(player.server, village);
+        return join(player, village, "");
+    }
+
+    static boolean join(ServerPlayer player, BlockPos village, String theme) {
+        var guild = guild(player.server, village, theme);
         if (guild.members.containsKey(player.getUUID())) return false;
         guild.members.put(player.getUUID(), 0);
         Data.get(player.server).setDirty();
@@ -161,7 +235,11 @@ public final class NpcGuilds {
 
     /** Leaving keeps nothing: rejoining starts again at rank E. */
     static boolean leave(ServerPlayer player, BlockPos village) {
-        var guild = guild(player.server, village);
+        return leave(player, village, "");
+    }
+
+    static boolean leave(ServerPlayer player, BlockPos village, String theme) {
+        var guild = guild(player.server, village, theme);
         if (guild.members.remove(player.getUUID()) == null) return false;
         Data.get(player.server).setDirty();
         player.displayClientMessage(Component.translatable("guild.medievalrpg.left"), false);
@@ -170,7 +248,11 @@ public final class NpcGuilds {
 
     /** Adds reputation to a member and announces a new rank. Does nothing for a player who is not a member. */
     static void award(ServerPlayer player, BlockPos village, int amount) {
-        var guild = Data.get(player.server).guilds.get(village.asLong());
+        award(player, village, "", amount);
+    }
+
+    static void award(ServerPlayer player, BlockPos village, String theme, int amount) {
+        var guild = Data.get(player.server).of(theme).get(village.asLong());
         if (guild == null || amount <= 0 || !guild.members.containsKey(player.getUUID())) return;
         int before = guild.members.get(player.getUUID());
         int after = Math.min(1_000_000, before + amount);
@@ -192,22 +274,30 @@ public final class NpcGuilds {
         var population = NpcPopulation.get(level);
         var villages = new LinkedHashSet<>(population.living.stream().filter(NpcPopulation.Resident::adult)
                 .map(resident -> resident.village).toList());
+        var themes = new ArrayList<String>();
+        themes.add("");
+        themes.addAll(GuildCatalog.THEMES.keySet().stream().sorted().toList());
         for (var village : villages) {
-            var guild = data.guilds.get(village.asLong());
-            if (guild == null) {
-                if (master(population, village) == null) continue;
-                guild = guild(level.getServer(), village);
-            }
-            if (guild.nextPost < 0) {
-                guild.nextPost = errands.clock;
+            for (var theme : themes) {
+                var guild = data.of(theme).get(village.asLong());
+                if (guild == null) {
+                    if (master(population, village, theme) == null) continue;
+                    guild = guild(level.getServer(), village, theme);
+                }
+                if (guild.nextPost < 0) {
+                    guild.nextPost = errands.clock;
+                    data.setDirty();
+                }
+                if (errands.clock < guild.nextPost) continue;
+                guild.nextPost = errands.clock + settings.contractIntervalTicks();
                 data.setDirty();
+                refill(level, guild, data);
+                String problem = post(level, errands, population, village, theme);
+                if (problem != null) {
+                    LOGGER.debug("No contract posted by the {} guild at {}: {}", theme.isEmpty() ? "adventurers'" : theme,
+                            village.toShortString(), problem);
+                }
             }
-            if (errands.clock < guild.nextPost) continue;
-            guild.nextPost = errands.clock + settings.contractIntervalTicks();
-            data.setDirty();
-            refill(level, guild, data);
-            String problem = post(level, errands, population, village);
-            if (problem != null) LOGGER.debug("No contract posted in the village at {}: {}", village.toShortString(), problem);
         }
     }
 
@@ -224,11 +314,18 @@ public final class NpcGuilds {
 
     /** Posts one contract on the village's board; returns why none could be posted, or null. */
     static String post(ServerLevel level, NpcErrands.Data errands, NpcPopulation population, BlockPos village) {
+        return post(level, errands, population, village, "");
+    }
+
+    /** Posts one contract of the village's guild of {@code theme}; returns why none could be posted, or null. */
+    static String post(ServerLevel level, NpcErrands.Data errands, NpcPopulation population, BlockPos village,
+                       String theme) {
         var settings = catalog();
-        var master = master(population, village);
-        if (master == null) return "the village has no guild master";
+        var master = master(population, village, theme);
+        if (master == null) return "the guild has no master";
         var open = errands.errands.values().stream()
-                .filter(errand -> errand.contract && errand.village.equals(village) && errand.state == NpcErrands.State.AVAILABLE)
+                .filter(errand -> errand.contract && errand.village.equals(village) && errand.guild.equals(theme)
+                        && errand.state == NpcErrands.State.AVAILABLE)
                 .toList();
         if (open.size() >= settings.maxContractsPerVillage()) return "the board is full";
         var posted = new java.util.HashSet<String>();
@@ -236,7 +333,7 @@ public final class NpcGuilds {
         var options = new ArrayList<GuildCatalog.Contract>();
         int total = 0;
         for (var contract : settings.contracts()) {
-            if (posted.contains(contract.id())) continue;
+            if (posted.contains(contract.id()) || !contract.guild().equals(theme)) continue;
             options.add(contract);
             total += contract.weight();
         }
@@ -269,7 +366,7 @@ public final class NpcGuilds {
             count = 1;
         }
         long copper = contract.copper(count);
-        var guild = guild(level.getServer(), village);
+        var guild = guild(level.getServer(), village, contract.guild());
         boolean funded = guild.treasury >= copper && copper > 0;
         if (funded) {
             guild.treasury -= copper;
@@ -282,6 +379,8 @@ public final class NpcGuilds {
         errand.contract = true;
         errand.rank = contract.rankIndex();
         errand.reputation = contract.reputation();
+        errand.guild = contract.guild();
+        errand.coop = contract.coop();
         errands.errands.put(errand.id, errand);
         errands.setDirty();
         return null;
@@ -290,7 +389,7 @@ public final class NpcGuilds {
     /** Gives a contract's reward back to the treasury when it expires or fails. */
     static void refund(MinecraftServer server, NpcErrands.Errand errand) {
         if (!errand.funded) return;
-        var guild = guild(server, errand.village);
+        var guild = guild(server, errand.village, errand.guild);
         guild.treasury = Math.min(Currency.MAX_BALANCE, guild.treasury + errand.copper);
         Data.get(server).setDirty();
     }
@@ -302,6 +401,9 @@ public final class NpcGuilds {
         int posted = 0;
         for (var village : new LinkedHashSet<>(population.living.stream().map(resident -> resident.village).toList())) {
             if (post(level, errands, population, village) == null) posted++;
+            for (var theme : GuildCatalog.THEMES.keySet()) {
+                if (post(level, errands, population, village, theme) == null) posted++;
+            }
         }
         return posted;
     }
@@ -321,8 +423,12 @@ public final class NpcGuilds {
     /** Lines for the debug command. */
     public static java.util.List<String> describe(MinecraftServer server) {
         var lines = new ArrayList<String>();
-        Data.get(server).guilds.forEach((village, guild) -> lines.add(BlockPos.of(village).toShortString()
+        var data = Data.get(server);
+        data.guilds.forEach((village, guild) -> lines.add(BlockPos.of(village).toShortString()
                 + " — " + guild.treasury + " c — " + guild.members.size() + " members"));
+        data.themed.forEach((theme, byVillage) -> byVillage.forEach((village, guild) -> lines.add(
+                BlockPos.of(village).toShortString() + " — " + theme + " — " + guild.treasury + " c — "
+                        + guild.members.size() + " members")));
         return lines;
     }
 }

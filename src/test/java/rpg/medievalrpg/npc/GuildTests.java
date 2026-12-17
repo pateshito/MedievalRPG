@@ -111,6 +111,110 @@ public final class GuildTests {
         helper.succeed();
     }
 
+    // The smithy, the market and the instructor lead guilds of their own, with their contracts, ranks and perks.
+    @GameTest(template = PLATFORM)
+    public static void themedGuildsPostTheirOwnContractsAndGivePerks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(0, 0, 7));
+        var smith = resident(helper, new BlockPos(2, 2, 2), "smithy", village);
+        resident(helper, new BlockPos(6, 2, 2), "market", village);
+        var population = NpcPopulation.get(level);
+        var data = NpcErrands.Data.get(level.getServer());
+        check(NpcGuilds.post(level, data, population, village, GuildCatalog.SMITHS) == null, "the smiths posted nothing");
+        var posted = data.errands.values().stream().filter(errand -> errand.contract && errand.village.equals(village)
+                && errand.guild.equals(GuildCatalog.SMITHS)).findFirst().orElseThrow(() -> new GameTestAssertException("no smiths' contract"));
+        check(posted.giver.equals(smith.getUUID()) && posted.definition.startsWith("smith_"),
+                "the smiths' contract is not the smith's: " + posted.definition);
+        check(NpcGuilds.post(level, data, population, village, GuildCatalog.MAGES) != null,
+                "a village without an instructor posted for the mages");
+
+        var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-smithy-member"));
+        TestPlayers.moveTo(helper, player, 3, 2, 3);
+        NpcGuilds.join(player, village);
+        check("not_member".equals(NpcErrands.contractProblem(player, posted)),
+                "the adventurers' guild opened the smiths' contracts");
+        check(NpcGuilds.join(player, village, GuildCatalog.SMITHS), "joining the smiths failed");
+        NpcGuilds.award(player, village, GuildCatalog.SMITHS, 600);
+        check(NpcGuilds.reputation(level.getServer(), village, player.getUUID()) == 0,
+                "the smiths' reputation went to the adventurers' guild");
+        var smithResident = population.residents.get(smith.getUUID());
+        check(Math.abs(NpcGuilds.priceBonus(player, smithResident) - 0.16) < 1e-9,
+                "rank A with the smiths should give 16 % at the smithy, gave " + NpcGuilds.priceBonus(player, smithResident));
+        check(NpcGuilds.cooldownFactor(player) == 1, "the smiths shortened skill cooldowns");
+        NpcGuilds.join(player, village, GuildCatalog.MAGES);
+        NpcGuilds.award(player, village, GuildCatalog.MAGES, 150);
+        check(Math.abs(NpcGuilds.cooldownFactor(player) - 0.94) < 1e-9, "rank C with the mages should cut cooldowns 6 %");
+        TestPlayers.leave(player);
+        helper.succeed();
+    }
+
+    // A shared hunt takes up to two helpers; their kills count and everyone in the party gets the reward.
+    @GameTest(template = PLATFORM)
+    public static void sharedHuntsSplitTheWork(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(0, 0, 8));
+        var master = resident(helper, new BlockPos(2, 2, 2), "guild", village);
+        var data = NpcErrands.Data.get(level.getServer());
+        var resident = NpcPopulation.get(level).residents.get(master.getUUID());
+        check(NpcGuilds.publish(level, data, village, resident, contract("c_raid_party")) == null, "no shared hunt posted");
+        var hunt = contractOf(data, village, "c_raid_party");
+        check(hunt.coop, "the raid party is not shared");
+
+        var leader = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-party-leader"));
+        var helperPlayer = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-party-helper"));
+        TestPlayers.moveTo(helper, leader, 3, 2, 3);
+        TestPlayers.moveTo(helper, helperPlayer, 3, 2, 2);
+        for (var member : java.util.List.of(leader, helperPlayer)) {
+            NpcGuilds.join(member, village);
+            NpcGuilds.award(member, village, 150);
+        }
+        check(NpcErrands.accept(leader, data, hunt) == null, "the leader could not take the hunt");
+        check(NpcErrands.joinable(hunt), "the taken hunt is not open to helpers");
+        check(NpcErrands.accept(helperPlayer, data, hunt) == null && hunt.helpers.contains(helperPlayer.getUUID()),
+                "the helper could not join the party");
+        check("taken".equals(NpcErrands.accept(helperPlayer, data, hunt)), "the helper joined twice");
+
+        hunt.progress = hunt.count;
+        hunt.state = NpcErrands.State.READY_TO_TURN_IN;
+        check(!NpcErrands.joinable(hunt), "a finished hunt still takes helpers");
+        check(NpcErrands.turnIn(helperPlayer, data, hunt) == null, "the helper could not hand the hunt in");
+        check(NpcGuilds.reputation(level.getServer(), village, leader.getUUID()) == 150 + hunt.reputation
+                && NpcGuilds.reputation(level.getServer(), village, helperPlayer.getUUID()) == 150 + hunt.reputation,
+                "not everyone in the party got the reputation");
+        // Without a pouch the leader's share cannot be deposited, so whoever hands in keeps it all.
+        check(coins(helperPlayer) == hunt.copper, "the money was lost: " + coins(helperPlayer) + " of " + hunt.copper);
+        TestPlayers.leave(leader);
+        TestPlayers.leave(helperPlayer);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void guildCatalogVersionOneGainsThemedContracts(GameTestHelper helper) {
+        try {
+            var directory = java.nio.file.Files.createTempDirectory("medievalrpg-guilds");
+            var file = directory.resolve("guilds.json");
+            java.nio.file.Files.writeString(file, """
+                    { "schema_version": 1, "contract_interval_minutes": 30, "contract_offer_minutes": 60,
+                      "rank_thresholds": [0, 50, 150, 300, 600, 1000, 1600],
+                      "contracts": [ { "id": "custom_wheat", "type": "gather", "target": "minecraft:wheat",
+                        "min": 8, "max": 16, "rank": "E" } ] }
+                    """);
+            var settings = new rpg.medievalrpg.config.GuildSettings(file);
+            settings.loadAtStartup();
+            var catalog = settings.catalog();
+            check(catalog.contractIntervalMinutes() == 30, "the migration did not keep the file's values");
+            var ids = catalog.contracts().stream().map(GuildCatalog.Contract::id).toList();
+            check(ids.contains("custom_wheat"), "the migration lost a custom contract");
+            check(ids.contains("smith_iron_bulk") && ids.contains("merchant_paper") && ids.contains("mage_lapis")
+                    && ids.contains("c_raid_party"), "the themed and shared contracts were not added");
+            check(!ids.contains("e_wheat"), "the migration added old default contracts");
+            check(java.nio.file.Files.exists(directory.resolve("guilds.v1.json")), "no backup of version 1");
+        } catch (java.io.IOException failure) {
+            throw new GameTestAssertException("temporary file: " + failure.getMessage());
+        }
+        helper.succeed();
+    }
+
     private static NpcErrands.Errand contractOf(NpcErrands.Data data, BlockPos village, String id) {
         return data.errands.values().stream().filter(errand -> errand.contract && errand.village.equals(village)
                 && errand.definition.equals(id)).findFirst().orElseThrow(() -> new GameTestAssertException("no " + id));

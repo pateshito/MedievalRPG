@@ -1143,5 +1143,9 @@
   "caravan.medievalrpg.returned": "La caravana ha vuelto con: %s.",
   "caravan.medievalrpg.robbed_outbound": "Han asaltado la caravana a la ida y ha perdido su mercancía.",
   "caravan.medievalrpg.robbed_return": "Han asaltado la caravana a la vuelta y ha perdido todo lo que traía.",
-  "command.medievalrpg.caravans.list": "%s caravanas:"
+  "command.medievalrpg.caravans.list": "%s caravanas:",
+  "guild.medievalrpg.theme.merchants": "Gremio de mercaderes",
+  "guild.medievalrpg.theme.smiths": "Gremio de herreros",
+  "guild.medievalrpg.theme.mages": "Gremio de magos",
+  "guild.medievalrpg.party_joined": "%s se une a la cacería en grupo: %s."
 }

@@ -1132,5 +1132,9 @@
   "caravan.medievalrpg.returned": "The caravan is back with: %s.",
   "caravan.medievalrpg.robbed_outbound": "The caravan was robbed on the way out and lost its goods.",
   "caravan.medievalrpg.robbed_return": "The caravan was robbed on the way back and lost everything it brought.",
-  "command.medievalrpg.caravans.list": "%s caravans:"
+  "command.medievalrpg.caravans.list": "%s caravans:",
+  "guild.medievalrpg.theme.merchants": "Merchants' guild",
+  "guild.medievalrpg.theme.smiths": "Smiths' guild",
+  "guild.medievalrpg.theme.mages": "Mages' guild",
+  "guild.medievalrpg.party_joined": "%s joins the shared hunt: %s."
 }

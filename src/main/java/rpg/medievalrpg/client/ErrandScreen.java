@@ -160,6 +160,9 @@ final class ErrandScreen extends MedievalScreen {
                     ? guild.next() < 0 ? Component.translatable("guild.medievalrpg.rank_top", rank(guild.rank()), guild.reputation())
                     : Component.translatable("guild.medievalrpg.rank", rank(guild.rank()), guild.reputation(), guild.next())
                     : Component.translatable("guild.medievalrpg.not_member");
+            if (!guild.theme().isEmpty()) {
+                line = Component.translatable("guild.medievalrpg.theme." + guild.theme()).append(" · ").append(line);
+            }
             graphics.drawString(font, font.plainSubstrByWidth(line.getString(), panelWidth - 32 - 150), x, y + 4,
                     MedievalGui.INK, false);
             y += GUILD;

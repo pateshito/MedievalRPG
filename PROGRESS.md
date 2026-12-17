@@ -202,7 +202,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] «!» azul sobre el maestro con contratos publicados. Comandos `/rpg guilds list|post|reputation`.
 - [x] GameTests `contractsNeedMembershipAndRankAndGiveReputation` y `contractPassesToSuccessorAndExpiresIntoTreasury`.
 - [ ] Probar en el cliente la pantalla del tablero y el «!» azul.
-- [ ] Gremios temáticos (mercaderes, herreros, magos…) con edificio propio, servicios por rango, jefes y mazmorras propios, y contratos cooperativos.
+- [x] Gremios temáticos en edificios existentes: mercaderes en el mercado, herreros en la herrería y magos con el instructor de clase. Cada uno tiene inscripción, reputación, rangos, tesorería y 4 contratos propios, y ventajas por rango (mejor precio en la aldea, mejor precio en la herrería y recarga de habilidades más corta). GameTest `themedGuildsPostTheirOwnContractsAndGivePerks`.
+- [x] Contratos cooperativos: cacerías compartidas por hasta tres miembros, con progreso común, entrega por cualquiera y recompensa repartida (`coop` en `guilds.json`). GameTest `sharedHuntsSplitTheWork`. Migración de `guilds.json` v1 a v2 con copia `guilds.v1.json` (GameTest `guildCatalogVersionOneGainsThemedContracts`).
+- [ ] Edificio propio para cada gremio temático (sede, emblema y mobiliario), con jefes y mazmorras propios: pendiente de arte.
+- [ ] Probar en el cliente el nombre del gremio temático en el diario y el contador de grupo de las cacerías compartidas.
 
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
