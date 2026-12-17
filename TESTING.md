@@ -372,6 +372,16 @@ No probado en el cliente: una aldea durante un día completo (vecinos dentro de 
 
 No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
 
+## Revisión y pulido
+
+`./gradlew --offline build` termina bien. `FoundationChecks` exige ahora 100 habilidades, 10 por clase, con sus traducciones, y escribe y relee los catálogos por defecto de `guilds.json`, `errands.json`, `trade.json`, `professions.json` y `xp_sources.json`: así se detectó que el `guilds.json` por defecto no se podía escribir. `./gradlew --offline runGameTestServer` pasa los 55 casos obligatorios. Nuevo en `SkillTests`:
+
+- `everySkillIsWiredAndUsable`: para las 100 habilidades comprueba que existen el icono, el efecto, el atributo y el objetivo de la misión; con un jugador de cada clase que las tiene todas, que cada pasiva de atributo pone su modificador y que cada activa surte efecto con un zombi delante.
+
+Se comprobó además que, sin puntos invertidos y con cualquier raza, el maná y la estamina máximos de cada clase alcanzan para el coste de sus habilidades (la más justa es la Imposición de manos de un paladín orco: 16 de 16).
+
+No probado en el cliente: los efectos, iconos, textos y misiones de las 40 habilidades nuevas.
+
 ## Fase 14 — Pruebas finales
 
 `./gradlew --offline build` termina bien (incluye `FoundationChecks`, que ahora exige 60 habilidades, 6 por clase, con sus traducciones). Las repeticiones de `./gradlew --offline runGameTestServer` destaparon dos fallos intermitentes de tests anteriores, no del juego:

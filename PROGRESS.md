@@ -41,7 +41,7 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Menú del personaje con el diseño A «Libro», elegido por el usuario: pestañas Resumen, Atributos, Estadísticas y Habilidades, con arrastre a Z, X y C y pasivas que se activan o desactivan.
 - [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
 - [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
-- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas (segunda tanda hecha en la fase 14: 6 por clase).
+- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas (tercera tanda hecha en la revisión posterior a la fase 14: 10 por clase, 5 activas y 5 pasivas).
 - [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
 - [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
 - [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
@@ -72,7 +72,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Pergamino consumible con confirmación visual, textura propia y devolución exacta de puntos.
 - [x] Verificar con Gradle la devolución, la conservación de nivel y XP y el rechazo de una revisión repetida.
 - [x] Probar en el mundo la cancelación, el consumo único, la oferta caducada y el cambio del objeto en mano.
-- [ ] Incorporar la obtención en supervivencia al integrar los sistemas de la especificación.
+- [x] Obtención en supervivencia: el maestro del gremio fabrica el pergamino (papel y lapislázuli) y lo vende por 10 platas (`trade.json`, oficio `guild`). GameTest de la fase 11 en `ExclusiveGoodsTests`.
 
 ## Fase 5 — Monedas y bolsa · En progreso
 
@@ -118,7 +118,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Comprobar que las seis escalas raciales caben en el punto de primera aparición de la plaza.
 - [x] La red de calles crece hacia el terreno libre cuando faltan fachadas, y las laderas costeras admiten las 49 parcelas.
 - [ ] Ampliar la cobertura de semillas y verificar recorridos con todas las razas en el cliente. Si se agotan los emplazamientos candidatos, la admisión se bloquea.
-- [ ] Conectar el puesto de bolsas con las transacciones de la fase 11.
+- [x] Conectar el puesto de bolsas con las transacciones de la fase 11: el mercado (`market`) fabrica y vende la bolsa por monedas.
 
 ## Fase 9 — Vida de los NPC · Implementación inicial probada
 
@@ -202,9 +202,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.
 - [x] Segunda tanda de habilidades: 30 nuevas, 6 por clase, con misiones a los niveles 11, 14 y 17.
+- [x] Tercera tanda de habilidades: 40 nuevas, 10 por clase (5 activas y 5 pasivas), con misiones a los niveles 20, 23, 26 y 29. GameTest `everySkillIsWiredAndUsable`.
 - [x] Accesibilidad: tamaño y distancia de las marcas de encargo configurables en el cliente.
 - [x] Pruebas finales en servidor: build y GameTests repetidos.
-- [ ] Completar las habilidades hasta 10 activas y 10 pasivas por clase.
+- [ ] Completar las habilidades hasta 10 activas y 10 pasivas por clase (van 5 y 5).
 - [ ] Ampliación de modelos, culturas y edificios (necesita arte nuevo).
 - [ ] Balance con partidas reales, medición de rendimiento con varios jugadores y pruebas finales en el cliente de todas las pantallas.
 - [ ] Decidir si Xaero's Minimap y World Map dejan de ser obligatorios en el cliente (ahora `required` en `neoforge.mods.toml`, aunque el código ya funciona sin ellos).

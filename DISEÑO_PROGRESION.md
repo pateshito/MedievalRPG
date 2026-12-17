@@ -173,6 +173,22 @@ Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, pro
 | Clérigo | Oración sanadora (activa) | Santuario (activa) | Serenidad (pasiva, −15 % de recarga) |
 | Druida | Abrazo de raíces (activa) | Látigo de espinas (activa) | Piel de corteza (pasiva, +3 de armadura) |
 
+- **Segunda tanda (implementada):** tres más por clase, a los niveles 11, 14 y 17 (6 por clase).
+- **Tercera tanda (implementada):** cuatro más por clase, dos activas y dos pasivas, a los niveles 20, 23, 26 y 29, cada una tras la anterior. Cada clase tiene ya 10 habilidades, 5 activas y 5 pasivas. Usan los mismos efectos que las anteriores; las pasivas nuevas de atributo son dureza de armadura, resistencia al empuje y altura de paso.
+
+| Clase | Nivel 20 | Nivel 23 | Nivel 26 | Nivel 29 |
+|---|---|---|---|---|
+| Guerrero | Golpe desgarrador (debilidad) | Vigor del caudillo (+6 de vida) | Pisotón de guerra (área, lentitud) | Inquebrantable (−10 % de daño) |
+| Caballero | Carga de lanza (embestida, fuerza) | Maestría de placas (+2 de dureza) | Golpe valeroso (gran empuje) | Firme (+0,4 de resistencia al empuje) |
+| Arquero | Disparo potente | Tiro rápido (−10 % de recarga) | Tormenta de flechas (área) | Ojo certero (+15 % de flechas) |
+| Explorador | Disparo inmovilizador (lentitud V) | Baqueano (sube bloques sin saltar) | Cacería salvaje (velocidad en grupo) | Superviviente (+20 % de curación) |
+| Asesino | Bomba de humo (invisibilidad) | Letalidad (+10 % de técnicas) | Abanico de cuchillas (área, veneno) | Sombra veloz (+5 % de velocidad) |
+| Mago | Andanada arcana | Tejedor de hechizos (−10 % de recarga) | Ventisca (área, lentitud) | Archimago (+10 % de hechizos) |
+| Hechicero | Infierno (área, fuego) | Sifón de almas (−10 % de coste) | Maleficio (marchitamiento) | Sobrecarga (+10 % de hechizos) |
+| Paladín | Consagración (área, +4 a no muertos) | Determinación del cruzado (+4 de vida) | Imposición de manos (gran curación propia) | Voto sagrado (−8 % de daño) |
+| Clérigo | Himno divino (curación en grupo) | Luz interior (+4 de vida) | Bendición (fuerza en grupo) | Amparo fiel (−8 % de daño) |
+| Druida | Enjambre (veneno) | Corazón de roble (+6 de vida) | Llamada de la tormenta (área, empuje) | Flor de vida (−10 % de coste) |
+
 ### Misiones de clase
 
 - Tres tipos de objetivo: **abatir** criaturas (un tipo, una etiqueta como los no muertos, o cualquier monstruo), **entregar** objetos y **explorar** un lugar. Al entregar una misión de entrega se quitan los objetos, que deben ser normales: sin encantar ni dañados.
