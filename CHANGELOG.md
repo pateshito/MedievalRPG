@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Revisión y pulido
+
+- **40 habilidades nuevas**, cuatro más por clase (dos activas y dos pasivas), con misiones de clase a los niveles 20, 23, 26 y 29. Cada clase tiene ya 10 habilidades, 5 activas y 5 pasivas. Entre ellas el Pisotón de guerra del guerrero, la Carga de lanza del caballero, la Tormenta de flechas del arquero, la Cacería salvaje del explorador, la Bomba de humo del asesino, la Ventisca del mago, el Infierno del hechicero, la Imposición de manos del paladín, la Bendición del clérigo y la Llamada de la tormenta del druida. Las misiones nuevas piden criaturas y objetos de más nivel: vindicadores, devastadores, ghasts, blazes, esqueletos del Wither, varas de blaze, perlas de ender…
+- **Corregido:** `config/medieval_rpg/guilds.json` no se generaba nunca y cada arranque registraba «Value 800 outside of range». Los contratos de exploración del gremio (300 a 1000 bloques) superaban el máximo de 256 del campo `min`. Ahora se escribe y se puede editar.
+- **Corregido:** las pasivas de bonificación (daño, coste, recarga, curación, daño recibido) de otra clase ya no suman; antes solo las pasivas de atributo comprobaban la clase actual.
+
 ## Fase 14 — Integraciones, contenido y accesibilidad
 
 - **30 habilidades nuevas**, tres más por clase (una activa y dos pasivas), desbloqueables con misiones de clase a los niveles 11, 14 y 17. Entre ellas la Sacudida de tierra del guerrero, la Carga del guardián del caballero, la Lluvia de flechas del arquero, el Disparo trampa del explorador, la Hoja envenenada del asesino, el Escudo arcano del mago, el Látigo de rayo del hechicero, el Escudo divino del paladín, la Luz purificadora del clérigo y Rejuvenecer del druida. Cada clase tiene ya 6 habilidades.

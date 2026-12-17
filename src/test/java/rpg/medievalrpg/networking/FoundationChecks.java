@@ -44,6 +44,7 @@ public final class FoundationChecks {
         checkStarterSurvey();
         checkVillagePlan();
         checkGuiSprites();
+        checkDefaultCatalogsRoundTrip();
         rpg.medievalrpg.village.OrganicVillageChecks.check();
         rpg.medievalrpg.client.skin.SkinDownloadChecks.check();
         System.out.println("Medieval RPG foundation checks passed.");
@@ -352,7 +353,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 60, "The first two batches have six skills per class");
+        require(skills.list().size() == 100, "The first three batches have ten skills per class");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -362,7 +363,7 @@ public final class FoundationChecks {
         }
         for (var entry : characters.classes().entrySet()) {
             var own = skills.of(entry.getKey());
-            require(own.size() == 6 && own.stream().anyMatch(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active)
+            require(own.size() == 10 && own.stream().anyMatch(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active)
                     && own.stream().anyMatch(skill -> !skill.active()), entry.getKey() + " needs actives and a passive");
             require(own.getFirst().quest().after().isEmpty() && own.stream().skip(1)
                     .allMatch(skill -> skill.quest().after().isPresent()), entry.getKey() + " quest chain is broken");
@@ -533,6 +534,24 @@ public final class FoundationChecks {
                 }
             }
         }
+    }
+
+    /** Every built-in catalog must be writable to its JSON file and read back unchanged. */
+    private static void checkDefaultCatalogsRoundTrip() {
+        roundTrip("guilds.json", rpg.medievalrpg.npc.GuildCatalog.CODEC, rpg.medievalrpg.npc.GuildCatalog.DEFAULT);
+        roundTrip("errands.json", rpg.medievalrpg.npc.ErrandCatalog.CODEC, rpg.medievalrpg.npc.ErrandCatalog.DEFAULT);
+        roundTrip("trade.json", rpg.medievalrpg.economy.TradeCatalog.CODEC, rpg.medievalrpg.economy.TradeCatalog.DEFAULT);
+        roundTrip("professions.json", rpg.medievalrpg.player.training.ProfessionCatalog.CODEC,
+                rpg.medievalrpg.player.training.ProfessionCatalog.DEFAULT);
+        roundTrip("xp_sources.json", rpg.medievalrpg.player.progression.XpSources.CODEC,
+                rpg.medievalrpg.player.progression.XpSources.DEFAULT);
+    }
+
+    private static <T> void roundTrip(String name, com.mojang.serialization.Codec<T> codec, T value) {
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        var json = codec.encodeStart(ops, value).getOrThrow(error -> new IllegalStateException(name + ": " + error));
+        var back = codec.parse(ops, json).getOrThrow(error -> new IllegalStateException(name + ": " + error));
+        require(value.equals(back), "The built-in " + name + " changed after a round trip");
     }
 
     private static void require(boolean condition, String message) {

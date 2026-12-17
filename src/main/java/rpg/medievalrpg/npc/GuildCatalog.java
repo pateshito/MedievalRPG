@@ -29,7 +29,7 @@ public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int c
                 Codec.STRING.fieldOf("id").forGetter(Contract::id),
                 Codec.STRING.fieldOf("type").forGetter(Contract::type),
                 Codec.STRING.fieldOf("target").forGetter(Contract::target),
-                Codec.intRange(1, 256).fieldOf("min").forGetter(Contract::min),
+                Codec.intRange(1, 1_000).fieldOf("min").forGetter(Contract::min),
                 Codec.intRange(1, 1_000).fieldOf("max").forGetter(Contract::max),
                 Codec.LONG.optionalFieldOf("base_copper", 0L).forGetter(Contract::baseCopper),
                 Codec.LONG.optionalFieldOf("copper_per_unit", 0L).forGetter(Contract::copperPerUnit),

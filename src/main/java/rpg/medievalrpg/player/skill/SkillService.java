@@ -312,10 +312,13 @@ public final class SkillService {
     public static double bonus(ServerPlayer player, String name) {
         var state = state(player);
         if (state.unlocked().isEmpty()) return 0;
+        var archetype = archetype(player).orElse(null);
         double total = 0;
         for (var id : state.unlocked()) {
             var skill = catalog().skill(id).orElse(null);
+            // Like the attribute passives, a bonus counts only for the player's current class.
             if (skill != null && !skill.active() && skill.effect().type().equals("bonus") && state.enabled(id)
+                    && skill.archetype().equals(archetype)
                     && skill.effect().target().filter(name::equals).isPresent()) {
                 total += skill.effect().value("amount");
             }

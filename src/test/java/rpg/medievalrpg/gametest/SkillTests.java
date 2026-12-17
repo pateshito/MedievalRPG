@@ -3,6 +3,7 @@ package rpg.medievalrpg.gametest;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -219,6 +220,73 @@ public final class SkillTests {
                 "the grown board is not 3x2");
         level.destroyBlock(lone, false);
         TestPlayers.leave(player);
+        helper.succeed();
+    }
+
+    /**
+     * Every skill of the catalog is wired to the game: its icon, mob effect, attribute and quest target exist, each
+     * attribute passive changes its attribute, and each active skill takes effect on a zombie in front of the caster.
+     */
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void everySkillIsWiredAndUsable(GameTestHelper helper) {
+        var catalog = SkillService.catalog();
+        for (var skill : catalog.list()) {
+            String name = skill.id().getPath();
+            check(BuiltInRegistries.ITEM.containsKey(skill.icon()), name + ": unknown icon " + skill.icon());
+            var effect = skill.effect();
+            if (effect.type().equals("attribute")) {
+                var attribute = ResourceLocation.tryParse(effect.target().orElseThrow());
+                check(attribute != null && BuiltInRegistries.ATTRIBUTE.containsKey(attribute), name + ": unknown attribute");
+            } else if (skill.active() && effect.target().isPresent()) {
+                check(SkillService.mobEffect(effect.target().get()).isPresent(), name + ": unknown mob effect");
+            }
+            var objective = skill.quest().objective();
+            if (!objective.tag() && !objective.type().equals("visit")
+                    && objective.target().filter("monster"::equals).isEmpty()) {
+                var target = ResourceLocation.parse(objective.targetId());
+                check(objective.type().equals("kill") ? BuiltInRegistries.ENTITY_TYPE.containsKey(target)
+                        : BuiltInRegistries.ITEM.containsKey(target), name + ": unknown quest target " + target);
+            }
+        }
+
+        var skills = Medievalrpg.skills();
+        var archetypes = new java.util.LinkedHashSet<ResourceLocation>();
+        catalog.list().forEach(skill -> archetypes.add(skill.archetype()));
+        for (var archetype : archetypes) {
+            var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-" + archetype.getPath()));
+            become(player, archetype.getPath());
+            var state = SkillService.state(player);
+            for (var skill : catalog.of(archetype)) state = state.unlock(skill.id());
+            player.setData(ModAttachments.SKILLS, state);
+            skills.applyPassives(player);
+            for (var skill : catalog.of(archetype)) {
+                String name = skill.id().getPath();
+                if (skill.effect().type().equals("attribute")) {
+                    var attribute = BuiltInRegistries.ATTRIBUTE.getHolder(
+                            ResourceLocation.parse(skill.effect().target().orElseThrow())).orElseThrow();
+                    var instance = player.getAttribute(attribute);
+                    check(instance != null && instance.hasModifier(SkillService.modifierId(skill.id())),
+                            name + ": the attribute passive did not apply");
+                }
+                if (!skill.active()) continue;
+                TestPlayers.moveTo(helper, player, 4, 2, 4);
+                player.setYRot(0);
+                player.setXRot(0);
+                player.setData(ModAttachments.VITALS, rpg.medievalrpg.player.progression.Vitals.FULL);
+                player.getData(ModAttachments.SKILL_COOLDOWNS).clear();
+                var zombie = EntityType.ZOMBIE.spawn(helper.getLevel(), player.blockPosition().relative(Direction.SOUTH, 2),
+                        MobSpawnType.NATURAL);
+                check(zombie != null, "the target zombie did not spawn");
+                zombie.setNoAi(true);
+                zombie.setBaby(false);
+                zombie.stopRiding();
+                zombie.teleportTo(zombie.getX(), zombie.getY(), zombie.getZ());
+                player.setData(ModAttachments.SKILLS, SkillService.state(player).equip(0, Optional.of(skill.id())));
+                check(skills.use(player, 0), name + " did not take effect");
+                zombie.discard();
+            }
+            TestPlayers.leave(player);
+        }
         helper.succeed();
     }
 
