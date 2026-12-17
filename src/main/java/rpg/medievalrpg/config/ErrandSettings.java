@@ -33,6 +33,7 @@ public final class ErrandSettings {
         try {
             try {
                 migrateVersionOne();
+                migrateVersionTwo();
                 catalog = read();
                 return;
             } catch (NoSuchFileException missing) {
@@ -62,6 +63,45 @@ public final class ErrandSettings {
             LOGGER.warn("Moved the version 1 errand catalog to {} and generated the new defaults", backup);
             throw new NoSuchFileException(path.toString());
         }
+    }
+
+    /**
+     * Version 2 lacked parcels, escorts and lost things. Keep it as a backup, add the new default errands whose ids the
+     * file does not use, and leave every other value as it was.
+     */
+    private void migrateVersionTwo() throws IOException {
+        var json = JsonParser.parseString(Files.readString(path));
+        if (!json.isJsonObject() || !json.getAsJsonObject().has("schema_version")
+                || json.getAsJsonObject().get("schema_version").getAsInt() != 2) {
+            return;
+        }
+        var root = json.getAsJsonObject();
+        var definitions = root.has("definitions") && root.get("definitions").isJsonArray()
+                ? root.getAsJsonArray("definitions") : new com.google.gson.JsonArray();
+        var ids = new java.util.HashSet<String>();
+        for (var element : definitions) {
+            if (element.isJsonObject() && element.getAsJsonObject().has("id")) {
+                ids.add(element.getAsJsonObject().get("id").getAsString());
+            }
+        }
+        var defaults = ErrandCatalog.CODEC.encodeStart(JsonOps.INSTANCE, ErrandCatalog.DEFAULT).getOrThrow()
+                .getAsJsonObject().getAsJsonArray("definitions");
+        int added = 0;
+        for (var element : defaults) {
+            var definition = element.getAsJsonObject();
+            if (ErrandCatalog.TYPES.indexOf(definition.get("type").getAsString()) >= ErrandCatalog.TYPES.indexOf(ErrandCatalog.TRANSPORT)
+                    && ids.add(definition.get("id").getAsString())) {
+                definitions.add(definition);
+                added++;
+            }
+        }
+        root.add("definitions", definitions);
+        root.addProperty("schema_version", ErrandCatalog.SCHEMA_VERSION);
+        var backup = path.resolveSibling("errands.v2.json");
+        Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
+        LOGGER.warn("Upgraded the errand catalog to version {} with {} new errands; the old file is {}",
+                ErrandCatalog.SCHEMA_VERSION, added, backup);
     }
 
     private ErrandCatalog read() throws IOException {

@@ -266,6 +266,11 @@ public final class NpcLife {
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
+            var leader = NpcErrands.escortLeader(level, villager.getUUID());
+            if (leader != null) {
+                NpcErrands.follow(villager, leader);
+                return;
+            }
             NpcRoutine.applySchedule(level, resident, villager);
             if (!NpcWork.confine(level, resident, villager)) {
                 NpcRoutine.keepNearHome(resident, villager, level.getDayTime());
@@ -338,7 +343,7 @@ public final class NpcLife {
     }
 
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
-        if (resident.role.equals("barracks")) return;
+        if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null) return;
         var brain = villager.getBrain();
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
             brain.setSchedule(CHILD_SCHEDULE);

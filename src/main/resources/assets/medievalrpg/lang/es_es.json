@@ -1120,5 +1120,16 @@
   "skill.medievalrpg.effect.attribute.minecraft.generic.armor_toughness": "+%s de dureza de armadura",
   "skill.medievalrpg.effect.attribute.minecraft.generic.knockback_resistance": "+%s de resistencia al empuje",
   "skill.medievalrpg.effect.attribute.minecraft.generic.step_height": "+%s de altura de paso",
-  "quest.medievalrpg.target.minecraft.logs": "tronco"
+  "quest.medievalrpg.target.minecraft.logs": "tronco",
+  "item.medievalrpg.errand_parcel": "Paquete",
+  "item.medievalrpg.errand_parcel.person": "Para %s",
+  "item.medievalrpg.lost_keepsake": "Recuerdo perdido",
+  "item.medievalrpg.lost_keepsake.person": "Es de %s",
+  "item.medievalrpg.errand_item.hint": "Objeto de encargo: no vale nada cuando termina el encargo.",
+  "errand.medievalrpg.title.transport": "Llevar un paquete a %2$s",
+  "errand.medievalrpg.title.escort": "Escoltar hasta %2$s",
+  "errand.medievalrpg.title.recover": "Encontrar lo perdido cerca de %2$s",
+  "errand.medievalrpg.delivered": "Has entregado el paquete a %s. Vuelve con %s para cobrar.",
+  "errand.medievalrpg.escorted": "%s ha llegado sin percances. Háblale para cobrar.",
+  "errand.medievalrpg.found": "Lo has encontrado. Llévaselo a %s."
 }

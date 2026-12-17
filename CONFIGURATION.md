@@ -178,7 +178,7 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "interval_minutes": 15,
   "offer_minutes": 30,
   "scope": "village",
@@ -203,13 +203,17 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
   - `hunt`: matar criaturas (`target` es una criatura, una etiqueta de entidades o `monster`).
   - `explore`: ir a un lugar. `target` es `place`, y `min`/`max` son la distancia en bloques desde la plaza (16 o más). El lugar se sortea al ofrecer el encargo, y cuenta al llegar a 16 bloques de él.
   - `visit`: ir a ver a otro residente de la aldea y volver. `target` es `family` (su pareja, sus padres o sus hijos) o `neighbour` (cualquier otro). Cuenta al llegar a 5 bloques de esa persona; si muere, el encargo fracasa.
+  - `transport`: llevar un paquete a otro residente y volver a cobrar. `target` es `family`, `neighbour` o `workshop` (un adulto con tienda o taller, de otro oficio). El paquete se entrega al aceptar, hace falta sitio en el inventario, y se entrega solo al llegar a 5 bloques de esa persona con él encima.
+  - `escort`: acompañar al aldeano que lo pide hasta un lugar (`target` `place`, distancia `min`–`max`). El aldeano sigue al jugador mientras dure el encargo, se queda esperando si el jugador se aleja más de 32 bloques, y el encargo queda listo cuando llega a 8 bloques del lugar. Si muere por el camino, fracasa.
+  - `recover`: encontrar algo que el aldeano perdió en un lugar (`target` `place`). El objeto aparece en el suelo, brillando, cuando el jugador llega a 24 bloques del lugar, y vuelve a aparecer si desaparece. Se entrega al aldeano.
+  - Los paquetes y los objetos perdidos solo sirven para su encargo: desaparecen del inventario cuando el encargo termina de cualquier forma.
 - `traits` (opcional) triplica el peso cuando el carácter del aldeano es uno de la lista (`patient`, `curious`, `reserved`, `cheerful`, `grumpy`, `proud`, `shy`). `with_children: true` lo triplica cuando el aldeano tiene hijos pequeños.
 
 - Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
 - Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
 
-Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
+Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos. Uno con `schema_version` 2 se copia a `errands.v2.json` y se le añaden los encargos predeterminados de transporte, escolta y objetos perdidos cuyo `id` no use; el resto del archivo se conserva.
 
 ## Gremios
 

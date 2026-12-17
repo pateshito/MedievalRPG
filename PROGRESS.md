@@ -187,7 +187,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Más tipos: exploración (`explore`), búsqueda de personas y ayuda familiar (`visit`) y fabricación (`craft`).
 - [x] Encargos según la situación familiar y la personalidad, y marcadores de los encargos propios en Xaero's Minimap (`XaeroErrandTargets`).
 - [x] GameTests `visitErrandLeadsToARelative` y `exploreErrandAndDeadPersonFails`.
-- [ ] Escolta, transporte de mercancías y recuperación de objetos perdidos.
+- [x] Transporte de paquetes a otro taller o a la familia (`transport`), escolta de un vecino hasta un lugar (`escort`) y recuperación de un recuerdo perdido que aparece en el suelo al acercarse (`recover`). `errands.json` pasa a la versión 3 y uno de versión 2 recibe los encargos nuevos sin perder los propios. GameTests `transportParcelDeliveredAndPaid`, `escortAndLostKeepsake` y `errandCatalogVersionTwoGainsNewErrands`.
+- [ ] Texturas propias para el paquete y el recuerdo perdido (ahora usan las vanilla del saco y el corazón del mar), y probar en el cliente que el vecino escoltado sigue bien al jugador por terreno real.
 - [ ] Probar en el cliente los waypoints de Xaero y los títulos nuevos del diario.
 
 ## Fase 13 — Gremios y tablero · Implementación jugable probada

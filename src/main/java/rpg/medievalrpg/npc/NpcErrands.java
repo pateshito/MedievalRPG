@@ -144,12 +144,16 @@ public final class NpcErrands {
         }
 
         boolean travel() {
-            return ErrandCatalog.EXPLORE.equals(type) || ErrandCatalog.VISIT.equals(type);
+            return ErrandCatalog.PLACE_TYPES.contains(type) || ErrandCatalog.PERSON_TYPES.contains(type);
         }
 
-        /** Where an exploration leads, or null. */
+        boolean is(String kind) {
+            return kind.equals(type);
+        }
+
+        /** Where an exploration, an escort or a search leads, or null. */
         BlockPos place() {
-            if (!ErrandCatalog.EXPLORE.equals(type)) return null;
+            if (!ErrandCatalog.PLACE_TYPES.contains(type)) return null;
             var parts = target.split(",");
             try {
                 return new BlockPos(Integer.parseInt(parts[0]), village.getY(), Integer.parseInt(parts[1]));
@@ -158,9 +162,9 @@ public final class NpcErrands {
             }
         }
 
-        /** The resident to visit, or null. */
+        /** The resident to visit or to take a parcel to, or null. */
         UUID person() {
-            if (!ErrandCatalog.VISIT.equals(type)) return null;
+            if (!ErrandCatalog.PERSON_TYPES.contains(type)) return null;
             try {
                 return UUID.fromString(target);
             } catch (IllegalArgumentException invalid) {
@@ -368,14 +372,14 @@ public final class NpcErrands {
         int count = definition.min() + RANDOM.nextInt(definition.max() - definition.min() + 1);
         String target = definition.target();
         String targetName = "";
-        if (ErrandCatalog.EXPLORE.equals(definition.type())) {
+        if (ErrandCatalog.PLACE_TYPES.contains(definition.type())) {
             double angle = RANDOM.nextDouble() * Math.PI * 2;
             int x = village.getX() + (int) Math.round(Math.cos(angle) * count);
             int z = village.getZ() + (int) Math.round(Math.sin(angle) * count);
             target = x + "," + z;
             targetName = x + ", " + z;
             count = 1;
-        } else if (ErrandCatalog.VISIT.equals(definition.type())) {
+        } else if (ErrandCatalog.PERSON_TYPES.contains(definition.type())) {
             var people = people(population, giver, definition.target());
             if (people.isEmpty()) return "nobody to visit for " + definition.id();
             var person = people.get(RANDOM.nextInt(people.size()));
@@ -405,11 +409,18 @@ public final class NpcErrands {
         return resident.identity.name() + (resident.surname.isEmpty() ? "" : " " + resident.surname);
     }
 
-    /** Living relatives of the giver in its village (partner, parents, children), or everyone else there. */
+    /**
+     * Living relatives of the giver in its village (partner, parents, children), everyone else there, or for
+     * {@value ErrandCatalog#WORKSHOP} the adults of the village that keep a shop or workshop.
+     */
     static List<NpcPopulation.Resident> people(NpcPopulation population, NpcPopulation.Resident giver, String who) {
         var people = new ArrayList<NpcPopulation.Resident>();
         for (var other : population.living) {
             if (other == giver || !other.alive || !other.village.equals(giver.village)) continue;
+            if (ErrandCatalog.WORKSHOP.equals(who)) {
+                if (other.adult() && !NpcRoles.NEIGHBOR.equals(other.role) && !other.role.equals(giver.role)) people.add(other);
+                continue;
+            }
             boolean relative = other.id.equals(giver.partner) || other.id.equals(giver.parentA)
                     || other.id.equals(giver.parentB) || giver.id.equals(other.parentA) || giver.id.equals(other.parentB);
             if (ErrandCatalog.FAMILY.equals(who) == relative) people.add(other);
@@ -429,7 +440,7 @@ public final class NpcErrands {
     private static ErrandCatalog.Definition choose(ServerLevel level, NpcPopulation population,
                                                    NpcPopulation.Resident giver, ErrandCatalog settings) {
         var options = settings.definitions().stream().filter(definition -> definition.servesRole(giver.role))
-                .filter(definition -> !ErrandCatalog.VISIT.equals(definition.type())
+                .filter(definition -> !ErrandCatalog.PERSON_TYPES.contains(definition.type())
                         || !people(population, giver, definition.target()).isEmpty())
                 .toList();
         if (options.isEmpty()) return null;
@@ -491,8 +502,11 @@ public final class NpcErrands {
                 refreshGather(errand, owner);
             } else if (errand.state.taken() && errand.travel()) {
                 var person = errand.person() == null ? null : population.residents.get(errand.person());
-                if (ErrandCatalog.VISIT.equals(errand.type) && (person == null || !person.alive)) {
+                if (errand.person() != null && (person == null || !person.alive)) {
                     close(server, data, errand, State.FAILED, "errand.medievalrpg.failed.person", owner);
+                } else if (errand.is(ErrandCatalog.TRANSPORT) || errand.is(ErrandCatalog.ESCORT)
+                        || errand.is(ErrandCatalog.RECOVER)) {
+                    if (owner != null) carry(level, data, errand, owner);
                 } else if (owner != null && errand.progress < errand.count && arrived(owner, errand)) {
                     errand.progress = errand.count;
                     errand.state = State.READY_TO_TURN_IN;
@@ -503,9 +517,135 @@ public final class NpcErrands {
             }
         }
         for (var player : server.getPlayerList().getPlayers()) {
+            if (data.clock % 100 == 0) dropStaleItems(player, data);
             sendMarks(player, data);
             sendTargets(player, data);
         }
+    }
+
+    // ---- parcels, escorts and lost things
+
+    /** Whether the player carries the item of this errand. */
+    static boolean carries(ServerPlayer player, Errand errand) {
+        for (var stack : player.getInventory().items) {
+            if (errand.id.equals(rpg.medievalrpg.item.ErrandItem.errand(stack))) return true;
+        }
+        return errand.id.equals(rpg.medievalrpg.item.ErrandItem.errand(player.getOffhandItem()));
+    }
+
+    /** Takes the item of this errand from the player; false if it is not there. */
+    static boolean takeItem(ServerPlayer player, Errand errand) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (errand.id.equals(rpg.medievalrpg.item.ErrandItem.errand(inventory.getItem(slot)))) {
+                inventory.removeItemNoUpdate(slot);
+                inventory.setChanged();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Parcels and keepsakes of errands that are over vanish from the player's inventory. */
+    static void dropStaleItems(ServerPlayer player, Data data) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            var errand = rpg.medievalrpg.item.ErrandItem.errand(inventory.getItem(slot));
+            if (errand != null && !data.errands.containsKey(errand)) {
+                inventory.removeItemNoUpdate(slot);
+                inventory.setChanged();
+            }
+        }
+    }
+
+    /**
+     * Upkeep of a parcel, an escort or a search, once a second while its player is online. A parcel is delivered when
+     * the player reaches the person with it; an escort is done when the giver stands at the place; a lost keepsake
+     * appears on the ground when the player comes near the place, and the errand is ready while the player carries it.
+     */
+    private static void carry(ServerLevel level, Data data, Errand errand, ServerPlayer owner) {
+        if (errand.is(ErrandCatalog.TRANSPORT)) {
+            if (errand.progress < errand.count && arrived(owner, errand) && takeItem(owner, errand)) {
+                errand.progress = errand.count;
+                errand.state = State.READY_TO_TURN_IN;
+                data.setDirty();
+                owner.displayClientMessage(Component.translatable("errand.medievalrpg.delivered", errand.targetName,
+                        errand.giverName), false);
+            }
+        } else if (errand.is(ErrandCatalog.ESCORT)) {
+            if (errand.progress < errand.count && level.getEntity(errand.giver) instanceof Villager giver
+                    && near(giver.blockPosition(), errand.place(), 8) && owner.distanceToSqr(giver) <= 16 * 16) {
+                errand.progress = errand.count;
+                errand.state = State.READY_TO_TURN_IN;
+                data.setDirty();
+                owner.displayClientMessage(Component.translatable("errand.medievalrpg.escorted", errand.giverName), false);
+            }
+        } else {
+            boolean carried = carries(owner, errand);
+            var next = carried ? State.READY_TO_TURN_IN : errand.progress > 0 || errand.state == State.IN_PROGRESS
+                    ? State.IN_PROGRESS : State.ACCEPTED;
+            if (carried && errand.state != State.READY_TO_TURN_IN) {
+                owner.displayClientMessage(Component.translatable("errand.medievalrpg.found", errand.giverName), false);
+            }
+            if (next != errand.state || errand.progress != (carried ? 1 : 0)) {
+                errand.state = next;
+                errand.progress = carried ? 1 : 0;
+                data.setDirty();
+            }
+            if (!carried) placeLostItem(level, errand, owner);
+        }
+    }
+
+    private static boolean near(BlockPos pos, BlockPos place, int radius) {
+        if (place == null) return false;
+        double dx = pos.getX() - place.getX();
+        double dz = pos.getZ() - place.getZ();
+        return dx * dx + dz * dz <= radius * radius;
+    }
+
+    /** Puts the lost keepsake on the ground at the place when the player comes within 24 blocks, unless it is there. */
+    private static void placeLostItem(ServerLevel level, Errand errand, ServerPlayer owner) {
+        var place = errand.place();
+        if (place == null || owner.level() != level || !near(owner.blockPosition(), place, 24)
+                || !level.hasChunkAt(place)) {
+            return;
+        }
+        var ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, place);
+        var area = new net.minecraft.world.phys.AABB(ground).inflate(12, 16, 12);
+        boolean lying = !level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area,
+                item -> errand.id.equals(rpg.medievalrpg.item.ErrandItem.errand(item.getItem()))).isEmpty();
+        if (lying) return;
+        var stack = rpg.medievalrpg.item.ErrandItem.of(rpg.medievalrpg.registry.ModItems.lostKeepsake(), errand.id,
+                errand.giverName);
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, ground.getX() + 0.5, ground.getY() + 0.2,
+                ground.getZ() + 0.5, stack, 0, 0, 0);
+        item.setGlowingTag(true);
+        level.addFreshEntity(item);
+    }
+
+    /** The player a resident follows on an escort errand, if that player is online and in the same level. */
+    public static ServerPlayer escortLeader(ServerLevel level, UUID villager) {
+        var data = Data.get(level.getServer());
+        for (var errand : data.errands.values()) {
+            if (errand.is(ErrandCatalog.ESCORT) && errand.state.taken() && villager.equals(errand.giver)
+                    && errand.player != null) {
+                var player = level.getServer().getPlayerList().getPlayer(errand.player);
+                return player != null && player.level() == level && !player.isSpectator() ? player : null;
+            }
+        }
+        return null;
+    }
+
+    /** Walks an escorted resident after its player: it keeps close and waits when the player is too far to follow. */
+    public static void follow(Villager villager, ServerPlayer leader) {
+        var brain = villager.getBrain();
+        double distance = villager.distanceToSqr(leader);
+        if (distance <= 3 * 3 || distance > 32 * 32) {
+            brain.eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+            return;
+        }
+        brain.setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET,
+                new net.minecraft.world.entity.ai.memory.WalkTarget(leader, 0.65F, 2));
     }
 
     /**
@@ -779,6 +919,11 @@ public final class NpcErrands {
         long mine = data.errands.values().stream()
                 .filter(other -> player.getUUID().equals(other.player) && other.state.taken()).count();
         if (mine >= catalog().maxActivePerPlayer()) return "full";
+        if (errand.is(ErrandCatalog.TRANSPORT)) {
+            var parcel = rpg.medievalrpg.item.ErrandItem.of(rpg.medievalrpg.registry.ModItems.errandParcel(), errand.id,
+                    errand.targetName);
+            if (!player.getInventory().add(parcel)) return "no_room";
+        }
         errand.state = State.ACCEPTED;
         errand.player = player.getUUID();
         errand.deadline = errand.timeLimitTicks > 0 ? data.clock + errand.timeLimitTicks : 0;
@@ -810,7 +955,9 @@ public final class NpcErrands {
             if (!Wallet.exchange(player, wanted, errand.count, errand.copper)) return "no_room";
         } else {
             if (errand.progress < errand.count) return "unfinished";
+            if (errand.is(ErrandCatalog.RECOVER) && !carries(player, errand)) return "missing_items";
             if (!Wallet.exchange(player, stack -> false, 0, errand.copper)) return "no_room";
+            if (errand.is(ErrandCatalog.RECOVER)) takeItem(player, errand);
         }
         // The villager keeps what it asked for, as far as it has room: its workshop can use it. Goods for a contract
         // handed in at the board go to the guild, outside the simulation.

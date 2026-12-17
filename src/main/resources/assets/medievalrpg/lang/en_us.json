@@ -1109,5 +1109,16 @@
   "skill.medievalrpg.effect.attribute.minecraft.generic.armor_toughness": "+%s armour toughness",
   "skill.medievalrpg.effect.attribute.minecraft.generic.knockback_resistance": "+%s knockback resistance",
   "skill.medievalrpg.effect.attribute.minecraft.generic.step_height": "+%s step height",
-  "quest.medievalrpg.target.minecraft.logs": "log"
+  "quest.medievalrpg.target.minecraft.logs": "log",
+  "item.medievalrpg.errand_parcel": "Parcel",
+  "item.medievalrpg.errand_parcel.person": "For %s",
+  "item.medievalrpg.lost_keepsake": "Lost Keepsake",
+  "item.medievalrpg.lost_keepsake.person": "Belongs to %s",
+  "item.medievalrpg.errand_item.hint": "Errand item: worthless once the errand is over.",
+  "errand.medievalrpg.title.transport": "Take a parcel to %2$s",
+  "errand.medievalrpg.title.escort": "Escort to %2$s",
+  "errand.medievalrpg.title.recover": "Find what was lost near %2$s",
+  "errand.medievalrpg.delivered": "You handed the parcel to %s. Go back to %s for your reward.",
+  "errand.medievalrpg.escorted": "%s has arrived safely. Talk to them for your reward.",
+  "errand.medievalrpg.found": "You found it. Bring it back to %s."
 }
