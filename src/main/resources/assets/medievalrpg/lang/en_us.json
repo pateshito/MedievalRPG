@@ -860,5 +860,12 @@
   "service.medievalrpg.problem.nothing_heal": "You have no wounds to treat.",
   "service.medievalrpg.problem.nothing_lodging": "There are no free rooms.",
   "service.medievalrpg.problem.cannot_afford": "You do not have enough coins.",
-  "service.medievalrpg.problem.no_space": "Your change does not fit in your inventory."
+  "service.medievalrpg.problem.no_space": "Your change does not fit in your inventory.",
+  "errand.medievalrpg.title.craft": "Craft and bring %s × %s",
+  "errand.medievalrpg.title.explore": "Explore the place at %2$s",
+  "errand.medievalrpg.title.visit": "Go and see %2$s",
+  "errand.medievalrpg.target.place": "a place",
+  "errand.medievalrpg.target.person": "someone",
+  "errand.medievalrpg.target.tag.minecraft.beds": "beds",
+  "errand.medievalrpg.failed.person": "The errand «%s» from %s failed: that person is gone."
 }

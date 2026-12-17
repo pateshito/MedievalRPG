@@ -183,8 +183,11 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Fallo al morir el aldeano, por plazo (si la definición lo pone) o al abandonar. Comandos `/rpg errands list` y `/rpg errands round`.
 - [x] GameTests `errandOfferedAcceptedAndDelivered`, `unacceptedOfferExpiresAndRefunds` y `huntErrandCountsKillsAndGiverDeathFails`.
 - [ ] Probar en el cliente el diario, los botones, los indicadores sobre los aldeanos y la tecla J, en los dos idiomas.
-- [ ] Más tipos: exploración, escolta, búsqueda de personas, fabricación y ayuda familiar.
-- [ ] Encargos según la situación familiar y la personalidad, y marcadores de los encargos en Xaero's Minimap.
+- [x] Más tipos: exploración (`explore`), búsqueda de personas y ayuda familiar (`visit`) y fabricación (`craft`).
+- [x] Encargos según la situación familiar y la personalidad, y marcadores de los encargos propios en Xaero's Minimap (`XaeroErrandTargets`).
+- [x] GameTests `visitErrandLeadsToARelative` y `exploreErrandAndDeadPersonFails`.
+- [ ] Escolta, transporte de mercancías y recuperación de objetos perdidos.
+- [ ] Probar en el cliente los waypoints de Xaero y los títulos nuevos del diario.
 
 ## Fase 13 — Gremios y tablero · Pendiente
 

@@ -871,5 +871,12 @@
   "service.medievalrpg.problem.nothing_heal": "No tienes heridas que curar.",
   "service.medievalrpg.problem.nothing_lodging": "No hay habitaciones libres.",
   "service.medievalrpg.problem.cannot_afford": "No tienes monedas suficientes.",
-  "service.medievalrpg.problem.no_space": "No cabe el cambio en tu inventario."
+  "service.medievalrpg.problem.no_space": "No cabe el cambio en tu inventario.",
+  "errand.medievalrpg.title.craft": "Fabricar y traer %s × %s",
+  "errand.medievalrpg.title.explore": "Explorar el lugar en %2$s",
+  "errand.medievalrpg.title.visit": "Ir a ver a %2$s",
+  "errand.medievalrpg.target.place": "un lugar",
+  "errand.medievalrpg.target.person": "alguien",
+  "errand.medievalrpg.target.tag.minecraft.beds": "camas",
+  "errand.medievalrpg.failed.person": "El encargo «%s» de %s ha fracasado: esa persona ya no está."
 }

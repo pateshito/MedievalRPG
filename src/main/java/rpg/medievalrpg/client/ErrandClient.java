@@ -24,7 +24,8 @@ import java.util.Map;
 
 /**
  * The errand journal (key J) and the marks over villagers' heads: a gold «!» for an offer, a grey «?» for an errand
- * of the player in progress and a gold «?» when it is ready to hand in. The shapes differ, not only the colour.
+ * of the player in progress, a gold «?» when it is ready to hand in and a blue «!» over a guild master with contracts.
+ * The shapes differ, not only the colour.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class ErrandClient {
@@ -32,6 +33,9 @@ public final class ErrandClient {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.medievalrpg");
     private static final int GOLD = 0xFFFFC23A;
     private static final int GREY = 0xFFB8B8B8;
+    private static final int BLUE = 0xFF5AA9FF;
+    /** The map points of the player's own errands, for {@link XaeroErrandTargets}. */
+    static volatile ErrandPackets.Targets targets = new ErrandPackets.Targets(java.util.List.of());
     /** Entity id → mark kind, as last sent by the server. */
     private static Map<Integer, Integer> marks = Map.of();
 
@@ -52,6 +56,7 @@ public final class ErrandClient {
             for (var mark : packet.marks()) next.put(mark.entityId(), mark.kind());
             marks = next;
         });
+        ErrandPackets.setTargetsHandler(packet -> targets = packet);
     }
 
     @SubscribeEvent
@@ -72,6 +77,7 @@ public final class ErrandClient {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         marks = Map.of();
+        targets = new ErrandPackets.Targets(java.util.List.of());
     }
 
     @SubscribeEvent
@@ -81,8 +87,8 @@ public final class ErrandClient {
         Integer kind = marks.get(entity.getId());
         if (kind == null) return;
         var game = Minecraft.getInstance();
-        String text = kind == ErrandPackets.MARK_OFFER ? "!" : "?";
-        int colour = kind == ErrandPackets.MARK_PROGRESS ? GREY : GOLD;
+        String text = kind == ErrandPackets.MARK_OFFER || kind == ErrandPackets.MARK_GUILD ? "!" : "?";
+        int colour = kind == ErrandPackets.MARK_PROGRESS ? GREY : kind == ErrandPackets.MARK_GUILD ? BLUE : GOLD;
         var pose = event.getPoseStack();
         float bob = (float) Math.sin((entity.tickCount + event.getPartialTick()) / 10.0) * 0.05F;
         pose.pushPose();

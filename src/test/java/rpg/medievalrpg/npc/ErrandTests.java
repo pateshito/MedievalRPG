@@ -40,7 +40,8 @@ public final class ErrandTests {
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         resident.capital = 500;
         var data = NpcErrands.Data.get(level.getServer());
-        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village) == null, "no errand was offered");
+        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village, NpcErrandsTestSupport.only(ErrandCatalog.GATHER)) == null,
+                "no errand was offered");
         var errand = errandOf(data, villager);
         check(errand.state == NpcErrands.State.AVAILABLE && errand.gather(), "the smith should ask for goods");
         check(errand.funded && resident.capital == 500 - errand.copper, "the reward was not put aside from the capital");
@@ -111,7 +112,8 @@ public final class ErrandTests {
         var village = helper.absolutePos(BlockPos.ZERO);
         var guard = resident(helper, new BlockPos(2, 2, 2), "barracks", village);
         var data = NpcErrands.Data.get(level.getServer());
-        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village) == null, "no errand was offered");
+        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village, NpcErrandsTestSupport.only(ErrandCatalog.HUNT)) == null,
+                "no errand was offered");
         var errand = errandOf(data, guard);
         check(!errand.gather(), "the guard should ask for a hunt");
         var player = player(helper, "rpg-hunter");
@@ -132,7 +134,8 @@ public final class ErrandTests {
 
         // A new errand from the same guard fails for good when the guard dies.
         data.lastGiver.remove(village.asLong());
-        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village) == null, "no second errand was offered");
+        check(NpcErrands.offer(level, data, NpcPopulation.get(level), village, NpcErrandsTestSupport.only(ErrandCatalog.HUNT)) == null,
+                "no second errand was offered");
         var second = errandOf(data, guard);
         NpcErrands.act(player, second.id, ErrandPackets.ACCEPT);
         NpcPopulation.get(level).died(NpcPopulation.get(level).residents.get(guard.getUUID()));
@@ -140,6 +143,92 @@ public final class ErrandTests {
         check(!data.errands.containsKey(second.id) && second.state == NpcErrands.State.FAILED,
                 "the errand of a dead giver did not fail");
         TestPlayers.leave(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void visitErrandLeadsToARelative(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(0, 0, 3));
+        var mother = resident(helper, new BlockPos(1, 2, 1), "home", village);
+        var son = resident(helper, new BlockPos(6, 2, 6), "home", village);
+        var population = NpcPopulation.get(level);
+        population.residents.get(son.getUUID()).parentB = mother.getUUID();
+        var data = NpcErrands.Data.get(level.getServer());
+        String problem = NpcErrands.offer(level, data, population, village,
+                definition -> definition.id().equals("family_news"));
+        check(problem == null, "no visit was offered: " + problem);
+        var errand = data.errands.values().stream().filter(open -> open.giver.equals(mother.getUUID())
+                || open.giver.equals(son.getUUID())).findFirst().orElseThrow();
+        var giver = errand.giver.equals(mother.getUUID()) ? mother : son;
+        var relative = giver == mother ? son : mother;
+        check(relative.getUUID().equals(errand.person()), "the visit does not lead to the relative");
+        check(!errand.targetName.isEmpty(), "the visit has no name to show");
+
+        var player = player(helper, "rpg-visitor");
+        TestPlayers.moveTo(helper, player, giver == mother ? 2 : 6, 2, giver == mother ? 2 : 5);
+        NpcSocial.setFriendship(player, giver, 30);
+        check(NpcErrands.accept(player, data, errand) == null, "the visit was not accepted");
+        NpcErrands.update(level.getServer(), data);
+        check(errand.state == NpcErrands.State.ACCEPTED, "the visit was ready before going");
+        check(NpcErrands.targets(player, data).stream().anyMatch(target -> target.kind() == ErrandPackets.TARGET_PERSON),
+                "the map does not show the person to visit");
+        var at = relative.blockPosition();
+        player.teleportTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+        NpcErrands.update(level.getServer(), data);
+        check(errand.state == NpcErrands.State.READY_TO_TURN_IN, "reaching the relative did not count");
+        check(NpcErrands.targets(player, data).stream().anyMatch(target -> target.kind() == ErrandPackets.TARGET_GIVER),
+                "the map does not lead back to the giver");
+        var back = giver.blockPosition();
+        player.teleportTo(back.getX() + 1.5, back.getY(), back.getZ() + 0.5);
+        check(NpcErrands.turnIn(player, data, errand) == null && coins(player) == errand.copper, "the visit was not paid");
+        TestPlayers.leave(player);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void exploreErrandAndDeadPersonFails(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(0, 0, 4));
+        var guard = resident(helper, new BlockPos(2, 2, 2), "barracks", village);
+        var population = NpcPopulation.get(level);
+        var data = NpcErrands.Data.get(level.getServer());
+        check(NpcErrands.offer(level, data, population, village, definition -> definition.id().equals("guard_patrol")) == null,
+                "no patrol was offered");
+        var errand = errandOf(data, guard);
+        var place = errand.place();
+        check(place != null, "the patrol has no place");
+        double distance = Math.sqrt(place.distSqr(new BlockPos(village.getX(), place.getY(), village.getZ())));
+        check(distance >= 78 && distance <= 162, "the place is not 80–160 blocks away: " + distance);
+        var player = player(helper, "rpg-scout");
+        NpcSocial.setFriendship(player, guard, 30);
+        check(NpcErrands.accept(player, data, errand) == null, "the patrol was not accepted");
+        check(NpcErrands.targets(player, data).stream().anyMatch(target -> target.kind() == ErrandPackets.TARGET_PLACE
+                && target.pos().equals(place)), "the map does not show the place");
+        check(!NpcErrands.arrived(player, errand), "the player arrived without going");
+        var start = player.position();
+        player.teleportTo(place.getX() + 3.5, start.y, place.getZ() + 0.5);
+        check(NpcErrands.arrived(player, errand), "standing at the place did not count");
+        player.teleportTo(start.x, start.y, start.z);
+        TestPlayers.leave(player);
+
+        // A visit fails for good when the person to visit dies.
+        var friend = resident(helper, new BlockPos(6, 2, 6), "home", village);
+        data.lastGiver.remove(village.asLong());
+        data.errands.remove(errand.id);
+        check(NpcErrands.offer(level, data, population, village, definition -> definition.id().equals("neighbour_errand")) == null,
+                "no neighbour errand was offered");
+        var visit = data.errands.values().stream().filter(open -> ErrandCatalog.VISIT.equals(open.type)
+                && open.village.equals(village)).findFirst().orElseThrow();
+        var target = visit.person().equals(friend.getUUID()) ? friend : guard;
+        var visitor = player(helper, "rpg-friend");
+        visit.state = NpcErrands.State.ACCEPTED;
+        visit.player = visitor.getUUID();
+        population.died(population.residents.get(target.getUUID()));
+        NpcErrands.update(level.getServer(), data);
+        check(visit.state == NpcErrands.State.FAILED && !data.errands.containsKey(visit.id),
+                "the visit did not fail when the person died");
+        TestPlayers.leave(visitor);
         helper.succeed();
     }
 

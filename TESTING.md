@@ -372,6 +372,17 @@ No probado en el cliente: una aldea durante un día completo (vecinos dentro de 
 
 No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
 
+## Fase 12 — Exploración, visitas y minimapa
+
+`runGameTestServer` pasa los 52 casos obligatorios. Los de los encargos eligen ahora el tipo con un filtro, porque cada oficio puede sacar también exploraciones y visitas. Nuevos en `ErrandTests`:
+
+| Caso | Comprueba |
+|---|---|
+| `visitErrandLeadsToARelative` | La visita lleva al familiar, el mapa muestra a la persona, llegar junto a ella lo deja listo, el mapa pasa a señalar al que lo encargó y la entrega paga. |
+| `exploreErrandAndDeadPersonFails` | La patrulla sortea un lugar a 80–160 bloques, el mapa lo muestra y llegar a él cuenta. Una visita fracasa cuando muere la persona que había que ver. |
+
+No probado en el cliente: los waypoints en Xaero's Minimap y en el mapa del mundo, y los títulos nuevos en el diario.
+
 ## Fase 12 — Encargos
 
 `./gradlew --offline build` termina bien. `./gradlew --offline runGameTestServer` pasó tres veces seguidas con 47 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/ErrandTests.java`:

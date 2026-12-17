@@ -24,8 +24,13 @@ public final class ErrandPackets {
     public static final int ACCEPT = 0, TURN_IN = 1, ABANDON = 2;
     /** Marks over a villager: an offer anyone may take, an errand of this player in progress, or one ready to hand in. */
     public static final int MARK_OFFER = 0, MARK_PROGRESS = 1, MARK_READY = 2;
+    /** Blue mark over a guild master with contracts on the board. */
+    public static final int MARK_GUILD = 3;
+    /** Map targets: a place to explore, a person to visit, or the giver waiting for the hand-in. */
+    public static final int TARGET_PLACE = 0, TARGET_PERSON = 1, TARGET_GIVER = 2;
     private static Consumer<Journal> journals = ignored -> {};
     private static Consumer<Marks> marks = ignored -> {};
+    private static Consumer<Targets> targets = ignored -> {};
 
     private ErrandPackets() {}
 
@@ -37,10 +42,15 @@ public final class ErrandPackets {
         marks = handler;
     }
 
+    public static void setTargetsHandler(Consumer<Targets> handler) {
+        targets = handler;
+    }
+
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(ProfileSnapshot.PROTOCOL);
         registrar.playToClient(Journal.TYPE, Journal.CODEC, (packet, context) -> journals.accept(packet));
         registrar.playToClient(Marks.TYPE, Marks.CODEC, (packet, context) -> marks.accept(packet));
+        registrar.playToClient(Targets.TYPE, Targets.CODEC, (packet, context) -> targets.accept(packet));
         registrar.playToServer(Action.TYPE, Action.CODEC, (packet, context) -> {
             if (context.player() instanceof ServerPlayer player) NpcErrands.act(player, packet.errand(), packet.action());
         });
@@ -151,6 +161,28 @@ public final class ErrandPackets {
 
         @Override
         public Type<Marks> type() {
+            return TYPE;
+        }
+    }
+
+    /** A point of one of the player's errands, for map integrations: where it leads and what it is. */
+    public record Target(net.minecraft.core.BlockPos pos, String label, int kind) {
+        static final StreamCodec<ByteBuf, Target> CODEC = StreamCodec.composite(
+                net.minecraft.core.BlockPos.STREAM_CODEC, Target::pos,
+                ByteBufCodecs.stringUtf8(64), Target::label,
+                ByteBufCodecs.VAR_INT, Target::kind,
+                Target::new);
+    }
+
+    /** Every map target of the player's own errands; it replaces the previous list. Only the owner receives them. */
+    public record Targets(List<Target> targets) implements CustomPacketPayload {
+        public static final Type<Targets> TYPE = new Type<>(ResourceLocation.parse("medievalrpg:errand_targets"));
+        static final StreamCodec<ByteBuf, Targets> CODEC = StreamCodec.composite(
+                Target.CODEC.apply(ByteBufCodecs.list(32)), Targets::targets,
+                Targets::new);
+
+        @Override
+        public Type<Targets> type() {
             return TYPE;
         }
     }

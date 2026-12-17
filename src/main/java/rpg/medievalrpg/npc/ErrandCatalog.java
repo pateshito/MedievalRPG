@@ -21,15 +21,27 @@ import java.util.function.Predicate;
 
 /**
  * Personal errands of villagers (master specification, section 22): how often they appear, how long an offer lasts and
- * what each role asks for. A {@code gather} errand asks the player to bring items, which the villager keeps; a
- * {@code hunt} errand asks the player to kill creatures. Times are minutes of active server time.
+ * what each role asks for. A {@code gather} errand asks the player to bring items, which the villager keeps, and a
+ * {@code craft} errand does the same with something the player has to make; a {@code hunt} errand asks the player to
+ * kill creatures; an {@code explore} errand sends the player to a place {@code min}–{@code max} blocks from the
+ * village; a {@code visit} errand sends the player to another resident ({@value #FAMILY}: a relative of the giver, or
+ * {@value #NEIGHBOUR}: anyone else in the village) and back. Times are minutes of active server time.
  */
 public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMinutes, String scope,
                             int activeRadius, int maxAvailablePerVillage, int maxActivePerPlayer,
                             List<Definition> definitions) {
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
     public static final String GATHER = "gather";
+    public static final String CRAFT = "craft";
     public static final String HUNT = "hunt";
+    public static final String EXPLORE = "explore";
+    public static final String VISIT = "visit";
+    public static final List<String> TYPES = List.of(GATHER, CRAFT, HUNT, EXPLORE, VISIT);
+    /** Visit targets. */
+    public static final String FAMILY = "family";
+    public static final String NEIGHBOUR = "neighbour";
+    /** Explore target: a place picked at random when the offer is made. */
+    public static final String PLACE = "place";
     /** Hunt target that counts every hostile monster. */
     public static final String ANY_MONSTER = "monster";
     /** Role entry that matches every resident. */
@@ -41,10 +53,18 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
      * One kind of errand. {@code target} is an item or entity id, a tag written {@code #namespace:path} or, for a hunt,
      * {@value #ANY_MONSTER}. The number asked is drawn between {@code min} and {@code max}; the reward is
      * {@code baseCopper + copperPerUnit × count}. {@code timeLimitMinutes} 0 means no deadline once accepted.
+     * The weight triples when the giver's character is one of {@code traits}, and when {@code withChildren} is set and
+     * the giver has young children.
      */
     public record Definition(String id, List<String> roles, String type, String target, int min, int max,
                              long baseCopper, long copperPerUnit, int xp, int friendship, int timeLimitMinutes,
-                             int weight) {
+                             int weight, List<String> traits, boolean withChildren) {
+        public Definition(String id, List<String> roles, String type, String target, int min, int max,
+                          long baseCopper, long copperPerUnit, int xp, int friendship, int timeLimitMinutes, int weight) {
+            this(id, roles, type, target, min, max, baseCopper, copperPerUnit, xp, friendship, timeLimitMinutes, weight,
+                    List.of(), false);
+        }
+
         static final Codec<Definition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("id").forGetter(Definition::id),
                 Codec.STRING.listOf().fieldOf("roles").forGetter(Definition::roles),
@@ -57,11 +77,19 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
                 Codec.intRange(0, 100_000).optionalFieldOf("xp", 0).forGetter(Definition::xp),
                 Codec.intRange(0, 20).optionalFieldOf("friendship", 3).forGetter(Definition::friendship),
                 Codec.intRange(0, 10_080).optionalFieldOf("time_limit_minutes", 0).forGetter(Definition::timeLimitMinutes),
-                Codec.intRange(1, 100).optionalFieldOf("weight", 1).forGetter(Definition::weight)
+                Codec.intRange(1, 100).optionalFieldOf("weight", 1).forGetter(Definition::weight),
+                Codec.STRING.listOf().optionalFieldOf("traits", List.of()).forGetter(Definition::traits),
+                Codec.BOOL.optionalFieldOf("with_children", false).forGetter(Definition::withChildren)
         ).apply(instance, Definition::new));
 
+        /** Whether the player hands in items: {@code gather} and {@code craft}. */
         public boolean gather() {
-            return GATHER.equals(type);
+            return GATHER.equals(type) || CRAFT.equals(type);
+        }
+
+        /** The player is sent somewhere: the number asked is a distance, and only one visit counts. */
+        public boolean travel() {
+            return EXPLORE.equals(type) || VISIT.equals(type);
         }
 
         boolean servesRole(String role) {
@@ -106,11 +134,35 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
             gather("home_bread", List.of("home"), "minecraft:bread", 2, 4, 10, 5, 15),
             gather("home_logs", List.of("home"), "#minecraft:logs", 8, 16, 10, 1, 15),
             gather("home_torches", List.of("home"), "minecraft:torch", 8, 16, 10, 1, 10),
-            hunt("home_pests", List.of("home"), ANY_MONSTER, 3, 5, 20, 5, 30)));
+            hunt("home_pests", List.of("home"), ANY_MONSTER, 3, 5, 20, 5, 30),
+            // Crafted goods.
+            craft("hall_bookshelf", List.of("town_hall", "guild"), "minecraft:bookshelf", 1, 3, 20, 25, 40, List.of("curious")),
+            craft("smith_bucket", List.of("smithy", "farm"), "minecraft:bucket", 1, 2, 10, 30, 30, List.of()),
+            craft("store_chest", List.of("storehouse"), "minecraft:chest", 2, 4, 10, 10, 25, List.of()),
+            craft("home_bed", List.of("home"), "#minecraft:beds", 1, 1, 30, 0, 30, List.of("shy", "reserved")),
+            craft("inn_cake", List.of("inn", "home"), "minecraft:cake", 1, 1, 40, 0, 35, List.of("cheerful")),
+            // Places to look at and people to find.
+            new Definition("guild_scout", List.of("guild", "instructor", "town_hall"), EXPLORE, PLACE, 120, 250, 30, 0, 60,
+                    4, 0, 1, List.of("curious", "proud"), false),
+            new Definition("guard_patrol", List.of("barracks"), EXPLORE, PLACE, 80, 160, 25, 0, 45, 4, 0, 1,
+                    List.of("grumpy", "proud"), false),
+            new Definition("home_lost_goat", List.of("home", "farm"), EXPLORE, PLACE, 60, 140, 20, 0, 35, 5, 0, 1,
+                    List.of("patient"), false),
+            new Definition("family_news", List.of(ANY_ROLE), VISIT, FAMILY, 1, 1, 15, 0, 25, 6, 0, 1,
+                    List.of("shy", "reserved"), false),
+            new Definition("family_help", List.of("home"), VISIT, FAMILY, 1, 1, 20, 0, 30, 6, 0, 1, List.of(), true),
+            new Definition("neighbour_errand", List.of(ANY_ROLE), VISIT, NEIGHBOUR, 1, 1, 10, 0, 20, 4, 0, 1,
+                    List.of("cheerful", "curious"), false)));
+
+    private static Definition craft(String id, List<String> roles, String target, int min, int max, long base,
+                                    long perUnit, int xp, List<String> traits) {
+        return new Definition(id, roles, CRAFT, target, min, max, base, perUnit, xp, 4, 0, 1, traits, false);
+    }
 
     private static Definition gather(String id, List<String> roles, String target, int min, int max, long base,
                                      long perUnit, int xp) {
-        return new Definition(id, roles, GATHER, target, min, max, base, perUnit, xp, 3, 0, 1);
+        return new Definition(id, roles, GATHER, target, min, max, base, perUnit, xp, 3, 0, 1,
+                id.equals("home_bread") ? List.of("cheerful") : List.of(), id.equals("home_bread"));
     }
 
     private static Definition hunt(String id, List<String> roles, String target, int min, int max, long base,
@@ -143,8 +195,14 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
             if (!ids.add(id) || ResourceLocation.tryParse("medievalrpg:" + id) == null) {
                 return DataResult.error(() -> "repeated or invalid errand id " + id);
             }
-            if (!definition.gather() && !HUNT.equals(definition.type)) {
-                return DataResult.error(() -> id + ": type must be \"gather\" or \"hunt\"");
+            if (!TYPES.contains(definition.type)) {
+                return DataResult.error(() -> id + ": type must be one of " + TYPES);
+            }
+            if (EXPLORE.equals(definition.type) && (!definition.target.equals(PLACE) || definition.min < 16)) {
+                return DataResult.error(() -> id + ": an explore errand needs the target \"place\" and min of 16 or more");
+            }
+            if (VISIT.equals(definition.type) && !definition.target.equals(FAMILY) && !definition.target.equals(NEIGHBOUR)) {
+                return DataResult.error(() -> id + ": a visit errand needs the target \"family\" or \"neighbour\"");
             }
             if (definition.roles.isEmpty()) return DataResult.error(() -> id + ": no roles");
             if (definition.max < definition.min) return DataResult.error(() -> id + ": max below min");
@@ -155,7 +213,7 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
             if (definition.gather() && definition.target.equals(ANY_MONSTER)) {
                 return DataResult.error(() -> id + ": a gather errand needs an item");
             }
-            if (!definition.target.equals(ANY_MONSTER)
+            if (!definition.target.equals(ANY_MONSTER) && !definition.travel()
                     && ResourceLocation.tryParse(definition.target.startsWith("#") ? definition.target.substring(1)
                     : definition.target) == null) {
                 return DataResult.error(() -> id + ": invalid target " + definition.target);
@@ -167,7 +225,7 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
     /** Checks, once the registries are loaded, that every item and creature asked for exists. */
     public static DataResult<ErrandCatalog> validateTargets(ErrandCatalog catalog) {
         for (var definition : catalog.definitions) {
-            if (definition.target.startsWith("#") || definition.target.equals(ANY_MONSTER)) continue;
+            if (definition.target.startsWith("#") || definition.target.equals(ANY_MONSTER) || definition.travel()) continue;
             var id = ResourceLocation.parse(definition.target);
             boolean exists = definition.gather() ? BuiltInRegistries.ITEM.containsKey(id)
                     : BuiltInRegistries.ENTITY_TYPE.containsKey(id);
@@ -197,6 +255,8 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
 
     /** An item that stands for the target in the screen: the item itself, the first of a tag, or a weapon for a hunt. */
     static ItemStack icon(String type, String target) {
+        if (EXPLORE.equals(type)) return new ItemStack(Items.COMPASS);
+        if (VISIT.equals(type)) return new ItemStack(Items.PAPER);
         if (HUNT.equals(type)) {
             if (!target.equals(ANY_MONSTER) && !target.startsWith("#")) {
                 var egg = net.minecraft.world.item.SpawnEggItem.byId(
@@ -215,6 +275,8 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
 
     /** Translation key of what is asked: an item, a creature, any monster or a tag. */
     static String label(String type, String target) {
+        if (EXPLORE.equals(type)) return "errand.medievalrpg.target.place";
+        if (VISIT.equals(type)) return "errand.medievalrpg.target.person";
         if (target.equals(ANY_MONSTER)) return "errand.medievalrpg.target.monster";
         if (target.startsWith("#")) {
             return "errand.medievalrpg.target.tag." + target.substring(1).replace(':', '.').replace('/', '.');

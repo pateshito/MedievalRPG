@@ -194,6 +194,10 @@ Los sprites están en `assets/medievalrpg/textures/gui/sprites` y usan el escala
 
 ## Encargos de los aldeanos
 
+Tipos: `gather` y `craft` (se entregan objetos), `hunt` (cuentan las muertes en `onKill`), `explore` (el destino `x,z` se sortea al ofrecer) y `visit` (el destino es el UUID de otro residente; `people` elige familiares o vecinos). Los de viaje pasan a `READY_TO_TURN_IN` en `update` cuando `arrived` ve al jugador junto al lugar o la persona, y fracasan si la persona muere. `choose` triplica el peso según el carácter (`traits`) y los hijos pequeños (`with_children`).
+
+`sendTargets` envía al dueño, solo cuando cambian, los puntos de sus encargos (`ErrandPackets.Targets`): el lugar, la persona (redondeada a 4 bloques) o el que lo encargó cuando ya se puede entregar. Solo se sitúan aldeanos cargados. En el cliente, `XaeroErrandTargets` es el proveedor de mapas de Xaero's Minimap: convierte la lista en waypoints de terceros (origen `medievalrpg:errands`) y no toca clases de Xaero si el mod no está cargado o si su API falla; las marcas y el diario siguen funcionando sin él. JourneyMap no tiene adaptador.
+
 `npc/NpcErrands` es el motor de la fase 12. Sus datos se guardan en `medievalrpg_errands`, dentro del almacenamiento del Overworld: el reloj, la próxima ronda, los encargos abiertos y el último aldeano que ofreció uno en cada aldea.
 
 - **Reloj.** `onServerTick` suma uno por tick de servidor. No avanza con el servidor apagado ni con la partida pausada en un jugador, y la hora del día no le afecta. Cada ronda programa la siguiente a partir del reloj actual, así que una pausa larga nunca genera varias rondas seguidas.

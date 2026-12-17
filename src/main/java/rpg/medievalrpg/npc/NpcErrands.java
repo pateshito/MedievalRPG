@@ -61,6 +61,8 @@ public final class NpcErrands {
     private static Supplier<ErrandCatalog> catalog = () -> ErrandCatalog.DEFAULT;
     /** The marks each player was last sent, so an unchanged list is not sent again. */
     private static final Map<ServerPlayer, List<ErrandPackets.Mark>> SENT_MARKS = new WeakHashMap<>();
+    /** The map targets each player was last sent. */
+    private static final Map<ServerPlayer, List<ErrandPackets.Target>> SENT_TARGETS = new WeakHashMap<>();
     /** The villager each player opened the journal from, to refresh the same view after an answer. */
     private static final Map<ServerPlayer, UUID> OPENED_FROM = new WeakHashMap<>();
 
@@ -99,6 +101,8 @@ public final class NpcErrands {
         int progress;
         /** Clock time by which an accepted errand has to be handed in; 0 without a limit. */
         long deadline;
+        /** For a visit, the person's name; for an exploration, the coordinates. Empty otherwise. */
+        String targetName = "";
 
         Errand(UUID id, String definition, String type, String target, int count, long copper, int xp, int friendship,
                int timeLimitTicks, UUID giver, String giverName, BlockPos village, long created, long offerUntil,
@@ -121,7 +125,41 @@ public final class NpcErrands {
         }
 
         boolean gather() {
-            return ErrandCatalog.GATHER.equals(type);
+            return ErrandCatalog.GATHER.equals(type) || ErrandCatalog.CRAFT.equals(type);
+        }
+
+        boolean hunt() {
+            return ErrandCatalog.HUNT.equals(type);
+        }
+
+        boolean travel() {
+            return ErrandCatalog.EXPLORE.equals(type) || ErrandCatalog.VISIT.equals(type);
+        }
+
+        /** Where an exploration leads, or null. */
+        BlockPos place() {
+            if (!ErrandCatalog.EXPLORE.equals(type)) return null;
+            var parts = target.split(",");
+            try {
+                return new BlockPos(Integer.parseInt(parts[0]), village.getY(), Integer.parseInt(parts[1]));
+            } catch (RuntimeException invalid) {
+                return null;
+            }
+        }
+
+        /** The resident to visit, or null. */
+        UUID person() {
+            if (!ErrandCatalog.VISIT.equals(type)) return null;
+            try {
+                return UUID.fromString(target);
+            } catch (IllegalArgumentException invalid) {
+                return null;
+            }
+        }
+
+        /** Translation key or, for travel errands, the literal name of what is asked. */
+        String label() {
+            return travel() ? targetName : ErrandCatalog.label(type, target);
         }
 
         CompoundTag save() {
@@ -145,6 +183,7 @@ public final class NpcErrands {
             if (player != null) tag.putUUID("player", player);
             tag.putInt("progress", progress);
             tag.putLong("deadline", deadline);
+            tag.putString("target_name", targetName);
             return tag;
         }
 
@@ -163,6 +202,7 @@ public final class NpcErrands {
             errand.player = tag.hasUUID("player") ? tag.getUUID("player") : null;
             errand.progress = Math.clamp(tag.getInt("progress"), 0, errand.count);
             errand.deadline = tag.getLong("deadline");
+            errand.targetName = tag.getString("target_name");
             return errand;
         }
     }
@@ -277,7 +317,16 @@ public final class NpcErrands {
 
     /** Makes one offer in a village; returns why none could be made, or null. */
     static String offer(ServerLevel level, Data data, NpcPopulation population, BlockPos village) {
-        var settings = catalog();
+        return offer(level, data, population, village, definition -> true);
+    }
+
+    /** As {@link #offer(ServerLevel, Data, NpcPopulation, BlockPos)}, choosing only among {@code allowed} definitions. */
+    static String offer(ServerLevel level, Data data, NpcPopulation population, BlockPos village,
+                        java.util.function.Predicate<ErrandCatalog.Definition> allowed) {
+        var base = catalog();
+        var settings = new ErrandCatalog(base.schemaVersion(), base.intervalMinutes(), base.offerMinutes(), base.scope(),
+                base.activeRadius(), base.maxAvailablePerVillage(), base.maxActivePerPlayer(),
+                base.definitions().stream().filter(allowed).toList());
         long available = data.errands.values().stream()
                 .filter(errand -> errand.state == State.AVAILABLE && errand.village.equals(village)).count();
         if (available >= settings.maxAvailablePerVillage()) return "the village already has its maximum of offers";
@@ -296,30 +345,75 @@ public final class NpcErrands {
         }
         if (candidates.isEmpty()) return "no resident can make an offer";
         var giver = candidates.get(RANDOM.nextInt(candidates.size()));
-        var definition = choose(level, giver, settings);
+        var definition = choose(level, population, giver, settings);
         if (definition == null) return "no errand suits " + giver.role;
         int count = definition.min() + RANDOM.nextInt(definition.max() - definition.min() + 1);
+        String target = definition.target();
+        String targetName = "";
+        if (ErrandCatalog.EXPLORE.equals(definition.type())) {
+            double angle = RANDOM.nextDouble() * Math.PI * 2;
+            int x = village.getX() + (int) Math.round(Math.cos(angle) * count);
+            int z = village.getZ() + (int) Math.round(Math.sin(angle) * count);
+            target = x + "," + z;
+            targetName = x + ", " + z;
+            count = 1;
+        } else if (ErrandCatalog.VISIT.equals(definition.type())) {
+            var people = people(population, giver, definition.target());
+            if (people.isEmpty()) return "nobody to visit for " + definition.id();
+            var person = people.get(RANDOM.nextInt(people.size()));
+            target = person.id.toString();
+            targetName = fullName(person);
+            count = 1;
+        }
         long copper = definition.copper(count);
         boolean funded = giver.capital >= copper && copper > 0;
         if (funded) {
             giver.capital -= copper;
             population.setDirty();
         }
-        String name = giver.identity.name() + (giver.surname.isEmpty() ? "" : " " + giver.surname);
-        var errand = new Errand(UUID.randomUUID(), definition.id(), definition.type(), definition.target(), count,
+        String name = fullName(giver);
+        var errand = new Errand(UUID.randomUUID(), definition.id(), definition.type(), target, count,
                 copper, definition.xp(), definition.friendship(), definition.timeLimitMinutes() * 1_200, giver.id, name,
                 village, data.clock, data.clock + settings.offerTicks(), funded);
+        errand.targetName = targetName;
         data.errands.put(errand.id, errand);
         data.lastGiver.put(village.asLong(), giver.id);
         data.setDirty();
-        LOGGER.debug("{} offers the errand {} ({} × {})", name, definition.id(), count, definition.target());
+        LOGGER.debug("{} offers the errand {} ({} × {})", name, definition.id(), count, target);
         return null;
     }
 
-    /** A random definition for the giver's role; materials its workshop is short of weigh three times as much. */
-    private static ErrandCatalog.Definition choose(ServerLevel level, NpcPopulation.Resident giver,
-                                                   ErrandCatalog settings) {
-        var options = settings.definitions().stream().filter(definition -> definition.servesRole(giver.role)).toList();
+    private static String fullName(NpcPopulation.Resident resident) {
+        return resident.identity.name() + (resident.surname.isEmpty() ? "" : " " + resident.surname);
+    }
+
+    /** Living relatives of the giver in its village (partner, parents, children), or everyone else there. */
+    static List<NpcPopulation.Resident> people(NpcPopulation population, NpcPopulation.Resident giver, String who) {
+        var people = new ArrayList<NpcPopulation.Resident>();
+        for (var other : population.living) {
+            if (other == giver || !other.alive || !other.village.equals(giver.village)) continue;
+            boolean relative = other.id.equals(giver.partner) || other.id.equals(giver.parentA)
+                    || other.id.equals(giver.parentB) || giver.id.equals(other.parentA) || giver.id.equals(other.parentB);
+            if (ErrandCatalog.FAMILY.equals(who) == relative) people.add(other);
+        }
+        return people;
+    }
+
+    private static boolean hasYoungChildren(NpcPopulation population, NpcPopulation.Resident giver) {
+        return population.living.stream().anyMatch(other -> other.alive && !other.adult()
+                && (giver.id.equals(other.parentA) || giver.id.equals(other.parentB)));
+    }
+
+    /**
+     * A random definition for the giver's role. Materials its workshop is short of, errands that suit its character and,
+     * for parents of young children, errands about the family weigh three times as much. A visit needs someone to visit.
+     */
+    private static ErrandCatalog.Definition choose(ServerLevel level, NpcPopulation population,
+                                                   NpcPopulation.Resident giver, ErrandCatalog settings) {
+        var options = settings.definitions().stream().filter(definition -> definition.servesRole(giver.role))
+                .filter(definition -> !ErrandCatalog.VISIT.equals(definition.type())
+                        || !people(population, giver, definition.target()).isEmpty())
+                .toList();
         if (options.isEmpty()) return null;
         var shop = NpcTrade.catalog().shops().get(giver.role);
         var entity = level.getEntity(giver.id) instanceof Villager villager ? villager : null;
@@ -328,6 +422,8 @@ public final class NpcErrands {
         for (int index = 0; index < options.size(); index++) {
             var definition = options.get(index);
             int weight = definition.weight();
+            if (definition.traits().contains(giver.identity.trait())) weight *= 3;
+            if (definition.withChildren() && hasYoungChildren(population, giver)) weight *= 3;
             if (shop != null && entity != null && definition.gather() && !definition.target().startsWith("#")) {
                 var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         net.minecraft.resources.ResourceLocation.parse(definition.target()));
@@ -365,9 +461,79 @@ public final class NpcErrands {
                 close(server, data, errand, State.FAILED, "errand.medievalrpg.failed.late", owner);
             } else if (errand.state.taken() && errand.gather() && owner != null) {
                 refreshGather(errand, owner);
+            } else if (errand.state.taken() && errand.travel()) {
+                var person = errand.person() == null ? null : population.residents.get(errand.person());
+                if (ErrandCatalog.VISIT.equals(errand.type) && (person == null || !person.alive)) {
+                    close(server, data, errand, State.FAILED, "errand.medievalrpg.failed.person", owner);
+                } else if (owner != null && errand.progress < errand.count && arrived(owner, errand)) {
+                    errand.progress = errand.count;
+                    errand.state = State.READY_TO_TURN_IN;
+                    data.setDirty();
+                    owner.displayClientMessage(Component.translatable("errand.medievalrpg.ready", title(errand),
+                            errand.progress, errand.count, errand.giverName), true);
+                }
             }
         }
-        for (var player : server.getPlayerList().getPlayers()) sendMarks(player, data);
+        for (var player : server.getPlayerList().getPlayers()) {
+            sendMarks(player, data);
+            sendTargets(player, data);
+        }
+    }
+
+    /**
+     * Sends the player the map points of its own errands when they change: the place to explore, the person to visit
+     * (rounded to 4 blocks, so a walking villager is not resent every second) and the giver of an errand ready to hand
+     * in. Only loaded villagers are placed; nothing loads chunks.
+     */
+    static void sendTargets(ServerPlayer player, Data data) {
+        if (player instanceof FakePlayer) return;
+        var targets = targets(player, data);
+        if (targets.equals(SENT_TARGETS.get(player))) return;
+        SENT_TARGETS.put(player, targets);
+        PacketDistributor.sendToPlayer(player, new ErrandPackets.Targets(targets));
+    }
+
+    static List<ErrandPackets.Target> targets(ServerPlayer player, Data data) {
+        var targets = new ArrayList<ErrandPackets.Target>();
+        var level = player.server.overworld();
+        for (var errand : data.errands.values()) {
+            if (!player.getUUID().equals(errand.player) || !errand.state.taken() || targets.size() >= 32) continue;
+            String label = clip(title(errand).getString());
+            if (errand.state == State.READY_TO_TURN_IN) {
+                if (level.getEntity(errand.giver) instanceof Villager giver) {
+                    targets.add(new ErrandPackets.Target(rounded(giver.blockPosition()), clip(errand.giverName),
+                            ErrandPackets.TARGET_GIVER));
+                }
+            } else if (errand.place() != null) {
+                targets.add(new ErrandPackets.Target(errand.place(), label, ErrandPackets.TARGET_PLACE));
+            } else if (errand.person() != null && level.getEntity(errand.person()) instanceof Villager person) {
+                targets.add(new ErrandPackets.Target(rounded(person.blockPosition()), clip(errand.targetName),
+                        ErrandPackets.TARGET_PERSON));
+            }
+        }
+        return List.copyOf(targets);
+    }
+
+    private static String clip(String text) {
+        return text.length() > 60 ? text.substring(0, 60) : text;
+    }
+
+    private static BlockPos rounded(BlockPos pos) {
+        return new BlockPos(pos.getX() & ~3, pos.getY(), pos.getZ() & ~3);
+    }
+
+    /** Whether the player has reached the place to explore, or the person to visit. */
+    static boolean arrived(ServerPlayer player, Errand errand) {
+        if (player.level() != player.server.overworld()) return false;
+        var place = errand.place();
+        if (place != null) {
+            double dx = player.getX() - (place.getX() + 0.5);
+            double dz = player.getZ() - (place.getZ() + 0.5);
+            return dx * dx + dz * dz <= 16 * 16;
+        }
+        var person = errand.person();
+        return person != null && player.serverLevel().getEntity(person) instanceof Villager villager
+                && villager.isAlive() && player.distanceToSqr(villager) <= 5 * 5;
     }
 
     /** A gather errand is ready while the player carries enough plain units of what is asked. */
@@ -444,7 +610,7 @@ public final class NpcErrands {
         long until = errand.state == State.AVAILABLE ? errand.offerUntil : errand.deadline;
         int seconds = until <= 0 ? -1 : (int) Math.max(0, (until - data.clock) / 20);
         return new ErrandPackets.View(errand.id, errand.type, ErrandCatalog.icon(errand.type, errand.target),
-                ErrandCatalog.label(errand.type, errand.target), errand.count, errand.progress, errand.copper,
+                errand.label(), errand.count, errand.progress, errand.copper,
                 errand.xp, errand.state.ordinal(), seconds, errand.giverName);
     }
 
@@ -546,7 +712,7 @@ public final class NpcErrands {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         var data = Data.get(player.server);
         for (var errand : data.errands.values()) {
-            if (!player.getUUID().equals(errand.player) || !errand.state.taken() || errand.gather()
+            if (!player.getUUID().equals(errand.player) || !errand.state.taken() || !errand.hunt()
                     || errand.progress >= errand.count || !ErrandCatalog.counts(errand.target, event.getEntity())) {
                 continue;
             }
@@ -605,7 +771,7 @@ public final class NpcErrands {
     /** «Bring 6 × Iron Ingot» or «Hunt 4 × Zombie». */
     static Component title(Errand errand) {
         return Component.translatable("errand.medievalrpg.title." + errand.type, errand.count,
-                Component.translatable(ErrandCatalog.label(errand.type, errand.target)));
+                errand.travel() ? Component.literal(errand.targetName) : Component.translatable(errand.label()));
     }
 
     /** Short amount such as «1p 20c», with the same keys as the shop. */

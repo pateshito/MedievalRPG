@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Fase 12 — Más tipos de encargo y marcadores en el minimapa
+
+- Encargos de **fabricación**: una estantería para el ayuntamiento o el gremio, un cubo para el herrero o el granjero, cofres para el almacén, una cama o una tarta para los vecinos.
+- Encargos de **exploración**: el gremio manda reconocer un lugar a 120–250 bloques, los guardias patrullar a 80–160 y los vecinos buscar una cabra perdida. El sitio se sortea al ofrecer el encargo, y basta con llegar a 16 bloques.
+- Encargos de **visita**: llevar noticias a un familiar (su pareja, sus padres o sus hijos), ayudar a la familia o hacerle un recado a un vecino. Hay que llegar hasta esa persona y volver. Si muere antes, el encargo fracasa.
+- Los encargos dependen de la **familia y el carácter**: los tímidos y reservados mandan más recados a la familia, los curiosos y orgullosos más exploraciones, los alegres piden tartas y pan, y los padres con hijos pequeños piden más pan y ayuda en casa.
+- **Xaero's Minimap:** tus encargos en curso aparecen como puntos en el minimapa y en el mapa del mundo: el lugar que explorar, la persona que visitar y, cuando ya puedes entregarlo, quien te lo encargó. Solo los ves tú, y desaparecen al terminar, caducar o fracasar.
+- Sobre el maestro del gremio puede salir un «!» azul (contratos del tablero, fase 13).
+- El `errands.json` antiguo se guarda como `errands.v1.json` y se genera el nuevo.
+
 ## Fase 11 — Servicios, tiendas nuevas y economía de la aldea
 
 - Nueva pestaña **Servicios** en la ventana de comercio. El herrero **repara** el objeto que llevas en la mano (4 cobres por cada décima de durabilidad perdida), los guardias del cuartel **curan** (20 cobres: salud completa, sin fuego ni efectos dañinos) y el tabernero **alquila una habitación** (30 cobres: salud y hambre al máximo, y la taberna pasa a ser tu punto de reaparición). El precio depende del Carisma y la amistad, como el resto del comercio.

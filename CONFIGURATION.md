@@ -160,7 +160,7 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "interval_minutes": 15,
   "offer_minutes": 30,
   "scope": "village",
@@ -179,6 +179,15 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
 - `interval_minutes` y `offer_minutes` son minutos de tiempo de servidor activo (1–1440). Cada intervalo se hace una ronda y las ofertas sin aceptar caducan pasado `offer_minutes`.
 - `scope`: con `village`, cada aldea que tenga un jugador a menos de `active_radius` bloques de su plaza ofrece un encargo por ronda. Con `global`, solo lo ofrece una de esas aldeas, elegida al azar.
 - `max_available_per_village` limita las ofertas abiertas de cada aldea, y `max_active_per_player`, los encargos que un jugador lleva a la vez.
+- `type` puede ser:
+  - `gather`: traer objetos (`target` es un objeto o una etiqueta `#minecraft:logs`).
+  - `craft`: lo mismo, con algo que hay que fabricar (una estantería, un cubo, una tarta).
+  - `hunt`: matar criaturas (`target` es una criatura, una etiqueta de entidades o `monster`).
+  - `explore`: ir a un lugar. `target` es `place`, y `min`/`max` son la distancia en bloques desde la plaza (16 o más). El lugar se sortea al ofrecer el encargo, y cuenta al llegar a 16 bloques de él.
+  - `visit`: ir a ver a otro residente de la aldea y volver. `target` es `family` (su pareja, sus padres o sus hijos) o `neighbour` (cualquier otro). Cuenta al llegar a 5 bloques de esa persona; si muere, el encargo fracasa.
+- `traits` (opcional) triplica el peso cuando el carácter del aldeano es uno de la lista (`patient`, `curious`, `reserved`, `cheerful`, `grumpy`, `proud`, `shy`). `with_children: true` lo triplica cuando el aldeano tiene hijos pequeños.
+
+Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
 - Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
 - `type` es `gather` (traer objetos, que el aldeano se queda) o `hunt` (matar criaturas). `target` es un ID de objeto o de entidad, una etiqueta escrita `#namespace:ruta`, o `monster` para cualquier monstruo hostil (solo en `hunt`).
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).

@@ -125,7 +125,9 @@ final class ErrandScreen extends MedievalScreen {
         graphics.renderItem(view.icon(), x + 3, y + 5);
         int textX = x + 26;
         int textWidth = panelWidth - 16 - 64 - 8 - (textX - left);
-        var title = Component.translatable(KEY + "title." + view.type(), view.count(), Component.translatable(view.label()));
+        boolean travel = view.type().equals("explore") || view.type().equals("visit");
+        var title = Component.translatable(KEY + "title." + view.type(), view.count(),
+                travel ? Component.literal(view.label()) : Component.translatable(view.label()));
         graphics.drawString(font, font.plainSubstrByWidth(title.getString(), textWidth), textX, y + 2, MedievalGui.INK, false);
         var reward = Component.translatable(KEY + "reward", TradeScreen.money(view.copper()), view.xp());
         graphics.drawString(font, reward, textX, y + 13, MedievalGui.INK_SOFT, false);

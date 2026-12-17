@@ -32,6 +32,7 @@ public final class ErrandSettings {
         catalog = ErrandCatalog.DEFAULT;
         try {
             try {
+                migrateVersionOne();
                 catalog = read();
                 return;
             } catch (NoSuchFileException missing) {
@@ -48,6 +49,18 @@ public final class ErrandSettings {
         } catch (IOException | RuntimeException ex) {
             catalog = ErrandCatalog.DEFAULT;
             LOGGER.error("Unable to load Medieval RPG errands from {}: {}", path, ex.getMessage());
+        }
+    }
+
+    /** Version 1 had only gather and hunt errands; keep it as a backup and start from the new defaults. */
+    private void migrateVersionOne() throws IOException {
+        var json = JsonParser.parseString(Files.readString(path));
+        if (json.isJsonObject() && json.getAsJsonObject().has("schema_version")
+                && json.getAsJsonObject().get("schema_version").getAsInt() == 1) {
+            var backup = path.resolveSibling("errands.v1.json");
+            Files.move(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            LOGGER.warn("Moved the version 1 errand catalog to {} and generated the new defaults", backup);
+            throw new NoSuchFileException(path.toString());
         }
     }
 
