@@ -405,6 +405,27 @@ public final class NpcErrands {
         return null;
     }
 
+    /**
+     * The storekeeper asks for an escort along the first stretch of the caravan's road, to {@code stretch}. It is paid
+     * from the store's capital when it can afford it, and skipped if the storekeeper already has an open errand.
+     */
+    static void offerCaravanEscort(ServerLevel level, NpcPopulation.Resident keeper, BlockPos stretch) {
+        var data = Data.get(level.getServer());
+        if (data.errands.values().stream().anyMatch(errand -> !errand.contract && errand.giver.equals(keeper.id))) return;
+        long copper = 60;
+        boolean funded = keeper.capital >= copper;
+        if (funded) {
+            keeper.capital -= copper;
+            NpcPopulation.get(level).setDirty();
+        }
+        var errand = new Errand(UUID.randomUUID(), NpcCaravans.ESCORT_ERRAND, ErrandCatalog.ESCORT,
+                stretch.getX() + "," + stretch.getZ(), 1, funded ? copper : 0, 60, 4, 20 * 1_200, keeper.id,
+                fullName(keeper), keeper.village, data.clock, data.clock + catalog().offerTicks(), funded);
+        errand.targetName = stretch.getX() + ", " + stretch.getZ();
+        data.errands.put(errand.id, errand);
+        data.setDirty();
+    }
+
     static String fullName(NpcPopulation.Resident resident) {
         return resident.identity.name() + (resident.surname.isEmpty() ? "" : " " + resident.surname);
     }
@@ -967,6 +988,7 @@ public final class NpcErrands {
             villager.getInventory().setChanged();
         }
         close(player.server, data, errand, State.COMPLETED, null, null);
+        if (NpcCaravans.ESCORT_ERRAND.equals(errand.definition)) NpcCaravans.escorted(player.serverLevel(), errand.village);
         if (errand.xp > 0 && Medievalrpg.progression() != null) Medievalrpg.progression().awardXp(player, errand.xp);
         if (errand.friendship > 0 && villager != null) NpcSocial.changeFriendship(player, villager, errand.friendship);
         NpcGuilds.award(player, errand.village, errand.contract ? errand.reputation : NpcGuilds.HELP_REPUTATION);

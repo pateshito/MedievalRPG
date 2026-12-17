@@ -1127,5 +1127,10 @@
   "law.medievalrpg.wanted": "You are wanted here: the guards will attack you. Surrender to a guard (right-click with an empty hand) and pay %s, or wait for it to fade.",
   "law.medievalrpg.cannot_pay": "You cannot pay the fine of %s.",
   "law.medievalrpg.paid": "You paid the fine of %s. The village forgives you.",
-  "trade.medievalrpg.wanted": "%s will not trade with a wanted outlaw."
+  "trade.medievalrpg.wanted": "%s will not trade with a wanted outlaw.",
+  "caravan.medievalrpg.departed": "A caravan leaves the storehouse for the village at %s, %s. The storekeeper is looking for an escort.",
+  "caravan.medievalrpg.returned": "The caravan is back with: %s.",
+  "caravan.medievalrpg.robbed_outbound": "The caravan was robbed on the way out and lost its goods.",
+  "caravan.medievalrpg.robbed_return": "The caravan was robbed on the way back and lost everything it brought.",
+  "command.medievalrpg.caravans.list": "%s caravans:"
 }

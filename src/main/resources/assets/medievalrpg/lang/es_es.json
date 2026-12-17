@@ -1138,5 +1138,10 @@
   "law.medievalrpg.wanted": "Te buscan en esta aldea: los guardias te atacarán. Entrégate a un guardia (clic derecho con la mano vacía) y paga %s, o espera a que se olvide.",
   "law.medievalrpg.cannot_pay": "No puedes pagar la multa de %s.",
   "law.medievalrpg.paid": "Has pagado la multa de %s. La aldea te perdona.",
-  "trade.medievalrpg.wanted": "%s no comercia con alguien buscado por la guardia."
+  "trade.medievalrpg.wanted": "%s no comercia con alguien buscado por la guardia.",
+  "caravan.medievalrpg.departed": "Una caravana sale del almacén hacia la aldea de %s, %s. El guarda del almacén busca escolta.",
+  "caravan.medievalrpg.returned": "La caravana ha vuelto con: %s.",
+  "caravan.medievalrpg.robbed_outbound": "Han asaltado la caravana a la ida y ha perdido su mercancía.",
+  "caravan.medievalrpg.robbed_return": "Han asaltado la caravana a la vuelta y ha perdido todo lo que traía.",
+  "command.medievalrpg.caravans.list": "%s caravanas:"
 }

@@ -175,7 +175,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] GameTests `servicesRepairHealAndLodge`, `pricesFollowSupplyAndDemand` y `storehouseCarriesSurplusToWorkshops`.
 - [ ] Probar en el cliente la pestaña «Servicios», la recogida a la bolsa y el reparto del almacén durante un día.
 - [x] Porteador: de día el guarda del almacén recorre a pie los talleres que tienen algo que recoger o recibir y hace el intercambio al llegar. Si no llega en un minuto, o de noche, se liquida sin caminar.
-- [ ] Comercio entre aldeas (caravanas).
+- [x] Caravanas a la aldea vanilla más cercana (64 chunks, a más de 160 bloques): cada 3 días el almacén manda lo que tiene por encima de 16 de cada cosa, lo vende al precio de compra del almacén y vuelve con lo que más falta a los talleres (un 25 % más caro) y el dinero sobrante. El viaje no se camina: 1 minuto por cada 120 bloques, de 2 a 20 por tramo. Sin escolta hay un 20 % de asalto en cada tramo; el guarda del almacén pide escolta para el primer tramo del camino y, si se completa, el viaje es seguro. Comando `/rpg caravans list`. GameTest `caravanTradesWithAnotherVillage`.
+- [ ] Caravana visible (carreta y animales) que salga y entre caminando, y probar en el cliente la búsqueda de destino en semillas reales.
 
 ## Fase 12 — Misiones dinámicas · Implementación inicial probada
 

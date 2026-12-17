@@ -118,6 +118,14 @@ public final class RpgCommands {
                             source.sendSuccess(() -> Component.translatable("command.medievalrpg.errands.round", offered), true);
                             return offered;
                         })))
+                .then(literal("caravans").requires(source -> source.hasPermission(2))
+                        .then(literal("list").executes(context -> {
+                            var source = context.getSource();
+                            var lines = rpg.medievalrpg.npc.NpcCaravans.describe(source.getServer().overworld());
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.caravans.list", lines.size()), false);
+                            for (var line : lines) source.sendSuccess(() -> Component.literal(" • " + line), false);
+                            return lines.size();
+                        })))
                 .then(literal("guilds").requires(source -> source.hasPermission(2))
                         .then(literal("list").executes(context -> {
                             var source = context.getSource();

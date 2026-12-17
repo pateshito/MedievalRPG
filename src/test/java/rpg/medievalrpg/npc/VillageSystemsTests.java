@@ -174,6 +174,56 @@ public final class VillageSystemsTests {
         helper.succeed();
     }
 
+    // A caravan loads the store's surplus, offers an escort, sells and buys what the workshops lack, and brings goods
+    // and money home; an escorted caravan cannot be robbed.
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void caravanTradesWithAnotherVillage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(5, 1, 5));
+        var population = NpcPopulation.get(level);
+        var store = resident(helper, new BlockPos(2, 2, 2), "storehouse", village);
+        var keeper = population.residents.get(store.getUUID());
+        keeper.capital = 1_000;
+        var smith = resident(helper, new BlockPos(6, 2, 2), "smithy", village);
+        store.getInventory().addItem(new ItemStack(Items.WHEAT, 48));
+        store.getInventory().addItem(new ItemStack(Items.LEATHER, 10));
+        var caravan = new NpcCaravans.Caravan();
+        caravan.destination = village.offset(600, 0, 0);
+        var data = NpcCaravans.Data.get(level);
+        data.caravans.put(village.asLong(), caravan);
+        long now = level.getGameTime();
+
+        check(NpcCaravans.depart(level, keeper, store, caravan, now), "the caravan did not set off");
+        check(caravan.state == NpcCaravans.State.OUTBOUND, "the caravan is not on its way");
+        check(store.getInventory().countItem(Items.WHEAT) == NpcCaravans.KEEP
+                && store.getInventory().countItem(Items.LEATHER) == 10, "the caravan did not load just the surplus");
+        check(caravan.until - now == 5 * 1_200, "600 blocks should take five minutes, took " + (caravan.until - now));
+        var escort = NpcErrands.Data.get(level.getServer()).errands.values().stream()
+                .filter(errand -> errand.giver.equals(keeper.id) && NpcCaravans.ESCORT_ERRAND.equals(errand.definition))
+                .findFirst().orElse(null);
+        check(escort != null && escort.place() != null && NpcCaravans.horizontal(escort.place(), village) <= 65,
+                "no escort for the first stretch was offered");
+        NpcCaravans.escorted(level, village);
+        check(caravan.escorted, "completing the escort did not protect the caravan");
+
+        NpcCaravans.step(level, data, population, keeper, caravan, caravan.until);
+        check(caravan.state == NpcCaravans.State.RETURNING, "the caravan did not turn back");
+        var smithy = NpcTrade.catalog().shops().get("smithy");
+        var storehouse = NpcTrade.catalog().shops().get("storehouse");
+        check(!caravan.cargo.isEmpty() && caravan.cargo.stream().allMatch(stack -> smithy.inputNeed(stack.getItem()) > 0
+                        || storehouse.inputNeed(stack.getItem()) > 0),
+                "the caravan did not buy inputs for the village's workshops: " + caravan.cargo);
+        var bought = caravan.cargo.getFirst().copy();
+        int before = store.getInventory().countItem(bought.getItem());
+        long capital = keeper.capital;
+        long money = caravan.money;
+        NpcCaravans.step(level, data, population, keeper, caravan, caravan.until);
+        check(caravan.state == NpcCaravans.State.HOME && !caravan.escorted, "the caravan did not come home");
+        check(store.getInventory().countItem(bought.getItem()) == before + bought.getCount(), "the goods were not unloaded");
+        check(keeper.capital == capital + money, "the money left over did not reach the store");
+        helper.succeed();
+    }
+
     static Villager resident(GameTestHelper helper, BlockPos pos, String role, BlockPos village) {
         var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.COMMAND);
         check(villager != null, "the villager did not spawn");
