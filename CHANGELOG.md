@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Contenido y sistemas sin arte
+
+- **Oficios con ventajas:** según el rango del oficio, minar y talar más rápido (hasta un 40 %), más botín al minar, talar, cosechar y cazar, objetos fabricados por herreros y sastres con más durabilidad (hasta un 30 %), raciones extra de cocina y sastrería y mejores precios para los comerciantes. Las actividades de un oficio que conoces dan el doble de XP general (`profession_multiplier` en `xp_sources.json`).
+- **Encargos nuevos:** llevar un paquete a otro vecino, escoltar a un vecino hasta un sitio y recuperar un objeto perdido a las afueras. `errands.json` pasa a la versión 3 y conserva tus encargos al actualizarse.
+- **Ley y guardias:** agredir o matar a un vecino y romper puertas, camas, cofres o puestos de trabajo ajenos da notoriedad. Con la suficiente, los guardias te persiguen, los vecinos se refugian en casa y nadie te vende. Para limpiar tu nombre, habla con un guardia y paga la multa. Los guardias también se avisan entre sí cuando un monstruo ataca.
+- **Vida en la aldea:** camas para los trabajadores en la posada, el porteador del almacén reparte a pie, escuela por la mañana para los niños (los vecinos con estudios tienen preferencia para los puestos), comida en la posada a mediodía y fiesta en la plaza cada siete días.
+- **Caravanas:** cada tres días el almacén manda su excedente a la aldea vanilla más cercana y vuelve con lo que les falta a los talleres. Si nadie la escolta en el primer tramo, puede ser asaltada. Comando `/rpg caravans list`.
+- **Gremios temáticos:** el gremio de mercaderes en el mercado, el de herreros en la herrería y el de magos con el instructor. Cada uno tiene sus propios contratos y rangos, y da ventajas: mejores precios en la aldea o en la herrería, o menos recarga de habilidades. `guilds.json` pasa a la versión 2 y conserva tus contratos.
+- **Cacerías compartidas:** contratos del gremio que hasta tres miembros pueden hacer juntos, con el progreso en común y la recompensa repartida.
+- **100 habilidades nuevas:** diez más por clase, de los niveles 31 a 49. Cada clase tiene ya sus 20 habilidades, 10 activas y 10 pasivas.
+
 ## Revisión y pulido
 
 - **40 habilidades nuevas**, cuatro más por clase (dos activas y dos pasivas), con misiones de clase a los niveles 20, 23, 26 y 29. Cada clase tiene ya 10 habilidades, 5 activas y 5 pasivas. Entre ellas el Pisotón de guerra del guerrero, la Carga de lanza del caballero, la Tormenta de flechas del arquero, la Cacería salvaje del explorador, la Bomba de humo del asesino, la Ventisca del mago, el Infierno del hechicero, la Imposición de manos del paladín, la Bendición del clérigo y la Llamada de la tormenta del druida. Las misiones nuevas piden criaturas y objetos de más nivel: vindicadores, devastadores, ghasts, blazes, esqueletos del Wither, varas de blaze, perlas de ender…

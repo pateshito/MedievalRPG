@@ -361,6 +361,22 @@ public final class FoundationChecks {
                 languages.add(com.google.gson.JsonParser.parseReader(reader).getAsJsonObject());
             }
         }
+        // With no points invested, every race and class combination can pay for each of its class's skills.
+        for (var race : characters.races().keySet()) {
+            for (var archetype : characters.classes().keySet()) {
+                var identity = new rpg.medievalrpg.player.character.CharacterIdentity("Check", race, archetype);
+                var pools = rpg.medievalrpg.player.progression.DerivedAttributes.calculate(attribute ->
+                        RpgAttribute.BASE * characters.multiplier(identity, attribute) - RpgAttribute.BASE);
+                for (var skill : skills.of(archetype)) {
+                    if (!skill.active()) continue;
+                    var cost = skill.cost().orElseThrow();
+                    double pool = cost.resource() == rpg.medievalrpg.player.progression.Vitals.Resource.MANA
+                            ? pools.mana() : pools.stamina();
+                    require(cost.amount() <= pool + 1e-9, skill.id() + " costs more than a " + race.getPath() + " "
+                            + archetype.getPath() + " has (" + pool + ")");
+                }
+            }
+        }
         for (var entry : characters.classes().entrySet()) {
             var own = skills.of(entry.getKey());
             require(own.size() == 20 && own.stream().filter(rpg.medievalrpg.player.skill.SkillCatalog.Skill::active).count() == 10
