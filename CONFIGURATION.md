@@ -189,7 +189,6 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
 
 Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
 - Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
-- `type` es `gather` (traer objetos, que el aldeano se queda) o `hunt` (matar criaturas). `target` es un ID de objeto o de entidad, una etiqueta escrita `#namespace:ruta`, o `monster` para cualquier monstruo hostil (solo en `hunt`).
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
 - Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
 
