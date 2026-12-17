@@ -1,0 +1,328 @@
+package rpg.medievalrpg.npc;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.saveddata.SavedData;
+import org.slf4j.Logger;
+import rpg.medievalrpg.economy.Currency;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * The guild of every settlement (master spec, section 24): its members and their reputation, its treasury and the
+ * contracts it posts on its board. Joining is free and a player may belong to the guild of several villages; the
+ * rank (E to SS) follows the reputation earned in each one and never limits attributes. Contracts are errands of the
+ * {@link NpcErrands} engine marked as contracts: the guild master is their giver (a successor takes them over), they
+ * need a rank, give reputation, are paid from the treasury and follow their own posting and expiry times.
+ */
+public final class NpcGuilds {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final RandomSource RANDOM = RandomSource.create();
+    static final String MASTER_ROLE = "guild";
+    /** Reputation for each personal errand a member finishes in the guild's village: helping counts too. */
+    static final int HELP_REPUTATION = 2;
+    private static Supplier<GuildCatalog> catalog = () -> GuildCatalog.DEFAULT;
+
+    private NpcGuilds() {}
+
+    public static void setCatalog(Supplier<GuildCatalog> source) {
+        catalog = source;
+    }
+
+    static GuildCatalog catalog() {
+        return catalog.get();
+    }
+
+    static final class Guild {
+        long treasury = -1;
+        long refilledDay = -1;
+        long nextPost = -1;
+        final Map<UUID, Integer> members = new LinkedHashMap<>();
+    }
+
+    static final class Data extends SavedData {
+        private static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load);
+        final Map<Long, Guild> guilds = new LinkedHashMap<>();
+
+        static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_guilds");
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            var data = new Data();
+            for (var element : tag.getList("guilds", Tag.TAG_COMPOUND)) {
+                var row = (CompoundTag) element;
+                var guild = new Guild();
+                guild.treasury = row.contains("treasury") ? Math.clamp(row.getLong("treasury"), 0, Currency.MAX_BALANCE) : -1;
+                guild.refilledDay = row.getLong("refilled_day");
+                guild.nextPost = row.contains("next_post") ? row.getLong("next_post") : -1;
+                for (var member : row.getList("members", Tag.TAG_COMPOUND)) {
+                    var entry = (CompoundTag) member;
+                    if (entry.hasUUID("player")) {
+                        guild.members.put(entry.getUUID("player"), Math.max(0, entry.getInt("reputation")));
+                    }
+                }
+                data.guilds.put(row.getLong("village"), guild);
+            }
+            return data;
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            var rows = new ListTag();
+            guilds.forEach((village, guild) -> {
+                var row = new CompoundTag();
+                row.putLong("village", village);
+                if (guild.treasury >= 0) row.putLong("treasury", guild.treasury);
+                row.putLong("refilled_day", guild.refilledDay);
+                row.putLong("next_post", guild.nextPost);
+                var members = new ListTag();
+                guild.members.forEach((player, reputation) -> {
+                    var entry = new CompoundTag();
+                    entry.putUUID("player", player);
+                    entry.putInt("reputation", reputation);
+                    members.add(entry);
+                });
+                row.put("members", members);
+                rows.add(row);
+            });
+            tag.putInt("version", 1);
+            tag.put("guilds", rows);
+            return tag;
+        }
+    }
+
+    /** The guild of a village, created with its starting treasury the first time it is needed. */
+    static Guild guild(MinecraftServer server, BlockPos village) {
+        var data = Data.get(server);
+        var guild = data.guilds.computeIfAbsent(village.asLong(), key -> new Guild());
+        if (guild.treasury < 0) {
+            guild.treasury = catalog().startingTreasury();
+            data.setDirty();
+        }
+        return guild;
+    }
+
+    /** The living adult guild master of a village, or null. */
+    static NpcPopulation.Resident master(NpcPopulation population, BlockPos village) {
+        for (var resident : population.living) {
+            if (resident.alive && resident.adult() && resident.village.equals(village) && MASTER_ROLE.equals(resident.role)) {
+                return resident;
+            }
+        }
+        return null;
+    }
+
+    /** The settlement whose centre is nearest to {@code pos}, within {@code radius} blocks, or null. */
+    static BlockPos villageNear(ServerLevel level, BlockPos pos, int radius) {
+        BlockPos best = null;
+        double nearest = (double) radius * radius;
+        for (var village : new LinkedHashSet<>(NpcPopulation.get(level).living.stream().map(resident -> resident.village)
+                .toList())) {
+            double dx = village.getX() - pos.getX();
+            double dz = village.getZ() - pos.getZ();
+            double distance = dx * dx + dz * dz;
+            if (distance <= nearest) {
+                nearest = distance;
+                best = village;
+            }
+        }
+        return best;
+    }
+
+    /** The player's reputation in the village's guild, or -1 if not a member. */
+    static int reputation(MinecraftServer server, BlockPos village, UUID player) {
+        var guild = Data.get(server).guilds.get(village.asLong());
+        return guild == null ? -1 : guild.members.getOrDefault(player, -1);
+    }
+
+    static boolean join(ServerPlayer player, BlockPos village) {
+        var guild = guild(player.server, village);
+        if (guild.members.containsKey(player.getUUID())) return false;
+        guild.members.put(player.getUUID(), 0);
+        Data.get(player.server).setDirty();
+        player.displayClientMessage(Component.translatable("guild.medievalrpg.joined"), false);
+        return true;
+    }
+
+    /** Leaving keeps nothing: rejoining starts again at rank E. */
+    static boolean leave(ServerPlayer player, BlockPos village) {
+        var guild = guild(player.server, village);
+        if (guild.members.remove(player.getUUID()) == null) return false;
+        Data.get(player.server).setDirty();
+        player.displayClientMessage(Component.translatable("guild.medievalrpg.left"), false);
+        return true;
+    }
+
+    /** Adds reputation to a member and announces a new rank. Does nothing for a player who is not a member. */
+    static void award(ServerPlayer player, BlockPos village, int amount) {
+        var guild = Data.get(player.server).guilds.get(village.asLong());
+        if (guild == null || amount <= 0 || !guild.members.containsKey(player.getUUID())) return;
+        int before = guild.members.get(player.getUUID());
+        int after = Math.min(1_000_000, before + amount);
+        guild.members.put(player.getUUID(), after);
+        Data.get(player.server).setDirty();
+        var settings = catalog();
+        if (settings.rank(after) > settings.rank(before)) {
+            player.displayClientMessage(Component.translatable("guild.medievalrpg.rank_up",
+                    GuildCatalog.RANKS.get(settings.rank(after))), false);
+        }
+    }
+
+    // ---- posting contracts
+
+    /** Called every tick with the errand clock: posts a contract in each guild whose turn has come. */
+    static void tick(ServerLevel level, NpcErrands.Data errands) {
+        var settings = catalog();
+        var data = Data.get(level.getServer());
+        var population = NpcPopulation.get(level);
+        var villages = new LinkedHashSet<>(population.living.stream().filter(NpcPopulation.Resident::adult)
+                .map(resident -> resident.village).toList());
+        for (var village : villages) {
+            var guild = data.guilds.get(village.asLong());
+            if (guild == null) {
+                if (master(population, village) == null) continue;
+                guild = guild(level.getServer(), village);
+            }
+            if (guild.nextPost < 0) {
+                guild.nextPost = errands.clock;
+                data.setDirty();
+            }
+            if (errands.clock < guild.nextPost) continue;
+            guild.nextPost = errands.clock + settings.contractIntervalTicks();
+            data.setDirty();
+            refill(level, guild, data);
+            String problem = post(level, errands, population, village);
+            if (problem != null) LOGGER.debug("No contract posted in the village at {}: {}", village.toShortString(), problem);
+        }
+    }
+
+    /** Controlled source of money: once a day, a treasury below its start gets a tenth of it back. */
+    private static void refill(ServerLevel level, Guild guild, Data data) {
+        long day = level.getGameTime() / 24_000L;
+        long start = catalog().startingTreasury();
+        if (guild.refilledDay < day && guild.treasury < start) {
+            guild.refilledDay = day;
+            guild.treasury = Math.min(start, guild.treasury + Math.max(1, start / 10));
+            data.setDirty();
+        }
+    }
+
+    /** Posts one contract on the village's board; returns why none could be posted, or null. */
+    static String post(ServerLevel level, NpcErrands.Data errands, NpcPopulation population, BlockPos village) {
+        var settings = catalog();
+        var master = master(population, village);
+        if (master == null) return "the village has no guild master";
+        var open = errands.errands.values().stream()
+                .filter(errand -> errand.contract && errand.village.equals(village) && errand.state == NpcErrands.State.AVAILABLE)
+                .toList();
+        if (open.size() >= settings.maxContractsPerVillage()) return "the board is full";
+        var posted = new java.util.HashSet<String>();
+        open.forEach(errand -> posted.add(errand.definition));
+        var options = new ArrayList<GuildCatalog.Contract>();
+        int total = 0;
+        for (var contract : settings.contracts()) {
+            if (posted.contains(contract.id())) continue;
+            options.add(contract);
+            total += contract.weight();
+        }
+        if (options.isEmpty()) return "every contract is already posted";
+        int draw = RANDOM.nextInt(total);
+        var chosen = options.getLast();
+        for (var contract : options) {
+            draw -= contract.weight();
+            if (draw < 0) {
+                chosen = contract;
+                break;
+            }
+        }
+        return publish(level, errands, village, master, chosen);
+    }
+
+    /** Puts a given contract on the board, paid from the treasury when it can. */
+    static String publish(ServerLevel level, NpcErrands.Data errands, BlockPos village, NpcPopulation.Resident master,
+                          GuildCatalog.Contract contract) {
+        var settings = catalog();
+        int count = contract.min() + RANDOM.nextInt(contract.max() - contract.min() + 1);
+        String target = contract.target();
+        String targetName = "";
+        if (ErrandCatalog.EXPLORE.equals(contract.type())) {
+            double angle = RANDOM.nextDouble() * Math.PI * 2;
+            int x = village.getX() + (int) Math.round(Math.cos(angle) * count);
+            int z = village.getZ() + (int) Math.round(Math.sin(angle) * count);
+            target = x + "," + z;
+            targetName = x + ", " + z;
+            count = 1;
+        }
+        long copper = contract.copper(count);
+        var guild = guild(level.getServer(), village);
+        boolean funded = guild.treasury >= copper && copper > 0;
+        if (funded) {
+            guild.treasury -= copper;
+            Data.get(level.getServer()).setDirty();
+        }
+        var errand = new NpcErrands.Errand(UUID.randomUUID(), contract.id(), contract.type(), target, count, copper,
+                contract.xp(), 0, contract.timeLimitMinutes() * 1_200, master.id, NpcErrands.fullName(master), village,
+                errands.clock, errands.clock + settings.contractOfferTicks(), funded);
+        errand.targetName = targetName;
+        errand.contract = true;
+        errand.rank = contract.rankIndex();
+        errand.reputation = contract.reputation();
+        errands.errands.put(errand.id, errand);
+        errands.setDirty();
+        return null;
+    }
+
+    /** Gives a contract's reward back to the treasury when it expires or fails. */
+    static void refund(MinecraftServer server, NpcErrands.Errand errand) {
+        if (!errand.funded) return;
+        var guild = guild(server, errand.village);
+        guild.treasury = Math.min(Currency.MAX_BALANCE, guild.treasury + errand.copper);
+        Data.get(server).setDirty();
+    }
+
+    /** Posts one contract in every guild now, for the administration command. Returns how many were posted. */
+    public static int postAll(ServerLevel level) {
+        var errands = NpcErrands.Data.get(level.getServer());
+        var population = NpcPopulation.get(level);
+        int posted = 0;
+        for (var village : new LinkedHashSet<>(population.living.stream().map(resident -> resident.village).toList())) {
+            if (post(level, errands, population, village) == null) posted++;
+        }
+        return posted;
+    }
+
+    /**
+     * Sets the player's reputation in the guild of the village nearest to it (joining it if needed), for the
+     * administration command. Returns the village, or null if there is none within 256 blocks.
+     */
+    public static BlockPos setReputation(ServerPlayer player, int reputation) {
+        var village = villageNear(player.serverLevel(), player.blockPosition(), 256);
+        if (village == null) return null;
+        guild(player.server, village).members.put(player.getUUID(), Math.max(0, reputation));
+        Data.get(player.server).setDirty();
+        return village;
+    }
+
+    /** Lines for the debug command. */
+    public static java.util.List<String> describe(MinecraftServer server) {
+        var lines = new ArrayList<String>();
+        Data.get(server).guilds.forEach((village, guild) -> lines.add(BlockPos.of(village).toShortString()
+                + " — " + guild.treasury + " c — " + guild.members.size() + " members"));
+        return lines;
+    }
+}

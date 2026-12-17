@@ -31,7 +31,8 @@ import java.util.function.Predicate;
 /**
  * The guild's notice board, a wall of blocks three wide and two high so it can be seen from the street. Each block is one part, named by
  * its column (0 on the left of someone reading the board) and row (0 at the bottom). Placing the item builds the
- * whole board, breaking any part removes it all, and using any part opens the class quests, like talking to the class
+ * whole board, breaking any part removes it all, and using any part opens the guild's contracts (with the class quests a
+ * button away), like talking to the class
  * instructor. A lone part, like the one-block boards of earlier versions, grows into a full board when there is room.
  */
 public final class GuildBoardBlock extends HorizontalDirectionalBlock {
@@ -174,7 +175,10 @@ public final class GuildBoardBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer server && Medievalrpg.quests() != null) {
+        // The board shows the contracts of the nearest village's guild, with a button for the class quests. A board far
+        // from every settlement only offers the class quests, as before.
+        if (player instanceof ServerPlayer server && !rpg.medievalrpg.npc.NpcErrands.openBoard(server, pos.immutable())
+                && Medievalrpg.quests() != null) {
             Medievalrpg.quests().open(server, new ClassQuests.Giver(Optional.empty(), Optional.of(pos.immutable())), "");
         }
         return InteractionResult.sidedSuccess(level.isClientSide());

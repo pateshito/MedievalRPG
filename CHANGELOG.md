@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Fase 13 — Gremios y contratos del tablero
+
+- Cada aldea tiene su **gremio**. Inscribirse es gratis desde el tablero del gremio o hablando con el maestro del gremio (botón **Encargo**), y puedes ser miembro de los gremios de varias aldeas. Darse de baja borra la reputación y abandona los contratos de ese gremio.
+- **Reputación y rangos:** E (0), D (50), C (150), B (300), A (600), S (1000) y SS (1600). Cada contrato da reputación según su dificultad, y cada encargo personal que terminas en esa aldea suma 2. Al subir de rango sale un aviso. El rango no limita los atributos.
+- **Contratos del tablero:** el gremio publica uno cada 20 minutos de juego activo, hasta 4 a la vez, y cada uno sigue en el tablero 2 horas. Una vez aceptado hay 2 horas para terminarlo (3 o 4 en las expediciones). Van del rango E (limpiar monstruos, troncos, trigo) a D (zombis, arañas, hierro), C (creepers, brujas, ruinas a 300–500 bloques), B (endermans, evocador, diamantes), A (devastador, blazes, tierras lejanas), S (guardián anciano) y SS (el Wither).
+- **El tablero** muestra tu rango y reputación, los contratos con su rango entre corchetes, la recompensa en monedas, XP y reputación, el tiempo que queda y un filtro para ver solo los que puedes aceptar. Tiene botones para inscribirse o darse de baja y para abrir las **misiones de clase**, que antes ocupaban el tablero entero. Los contratos se aceptan y se entregan en el tablero o junto al maestro del gremio.
+- Las recompensas salen de la **tesorería del gremio** (5000 cobres al empezar), que recupera una décima parte al día mientras esté por debajo. Si un contrato caduca o fracasa, el dinero vuelve a la tesorería.
+- Si muere el maestro del gremio, su **sucesor** se queda con los contratos.
+- Sobre el maestro del gremio aparece un «!» azul mientras haya contratos en el tablero.
+- Todo es configurable en `config/medieval_rpg/guilds.json`. Comandos de administración: `/rpg guilds list`, `/rpg guilds post` (publica un contrato en cada gremio) y `/rpg guilds reputation <cantidad>` (fija tu reputación en el gremio más cercano).
+
 ## Fase 12 — Más tipos de encargo y marcadores en el minimapa
 
 - Encargos de **fabricación**: una estantería para el ayuntamiento o el gremio, un cubo para el herrero o el granjero, cofres para el almacén, una cama o una tarta para los vecinos.

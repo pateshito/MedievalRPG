@@ -372,6 +372,17 @@ No probado en el cliente: una aldea durante un día completo (vecinos dentro de 
 
 No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
 
+## Fase 13 — Gremios y contratos
+
+`runGameTestServer` pasa los 54 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/npc/GuildTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `contractsNeedMembershipAndRankAndGiveReputation` | Los contratos apartan su recompensa de la tesorería y duran 2 horas. Un no miembro no acepta. Inscribirse dos veces falla, y el rango E no acepta un contrato D pero sí uno E. Entregarlo paga y da 10 de reputación. El maestro muestra el «!» azul. Con 55 de reputación (rango D) se acepta el contrato D. Al darse de baja se pierde la reputación. |
+| `contractPassesToSuccessorAndExpiresIntoTreasury` | Al morir el maestro, el sucesor se queda el contrato. Al caducar, la recompensa vuelve a la tesorería, y el gremio publica otro. |
+
+No probado en el cliente: la pantalla del tablero (cabecera, botones, filtro y rangos entre corchetes), el botón de misiones de clase y el «!» azul.
+
 ## Fase 12 — Exploración, visitas y minimapa
 
 `runGameTestServer` pasa los 52 casos obligatorios. Los de los encargos eligen ahora el tipo con un filtro, porque cada oficio puede sacar también exploraciones y visitas. Nuevos en `ErrandTests`:

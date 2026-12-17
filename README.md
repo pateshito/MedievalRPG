@@ -56,6 +56,10 @@ Ponte la bolsa en la ranura de cinturón de Curios (clic derecho con ella en la 
 
 Cada 15 minutos de juego, los aldeanos de la aldea en la que estés ofrecen encargos: un «!» dorado sobre la cabeza indica que tienen uno. Habla con ellos y pulsa **Encargo** para ver qué piden, la recompensa y cuánto le queda a la oferta, que caduca a los 30 minutos. Los encargos aceptados muestran un «?» gris sobre el aldeano, y un «?» dorado cuando ya puedes entregarlos. **J** abre el diario con tus encargos. La configuración está en `errands.json` (ver [CONFIGURATION.md](CONFIGURATION.md)). `/rpg errands round` fuerza una ronda para probar.
 
+Además de traer objetos y cazar, te pueden pedir que fabriques algo, que explores un lugar lejano o que vayas a ver a un familiar o a un vecino. Con Xaero's Minimap, tus encargos en curso aparecen como puntos en el minimapa.
+
+Cada aldea tiene un gremio. En el **tablero del gremio** (o hablando con el maestro del gremio) puedes inscribirte gratis, ver tu rango (de E a SS) y aceptar contratos más difíciles y mejor pagados, que dan reputación para subir de rango. El tablero también tiene el botón de las misiones de clase. Un «!» azul sobre el maestro indica que hay contratos publicados.
+
 ## Aldeanos RPG
 
 Prueba la **Ficha de aldeano medieval** desde Huevos generadores en creativo. Usa la ficha sobre el suelo para generar un adulto o mantenla con Mayús para generar un niño. Haz clic derecho con la mano vacía para conversar. Los aldeanos RPG cargan automáticamente las skins elegidas por el servidor. Si no hay una URL o la descarga falla, usan una apariencia humanoide local. La identidad se conserva al guardar el mundo.

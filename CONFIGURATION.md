@@ -192,6 +192,30 @@ Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se gener
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
 - Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
 
+## Gremios
+
+En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera con los valores predeterminados si falta. Si el archivo no es válido, se registra el error, se usan los valores predeterminados y el archivo no se sobrescribe.
+
+```json
+{
+  "schema_version": 1,
+  "contract_interval_minutes": 20,
+  "contract_offer_minutes": 120,
+  "max_contracts_per_village": 4,
+  "starting_treasury": 5000,
+  "rank_thresholds": [0, 50, 150, 300, 600, 1000, 1600],
+  "contracts": [
+    { "id": "d_iron", "type": "gather", "target": "minecraft:iron_ingot", "min": 16, "max": 24,
+      "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 }
+  ]
+}
+```
+
+- `contract_interval_minutes` es cada cuánto publica el gremio un contrato (minutos de servidor activo), y `contract_offer_minutes` cuánto sigue publicado sin que nadie lo acepte. No dependen de los 15/30 minutos de los encargos personales.
+- `rank_thresholds` es la reputación de cada rango, de E a SS: siete valores crecientes que empiezan en 0.
+- Cada contrato tiene `type` `gather`, `craft`, `hunt` o `explore` (no `visit`), con los mismos campos que un encargo, más `rank` (el rango mínimo: E, D, C, B, A, S o SS) y `reputation` (la que da al entregarlo). En `explore`, `min` y `max` admiten hasta 1000 bloques; en los demás, hasta 256 unidades.
+- `starting_treasury` es la tesorería inicial de cada gremio. Una vez al día, si está por debajo, recupera una décima parte de ese valor.
+
 ## Interfaz (cliente)
 
 Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, o en `config/medievalrpg-client.toml`. Los cambios se aplican al momento.

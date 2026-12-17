@@ -61,6 +61,8 @@ public final class Medievalrpg {
         NpcTrade.setCatalog(tradeSettings::catalog);
         var errandSettings = new rpg.medievalrpg.config.ErrandSettings(configDirectory.resolve("errands.json"));
         rpg.medievalrpg.npc.NpcErrands.setCatalog(errandSettings::catalog);
+        var guildSettings = new rpg.medievalrpg.config.GuildSettings(configDirectory.resolve("guilds.json"));
+        rpg.medievalrpg.npc.NpcGuilds.setCatalog(guildSettings::catalog);
         var catalog = CharacterCatalog.loadBuiltIn();
         training = new TrainingService(catalog, professionSettings::catalog);
         var progression = new ProgressionService(progressionSettings, catalog);
@@ -104,6 +106,7 @@ public final class Medievalrpg {
             progressionSettings.loadAtStartup();
             tradeSettings.loadAtStartup();
             errandSettings.loadAtStartup();
+            guildSettings.loadAtStartup();
             xpSettings.loadAtStartup();
             professionSettings.loadAtStartup();
             LOGGER.info("Medieval RPG foundations initialized");

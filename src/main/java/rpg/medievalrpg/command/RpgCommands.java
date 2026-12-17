@@ -118,6 +118,35 @@ public final class RpgCommands {
                             source.sendSuccess(() -> Component.translatable("command.medievalrpg.errands.round", offered), true);
                             return offered;
                         })))
+                .then(literal("guilds").requires(source -> source.hasPermission(2))
+                        .then(literal("list").executes(context -> {
+                            var source = context.getSource();
+                            var lines = rpg.medievalrpg.npc.NpcGuilds.describe(source.getServer());
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.guilds.list", lines.size()), false);
+                            for (var line : lines) source.sendSuccess(() -> Component.literal(" • " + line), false);
+                            return lines.size();
+                        }))
+                        .then(literal("post").executes(context -> {
+                            var source = context.getSource();
+                            int posted = rpg.medievalrpg.npc.NpcGuilds.postAll(source.getServer().overworld());
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.guilds.post", posted), true);
+                            return posted;
+                        }))
+                        .then(literal("reputation").then(net.minecraft.commands.Commands.argument("amount",
+                                        com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 1_000_000))
+                                .executes(context -> {
+                                    var source = context.getSource();
+                                    var player = source.getPlayerOrException();
+                                    int amount = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "amount");
+                                    var village = rpg.medievalrpg.npc.NpcGuilds.setReputation(player, amount);
+                                    if (village == null) {
+                                        source.sendFailure(Component.translatable("command.medievalrpg.guilds.no_village"));
+                                        return 0;
+                                    }
+                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.guilds.reputation",
+                                            amount, village.toShortString()), true);
+                                    return 1;
+                                }))))
                 .then(literal("debug").requires(source -> source.hasPermission(2))
                         .executes(context -> debug(context.getSource())))
                 .then(literal("reload").requires(source -> source.hasPermission(2))

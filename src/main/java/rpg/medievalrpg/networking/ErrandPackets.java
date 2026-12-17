@@ -22,6 +22,8 @@ import java.util.function.Consumer;
  */
 public final class ErrandPackets {
     public static final int ACCEPT = 0, TURN_IN = 1, ABANDON = 2;
+    /** Guild actions from the board or the guild master; they carry no errand. */
+    public static final int JOIN = 3, LEAVE = 4, CLASS_QUESTS = 5;
     /** Marks over a villager: an offer anyone may take, an errand of this player in progress, or one ready to hand in. */
     public static final int MARK_OFFER = 0, MARK_PROGRESS = 1, MARK_READY = 2;
     /** Blue mark over a guild master with contracts on the board. */
@@ -64,14 +66,15 @@ public final class ErrandPackets {
      * is the time left to accept an offer or to finish an accepted errand, or -1 without a limit.
      */
     public record View(UUID id, String type, ItemStack icon, String label, int count, int progress, long copper,
-                       int xp, int state, int secondsLeft, String giver) {
+                       int xp, int state, int secondsLeft, String giver, int rank, int reputation, String problem) {
         static final StreamCodec<RegistryFriendlyByteBuf, View> CODEC = new StreamCodec<>() {
             @Override
             public View decode(RegistryFriendlyByteBuf buffer) {
                 return new View(UUIDUtil.STREAM_CODEC.decode(buffer), buffer.readUtf(16),
                         ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer), buffer.readUtf(128), buffer.readVarInt(),
                         buffer.readVarInt(), buffer.readVarLong(), buffer.readVarInt(), buffer.readVarInt(),
-                        buffer.readVarInt() - 1, buffer.readUtf(96));
+                        buffer.readVarInt() - 1, buffer.readUtf(96), buffer.readVarInt() - 1, buffer.readVarInt(),
+                        buffer.readUtf(32));
             }
 
             @Override
@@ -87,6 +90,9 @@ public final class ErrandPackets {
                 buffer.writeVarInt(view.state);
                 buffer.writeVarInt(view.secondsLeft + 1);
                 buffer.writeUtf(view.giver, 96);
+                buffer.writeVarInt(view.rank + 1);
+                buffer.writeVarInt(view.reputation);
+                buffer.writeUtf(view.problem, 32);
             }
         };
 
@@ -97,13 +103,19 @@ public final class ErrandPackets {
         public boolean ready() {
             return state == NpcErrands.State.READY_TO_TURN_IN.ordinal();
         }
+
+        /** Guild contracts carry the rank they need (0 = E); personal errands have -1. */
+        public boolean contract() {
+            return rank >= 0;
+        }
     }
 
     /**
      * The errand journal. Opened from a villager, {@code entityId} is that villager and {@code offers} what it offers
      * now; from the key, {@code entityId} is -1 and there are no offers. {@code mine} are the player's errands.
      */
-    public record Journal(int entityId, String villager, List<View> offers, List<View> mine, int maxActive)
+    public record Journal(int entityId, String villager, List<View> offers, List<View> mine, int maxActive,
+                          java.util.Optional<Guild> guild)
             implements CustomPacketPayload {
         public static final Type<Journal> TYPE = new Type<>(ResourceLocation.parse("medievalrpg:errand_journal"));
         static final StreamCodec<RegistryFriendlyByteBuf, Journal> CODEC = StreamCodec.composite(
@@ -112,6 +124,7 @@ public final class ErrandPackets {
                 View.CODEC.apply(ByteBufCodecs.list(8)), Journal::offers,
                 View.CODEC.apply(ByteBufCodecs.list(16)), Journal::mine,
                 ByteBufCodecs.VAR_INT, Journal::maxActive,
+                ByteBufCodecs.optional(Guild.CODEC), Journal::guild,
                 Journal::new);
 
         @Override
@@ -130,6 +143,23 @@ public final class ErrandPackets {
         @Override
         public Type<Action> type() {
             return TYPE;
+        }
+    }
+
+    /**
+     * The guild of the village, shown when the journal is opened from its board or its master. {@code rank} is -1 for a
+     * player who is not a member; {@code next} is the reputation for the next rank, or -1 at the top.
+     */
+    public record Guild(boolean board, int rank, int reputation, int next) {
+        static final StreamCodec<ByteBuf, Guild> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, Guild::board,
+                ByteBufCodecs.VAR_INT.map(rank -> rank - 1, rank -> rank + 1), Guild::rank,
+                ByteBufCodecs.VAR_INT, Guild::reputation,
+                ByteBufCodecs.VAR_INT.map(next -> next - 1, next -> next + 1), Guild::next,
+                Guild::new);
+
+        public boolean member() {
+            return rank >= 0;
         }
     }
 

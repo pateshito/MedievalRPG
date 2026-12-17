@@ -189,10 +189,14 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Escolta, transporte de mercancías y recuperación de objetos perdidos.
 - [ ] Probar en el cliente los waypoints de Xaero y los títulos nuevos del diario.
 
-## Fase 13 — Gremios y tablero · Pendiente
+## Fase 13 — Gremios y tablero · Implementación jugable probada
 
-- [ ] Gremios físicos, maestros, reputación y rangos.
-- [ ] Tablero medieval interactivo con contratos persistentes.
+- [x] Un gremio por aldea con su maestro (y sucesor), inscripción libre en varios gremios, reputación y rangos E–SS (`NpcGuilds`, `guilds.json`).
+- [x] Tablero interactivo con contratos persistentes del motor de encargos: rango mínimo, reputación, tesorería del gremio, publicación cada 20 minutos y caducidad de 2 horas propias, filtro y acceso a las misiones de clase.
+- [x] «!» azul sobre el maestro con contratos publicados. Comandos `/rpg guilds list|post|reputation`.
+- [x] GameTests `contractsNeedMembershipAndRankAndGiveReputation` y `contractPassesToSuccessorAndExpiresIntoTreasury`.
+- [ ] Probar en el cliente la pantalla del tablero y el «!» azul.
+- [ ] Gremios temáticos (mercaderes, herreros, magos…) con edificio propio, servicios por rango, jefes y mazmorras propios, y contratos cooperativos.
 
 ## Fase 14 — Integraciones y lanzamiento · Pendiente
 

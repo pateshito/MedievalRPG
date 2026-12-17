@@ -63,8 +63,14 @@ public final class NpcErrands {
     private static final Map<ServerPlayer, List<ErrandPackets.Mark>> SENT_MARKS = new WeakHashMap<>();
     /** The map targets each player was last sent. */
     private static final Map<ServerPlayer, List<ErrandPackets.Target>> SENT_TARGETS = new WeakHashMap<>();
-    /** The villager each player opened the journal from, to refresh the same view after an answer. */
-    private static final Map<ServerPlayer, UUID> OPENED_FROM = new WeakHashMap<>();
+    /** Where each player opened the journal from, to refresh the same view after an answer. */
+    private static final Map<ServerPlayer, Source> OPENED_FROM = new WeakHashMap<>();
+
+    /**
+     * Where the journal was opened: a villager, a guild board or both (the guild master). {@code guild} is the village
+     * whose guild and contracts are shown, or null for a villager that is not a guild master.
+     */
+    record Source(UUID villager, BlockPos board, BlockPos guild) {}
 
     public enum State {
         AVAILABLE, ACCEPTED, IN_PROGRESS, READY_TO_TURN_IN, COMPLETED, FAILED, EXPIRED;
@@ -89,8 +95,9 @@ public final class NpcErrands {
         final int xp;
         final int friendship;
         final int timeLimitTicks;
-        final UUID giver;
-        final String giverName;
+        /** The resident that gives it; for a contract, the guild master, replaced by a successor if it dies. */
+        UUID giver;
+        String giverName;
         final BlockPos village;
         final long created;
         final long offerUntil;
@@ -103,6 +110,10 @@ public final class NpcErrands {
         long deadline;
         /** For a visit, the person's name; for an exploration, the coordinates. Empty otherwise. */
         String targetName = "";
+        /** A guild contract from the board, with the rank it needs (0 = E) and the reputation it gives. */
+        boolean contract;
+        int rank;
+        int reputation;
 
         Errand(UUID id, String definition, String type, String target, int count, long copper, int xp, int friendship,
                int timeLimitTicks, UUID giver, String giverName, BlockPos village, long created, long offerUntil,
@@ -184,6 +195,9 @@ public final class NpcErrands {
             tag.putInt("progress", progress);
             tag.putLong("deadline", deadline);
             tag.putString("target_name", targetName);
+            tag.putBoolean("contract", contract);
+            tag.putInt("rank", rank);
+            tag.putInt("reputation", reputation);
             return tag;
         }
 
@@ -203,6 +217,9 @@ public final class NpcErrands {
             errand.progress = Math.clamp(tag.getInt("progress"), 0, errand.count);
             errand.deadline = tag.getLong("deadline");
             errand.targetName = tag.getString("target_name");
+            errand.contract = tag.getBoolean("contract");
+            errand.rank = Math.clamp(tag.getInt("rank"), 0, GuildCatalog.RANKS.size() - 1);
+            errand.reputation = Math.max(0, tag.getInt("reputation"));
             return errand;
         }
     }
@@ -281,6 +298,7 @@ public final class NpcErrands {
             data.nextRound = data.clock + catalog().intervalTicks();
             round(server.overworld(), false);
         }
+        if (data.clock % 20 == 10) NpcGuilds.tick(server.overworld(), data);
     }
 
     /**
@@ -327,11 +345,11 @@ public final class NpcErrands {
         var settings = new ErrandCatalog(base.schemaVersion(), base.intervalMinutes(), base.offerMinutes(), base.scope(),
                 base.activeRadius(), base.maxAvailablePerVillage(), base.maxActivePerPlayer(),
                 base.definitions().stream().filter(allowed).toList());
-        long available = data.errands.values().stream()
-                .filter(errand -> errand.state == State.AVAILABLE && errand.village.equals(village)).count();
+        long available = data.errands.values().stream().filter(errand -> !errand.contract
+                && errand.state == State.AVAILABLE && errand.village.equals(village)).count();
         if (available >= settings.maxAvailablePerVillage()) return "the village already has its maximum of offers";
         var busy = new java.util.HashSet<UUID>();
-        for (var errand : data.errands.values()) busy.add(errand.giver);
+        for (var errand : data.errands.values()) if (!errand.contract) busy.add(errand.giver);
         var candidates = new ArrayList<NpcPopulation.Resident>();
         for (var resident : population.living) {
             if (resident.alive && resident.adult() && resident.village.equals(village) && !busy.contains(resident.id)
@@ -383,7 +401,7 @@ public final class NpcErrands {
         return null;
     }
 
-    private static String fullName(NpcPopulation.Resident resident) {
+    static String fullName(NpcPopulation.Resident resident) {
         return resident.identity.name() + (resident.surname.isEmpty() ? "" : " " + resident.surname);
     }
 
@@ -452,6 +470,16 @@ public final class NpcErrands {
         for (var errand : List.copyOf(data.errands.values())) {
             var giver = population.residents.get(errand.giver);
             var owner = errand.player == null ? null : server.getPlayerList().getPlayer(errand.player);
+            if (errand.contract && (giver == null || !giver.alive)) {
+                // The guild outlives its master: the successor takes the contract over.
+                var successor = NpcGuilds.master(population, errand.village);
+                if (successor != null) {
+                    errand.giver = successor.id;
+                    errand.giverName = fullName(successor);
+                    data.setDirty();
+                    giver = successor;
+                }
+            }
             if (giver == null || !giver.alive) {
                 close(server, data, errand, errand.state == State.AVAILABLE ? State.EXPIRED : State.FAILED,
                         "errand.medievalrpg.failed.giver", owner);
@@ -551,7 +579,13 @@ public final class NpcErrands {
         errand.state = end;
         data.errands.remove(errand.id);
         data.setDirty();
-        if (end != State.COMPLETED) refund(server.overworld(), errand);
+        if (end != State.COMPLETED) {
+            if (errand.contract) {
+                NpcGuilds.refund(server, errand);
+            } else {
+                refund(server.overworld(), errand);
+            }
+        }
         if (owner != null && message != null) {
             owner.displayClientMessage(Component.translatable(message, title(errand), errand.giverName), false);
         }
@@ -571,15 +605,34 @@ public final class NpcErrands {
 
     /** Whether talking to this villager has anything to do with errands for this player. */
     static boolean concerns(ServerPlayer player, Villager villager) {
+        if (guildVillage(player, villager) != null) return true;
         var data = Data.get(player.server);
-        return data.errands.values().stream().anyMatch(errand -> errand.giver.equals(villager.getUUID())
+        return data.errands.values().stream().anyMatch(errand -> !errand.contract && errand.giver.equals(villager.getUUID())
                 && (errand.state == State.AVAILABLE || player.getUUID().equals(errand.player)));
     }
 
-    /** Opens the journal from a villager: what it offers now and the player's own errands. */
+    /** The village of a guild master, or null for any other villager. */
+    private static BlockPos guildVillage(ServerPlayer player, Villager villager) {
+        var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
+        return resident != null && resident.alive && resident.adult() && NpcGuilds.MASTER_ROLE.equals(resident.role)
+                ? resident.village : null;
+    }
+
+    /** Opens the journal from a villager: what it offers now and the player's own errands; a guild master adds the guild. */
     static void open(ServerPlayer player, Villager villager) {
-        OPENED_FROM.put(player, villager.getUUID());
-        send(player, villager);
+        var source = new Source(villager.getUUID(), null, guildVillage(player, villager));
+        OPENED_FROM.put(player, source);
+        send(player, source);
+    }
+
+    /** Opens the guild board at {@code pos}: the contracts of the nearest village's guild. False if there is none. */
+    public static boolean openBoard(ServerPlayer player, BlockPos pos) {
+        var village = NpcGuilds.villageNear(player.serverLevel(), pos, 128);
+        if (village == null) return false;
+        var source = new Source(null, pos.immutable(), village);
+        OPENED_FROM.put(player, source);
+        send(player, source);
+        return true;
     }
 
     /** Opens the journal from its key, away from any villager. */
@@ -588,38 +641,70 @@ public final class NpcErrands {
         send(player, null);
     }
 
-    private static void send(ServerPlayer player, Villager villager) {
+    private static void send(ServerPlayer player, Source source) {
         if (player instanceof FakePlayer) return;
         var data = Data.get(player.server);
+        var villager = source == null || source.villager() == null ? null
+                : player.serverLevel().getEntity(source.villager()) instanceof Villager found ? found : null;
+        var guildVillage = source == null ? null : source.guild();
         var offers = new ArrayList<ErrandPackets.View>();
         var mine = new ArrayList<ErrandPackets.View>();
         for (var errand : data.errands.values()) {
             if (player.getUUID().equals(errand.player)) {
-                if (mine.size() < 16) mine.add(view(data, errand));
-            } else if (villager != null && errand.state == State.AVAILABLE && errand.giver.equals(villager.getUUID())
-                    && offers.size() < 8) {
-                offers.add(view(data, errand));
+                if (mine.size() < 16) mine.add(view(player, data, errand));
+            } else if (errand.state == State.AVAILABLE && offers.size() < 8
+                    && (errand.contract ? errand.village.equals(guildVillage)
+                    : villager != null && errand.giver.equals(villager.getUUID()))) {
+                offers.add(view(player, data, errand));
             }
         }
+        offers.sort(java.util.Comparator.comparingInt(view -> view.rank()));
+        java.util.Optional<ErrandPackets.Guild> guild = java.util.Optional.empty();
+        if (guildVillage != null) {
+            int reputation = NpcGuilds.reputation(player.server, guildVillage, player.getUUID());
+            var settings = NpcGuilds.catalog();
+            guild = java.util.Optional.of(new ErrandPackets.Guild(source.board() != null,
+                    reputation < 0 ? -1 : settings.rank(reputation), Math.max(0, reputation),
+                    reputation < 0 ? settings.rankThresholds().get(1) : settings.nextThreshold(reputation)));
+        }
         String name = villager == null ? "" : MedievalVillagers.identity(villager).map(NpcIdentity::name).orElse("");
-        PacketDistributor.sendToPlayer(player, new ErrandPackets.Journal(villager == null ? -1 : villager.getId(), name,
-                offers, mine, catalog().maxActivePerPlayer()));
+        int entityId = villager != null ? villager.getId() : source != null && source.board() != null ? -2 : -1;
+        PacketDistributor.sendToPlayer(player, new ErrandPackets.Journal(entityId, name, offers, mine,
+                catalog().maxActivePerPlayer(), guild));
     }
 
-    private static ErrandPackets.View view(Data data, Errand errand) {
+    private static ErrandPackets.View view(ServerPlayer player, Data data, Errand errand) {
         long until = errand.state == State.AVAILABLE ? errand.offerUntil : errand.deadline;
         int seconds = until <= 0 ? -1 : (int) Math.max(0, (until - data.clock) / 20);
+        String problem = "";
+        if (errand.state == State.AVAILABLE && errand.contract) {
+            String why = contractProblem(player, errand);
+            if (why != null) problem = why;
+        }
         return new ErrandPackets.View(errand.id, errand.type, ErrandCatalog.icon(errand.type, errand.target),
                 errand.label(), errand.count, errand.progress, errand.copper,
-                errand.xp, errand.state.ordinal(), seconds, errand.giverName);
+                errand.xp, errand.state.ordinal(), seconds, errand.giverName, errand.contract ? errand.rank : -1,
+                errand.contract ? errand.reputation : 0, problem);
+    }
+
+    /** Why the player cannot take this contract (not a member, rank too low), or null. */
+    static String contractProblem(ServerPlayer player, Errand errand) {
+        int reputation = NpcGuilds.reputation(player.server, errand.village, player.getUUID());
+        if (reputation < 0) return "not_member";
+        if (NpcGuilds.catalog().rank(reputation) < errand.rank) return "rank";
+        return null;
     }
 
     /** Accepts, hands in or abandons an errand, as the player asked from the journal. */
     public static void act(ServerPlayer player, UUID id, int action) {
         var data = Data.get(player.server);
         var errand = data.errands.get(id);
+        var source = OPENED_FROM.get(player);
         String problem;
-        if (errand == null) {
+        if (action == ErrandPackets.JOIN || action == ErrandPackets.LEAVE || action == ErrandPackets.CLASS_QUESTS) {
+            problem = guildAction(player, source, action);
+            if (problem == null && action == ErrandPackets.CLASS_QUESTS) return;
+        } else if (errand == null) {
             problem = "gone";
         } else {
             problem = switch (action) {
@@ -633,21 +718,64 @@ public final class NpcErrands {
             player.displayClientMessage(Component.translatable("errand.medievalrpg.problem." + problem), true);
         }
         sendMarks(player, data);
-        var from = OPENED_FROM.get(player);
-        send(player, from != null && player.serverLevel().getEntity(from) instanceof Villager villager ? villager : null);
+        send(player, OPENED_FROM.get(player));
     }
 
+    /** Joins or leaves the guild the journal was opened from, or opens the class quests of its board. */
+    private static String guildAction(ServerPlayer player, Source source, int action) {
+        if (source == null || source.guild() == null || !nearSource(player, source)) return "away";
+        return switch (action) {
+            case ErrandPackets.JOIN -> NpcGuilds.join(player, source.guild()) ? null : "already_member";
+            case ErrandPackets.LEAVE -> {
+                var data = Data.get(player.server);
+                for (var errand : List.copyOf(data.errands.values())) {
+                    if (errand.contract && errand.village.equals(source.guild()) && player.getUUID().equals(errand.player)) {
+                        close(player.server, data, errand, State.FAILED, "errand.medievalrpg.abandoned", player);
+                    }
+                }
+                yield NpcGuilds.leave(player, source.guild()) ? null : "not_member";
+            }
+            default -> {
+                if (source.board() == null || Medievalrpg.quests() == null) yield "away";
+                Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(
+                        java.util.Optional.empty(), java.util.Optional.of(source.board())), "");
+                yield null;
+            }
+        };
+    }
+
+    private static boolean nearSource(ServerPlayer player, Source source) {
+        if (source.board() != null && player.distanceToSqr(source.board().getCenter()) <= REACH * REACH) return true;
+        return source.villager() != null && player.serverLevel().getEntity(source.villager()) instanceof Villager villager
+                && villager.isAlive() && player.distanceToSqr(villager) <= REACH * REACH;
+    }
+
+    /** The giver, if it is loaded, alive and within reach of the player. */
     private static Villager giverNearby(ServerPlayer player, Errand errand) {
         return player.serverLevel().getEntity(errand.giver) instanceof Villager villager && villager.isAlive()
                 && player.distanceToSqr(villager) <= REACH * REACH ? villager : null;
     }
 
+    /** Whether the player stands at the board of the contract's village, or by its guild master. */
+    private static boolean contractDesk(ServerPlayer player, Errand errand) {
+        if (giverNearby(player, errand) != null) return true;
+        var source = OPENED_FROM.get(player);
+        return source != null && source.board() != null && errand.village.equals(source.guild())
+                && player.distanceToSqr(source.board().getCenter()) <= REACH * REACH;
+    }
+
     /** Takes an offer; returns a problem key or null. Only one player can take each offer. */
     static String accept(ServerPlayer player, Data data, Errand errand) {
         if (errand.state != State.AVAILABLE) return "taken";
-        var villager = giverNearby(player, errand);
-        if (villager == null) return "away";
-        if (NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) return "distrust";
+        if (errand.contract) {
+            if (!contractDesk(player, errand)) return "away";
+            String problem = contractProblem(player, errand);
+            if (problem != null) return problem;
+        } else {
+            var villager = giverNearby(player, errand);
+            if (villager == null) return "away";
+            if (NpcSocial.refusesToTeach(NpcSocial.friendship(player, villager))) return "distrust";
+        }
         long mine = data.errands.values().stream()
                 .filter(other -> player.getUUID().equals(other.player) && other.state.taken()).count();
         if (mine >= catalog().maxActivePerPlayer()) return "full";
@@ -665,7 +793,7 @@ public final class NpcErrands {
     static String turnIn(ServerPlayer player, Data data, Errand errand) {
         if (!player.getUUID().equals(errand.player) || !errand.state.taken()) return "not_yours";
         var villager = giverNearby(player, errand);
-        if (villager == null) return "away";
+        if (villager == null && !(errand.contract && contractDesk(player, errand))) return "away";
         var goods = new ArrayList<ItemStack>();
         if (errand.gather()) {
             var wanted = ErrandCatalog.items(errand.target);
@@ -684,13 +812,17 @@ public final class NpcErrands {
             if (errand.progress < errand.count) return "unfinished";
             if (!Wallet.exchange(player, stack -> false, 0, errand.copper)) return "no_room";
         }
-        // The villager keeps what it asked for, as far as it has room: its workshop can use it.
-        var stock = villager.getInventory().getItems();
-        for (var stack : goods) Wallet.insert(stock, stack);
-        villager.getInventory().setChanged();
+        // The villager keeps what it asked for, as far as it has room: its workshop can use it. Goods for a contract
+        // handed in at the board go to the guild, outside the simulation.
+        if (villager != null) {
+            var stock = villager.getInventory().getItems();
+            for (var stack : goods) Wallet.insert(stock, stack);
+            villager.getInventory().setChanged();
+        }
         close(player.server, data, errand, State.COMPLETED, null, null);
         if (errand.xp > 0 && Medievalrpg.progression() != null) Medievalrpg.progression().awardXp(player, errand.xp);
-        if (errand.friendship > 0) NpcSocial.changeFriendship(player, villager, errand.friendship);
+        if (errand.friendship > 0 && villager != null) NpcSocial.changeFriendship(player, villager, errand.friendship);
+        NpcGuilds.award(player, errand.village, errand.contract ? errand.reputation : NpcGuilds.HELP_REPUTATION);
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
         player.displayClientMessage(Component.translatable("errand.medievalrpg.completed", title(errand),
                 money(errand.copper), errand.xp), false);
@@ -743,7 +875,7 @@ public final class NpcErrands {
         for (var errand : data.errands.values()) {
             int kind;
             if (errand.state == State.AVAILABLE) {
-                kind = ErrandPackets.MARK_OFFER;
+                kind = errand.contract ? ErrandPackets.MARK_GUILD : ErrandPackets.MARK_OFFER;
             } else if (player.getUUID().equals(errand.player)) {
                 kind = errand.state == State.READY_TO_TURN_IN ? ErrandPackets.MARK_READY : ErrandPackets.MARK_PROGRESS;
             } else {
@@ -760,8 +892,9 @@ public final class NpcErrands {
 
     private static int rank(int kind) {
         return switch (kind) {
-            case ErrandPackets.MARK_READY -> 2;
-            case ErrandPackets.MARK_OFFER -> 1;
+            case ErrandPackets.MARK_READY -> 3;
+            case ErrandPackets.MARK_OFFER -> 2;
+            case ErrandPackets.MARK_GUILD -> 1;
             default -> 0;
         };
     }
