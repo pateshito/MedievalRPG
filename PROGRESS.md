@@ -155,7 +155,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
 - [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
 - [x] Conectar inventarios de trabajo, transportistas y almacén (reparto abstracto de `NpcLogistics`, fase 11).
-- [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
+- [x] Alertas coordinadas: un guardia que ve una amenaza, un vecino herido por un monstruo o un delito avisan a todos los guardias en 48 bloques, y los demás vecinos corren a casa mientras dure la alerta. Delitos (`NpcLaw`): agredir (6), matar (50) o romper puertas, camas, cofres, barriles, campanas, estandartes o puestos de trabajo de la aldea (4) suben la notoriedad, que baja un punto por minuto. Con 10 o más los guardias atacan al jugador y nadie le vende; entregarse a un guardia y pagar 10 cobres por punto lo borra. Lo que coloca el jugador es suyo. GameTest `crimesAlertGuardsAndFinesClearThem`.
+- [ ] Probar en el cliente la persecución de los guardias y el refugio de los vecinos durante un ataque real.
 
 ## Fase 11 — Comercio y economía · Implementación jugable probada
 

@@ -142,6 +142,11 @@ public final class NpcTrade {
         var counter = counter(player, villager);
         var shop = shopOf(counter);
         if (shop == null || !inReach(player, villager)) return false;
+        var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
+        if (resident != null && NpcLaw.wanted(player.serverLevel(), resident.village, player)) {
+            player.displayClientMessage(Component.translatable("trade.medievalrpg.wanted", counter.name()), true);
+            return true;
+        }
         if (shop != NO_SHOP) prepare(player, villager, counter, shop);
         send(player, villager, counter, shop);
         int friendship = NpcSocial.friendship(player, villager);

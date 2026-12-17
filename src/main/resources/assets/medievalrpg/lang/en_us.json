@@ -1120,5 +1120,12 @@
   "errand.medievalrpg.title.recover": "Find what was lost near %2$s",
   "errand.medievalrpg.delivered": "You handed the parcel to %s. Go back to %s for your reward.",
   "errand.medievalrpg.escorted": "%s has arrived safely. Talk to them for your reward.",
-  "errand.medievalrpg.found": "You found it. Bring it back to %s."
+  "errand.medievalrpg.found": "You found it. Bring it back to %s.",
+  "law.medievalrpg.crime.assault": "You attacked a villager. Notoriety in this village: %s.",
+  "law.medievalrpg.crime.murder": "You killed a villager. Notoriety in this village: %s.",
+  "law.medievalrpg.crime.vandalism": "You damaged the village. Notoriety in this village: %s.",
+  "law.medievalrpg.wanted": "You are wanted here: the guards will attack you. Surrender to a guard (right-click with an empty hand) and pay %s, or wait for it to fade.",
+  "law.medievalrpg.cannot_pay": "You cannot pay the fine of %s.",
+  "law.medievalrpg.paid": "You paid the fine of %s. The village forgives you.",
+  "trade.medievalrpg.wanted": "%s will not trade with a wanted outlaw."
 }

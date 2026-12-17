@@ -265,6 +265,7 @@ public final class NpcLife {
             return;
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (resident != null && resident.alive && takeShelter(level, resident, villager)) return;
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
             var leader = NpcErrands.escortLeader(level, villager.getUUID());
             if (leader != null) {
@@ -342,8 +343,28 @@ public final class NpcLife {
         return !villager.isBaby() && NpcRoles.INSTRUCTOR.equals(villager.getPersistentData().getString(ROLE));
     }
 
+    /**
+     * During an alert every resident but the guards and anyone on an escort runs home and stays there; without a home it
+     * goes to the village centre. Returns whether the resident is sheltering.
+     */
+    static boolean takeShelter(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
+        if (resident.role.equals("barracks") || !NpcGuards.alerted(level, resident.village)
+                || NpcErrands.escortLeader(level, resident.id) != null || villager.isSleeping() || villager.isPassenger()) {
+            return false;
+        }
+        var shelter = resident.home != null ? resident.home : resident.village;
+        var brain = villager.getBrain();
+        if (villager.blockPosition().closerThan(shelter, 2.5)) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        } else {
+            brain.setMemory(MemoryModuleType.WALK_TARGET, new net.minecraft.world.entity.ai.memory.WalkTarget(shelter, 0.7F, 1));
+        }
+        return true;
+    }
+
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
-        if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null) return;
+        if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null
+                || NpcGuards.alerted(level, resident.village)) return;
         var brain = villager.getBrain();
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
             brain.setSchedule(CHILD_SCHEDULE);
@@ -594,14 +615,29 @@ public final class NpcLife {
         if (event.getEntity() instanceof Villager villager && villager.level() instanceof ServerLevel level) {
             var population = NpcPopulation.get(level);
             var resident = population.residents.get(villager.getUUID());
-            if (resident != null && resident.alive) population.died(resident);
+            if (resident != null && resident.alive) {
+                if (event.getSource().getEntity() instanceof ServerPlayer player) {
+                    NpcLaw.crime(level, player, resident.village, NpcLaw.MURDER, "murder");
+                }
+                population.died(resident);
+            }
         }
     }
 
     public void onDamage(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof Villager villager && villager.level() instanceof ServerLevel level
-                && event.getSource().getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0) {
+        if (!(event.getEntity() instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)
+                || event.getNewDamage() <= 0) {
+            return;
+        }
+        var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
             changeRelation(level, villager, player, -8, 20);
+            if (resident != null && resident.alive && villager.isAlive()) {
+                NpcLaw.crime(level, player, resident.village, NpcLaw.ASSAULT, "assault");
+            }
+        } else if (resident != null && event.getSource().getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker) {
+            NpcGuards.alert(level, resident.village, attacker);
         }
     }
 

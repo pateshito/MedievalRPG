@@ -1131,5 +1131,12 @@
   "errand.medievalrpg.title.recover": "Encontrar lo perdido cerca de %2$s",
   "errand.medievalrpg.delivered": "Has entregado el paquete a %s. Vuelve con %s para cobrar.",
   "errand.medievalrpg.escorted": "%s ha llegado sin percances. Háblale para cobrar.",
-  "errand.medievalrpg.found": "Lo has encontrado. Llévaselo a %s."
+  "errand.medievalrpg.found": "Lo has encontrado. Llévaselo a %s.",
+  "law.medievalrpg.crime.assault": "Has atacado a un aldeano. Notoriedad en esta aldea: %s.",
+  "law.medievalrpg.crime.murder": "Has matado a un aldeano. Notoriedad en esta aldea: %s.",
+  "law.medievalrpg.crime.vandalism": "Has causado destrozos en la aldea. Notoriedad en esta aldea: %s.",
+  "law.medievalrpg.wanted": "Te buscan en esta aldea: los guardias te atacarán. Entrégate a un guardia (clic derecho con la mano vacía) y paga %s, o espera a que se olvide.",
+  "law.medievalrpg.cannot_pay": "No puedes pagar la multa de %s.",
+  "law.medievalrpg.paid": "Has pagado la multa de %s. La aldea te perdona.",
+  "trade.medievalrpg.wanted": "%s no comercia con alguien buscado por la guardia."
 }

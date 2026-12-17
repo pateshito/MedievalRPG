@@ -15,12 +15,75 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import rpg.medievalrpg.village.StarterSettlement;
 
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
+/**
+ * Village guards: they patrol by day, fight monsters in the district and arrest wanted players ({@link NpcLaw}).
+ * A guard that sees a threat, a resident hurt by a monster or a crime raises an alert for the whole village: every
+ * guard within {@value #ALERT_RANGE} blocks of the target joins in, and the other residents run home until the alert
+ * has been quiet for {@value #ALERT_TICKS} ticks.
+ */
 public final class NpcGuards {
     private static final String ISSUED_EQUIPMENT = "medievalrpg:guard_equipment_issued";
     private static final int PATROL_OFFSET = StarterVillagePlan.PARCEL / 2;
+    static final int ALERT_TICKS = 600;
+    static final int ALERT_RANGE = 48;
+    /** Alerts by village, kept in memory: an alert that outlives a restart would only send people home for nothing. */
+    private static final Map<Long, Alert> ALERTS = new HashMap<>();
+
+    record Alert(UUID target, long until) {}
 
     private NpcGuards() {}
+
+    /** Raises or renews the alert of {@code village} against {@code target}. */
+    public static void alert(ServerLevel level, BlockPos village, net.minecraft.world.entity.LivingEntity target) {
+        if (village == null || target == null) return;
+        ALERTS.put(village.asLong(), new Alert(target.getUUID(), level.getGameTime() + ALERT_TICKS));
+    }
+
+    static void clearAlert(ServerLevel level, BlockPos village, UUID target) {
+        var alert = ALERTS.get(village.asLong());
+        if (alert != null && alert.target().equals(target)) ALERTS.remove(village.asLong());
+    }
+
+    /** The target of the village's alert while it lasts and is alive, or null. */
+    static net.minecraft.world.entity.LivingEntity alertTarget(ServerLevel level, BlockPos village) {
+        if (village == null) return null;
+        var alert = ALERTS.get(village.asLong());
+        if (alert == null) return null;
+        if (level.getGameTime() > alert.until()
+                || !(level.getEntity(alert.target()) instanceof net.minecraft.world.entity.LivingEntity target)
+                || !target.isAlive() || target instanceof net.minecraft.server.level.ServerPlayer player
+                && !NpcLaw.wanted(level, village, player)) {
+            ALERTS.remove(village.asLong());
+            return null;
+        }
+        return target;
+    }
+
+    /** Whether the residents of {@code village} should be indoors because of an alert. */
+    public static boolean alerted(ServerLevel level, BlockPos village) {
+        return alertTarget(level, village) != null;
+    }
+
+    /** The nearest monster in the district, or wanted player, that the guard can see; null if none. */
+    static net.minecraft.world.entity.LivingEntity threat(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
+        var monster = level.getEntitiesOfClass(Mob.class, guard.getBoundingBox().inflate(14),
+                mob -> mob.isAlive() && mob instanceof Enemy
+                        && StarterSettlement.isWithinDistrict(level, resident.village, mob.blockPosition())
+                        && mob.blockPosition().distSqr(resident.work) <= 64 * 64 && guard.hasLineOfSight(mob))
+                .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
+        var outlaw = level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
+                        guard.getBoundingBox().inflate(14),
+                        player -> player.isAlive() && NpcLaw.wanted(level, resident.village, player)
+                                && guard.hasLineOfSight(player))
+                .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
+        if (monster == null) return outlaw;
+        if (outlaw == null) return monster;
+        return guard.distanceToSqr(monster) <= guard.distanceToSqr(outlaw) ? monster : outlaw;
+    }
 
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Villager guard) || !(guard.level() instanceof ServerLevel level)
@@ -35,11 +98,16 @@ public final class NpcGuards {
             }
             guard.getPersistentData().putBoolean(ISSUED_EQUIPMENT, true);
         }
-        var threat = level.getEntitiesOfClass(Mob.class, guard.getBoundingBox().inflate(14),
-                mob -> mob.isAlive() && mob instanceof Enemy
-                        && StarterSettlement.isWithinDistrict(level, resident.village, mob.blockPosition())
-                        && mob.blockPosition().distSqr(resident.work) <= 64 * 64 && guard.hasLineOfSight(mob))
-                .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
+        var threat = threat(level, guard, resident);
+        if (threat != null) {
+            alert(level, resident.village, threat);
+        } else {
+            var called = alertTarget(level, resident.village);
+            if (called != null && guard.distanceToSqr(called) <= ALERT_RANGE * ALERT_RANGE
+                    && called.blockPosition().distSqr(resident.work) <= 64 * 64) {
+                threat = called;
+            }
+        }
         if (threat != null) {
             defend(level, guard, threat);
         } else {
@@ -47,7 +115,7 @@ public final class NpcGuards {
         }
     }
 
-    private static void defend(ServerLevel level, Villager guard, Mob threat) {
+    private static void defend(ServerLevel level, Villager guard, net.minecraft.world.entity.LivingEntity threat) {
         guard.getLookControl().setLookAt(threat);
         if (guard.distanceToSqr(threat) > 5) {
             guard.getNavigation().moveTo(threat, 0.65);

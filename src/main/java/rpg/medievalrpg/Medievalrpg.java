@@ -126,6 +126,8 @@ public final class Medievalrpg {
         gameBus.addListener(life::onVillagerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcSocial::onConversationTick);
         gameBus.addListener(NpcGuards::onTick);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onPlace);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onBreak);
         gameBus.addListener(EventPriority.LOWEST, life::onDeath);
         gameBus.addListener(life::onDamage);
         gameBus.addListener(villagers::onTalk);
