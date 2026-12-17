@@ -58,6 +58,7 @@ En el arranque del servidor se lee `config/medieval_rpg/xp_sources.json` y se ge
 | `fishing_treasure_xp` | 5 | Captura con un tesoro: libro encantado, etiqueta, montura, caparazón de nautilo u objeto encantado. |
 | `trade_xp` | 1 | Compra o venta completada con un residente. |
 | `trade_daily_limit` | 20 | Operaciones con XP por jugador y día del juego. |
+| `profession_multiplier` | 2 | Multiplicador de 1 a 10 para la XP de una actividad de un oficio aprendido: minerales con minería, cultivos con agricultura y compras o ventas con comercio. Es opcional: los archivos antiguos usan 2. |
 
 Solo dan XP los bloques con la etiqueta `c:ores`, que son los que el mod protege contra colocar y romper el mismo bloque. Un mineral roto sin la herramienta adecuada no da XP. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados. Los cambios requieren reiniciar el servidor lógico.
 
@@ -85,6 +86,23 @@ Profesiones: `mining`, `woodcutting`, `farming`, `smithing`, `tailoring`, `cooki
 | Comercio | maestro del gremio (`guild`) | 16 de papel |
 | Caza | guardia del cuartel (`barracks`) | 8 de cuero |
 | Tala | guarda del almacén (`storehouse`) | 16 troncos (`minecraft:logs`) |
+
+### Ventajas de los oficios
+
+Cada oficio aprendido da ventajas que crecen con su rango (100 XP por rango) y llegan al máximo en el rango 20. Un oficio abandonado deja de darlas, y al volver a aprenderlo se recuperan con la XP guardada. Los valores son fijos en el código.
+
+| Oficio | Ventaja al máximo |
+|---|---|
+| Minería | +40 % de velocidad al picar con pico y 20 % de probabilidad de copia de cada botín de mineral natural (nunca del propio bloque con toque de seda). |
+| Tala | +40 % de velocidad con hacha y 20 % de probabilidad de copia de los troncos naturales. |
+| Agricultura | 25 % de probabilidad de copia de cada botín de un cultivo maduro. |
+| Caza | 20 % de probabilidad de copia de cada botín de un animal salvaje adulto. |
+| Herrería | +30 % de durabilidad en herramientas, armas y armaduras de metal fabricadas. |
+| Sastrería | +30 % de durabilidad en armaduras de cuero y 20 % de probabilidad de una alfombra, cama o estandarte de más. |
+| Cocina | 20 % de probabilidad de una ración de más por cada comida cocinada o fabricada. |
+| Comercio | Hasta un 10 % mejor precio al comprar y vender, sumado al de Carisma. |
+
+Además, la XP general de las actividades de un oficio aprendido se multiplica por `profession_multiplier` (2 por defecto, ver «Fuentes de XP»).
 
 Reducir `max_professions` no quita profesiones ya aprendidas, pero impide aprender nuevas hasta quedar por debajo del límite. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados.
 

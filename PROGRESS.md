@@ -91,7 +91,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
 - [x] Profesiones aprendidas con un maestro y una entrega, máximo 2, abandono gratis conservando la XP (`DISEÑO_PROGRESION.md`, bloque 4). Seis profesiones nuevas con XP propia. GameTest `professionsLearnedFromMasters`.
 - [ ] Probar en el cliente la pestaña «Oficio» y las fuentes de XP de herrería, sastrería y cocina.
-- [ ] Ventajas de cada profesión (velocidad, productos, recetas) y menú, recetas y habilidades.
+- [x] Ventajas de cada oficio según su rango: velocidad con pico y hacha, botín extra de minerales, troncos, cultivos y caza, durabilidad en lo fabricado por herreros y sastres, raciones de más para cocineros y mejores precios para comerciantes. La XP general de las actividades de un oficio aprendido se duplica (`profession_multiplier`). GameTest `professionPerksScaleWithRank`.
+- [ ] Recetas propias y habilidades de oficio, y mostrar las ventajas en la pestaña «Oficio» (necesita revisión en el cliente).
 - [ ] Ampliar el catálogo de profesiones y maestrías según la especificación.
 
 ## Fase 7 — NPC y apariencias · En progreso

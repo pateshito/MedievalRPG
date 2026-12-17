@@ -21,6 +21,9 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 
+import rpg.medievalrpg.player.training.TrainingService;
+import rpg.medievalrpg.player.training.TrainingTrack;
+
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -79,10 +82,11 @@ public final class XpRewards {
         var xp = sources.get();
         if (state.is(Tags.Blocks.ORES)) {
             if (!state.requiresCorrectToolForDrops() || tool.isCorrectToolForDrops(state)) {
-                award(player, xp.oreXp(BuiltInRegistries.BLOCK.getKey(state.getBlock()), true));
+                award(player, professional(player, TrainingTrack.MINING,
+                        xp.oreXp(BuiltInRegistries.BLOCK.getKey(state.getBlock()), true)));
             }
         } else if (matureCrop(state)) {
-            award(player, xp.cropXp());
+            award(player, professional(player, TrainingTrack.FARMING, xp.cropXp()));
         }
     }
 
@@ -131,7 +135,14 @@ public final class XpRewards {
         }
         data.putLong(TRADE_DAY, day);
         data.putInt(TRADE_COUNT, count + 1);
-        award(player, xp.tradeXp());
+        award(player, professional(player, TrainingTrack.TRADING, xp.tradeXp()));
         return true;
+    }
+
+    /** {@code amount} times the profession multiplier when the player has learned {@code track}. */
+    public int professional(ServerPlayer player, TrainingTrack track, int amount) {
+        return TrainingService.knows(player, track)
+                ? (int) Math.min(XpSources.REWARD_LIMIT, Math.round(amount * sources.get().professionMultiplier()))
+                : amount;
     }
 }

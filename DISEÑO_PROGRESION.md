@@ -136,7 +136,24 @@ Las entregas se definen en `professions.json`.
 
 XP de cada profesión: minería 10 por mineral natural con pico; tala 10 por tronco natural con hacha; agricultura 3 por cultivo maduro; herrería 10 por herramienta, arma o armadura de metal fabricada; sastrería 5 por armadura de cuero, alfombra, cama o estandarte; cocina 2 por comida del horno y 3 por comida fabricada; comercio 5 por compra o venta dentro del límite diario; caza 5 por animal salvaje adulto.
 
-Pendiente de diseñar: las ventajas concretas de cada profesión (velocidad, productos extra, recetas propias).
+### Ventajas de los oficios
+
+Cada oficio da ventajas que crecen con su rango (100 XP por rango) y llegan al máximo en el rango 20; sin el oficio aprendido no hay ventajas.
+
+| Oficio | Ventaja al rango 20 |
+|---|---|
+| Minería | +40 % de velocidad con pico; 20 % de copia de cada botín de mineral natural. |
+| Tala | +40 % de velocidad con hacha; 20 % de copia de los troncos naturales. |
+| Agricultura | 25 % de copia de cada botín de un cultivo maduro. |
+| Caza | 20 % de copia de cada botín de un animal salvaje adulto. |
+| Herrería | +30 % de durabilidad en herramientas, armas y armaduras de metal fabricadas. |
+| Sastrería | +30 % de durabilidad en armaduras de cuero; 20 % de una alfombra, cama o estandarte de más. |
+| Cocina | 20 % de una ración de más por cada comida. |
+| Comercio | Hasta un 10 % mejor precio, sumado al de Carisma. |
+
+La XP general de una actividad de un oficio aprendido (minerales, cultivos, compras y ventas) se multiplica por 2 (`profession_multiplier` en `xp_sources.json`). Las actividades de tala, herrería, sastrería, cocina y caza no dan XP general, solo la de su oficio.
+
+Pendiente: recetas propias y habilidades de oficio.
 
 ## 5. Maná y estamina
 

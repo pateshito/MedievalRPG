@@ -401,7 +401,8 @@ public final class NpcTrade {
 
     private static double tradeBonus(ServerPlayer player) {
         var progression = Medievalrpg.progression();
-        return progression == null ? 0 : progression.stats(player).tradeBonus();
+        double charisma = progression == null ? 0 : progression.stats(player).tradeBonus();
+        return charisma + rpg.medievalrpg.player.training.ProfessionPerks.tradeBonus(player);
     }
 
     /** What the player pays for one unit: Charisma lowers it, and a villager who dislikes the player raises it. */

@@ -175,6 +175,11 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
         gameBus.addListener(EventPriority.LOWEST, training::onCrafted);
         gameBus.addListener(EventPriority.LOWEST, training::onSmelted);
+        gameBus.addListener(rpg.medievalrpg.player.training.ProfessionPerks::onPlayerTick);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onBlockDrops);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onLivingDrops);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.training.ProfessionPerks::onCrafted);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.training.ProfessionPerks::onSmelted);
         gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.accessory.Accessories::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.economy.Wallet::onPickup);
