@@ -232,6 +232,153 @@ public final class ErrandTests {
         helper.succeed();
     }
 
+    // A parcel goes to another workshop, is delivered on arrival and is paid back at the giver.
+    @GameTest(template = PLATFORM)
+    public static void transportParcelDeliveredAndPaid(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(1, 0, 5));
+        var smith = resident(helper, new BlockPos(1, 2, 1), "smithy", village);
+        var innkeeper = resident(helper, new BlockPos(7, 2, 7), "inn", village);
+        var population = NpcPopulation.get(level);
+        var data = NpcErrands.Data.get(level.getServer());
+        data.lastGiver.put(village.asLong(), innkeeper.getUUID());
+        check(NpcErrands.offer(level, data, population, village, definition -> definition.id().equals("shop_delivery")) == null,
+                "no delivery was offered");
+        var errand = errandOf(data, smith);
+        check(innkeeper.getUUID().equals(errand.person()), "the parcel is not for the other workshop");
+
+        var player = player(helper, "rpg-courier");
+        TestPlayers.moveTo(helper, player, 2, 2, 2);
+        NpcSocial.setFriendship(player, smith, 30);
+        check(NpcErrands.accept(player, data, errand) == null, "the delivery was not accepted");
+        check(NpcErrands.carries(player, errand), "accepting did not hand over the parcel");
+        NpcErrands.update(level.getServer(), data);
+        check(errand.state == NpcErrands.State.ACCEPTED, "the parcel counted as delivered at the start");
+        var at = innkeeper.blockPosition();
+        player.teleportTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5);
+        NpcErrands.update(level.getServer(), data);
+        check(errand.state == NpcErrands.State.READY_TO_TURN_IN, "reaching the innkeeper did not deliver the parcel");
+        check(!NpcErrands.carries(player, errand), "the delivered parcel stayed with the player");
+        var back = smith.blockPosition();
+        player.teleportTo(back.getX() + 1.5, back.getY(), back.getZ() + 0.5);
+        check(NpcErrands.turnIn(player, data, errand) == null && coins(player) == errand.copper, "the delivery was not paid");
+
+        // An errand item whose errand is over vanishes.
+        player.getInventory().add(rpg.medievalrpg.item.ErrandItem.of(ModItems.errandParcel(), UUID.randomUUID(), "Nobody"));
+        NpcErrands.dropStaleItems(player, data);
+        check(player.getInventory().countItem(ModItems.errandParcel()) == 0, "a stale parcel was kept");
+        TestPlayers.leave(player);
+        helper.succeed();
+    }
+
+    // An escorted neighbour follows the player and the errand is ready at the place; a lost keepsake appears there.
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void escortAndLostKeepsake(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var village = helper.absolutePos(new BlockPos(2, 0, 6));
+        var walker = resident(helper, new BlockPos(2, 2, 2), "home", village);
+        var population = NpcPopulation.get(level);
+        var data = NpcErrands.Data.get(level.getServer());
+        check(NpcErrands.offer(level, data, population, village, definition -> definition.id().equals("home_escort")) == null,
+                "no escort was offered");
+        var offered = errandOf(data, walker);
+        check(offered.place() != null, "the escort has no place");
+        // The drawn place is 30–60 blocks away, where the test has no loaded entities; bring it next to the platform.
+        var escort = relocate(data, offered, helper.absolutePos(new BlockPos(12, 2, 12)));
+        var place = escort.place();
+        var player = player(helper, "rpg-escort");
+        TestPlayers.moveTo(helper, player, 6, 2, 6);
+        NpcSocial.setFriendship(player, walker, 30);
+        TestPlayers.moveTo(helper, player, 3, 2, 3);
+        check(NpcErrands.accept(player, data, escort) == null, "the escort was not accepted");
+        check(NpcErrands.escortLeader(level, walker.getUUID()) == player, "the neighbour does not follow the player");
+        TestPlayers.moveTo(helper, player, 8, 2, 8);
+        NpcErrands.follow(walker, player);
+        check(walker.getBrain().getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET).isPresent(),
+                "the neighbour does not walk after the player");
+        NpcErrands.update(level.getServer(), data);
+        check(escort.state == NpcErrands.State.ACCEPTED, "the escort was ready before arriving");
+        walker.teleportTo(place.getX() + 2.5, walker.getY(), place.getZ() + 0.5);
+        player.teleportTo(place.getX() + 4.5, walker.getY(), place.getZ() + 0.5);
+        NpcErrands.update(level.getServer(), data);
+        check(escort.state == NpcErrands.State.READY_TO_TURN_IN, "arriving with the neighbour did not count");
+        check(NpcErrands.turnIn(player, data, escort) == null && coins(player) == escort.copper, "the escort was not paid");
+        check(NpcErrands.escortLeader(level, walker.getUUID()) == null, "the neighbour still follows after the escort");
+
+        resident(helper, new BlockPos(6, 2, 2), "home", village);
+        data.lastGiver.put(village.asLong(), walker.getUUID());
+        check(NpcErrands.offer(level, data, population, village,
+                definition -> definition.id().equals("home_lost_keepsake")) == null, "no lost keepsake was offered");
+        var search = relocate(data, data.errands.values().stream().filter(open -> open.is(ErrandCatalog.RECOVER)
+                && open.village.equals(village)).findFirst().orElseThrow(), helper.absolutePos(new BlockPos(14, 2, 4)));
+        var giver = (Villager) level.getEntity(search.giver);
+        var spot = search.place();
+        var seeker = player(helper, "rpg-seeker");
+        NpcSocial.setFriendship(seeker, giver, 30);
+        seeker.teleportTo(giver.getX() + 1, giver.getY(), giver.getZ());
+        check(NpcErrands.accept(seeker, data, search) == null, "the search was not accepted");
+        seeker.teleportTo(spot.getX() - 6.5, giver.getY(), spot.getZ() + 0.5);
+        NpcErrands.update(level.getServer(), data);
+        var lying = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(spot).inflate(12, 300, 12),
+                item -> search.id.equals(rpg.medievalrpg.item.ErrandItem.errand(item.getItem())));
+        check(lying.size() == 1, "the keepsake did not appear at the place (" + lying.size() + ")");
+        NpcErrands.update(level.getServer(), data);
+        check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(spot).inflate(12, 300, 12),
+                item -> search.id.equals(rpg.medievalrpg.item.ErrandItem.errand(item.getItem()))).size() == 1,
+                "a second keepsake appeared");
+        seeker.getInventory().add(lying.getFirst().getItem().copy());
+        lying.getFirst().discard();
+        NpcErrands.update(level.getServer(), data);
+        check(search.state == NpcErrands.State.READY_TO_TURN_IN, "carrying the keepsake did not count");
+        seeker.teleportTo(giver.getX() + 1, giver.getY(), giver.getZ());
+        check(NpcErrands.turnIn(seeker, data, search) == null && coins(seeker) == search.copper, "the search was not paid");
+        check(seeker.getInventory().countItem(ModItems.lostKeepsake()) == 0, "the keepsake was not handed back");
+        TestPlayers.leave(player);
+        TestPlayers.leave(seeker);
+        helper.succeed();
+    }
+
+    // A version 2 errands.json keeps its own errands and gains the new default parcels, escorts and searches.
+    @GameTest(template = PLATFORM)
+    public static void errandCatalogVersionTwoGainsNewErrands(GameTestHelper helper) {
+        try {
+            var directory = java.nio.file.Files.createTempDirectory("medievalrpg-errands");
+            var file = directory.resolve("errands.json");
+            java.nio.file.Files.writeString(file, """
+                    { "schema_version": 2, "interval_minutes": 10, "offer_minutes": 20,
+                      "definitions": [ { "id": "custom_iron", "roles": ["smithy"], "type": "gather",
+                        "target": "minecraft:iron_ingot", "min": 2, "max": 3 } ] }
+                    """);
+            var settings = new rpg.medievalrpg.config.ErrandSettings(file);
+            settings.loadAtStartup();
+            var catalog = settings.catalog();
+            check(catalog.intervalMinutes() == 10, "the migration did not keep the file's values");
+            check(catalog.definition("custom_iron").isPresent(), "the migration lost a custom errand");
+            check(catalog.definition("shop_delivery").isPresent() && catalog.definition("home_escort").isPresent()
+                    && catalog.definition("home_lost_keepsake").isPresent(), "the new errands were not added");
+            check(catalog.definition("smith_iron").isEmpty(), "the migration added old default errands");
+            check(java.nio.file.Files.exists(directory.resolve("errands.v2.json")), "no backup of version 2");
+            settings.loadAtStartup();
+            check(settings.catalog().definitions().size() == catalog.definitions().size(), "the migration ran twice");
+        } catch (java.io.IOException failure) {
+            throw new GameTestAssertException("temporary file: " + failure.getMessage());
+        }
+        helper.succeed();
+    }
+
+    /** The same open errand leading to {@code place} instead of the one drawn. */
+    private static NpcErrands.Errand relocate(NpcErrands.Data data, NpcErrands.Errand errand, BlockPos place) {
+        var moved = new NpcErrands.Errand(errand.id, errand.definition, errand.type, place.getX() + "," + place.getZ(),
+                errand.count, errand.copper, errand.xp, errand.friendship, errand.timeLimitTicks, errand.giver,
+                errand.giverName, new BlockPos(errand.village.getX(), place.getY(), errand.village.getZ()),
+                errand.created, errand.offerUntil, errand.funded);
+        moved.targetName = place.getX() + ", " + place.getZ();
+        data.errands.put(moved.id, moved);
+        return moved;
+    }
+
     private static NpcErrands.Errand errandOf(NpcErrands.Data data, Villager villager) {
         return data.errands.values().stream().filter(errand -> errand.giver.equals(villager.getUUID())
                 && errand.state.open()).findFirst().orElseThrow(() -> new GameTestAssertException("no open errand"));

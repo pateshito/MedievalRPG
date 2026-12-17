@@ -82,11 +82,15 @@ public final class NpcRoles {
         return role + "@" + work.asLong();
     }
 
-    /** An adult apprentice of the post's trade, or else an adult neighbour without a trade; null if neither exists. */
+    /**
+     * An adult apprentice of the post's trade, or else an adult neighbour without a trade; null if neither exists.
+     * Among them a schooled one comes first (NpcDaily), then the oldest.
+     */
     static NpcPopulation.Resident successor(NpcPopulation population, Post post) {
         var candidates = population.living.stream().filter(resident -> resident.adult()
                 && resident.role.equals(NEIGHBOR) && post.village().equals(resident.village)).toList();
-        var order = Comparator.comparingInt((NpcPopulation.Resident resident) -> resident.identity.years()).reversed();
+        var order = Comparator.comparing((NpcPopulation.Resident resident) -> resident.schooling >= NpcDaily.SCHOOLED)
+                .thenComparingInt(resident -> resident.identity.years()).reversed();
         return candidates.stream().filter(resident -> resident.trade.equals(post.role())).min(order)
                 .or(() -> candidates.stream().filter(resident -> resident.trade.isEmpty()).min(order))
                 .orElse(null);

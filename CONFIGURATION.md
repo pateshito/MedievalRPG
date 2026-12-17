@@ -58,6 +58,7 @@ En el arranque del servidor se lee `config/medieval_rpg/xp_sources.json` y se ge
 | `fishing_treasure_xp` | 5 | Captura con un tesoro: libro encantado, etiqueta, montura, caparazón de nautilo u objeto encantado. |
 | `trade_xp` | 1 | Compra o venta completada con un residente. |
 | `trade_daily_limit` | 20 | Operaciones con XP por jugador y día del juego. |
+| `profession_multiplier` | 2 | Multiplicador de 1 a 10 para la XP de una actividad de un oficio aprendido: minerales con minería, cultivos con agricultura y compras o ventas con comercio. Es opcional: los archivos antiguos usan 2. |
 
 Solo dan XP los bloques con la etiqueta `c:ores`, que son los que el mod protege contra colocar y romper el mismo bloque. Un mineral roto sin la herramienta adecuada no da XP. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados. Los cambios requieren reiniciar el servidor lógico.
 
@@ -85,6 +86,23 @@ Profesiones: `mining`, `woodcutting`, `farming`, `smithing`, `tailoring`, `cooki
 | Comercio | maestro del gremio (`guild`) | 16 de papel |
 | Caza | guardia del cuartel (`barracks`) | 8 de cuero |
 | Tala | guarda del almacén (`storehouse`) | 16 troncos (`minecraft:logs`) |
+
+### Ventajas de los oficios
+
+Cada oficio aprendido da ventajas que crecen con su rango (100 XP por rango) y llegan al máximo en el rango 20. Un oficio abandonado deja de darlas, y al volver a aprenderlo se recuperan con la XP guardada. Los valores son fijos en el código.
+
+| Oficio | Ventaja al máximo |
+|---|---|
+| Minería | +40 % de velocidad al picar con pico y 20 % de probabilidad de copia de cada botín de mineral natural (nunca del propio bloque con toque de seda). |
+| Tala | +40 % de velocidad con hacha y 20 % de probabilidad de copia de los troncos naturales. |
+| Agricultura | 25 % de probabilidad de copia de cada botín de un cultivo maduro. |
+| Caza | 20 % de probabilidad de copia de cada botín de un animal salvaje adulto. |
+| Herrería | +30 % de durabilidad en herramientas, armas y armaduras de metal fabricadas. |
+| Sastrería | +30 % de durabilidad en armaduras de cuero y 20 % de probabilidad de una alfombra, cama o estandarte de más. |
+| Cocina | 20 % de probabilidad de una ración de más por cada comida cocinada o fabricada. |
+| Comercio | Hasta un 10 % mejor precio al comprar y vender, sumado al de Carisma. |
+
+Además, la XP general de las actividades de un oficio aprendido se multiplica por `profession_multiplier` (2 por defecto, ver «Fuentes de XP»).
 
 Reducir `max_professions` no quita profesiones ya aprendidas, pero impide aprender nuevas hasta quedar por debajo del límite. Un archivo inválido se conserva, se registra el error y se usan los valores predeterminados.
 
@@ -160,7 +178,7 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "interval_minutes": 15,
   "offer_minutes": 30,
   "scope": "village",
@@ -185,13 +203,17 @@ En el arranque del servidor se lee `config/medieval_rpg/errands.json` y se gener
   - `hunt`: matar criaturas (`target` es una criatura, una etiqueta de entidades o `monster`).
   - `explore`: ir a un lugar. `target` es `place`, y `min`/`max` son la distancia en bloques desde la plaza (16 o más). El lugar se sortea al ofrecer el encargo, y cuenta al llegar a 16 bloques de él.
   - `visit`: ir a ver a otro residente de la aldea y volver. `target` es `family` (su pareja, sus padres o sus hijos) o `neighbour` (cualquier otro). Cuenta al llegar a 5 bloques de esa persona; si muere, el encargo fracasa.
+  - `transport`: llevar un paquete a otro residente y volver a cobrar. `target` es `family`, `neighbour` o `workshop` (un adulto con tienda o taller, de otro oficio). El paquete se entrega al aceptar, hace falta sitio en el inventario, y se entrega solo al llegar a 5 bloques de esa persona con él encima.
+  - `escort`: acompañar al aldeano que lo pide hasta un lugar (`target` `place`, distancia `min`–`max`). El aldeano sigue al jugador mientras dure el encargo, se queda esperando si el jugador se aleja más de 32 bloques, y el encargo queda listo cuando llega a 8 bloques del lugar. Si muere por el camino, fracasa.
+  - `recover`: encontrar algo que el aldeano perdió en un lugar (`target` `place`). El objeto aparece en el suelo, brillando, cuando el jugador llega a 24 bloques del lugar, y vuelve a aparecer si desaparece. Se entrega al aldeano.
+  - Los paquetes y los objetos perdidos solo sirven para su encargo: desaparecen del inventario cuando el encargo termina de cualquier forma.
 - `traits` (opcional) triplica el peso cuando el carácter del aldeano es uno de la lista (`patient`, `curious`, `reserved`, `cheerful`, `grumpy`, `proud`, `shy`). `with_children: true` lo triplica cuando el aldeano tiene hijos pequeños.
 
 - Cada definición tiene un `id` único y los `roles` que la ofrecen: `smithy`, `farm`, `market`, `inn`, `guild`, `instructor`, `barracks`, `town_hall`, `storehouse`, `home` (vecinos) o `*` (cualquiera).
 - La cantidad se sortea entre `min` y `max` (1–256). La recompensa es `base_copper + copper_per_unit × cantidad` cobres. `xp` es la XP RPG, `friendship` la amistad que se gana (0–20, 3 por defecto), `time_limit_minutes` el plazo para terminar una vez aceptado (0 = sin plazo) y `weight` el peso al sortear (1–100).
 - Al cargar se comprueba que existen los objetos y entidades nombrados. Para mostrar bien el nombre de una etiqueta nueva, añade la traducción `errand.medievalrpg.target.tag.<namespace>.<ruta>`.
 
-Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos.
+Un `errands.json` con `schema_version` 1 se mueve a `errands.v1.json` y se genera el catálogo nuevo con los tipos nuevos. Uno con `schema_version` 2 se copia a `errands.v2.json` y se le añaden los encargos predeterminados de transporte, escolta y objetos perdidos cuyo `id` no use; el resto del archivo se conserva.
 
 ## Gremios
 
@@ -199,7 +221,7 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "contract_interval_minutes": 20,
   "contract_offer_minutes": 120,
   "max_contracts_per_village": 4,
@@ -207,7 +229,11 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
   "rank_thresholds": [0, 50, 150, 300, 600, 1000, 1600],
   "contracts": [
     { "id": "d_iron", "type": "gather", "target": "minecraft:iron_ingot", "min": 16, "max": 24,
-      "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 }
+      "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 },
+    { "id": "smith_gold", "type": "gather", "target": "minecraft:gold_ingot", "min": 8, "max": 16,
+      "base_copper": 80, "copper_per_unit": 20, "xp": 150, "rank": "C", "reputation": 25, "guild": "smiths" },
+    { "id": "c_raid_party", "type": "hunt", "target": "minecraft:pillager", "min": 8, "max": 12,
+      "base_copper": 150, "copper_per_unit": 20, "xp": 250, "rank": "C", "reputation": 30, "coop": true }
   ]
 }
 ```
@@ -216,6 +242,11 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 - `rank_thresholds` es la reputación de cada rango, de E a SS: siete valores crecientes que empiezan en 0.
 - Cada contrato tiene `type` `gather`, `craft`, `hunt` o `explore` (no `visit`), con los mismos campos que un encargo, más `rank` (el rango mínimo: E, D, C, B, A, S o SS) y `reputation` (la que da al entregarlo). En `explore`, `min` y `max` admiten hasta 1000 bloques; en los demás, hasta 256 unidades.
 - `starting_treasury` es la tesorería inicial de cada gremio. Una vez al día, si está por debajo, recupera una décima parte de ese valor.
+- `guild` (opcional) dice qué gremio publica el contrato. Vacío es el gremio de aventureros (tablero y maestro del gremio); `merchants`, `smiths` y `mages` son los gremios temáticos, que funcionan en edificios que ya existen y los dirige el trabajador del mercado, el herrero o el instructor de clase. Cada gremio temático tiene su propia inscripción, reputación, rangos y tesorería, y sus contratos solo se ven y se entregan hablando con quien lo dirige.
+- Ventajas de los gremios temáticos por rango (E = 0 … SS = 6): los mercaderes dan un 2 % de mejor precio por rango con todos los vecinos de su aldea; los herreros, un 4 % por rango en la herrería; los magos acortan los tiempos de recarga de las habilidades un 3 % por rango (cuenta el mejor rango entre todas las aldeas). La suma de las ventajas de precio, el Carisma y el oficio de comercio no pasa del 50 %.
+- `coop: true` (solo en cacerías) hace un contrato compartido: después de que alguien lo acepte, hasta dos miembros más pueden unirse desde el mismo sitio. Cuentan las muertes de todos, cualquiera puede entregarlo, todos reciben la XP y la reputación, y el dinero se reparte a partes iguales en la bolsa de cada uno (si no cabe, se lo queda quien entrega). Si quien lo aceptó lo abandona, sigue el primer ayudante.
+
+Un `guilds.json` con `schema_version` 1 se copia a `guilds.v1.json` y se le añaden los contratos predeterminados de los gremios temáticos y las cacerías compartidas cuyo `id` no use; el resto del archivo se conserva.
 
 ## Interfaz (cliente)
 

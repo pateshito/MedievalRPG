@@ -130,7 +130,8 @@ public final class SkillService {
     }
 
     public static int cooldownTicks(ServerPlayer player, SkillCatalog.Skill skill) {
-        return (int) Math.round(skill.cooldown() * TICKS_PER_SECOND * (1 - bonus(player, "cooldown")));
+        return (int) Math.round(skill.cooldown() * TICKS_PER_SECOND * (1 - bonus(player, "cooldown"))
+                * rpg.medievalrpg.npc.NpcGuilds.cooldownFactor(player));
     }
 
     /** Damage or healing before bonuses: base + per point × effective points, plus weapon damage if asked. */

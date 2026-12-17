@@ -162,7 +162,7 @@ public final class TrainingService {
         }
     }
 
-    private static boolean wild(Mob mob) {
+    static boolean wild(Mob mob) {
         return mob.getSpawnType() != null && WILD_SPAWNS.contains(mob.getSpawnType());
     }
 

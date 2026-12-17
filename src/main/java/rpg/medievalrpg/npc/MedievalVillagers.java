@@ -209,6 +209,14 @@ public final class MedievalVillagers {
             return;
         }
         if (!player.getMainHandItem().isEmpty()) return;
+        if (target instanceof Villager villager && villager.getPersistentData().getString(NpcLife.ROLE).equals("barracks")) {
+            var guard = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
+            if (guard != null && guard.alive && NpcLaw.surrender(player.serverLevel(), player, guard.village)) {
+                event.setCancellationResult(InteractionResult.SUCCESS);
+                event.setCanceled(true);
+                return;
+            }
+        }
         if (target instanceof Villager villager) {
             if (player.isShiftKeyDown() && NpcLife.showFamily(player, villager)) {
                 event.setCancellationResult(InteractionResult.SUCCESS);

@@ -126,6 +126,8 @@ public final class Medievalrpg {
         gameBus.addListener(life::onVillagerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcSocial::onConversationTick);
         gameBus.addListener(NpcGuards::onTick);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onPlace);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onBreak);
         gameBus.addListener(EventPriority.LOWEST, life::onDeath);
         gameBus.addListener(life::onDamage);
         gameBus.addListener(villagers::onTalk);
@@ -144,6 +146,7 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, quests::onKill);
         gameBus.addListener(rpg.medievalrpg.npc.NpcErrands::onServerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcLogistics::onServerTick);
+        gameBus.addListener(rpg.medievalrpg.npc.NpcCaravans::onServerTick);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcErrands::onKill);
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
@@ -175,6 +178,11 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
         gameBus.addListener(EventPriority.LOWEST, training::onCrafted);
         gameBus.addListener(EventPriority.LOWEST, training::onSmelted);
+        gameBus.addListener(rpg.medievalrpg.player.training.ProfessionPerks::onPlayerTick);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onBlockDrops);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onLivingDrops);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.training.ProfessionPerks::onCrafted);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.training.ProfessionPerks::onSmelted);
         gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.accessory.Accessories::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.economy.Wallet::onPickup);

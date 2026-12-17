@@ -99,6 +99,12 @@ public final class ModAttachments {
                     .serialize(Codec.LONG.listOf().xmap(HashSet::new, java.util.ArrayList::new), placed -> !placed.isEmpty())
                     .build());
 
+    /** Doors, beds, chests and workstations a player placed: breaking them is not vandalism (NpcLaw). */
+    public static final Supplier<AttachmentType<Set<Long>>> PLAYER_BUILT =
+            TYPES.register("player_built", () -> AttachmentType.<Set<Long>>builder(() -> new HashSet<>())
+                    .serialize(Codec.LONG.listOf().xmap(HashSet::new, java.util.ArrayList::new), placed -> !placed.isEmpty())
+                    .build());
+
     public static final Supplier<AttachmentType<Optional<NpcIdentity>>> NPC_IDENTITY =
             TYPES.register("npc_identity", () -> AttachmentType.<Optional<NpcIdentity>>builder(Optional::empty)
                     .serialize(NpcIdentity.CODEC.xmap(Optional::of, Optional::orElseThrow), Optional::isPresent)

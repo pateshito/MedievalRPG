@@ -83,6 +83,23 @@ public final class ModItems {
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path));
     }
 
+    private static final DeferredItem<rpg.medievalrpg.item.ErrandItem> ERRAND_PARCEL = ITEMS.registerItem("errand_parcel",
+            rpg.medievalrpg.item.ErrandItem::new, new Item.Properties().stacksTo(1).fireResistant());
+    private static final DeferredItem<rpg.medievalrpg.item.ErrandItem> LOST_KEEPSAKE = ITEMS.registerItem("lost_keepsake",
+            rpg.medievalrpg.item.ErrandItem::new, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.UNCOMMON));
+
+    public static Item heartyStew() {
+        return HEARTY_STEW.get();
+    }
+
+    public static Item errandParcel() {
+        return ERRAND_PARCEL.get();
+    }
+
+    public static Item lostKeepsake() {
+        return LOST_KEEPSAKE.get();
+    }
+
     public static CoinPouchItem coinPouch() {
         return COIN_POUCH.get();
     }

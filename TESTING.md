@@ -372,6 +372,29 @@ No probado en el cliente: una aldea durante un día completo (vecinos dentro de 
 
 No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
 
+## Contenido y sistemas sin arte
+
+`./gradlew --offline build` termina bien. `FoundationChecks` exige ahora 200 habilidades, 20 por clase con 10 activas, y comprueba que, sin puntos invertidos, cada combinación de raza y clase puede pagar todas las activas de su clase. Esa comprobación bajó el coste de siete habilidades nuevas que superaban el mínimo (por ejemplo, la Lluvia de flechas de un arquero, que necesita 19 de estamina). `./gradlew --offline runGameTestServer` pasa los 66 casos obligatorios. Los nuevos son:
+
+| Caso | Comprueba |
+|---|---|
+| `professionPerksScaleWithRank` (`ContentTests`) | La velocidad de picar, el botín extra y la durabilidad de lo fabricado crecen con el rango, también en una mesa de trabajo real. |
+| `transportParcelDeliveredAndPaid`, `escortAndLostKeepsake`, `errandCatalogVersionTwoGainsNewErrands` (`ErrandTests`) | Entregar un paquete, escoltar a un vecino, recuperar un objeto perdido y migrar `errands.json` de la versión 2 a la 3. |
+| `crimesAlertGuardsAndFinesClearThem` (`VillageSystemsTests`) | La agresión y el vandalismo suman notoriedad, los guardias reciben el aviso y la multa lo borra todo. |
+| `workersLodgeAtTheInnAndTheStorekeeperWalks` | Los trabajadores sin cama duermen en la posada y el porteador recorre los talleres a pie. |
+| `schoolLunchAndFeast` | Lecciones de los niños, comida en la posada y fiesta del séptimo día. |
+| `caravanTradesWithAnotherVillage` | La caravana carga solo el excedente, tarda según la distancia, ofrece la escolta, vende, compra lo que les falta a los talleres y vuelve con mercancía y dinero. |
+| `themedGuildsPostTheirOwnContractsAndGivePerks` (`GuildTests`) | El herrero publica contratos del gremio de herreros, que exigen ser miembro de ese gremio. Las ventajas de precio y de recarga corresponden al rango. |
+| `sharedHuntsSplitTheWork` | Un segundo miembro se une a una cacería compartida, puede entregarla y los dos reciben la reputación. |
+| `guildCatalogVersionOneGainsThemedContracts` | Migración de `guilds.json` de la versión 1 a la 2 con copia de seguridad. |
+
+No probado en el cliente:
+
+- El texto de las habilidades nuevas y sus iconos (objetos vanilla).
+- El nombre del gremio temático en el diario y el contador de grupo.
+- El refugio de los vecinos durante una alerta.
+- La búsqueda de la aldea de destino de las caravanas en semillas reales.
+
 ## Revisión y pulido
 
 `./gradlew --offline build` termina bien. `FoundationChecks` exige ahora 100 habilidades, 10 por clase, con sus traducciones, y escribe y relee los catálogos por defecto de `guilds.json`, `errands.json`, `trade.json`, `professions.json` y `xp_sources.json`: así se detectó que el `guilds.json` por defecto no se podía escribir. `./gradlew --offline runGameTestServer` pasa los 55 casos obligatorios. Nuevo en `SkillTests`:

@@ -10,12 +10,14 @@ import java.util.Map;
 
 /**
  * How much general RPG XP each activity gives (DISEÑO_PROGRESION.md, section 2). Loaded from {@code xp_sources.json}.
- * Profession XP is separate and is not affected.
+ * Profession XP is separate and is not affected. An activity of a profession the player has learned (ores for mining,
+ * crops for farming, trades for trading) gives {@link #professionMultiplier} times its general XP.
  */
 public record XpSources(double monsterHealthFactor, Map<ResourceLocation, Integer> oreXp, int defaultOreXp, int cropXp,
-                        int fishingXp, int fishingTreasureXp, int tradeXp, int tradeDailyLimit) {
+                        int fishingXp, int fishingTreasureXp, int tradeXp, int tradeDailyLimit,
+                        double professionMultiplier) {
     public static final int REWARD_LIMIT = 10_000;
-    public static final XpSources DEFAULT = new XpSources(0.5, defaultOres(), 1, 1, 2, 5, 1, 20);
+    public static final XpSources DEFAULT = new XpSources(0.5, defaultOres(), 1, 1, 2, 5, 1, 20, 2.0);
     public static final Codec<XpSources> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.validate(version -> version == 1
                     ? DataResult.success(version)
@@ -29,9 +31,11 @@ public record XpSources(double monsterHealthFactor, Map<ResourceLocation, Intege
             Codec.intRange(0, REWARD_LIMIT).fieldOf("fishing_xp").forGetter(XpSources::fishingXp),
             Codec.intRange(0, REWARD_LIMIT).fieldOf("fishing_treasure_xp").forGetter(XpSources::fishingTreasureXp),
             Codec.intRange(0, REWARD_LIMIT).fieldOf("trade_xp").forGetter(XpSources::tradeXp),
-            Codec.intRange(0, 10_000).fieldOf("trade_daily_limit").forGetter(XpSources::tradeDailyLimit)
-    ).apply(instance, (version, health, ores, defaultOre, crop, fishing, treasure, trade, limit) ->
-            new XpSources(health, ores, defaultOre, crop, fishing, treasure, trade, limit)));
+            Codec.intRange(0, 10_000).fieldOf("trade_daily_limit").forGetter(XpSources::tradeDailyLimit),
+            Codec.doubleRange(1, 10).optionalFieldOf("profession_multiplier", 2.0)
+                    .forGetter(XpSources::professionMultiplier)
+    ).apply(instance, (version, health, ores, defaultOre, crop, fishing, treasure, trade, limit, profession) ->
+            new XpSources(health, ores, defaultOre, crop, fishing, treasure, trade, limit, profession)));
 
     public XpSources {
         oreXp = Map.copyOf(oreXp);

@@ -265,7 +265,14 @@ public final class NpcLife {
             return;
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (resident != null && resident.alive && takeShelter(level, resident, villager)) return;
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
+            if (NpcLogistics.carry(level, resident, villager)) return;
+            var leader = NpcErrands.escortLeader(level, villager.getUUID());
+            if (leader != null) {
+                NpcErrands.follow(villager, leader);
+                return;
+            }
             NpcRoutine.applySchedule(level, resident, villager);
             if (!NpcWork.confine(level, resident, villager)) {
                 NpcRoutine.keepNearHome(resident, villager, level.getDayTime());
@@ -280,10 +287,12 @@ public final class NpcLife {
         var population = NpcPopulation.get(level);
         if (level.getGameTime() % 200 == 0) {
             NpcRoles.fillVacancies(population);
+            if (level.getGameTime() % 1_200 == 0) NpcWork.lodgeWorkers(level, population);
             for (var post : NpcRoles.missingInstructors(population)) {
                 spawnInstructor(level, post);
             }
         }
+        if (level.getGameTime() % 100 == 0) NpcDaily.maybeLunch(level, population);
         int budget = Math.min(8, population.living.size());
         for (int index = 0; index < budget && !population.living.isEmpty(); index++) {
             population.cursor %= population.living.size();
@@ -337,8 +346,28 @@ public final class NpcLife {
         return !villager.isBaby() && NpcRoles.INSTRUCTOR.equals(villager.getPersistentData().getString(ROLE));
     }
 
+    /**
+     * During an alert every resident but the guards and anyone on an escort runs home and stays there; without a home it
+     * goes to the village centre. Returns whether the resident is sheltering.
+     */
+    static boolean takeShelter(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
+        if (resident.role.equals("barracks") || !NpcGuards.alerted(level, resident.village)
+                || NpcErrands.escortLeader(level, resident.id) != null || villager.isSleeping() || villager.isPassenger()) {
+            return false;
+        }
+        var shelter = resident.home != null ? resident.home : resident.village;
+        var brain = villager.getBrain();
+        if (villager.blockPosition().closerThan(shelter, 2.5)) {
+            brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        } else {
+            brain.setMemory(MemoryModuleType.WALK_TARGET, new net.minecraft.world.entity.ai.memory.WalkTarget(shelter, 0.7F, 1));
+        }
+        return true;
+    }
+
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
-        if (resident.role.equals("barracks")) return;
+        if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null
+                || NpcGuards.alerted(level, resident.village) || NpcLogistics.onTrip(resident.id)) return;
         var brain = villager.getBrain();
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
             brain.setSchedule(CHILD_SCHEDULE);
@@ -373,8 +402,12 @@ public final class NpcLife {
             target = resident.home != null ? resident.home : resident.village;
         } else if (resident.adult() && resident.work != null && time >= 2_000 && time < 9_500) {
             target = NpcWork.work(level, resident, villager);
+        } else if (NpcDaily.feast(level.getDayTime()) && !NpcWork.confined(resident)) {
+            target = resident.village;
+            near = 5;
         } else if (!resident.adult() && time >= 2_000 && time < 6_000) {
             target = destination(population, resident, "guild");
+            NpcDaily.lesson(level, population, resident, villager);
         } else if (!resident.adult() && time < 8_500 && brain.isActive(Activity.PLAY)) {
             // Let vanilla seek and play with other children.
             return;
@@ -589,14 +622,29 @@ public final class NpcLife {
         if (event.getEntity() instanceof Villager villager && villager.level() instanceof ServerLevel level) {
             var population = NpcPopulation.get(level);
             var resident = population.residents.get(villager.getUUID());
-            if (resident != null && resident.alive) population.died(resident);
+            if (resident != null && resident.alive) {
+                if (event.getSource().getEntity() instanceof ServerPlayer player) {
+                    NpcLaw.crime(level, player, resident.village, NpcLaw.MURDER, "murder");
+                }
+                population.died(resident);
+            }
         }
     }
 
     public void onDamage(LivingDamageEvent.Post event) {
-        if (event.getEntity() instanceof Villager villager && villager.level() instanceof ServerLevel level
-                && event.getSource().getEntity() instanceof ServerPlayer player && event.getNewDamage() > 0) {
+        if (!(event.getEntity() instanceof Villager villager) || !(villager.level() instanceof ServerLevel level)
+                || event.getNewDamage() <= 0) {
+            return;
+        }
+        var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (event.getSource().getEntity() instanceof ServerPlayer player) {
             changeRelation(level, villager, player, -8, 20);
+            if (resident != null && resident.alive && villager.isAlive()) {
+                NpcLaw.crime(level, player, resident.village, NpcLaw.ASSAULT, "assault");
+            }
+        } else if (resident != null && event.getSource().getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker) {
+            NpcGuards.alert(level, resident.village, attacker);
         }
     }
 

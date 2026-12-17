@@ -832,6 +832,7 @@ public final class StarterSettlement {
         var plan = site.plan();
         int count = 0;
         var takenBeds = new java.util.HashSet<BlockPos>();
+        int homeless = 0;
         for (var plot : plan.plots()) {
             if (plot.role() == StarterVillagePlan.Role.PLAZA) {
                 continue;
@@ -867,6 +868,7 @@ public final class StarterSettlement {
                 if (workArea != null && plot.role() != StarterVillagePlan.Role.BARRACKS) {
                     bed = TemplateFurnishing.workerBed(level, plot, layout.at(template.entrance()), assignment, takenBeds);
                     if (bed != null) takenBeds.add(bed);
+                    else homeless++;
                 }
                 if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
                         NpcRoles.profession(role), workArea, bed)) {
@@ -875,6 +877,19 @@ public final class StarterSettlement {
             }
             if (plot.role() == StarterVillagePlan.Role.GUILD) {
                 placeGuildBoard(level, layout.at(template.entrance()), front);
+            }
+        }
+        // Workers whose shed or stall has no room for a bed (the farmer, the tailor) sleep at the inn: make sure it
+        // has a free bed for each. NpcWork.lodgeWorkers assigns them.
+        for (var plot : plan.plots()) {
+            if (plot.role() != StarterVillagePlan.Role.INN || homeless == 0) continue;
+            var layout = TemplatePlacement.at(plot, site.floors().get(plot));
+            var template = plot.template();
+            for (int spare = 0; spare < homeless; spare++) {
+                var bed = TemplateFurnishing.workerBed(level, plot, layout.at(template.entrance()),
+                        layout.at(template.assignment()), takenBeds);
+                if (bed == null) break;
+                takenBeds.add(bed);
             }
         }
         return count;

@@ -25,21 +25,34 @@ import java.util.function.Predicate;
  * {@code craft} errand does the same with something the player has to make; a {@code hunt} errand asks the player to
  * kill creatures; an {@code explore} errand sends the player to a place {@code min}–{@code max} blocks from the
  * village; a {@code visit} errand sends the player to another resident ({@value #FAMILY}: a relative of the giver, or
- * {@value #NEIGHBOUR}: anyone else in the village) and back. Times are minutes of active server time.
+ * {@value #NEIGHBOUR}: anyone else in the village) and back. A {@code transport} errand hands the player a parcel for
+ * another resident ({@value #FAMILY}, {@value #NEIGHBOUR} or {@value #WORKSHOP}: someone who keeps a shop or workshop);
+ * an {@code escort} errand asks the player to walk the giver safely to a place {@code min}–{@code max} blocks away; a
+ * {@code recover} errand sends the player to find something the giver lost that far away and bring it back. Times are
+ * minutes of active server time.
  */
 public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMinutes, String scope,
                             int activeRadius, int maxAvailablePerVillage, int maxActivePerPlayer,
                             List<Definition> definitions) {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
     public static final String GATHER = "gather";
     public static final String CRAFT = "craft";
     public static final String HUNT = "hunt";
     public static final String EXPLORE = "explore";
     public static final String VISIT = "visit";
-    public static final List<String> TYPES = List.of(GATHER, CRAFT, HUNT, EXPLORE, VISIT);
+    public static final String TRANSPORT = "transport";
+    public static final String ESCORT = "escort";
+    public static final String RECOVER = "recover";
+    public static final List<String> TYPES = List.of(GATHER, CRAFT, HUNT, EXPLORE, VISIT, TRANSPORT, ESCORT, RECOVER);
+    /** Types that lead to a place picked when the offer is made. */
+    public static final List<String> PLACE_TYPES = List.of(EXPLORE, ESCORT, RECOVER);
+    /** Types that lead to another resident. */
+    public static final List<String> PERSON_TYPES = List.of(VISIT, TRANSPORT);
     /** Visit targets. */
     public static final String FAMILY = "family";
     public static final String NEIGHBOUR = "neighbour";
+    /** Transport target: a resident with a shop or workshop. */
+    public static final String WORKSHOP = "workshop";
     /** Explore target: a place picked at random when the offer is made. */
     public static final String PLACE = "place";
     /** Hunt target that counts every hostile monster. */
@@ -87,9 +100,9 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
             return GATHER.equals(type) || CRAFT.equals(type);
         }
 
-        /** The player is sent somewhere: the number asked is a distance, and only one visit counts. */
+        /** The player is sent somewhere or to someone: the number asked is a distance, and the errand counts once. */
         public boolean travel() {
-            return EXPLORE.equals(type) || VISIT.equals(type);
+            return PLACE_TYPES.contains(type) || PERSON_TYPES.contains(type);
         }
 
         boolean servesRole(String role) {
@@ -152,7 +165,18 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
                     List.of("shy", "reserved"), false),
             new Definition("family_help", List.of("home"), VISIT, FAMILY, 1, 1, 20, 0, 30, 6, 0, 1, List.of(), true),
             new Definition("neighbour_errand", List.of(ANY_ROLE), VISIT, NEIGHBOUR, 1, 1, 10, 0, 20, 4, 0, 1,
-                    List.of("cheerful", "curious"), false)));
+                    List.of("cheerful", "curious"), false),
+            // Parcels to carry, neighbours to escort and lost things to find.
+            new Definition("shop_delivery", List.of("market", "farm", "smithy", "inn", "storehouse"), TRANSPORT, WORKSHOP,
+                    1, 1, 20, 0, 30, 4, 0, 2, List.of("proud"), false),
+            new Definition("family_parcel", List.of("home"), TRANSPORT, FAMILY, 1, 1, 15, 0, 25, 6, 0, 1,
+                    List.of("reserved"), true),
+            new Definition("home_escort", List.of("home"), ESCORT, PLACE, 30, 60, 40, 0, 50, 6, 20, 1,
+                    List.of("shy", "patient"), false),
+            new Definition("home_lost_keepsake", List.of("home", "inn", "market"), RECOVER, PLACE, 40, 100, 30, 0, 40, 6,
+                    0, 1, List.of("curious", "cheerful"), false),
+            new Definition("guild_lost_satchel", List.of("guild", "instructor"), RECOVER, PLACE, 80, 160, 45, 0, 60, 4, 0,
+                    1, List.of(), false)));
 
     private static Definition craft(String id, List<String> roles, String target, int min, int max, long base,
                                     long perUnit, int xp, List<String> traits) {
@@ -198,11 +222,16 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
             if (!TYPES.contains(definition.type)) {
                 return DataResult.error(() -> id + ": type must be one of " + TYPES);
             }
-            if (EXPLORE.equals(definition.type) && (!definition.target.equals(PLACE) || definition.min < 16)) {
-                return DataResult.error(() -> id + ": an explore errand needs the target \"place\" and min of 16 or more");
+            if (PLACE_TYPES.contains(definition.type) && (!definition.target.equals(PLACE) || definition.min < 16)) {
+                return DataResult.error(() -> id + ": an " + definition.type
+                        + " errand needs the target \"place\" and min of 16 or more");
             }
             if (VISIT.equals(definition.type) && !definition.target.equals(FAMILY) && !definition.target.equals(NEIGHBOUR)) {
                 return DataResult.error(() -> id + ": a visit errand needs the target \"family\" or \"neighbour\"");
+            }
+            if (TRANSPORT.equals(definition.type) && !definition.target.equals(FAMILY)
+                    && !definition.target.equals(NEIGHBOUR) && !definition.target.equals(WORKSHOP)) {
+                return DataResult.error(() -> id + ": a transport errand needs the target \"family\", \"neighbour\" or \"workshop\"");
             }
             if (definition.roles.isEmpty()) return DataResult.error(() -> id + ": no roles");
             if (definition.max < definition.min) return DataResult.error(() -> id + ": max below min");
@@ -257,6 +286,9 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
     static ItemStack icon(String type, String target) {
         if (EXPLORE.equals(type)) return new ItemStack(Items.COMPASS);
         if (VISIT.equals(type)) return new ItemStack(Items.PAPER);
+        if (TRANSPORT.equals(type)) return new ItemStack(rpg.medievalrpg.registry.ModItems.errandParcel());
+        if (ESCORT.equals(type)) return new ItemStack(Items.LEAD);
+        if (RECOVER.equals(type)) return new ItemStack(rpg.medievalrpg.registry.ModItems.lostKeepsake());
         if (HUNT.equals(type)) {
             if (!target.equals(ANY_MONSTER) && !target.startsWith("#")) {
                 var egg = net.minecraft.world.item.SpawnEggItem.byId(
@@ -275,8 +307,8 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
 
     /** Translation key of what is asked: an item, a creature, any monster or a tag. */
     static String label(String type, String target) {
-        if (EXPLORE.equals(type)) return "errand.medievalrpg.target.place";
-        if (VISIT.equals(type)) return "errand.medievalrpg.target.person";
+        if (PLACE_TYPES.contains(type)) return "errand.medievalrpg.target.place";
+        if (PERSON_TYPES.contains(type)) return "errand.medievalrpg.target.person";
         if (target.equals(ANY_MONSTER)) return "errand.medievalrpg.target.monster";
         if (target.startsWith("#")) {
             return "errand.medievalrpg.target.tag." + target.substring(1).replace(':', '.').replace('/', '.');

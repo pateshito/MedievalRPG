@@ -41,7 +41,8 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [x] Menú del personaje con el diseño A «Libro», elegido por el usuario: pestañas Resumen, Atributos, Estadísticas y Habilidades, con arrastre a Z, X y C y pasivas que se activan o desactivan.
 - [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
 - [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
-- [ ] Completar el catálogo hasta 10 activas y 10 pasivas por clase, por tandas (tercera tanda hecha en la revisión posterior a la fase 14: 10 por clase, 5 activas y 5 pasivas).
+- [x] Completar el catálogo hasta 10 activas y 10 pasivas por clase: la cuarta tanda añade 100 habilidades, 10 por clase, de los niveles 31 a 49. GameTest `everySkillIsWiredAndUsable` y `FoundationChecks` (200 habilidades, 20 por clase con 10 activas).
+- [ ] Iconos propios para las 200 habilidades (ahora usan objetos vanilla) y probar en el cliente el texto de las pasivas nuevas de velocidad de ataque y caída segura.
 - [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
 - [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
 - [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
@@ -91,7 +92,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
 - [x] Profesiones aprendidas con un maestro y una entrega, máximo 2, abandono gratis conservando la XP (`DISEÑO_PROGRESION.md`, bloque 4). Seis profesiones nuevas con XP propia. GameTest `professionsLearnedFromMasters`.
 - [ ] Probar en el cliente la pestaña «Oficio» y las fuentes de XP de herrería, sastrería y cocina.
-- [ ] Ventajas de cada profesión (velocidad, productos, recetas) y menú, recetas y habilidades.
+- [x] Ventajas de cada oficio según su rango: velocidad con pico y hacha, botín extra de minerales, troncos, cultivos y caza, durabilidad en lo fabricado por herreros y sastres, raciones de más para cocineros y mejores precios para comerciantes. La XP general de las actividades de un oficio aprendido se duplica (`profession_multiplier`). GameTest `professionPerksScaleWithRank`.
+- [ ] Recetas propias y habilidades de oficio, y mostrar las ventajas en la pestaña «Oficio» (necesita revisión en el cliente).
 - [ ] Ampliar el catálogo de profesiones y maestrías según la especificación.
 
 ## Fase 7 — NPC y apariencias · En progreso
@@ -130,7 +132,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] GameTest de familia, nacimiento, crecimiento, fallecimiento, afinidad y persistencia. Migración y reinicio de un mundo anterior en una copia de servidor dedicado.
 - [x] Verificar la apertura de la ficha familiar con Mayús y clic derecho y el recorrido autónomo de un niño hasta su cama asignada en el cliente.
 - [x] Horario infantil con visita al gremio, juego vanilla, visita a familiares y descanso temprano. Una comida consume pan del inventario para recuperar salud.
-- [ ] Completar la escuela independiente, ampliar las necesidades y los eventos sociales, y medir rendimiento con varios jugadores.
+- [x] Escuela: por la mañana los niños reciben una lección al día si están cerca del instructor o del maestro del gremio, y un adulto con 5 lecciones tiene preferencia para un puesto vacante. Comida: a mediodía la posada sirve una ración de lo que ha cocinado a cada adulto que no ha comido ni lleva pan, guarda dos raciones para viajeros y recupera los cuencos. Fiesta: cada séptimo atardecer los vecinos y los niños se reúnen en la plaza (`NpcDaily`). GameTest `schoolLunchAndFeast`.
+- [ ] Escuela en un edificio propio (necesita arte), más necesidades y eventos sociales, y medir rendimiento con varios jugadores.
 - [ ] Reconciliar producción y consumo abstractos cuando estén disponibles las cadenas de la fase 10.
 
 ## Fase 10 — Profesiones de NPC · En progreso
@@ -152,9 +155,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Rutina hogareña: los vecinos pasan el día en su casa y alrededor de ella, y cada día algunos hacen un recado al mercado, la herrería o la posada. Sin reuniones vanilla en la campana, y cotilleos casi solo en familia.
 - [ ] Revisar en el cliente una aldea durante un día completo: vecinos en casa, recados a los comercios y sucesión tras la muerte de un trabajador.
 - [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
-- [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
+- [x] Camas para el granjero y el sastre: duermen en una cama libre de la posada. Las aldeas nuevas ponen una cama de más en la posada por cada trabajador sin sitio, y en las existentes se les asigna una libre si la hay. GameTest `workersLodgeAtTheInnAndTheStorekeeperWalks`.
 - [x] Conectar inventarios de trabajo, transportistas y almacén (reparto abstracto de `NpcLogistics`, fase 11).
-- [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
+- [x] Alertas coordinadas: un guardia que ve una amenaza, un vecino herido por un monstruo o un delito avisan a todos los guardias en 48 bloques, y los demás vecinos corren a casa mientras dure la alerta. Delitos (`NpcLaw`): agredir (6), matar (50) o romper puertas, camas, cofres, barriles, campanas, estandartes o puestos de trabajo de la aldea (4) suben la notoriedad, que baja un punto por minuto. Con 10 o más los guardias atacan al jugador y nadie le vende; entregarse a un guardia y pagar 10 cobres por punto lo borra. Lo que coloca el jugador es suyo. GameTest `crimesAlertGuardsAndFinesClearThem`.
+- [ ] Probar en el cliente la persecución de los guardias y el refugio de los vecinos durante un ataque real.
 
 ## Fase 11 — Comercio y economía · Implementación jugable probada
 
@@ -171,7 +175,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Recompensas de los encargos en monedas, monedas recogidas directas a la bolsa y reparto del almacén entre talleres, pagado y sin crear mercancía (`NpcLogistics`).
 - [x] GameTests `servicesRepairHealAndLodge`, `pricesFollowSupplyAndDemand` y `storehouseCarriesSurplusToWorkshops`.
 - [ ] Probar en el cliente la pestaña «Servicios», la recogida a la bolsa y el reparto del almacén durante un día.
-- [ ] Porteadores que caminen de verdad entre el almacén y los talleres, y comercio entre aldeas (caravanas).
+- [x] Porteador: de día el guarda del almacén recorre a pie los talleres que tienen algo que recoger o recibir y hace el intercambio al llegar. Si no llega en un minuto, o de noche, se liquida sin caminar.
+- [x] Caravanas a la aldea vanilla más cercana (64 chunks, a más de 160 bloques): cada 3 días el almacén manda lo que tiene por encima de 16 de cada cosa, lo vende al precio de compra del almacén y vuelve con lo que más falta a los talleres (un 25 % más caro) y el dinero sobrante. El viaje no se camina: 1 minuto por cada 120 bloques, de 2 a 20 por tramo. Sin escolta hay un 20 % de asalto en cada tramo; el guarda del almacén pide escolta para el primer tramo del camino y, si se completa, el viaje es seguro. Comando `/rpg caravans list`. GameTest `caravanTradesWithAnotherVillage`.
+- [ ] Caravana visible (carreta y animales) que salga y entre caminando, y probar en el cliente la búsqueda de destino en semillas reales.
 
 ## Fase 12 — Misiones dinámicas · Implementación inicial probada
 
@@ -186,7 +192,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Más tipos: exploración (`explore`), búsqueda de personas y ayuda familiar (`visit`) y fabricación (`craft`).
 - [x] Encargos según la situación familiar y la personalidad, y marcadores de los encargos propios en Xaero's Minimap (`XaeroErrandTargets`).
 - [x] GameTests `visitErrandLeadsToARelative` y `exploreErrandAndDeadPersonFails`.
-- [ ] Escolta, transporte de mercancías y recuperación de objetos perdidos.
+- [x] Transporte de paquetes a otro taller o a la familia (`transport`), escolta de un vecino hasta un lugar (`escort`) y recuperación de un recuerdo perdido que aparece en el suelo al acercarse (`recover`). `errands.json` pasa a la versión 3 y uno de versión 2 recibe los encargos nuevos sin perder los propios. GameTests `transportParcelDeliveredAndPaid`, `escortAndLostKeepsake` y `errandCatalogVersionTwoGainsNewErrands`.
+- [ ] Texturas propias para el paquete y el recuerdo perdido (ahora usan las vanilla del saco y el corazón del mar), y probar en el cliente que el vecino escoltado sigue bien al jugador por terreno real.
 - [ ] Probar en el cliente los waypoints de Xaero y los títulos nuevos del diario.
 
 ## Fase 13 — Gremios y tablero · Implementación jugable probada
@@ -196,7 +203,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] «!» azul sobre el maestro con contratos publicados. Comandos `/rpg guilds list|post|reputation`.
 - [x] GameTests `contractsNeedMembershipAndRankAndGiveReputation` y `contractPassesToSuccessorAndExpiresIntoTreasury`.
 - [ ] Probar en el cliente la pantalla del tablero y el «!» azul.
-- [ ] Gremios temáticos (mercaderes, herreros, magos…) con edificio propio, servicios por rango, jefes y mazmorras propios, y contratos cooperativos.
+- [x] Gremios temáticos en edificios existentes: mercaderes en el mercado, herreros en la herrería y magos con el instructor de clase. Cada uno tiene inscripción, reputación, rangos, tesorería y 4 contratos propios, y ventajas por rango (mejor precio en la aldea, mejor precio en la herrería y recarga de habilidades más corta). GameTest `themedGuildsPostTheirOwnContractsAndGivePerks`.
+- [x] Contratos cooperativos: cacerías compartidas por hasta tres miembros, con progreso común, entrega por cualquiera y recompensa repartida (`coop` en `guilds.json`). GameTest `sharedHuntsSplitTheWork`. Migración de `guilds.json` v1 a v2 con copia `guilds.v1.json` (GameTest `guildCatalogVersionOneGainsThemedContracts`).
+- [ ] Edificio propio para cada gremio temático (sede, emblema y mobiliario), con jefes y mazmorras propios: pendiente de arte.
+- [ ] Probar en el cliente el nombre del gremio temático en el diario y el contador de grupo de las cacerías compartidas.
 
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 

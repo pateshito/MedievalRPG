@@ -140,6 +140,12 @@ public final class Wallet {
      * Puts {@code amount} copper straight into the equipped pouch. Returns false, changing nothing, when there is no
      * pouch or it would overflow.
      */
+    /** Whether {@link #deposit} would accept {@code amount} now. */
+    public static boolean canDeposit(ServerPlayer player, long amount) {
+        long pouch = pouchBalance(player);
+        return amount >= 0 && pouch >= 0 && pouch + amount <= Currency.MAX_BALANCE;
+    }
+
     public static boolean deposit(ServerPlayer player, long amount) {
         long pouch = pouchBalance(player);
         if (amount < 0 || pouch < 0 || pouch + amount > Currency.MAX_BALANCE) return false;
