@@ -52,15 +52,54 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
         ).apply(instance, Recipe::new));
     }
 
+    /**
+     * Work the NPC does for the player. {@code repair} charges {@code price} per tenth of lost durability of the item
+     * in the main hand; {@code heal} and {@code lodging} charge {@code price} once.
+     */
+    public record Service(String id, long price) {
+        public static final List<String> KINDS = List.of("repair", "heal", "lodging");
+        static final Codec<Service> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("id").forGetter(Service::id),
+                Codec.LONG.fieldOf("price").forGetter(Service::price)
+        ).apply(instance, Service::new));
+    }
+
     public record Shop(long startingCapital, List<Offer> sells, List<Offer> buys, List<Stock> startingStock,
-                       List<Recipe> production) {
+                       List<Recipe> production, List<Service> services) {
+        public Shop(long startingCapital, List<Offer> sells, List<Offer> buys, List<Stock> startingStock,
+                    List<Recipe> production) {
+            this(startingCapital, sells, buys, startingStock, production, List.of());
+        }
+
         static final Codec<Shop> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.LONG.fieldOf("starting_capital").forGetter(Shop::startingCapital),
                 Offer.CODEC.listOf().fieldOf("sells").forGetter(Shop::sells),
                 Offer.CODEC.listOf().fieldOf("buys").forGetter(Shop::buys),
                 Stock.CODEC.listOf().optionalFieldOf("starting_stock", List.of()).forGetter(Shop::startingStock),
-                Recipe.CODEC.listOf().optionalFieldOf("production", List.of()).forGetter(Shop::production)
+                Recipe.CODEC.listOf().optionalFieldOf("production", List.of()).forGetter(Shop::production),
+                Service.CODEC.listOf().optionalFieldOf("services", List.of()).forGetter(Shop::services)
         ).apply(instance, Shop::new));
+
+        /** The usual stock of {@code item}: its starting reserve or half what its recipe keeps, whichever is more. */
+        public int target(Item item) {
+            int target = 0;
+            for (var entry : startingStock) if (entry.resolve() == item) target = Math.max(target, entry.count());
+            for (var recipe : production) if (recipe.output.resolve() == item) target = Math.max(target, recipe.maxStock / 2);
+            return target;
+        }
+
+        /** Units of {@code item} the workshop keeps as recipe inputs (four batches of the largest use). */
+        public int inputNeed(Item item) {
+            int need = 0;
+            for (var recipe : production) {
+                for (var input : recipe.inputs) if (input.resolve() == item) need = Math.max(need, input.count * 4);
+            }
+            return need;
+        }
+
+        public boolean sells(Item item) {
+            return sells.stream().anyMatch(offer -> offer.resolve() == item);
+        }
     }
 
     public static final Codec<TradeCatalog> CODEC = RecordCodecBuilder.<TradeCatalog>create(instance -> instance.group(
@@ -75,7 +114,8 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                     List.of(stock("medievalrpg:whetstone", 2), stock("medievalrpg:repair_kit", 1),
                             stock("iron_ingot", 4), stock("coal", 2), stock("flint", 4)),
                     List.of(recipe(List.of(stock("iron_ingot", 1), stock("flint", 2)), stock("medievalrpg:whetstone", 2), 600, 8),
-                            recipe(List.of(stock("iron_ingot", 2), stock("coal", 1)), stock("medievalrpg:repair_kit", 1), 900, 4))),
+                            recipe(List.of(stock("iron_ingot", 2), stock("coal", 1)), stock("medievalrpg:repair_kit", 1), 900, 4)),
+                    List.of(new Service("repair", 4))),
             "farm", new Shop(150,
                     List.of(offer("medievalrpg:improved_wheat_seeds", 15, 0), offer("medievalrpg:field_ration", 25, 0)),
                     List.of(offer("wheat_seeds", 1, 32), offer("bone_meal", 2, 16)),
@@ -94,7 +134,33 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                             offer("honey_bottle", 8, 8), offer("wheat", 1, 32)),
                     List.of(stock("medievalrpg:hearty_stew", 3), stock("medievalrpg:honey_mead", 2)),
                     List.of(recipe(List.of(stock("bowl", 1), stock("potato", 2), stock("carrot", 1)), stock("medievalrpg:hearty_stew", 1), 400, 8),
-                            recipe(List.of(stock("honey_bottle", 1), stock("wheat", 2)), stock("medievalrpg:honey_mead", 1), 800, 6))),
+                            recipe(List.of(stock("honey_bottle", 1), stock("wheat", 2)), stock("medievalrpg:honey_mead", 1), 800, 6)),
+                    List.of(new Service("lodging", 30))),
+            "barracks", new Shop(250,
+                    List.of(offer("arrow", 2, 0), offer("shield", 80, 0), offer("iron_sword", 120, 0)),
+                    List.of(offer("bone", 2, 32), offer("rotten_flesh", 1, 32), offer("string", 3, 32),
+                            offer("gunpowder", 6, 16), offer("flint", 3, 16), offer("stick", 1, 32)),
+                    List.of(stock("arrow", 16), stock("shield", 1), stock("iron_sword", 1)),
+                    List.of(recipe(List.of(stock("flint", 1), stock("stick", 1)), stock("arrow", 4), 300, 32),
+                            recipe(List.of(stock("iron_ingot", 1), stock("oak_planks", 6)), stock("shield", 1), 1_200, 2),
+                            recipe(List.of(stock("iron_ingot", 2), stock("stick", 1)), stock("iron_sword", 1), 1_600, 2)),
+                    List.of(new Service("heal", 20))),
+            "town_hall", new Shop(300,
+                    List.of(offer("map", 30, 0), offer("writable_book", 40, 0)),
+                    List.of(offer("paper", 3, 24), offer("feather", 2, 16), offer("ink_sac", 4, 16)),
+                    List.of(stock("map", 2), stock("writable_book", 1)),
+                    List.of(recipe(List.of(stock("paper", 4)), stock("map", 1), 1_200, 3),
+                            recipe(List.of(stock("paper", 3), stock("ink_sac", 1), stock("feather", 1)),
+                                    stock("writable_book", 1), 1_200, 2))),
+            "storehouse", new Shop(400,
+                    List.of(offer("oak_log", 4, 0), offer("oak_planks", 1, 0), offer("stick", 1, 0), offer("torch", 2, 0)),
+                    List.of(offer("oak_log", 3, 64), offer("cobblestone", 1, 64), offer("wheat", 1, 64),
+                            offer("coal", 4, 32), offer("iron_ingot", 18, 32), offer("paper", 2, 32),
+                            offer("leather", 6, 16), offer("string", 2, 32)),
+                    List.of(stock("oak_log", 16), stock("oak_planks", 16), stock("stick", 16), stock("torch", 8)),
+                    List.of(recipe(List.of(stock("oak_log", 1)), stock("oak_planks", 4), 200, 32),
+                            recipe(List.of(stock("oak_planks", 2)), stock("stick", 4), 200, 32),
+                            recipe(List.of(stock("stick", 1), stock("coal", 1)), stock("torch", 4), 300, 32))),
             "guild", new Shop(1_000,
                     List.of(offer("medievalrpg:scroll_of_rebirth", 1_000, 0)),
                     List.of(offer("paper", 3, 24), offer("lapis_lazuli", 10, 16)),
@@ -126,6 +192,13 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
             if (shop.sells.size() > 8 || shop.buys.size() > 8 || shop.production.size() > 8) {
                 return DataResult.error(() -> role + ": at most 8 offers per list");
             }
+            var serviceIds = new java.util.HashSet<String>();
+            for (var service : shop.services) {
+                if (!Service.KINDS.contains(service.id) || service.price < 1 || service.price > Currency.MAX_BALANCE
+                        || !serviceIds.add(service.id)) {
+                    return DataResult.error(() -> role + ": invalid or repeated service " + service.id);
+                }
+            }
             var sellPrices = new HashMap<ResourceLocation, Long>();
             for (var offer : shop.sells) {
                 if (offer.price < 1 || offer.price > Currency.MAX_BALANCE || sellPrices.put(offer.item, offer.price) != null) {
@@ -146,6 +219,14 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
             }
         }
         return DataResult.success(catalog);
+    }
+
+    /** Adds the built-in shops of roles a configuration file written by an older version does not mention. */
+    public TradeCatalog withMissingShops() {
+        if (shops.keySet().containsAll(DEFAULT.shops.keySet())) return this;
+        var merged = new HashMap<>(DEFAULT.shops);
+        merged.putAll(shops);
+        return new TradeCatalog(schemaVersion, Map.copyOf(merged));
     }
 
     /** Item existence can only be checked once the registries are frozen. */

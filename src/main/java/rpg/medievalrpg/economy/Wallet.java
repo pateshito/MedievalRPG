@@ -136,6 +136,31 @@ public final class Wallet {
         return stack.isEmpty();
     }
 
+    /**
+     * Puts {@code amount} copper straight into the equipped pouch. Returns false, changing nothing, when there is no
+     * pouch or it would overflow.
+     */
+    public static boolean deposit(ServerPlayer player, long amount) {
+        long pouch = pouchBalance(player);
+        if (amount < 0 || pouch < 0 || pouch + amount > Currency.MAX_BALANCE) return false;
+        rpg.medievalrpg.accessory.Accessories.pouch(player).set(ModComponents.POUCH_BALANCE, pouch + amount);
+        player.inventoryMenu.broadcastChanges();
+        return true;
+    }
+
+    /** Coins picked up from the ground go into the equipped pouch when it has room. */
+    public static void onPickup(net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent.Pre event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        var entity = event.getItemEntity();
+        var stack = entity.getItem();
+        if (!(stack.getItem() instanceof rpg.medievalrpg.item.MedievalCoinItem coin) || entity.hasPickUpDelay()) return;
+        long value = (long) stack.getCount() * coin.currency().copperValue();
+        if (!deposit(player, value)) return;
+        player.take(entity, stack.getCount());
+        entity.discard();
+        event.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
     private static long pouchBalance(ServerPlayer player) {
         var pouch = rpg.medievalrpg.accessory.Accessories.pouch(player);
         return pouch.getItem() instanceof CoinPouchItem ? pouch.getOrDefault(ModComponents.POUCH_BALANCE, 0L) : -1;

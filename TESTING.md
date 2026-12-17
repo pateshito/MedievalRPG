@@ -360,6 +360,18 @@ No probado en el cliente: el aspecto de las pantallas nuevas (carta de personaje
 
 No probado en el cliente: una aldea durante un día completo (vecinos dentro de casa y en el jardín, recados que entran en los comercios y la vuelta a casa), la sucesión con entidades cargadas tras la muerte de un trabajador (mudanza, cama y cambio de aspecto) y la carga de un mundo existente cuyos vecinos tenían profesión.
 
+## Fase 11 — Servicios y economía de la aldea
+
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 50 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/EconomyTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `servicesRepairHealAndLodge` | La reparación de un pico a media vida cuesta 5 décimas y lo deja nuevo; no se repara dos veces. No se cobra curar a quien está sano; con veneno y poca salud, la cura lo arregla. La habitación llena el hambre y fija la reaparición en el tabernero. El total cobrado es exacto, y sin dinero no se presta el servicio. |
+| `pricesFollowSupplyAndDemand` | Precio normal con la existencia habitual, +25 % con escasez, −10 % con exceso; compra a precio entero con poco almacenado y a mitad de precio con el límite lleno. |
+| `storehouseCarriesSurplusToWorkshops` | Con 30 de trigo en la granja, el almacén se lleva el sobrante (la granja se queda 12), la taberna recibe los 8 que necesita y el almacén guarda el resto. La suma de capitales no cambia y la granja cobra. |
+
+No probado en el cliente: la pestaña «Servicios» y sus textos, la recogida de monedas a la bolsa y el reparto del almacén en una aldea real durante un día.
+
 ## Fase 12 — Encargos
 
 `./gradlew --offline build` termina bien. `./gradlew --offline runGameTestServer` pasó tres veces seguidas con 47 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/ErrandTests.java`:

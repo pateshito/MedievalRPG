@@ -211,6 +211,46 @@ public final class NpcTrade {
         send(player, villager, counter, shop);
     }
 
+    /** Hires a service through the open screen. */
+    public static void hire(ServerPlayer player, TradePackets.Hire request) {
+        var session = SESSIONS.get(player);
+        if (session == null || !session.token.equals(request.token())) return;
+        SESSIONS.remove(player);
+        var villager = session.villager;
+        var counter = counter(player, villager);
+        var shop = shopOf(counter);
+        if (shop == null || !player.isAlive() || !villager.isAlive() || villager.level() != player.level()
+                || !inReach(player, villager)) {
+            PacketDistributor.sendToPlayer(player, TradePackets.Offer.closed());
+            return;
+        }
+        if (request.index() >= 0 && request.index() < shop.services().size()) {
+            var service = shop.services().get(request.index());
+            var result = NpcServices.perform(player, villager, service,
+                    base -> purchasePrice(player, villager, base));
+            if (result.problem() == null) {
+                long paid = result.price();
+                counter.capital(Math.min(Currency.MAX_BALANCE, Math.max(0, counter.capital()) + paid));
+                counter.changed();
+                player.displayClientMessage(Component.translatable("service.medievalrpg." + service.id() + ".done",
+                        counter.name()), true);
+                if (Medievalrpg.xpRewards() != null) Medievalrpg.xpRewards().onTrade(player);
+            } else {
+                player.displayClientMessage(Component.translatable("service.medievalrpg.problem." + result.problem()), true);
+            }
+        }
+        send(player, villager, counter, shop);
+    }
+
+    private static List<TradePackets.Service> services(ServerPlayer player, AbstractVillager villager,
+                                                       TradeCatalog.Shop shop) {
+        var list = new ArrayList<TradePackets.Service>();
+        for (var service : shop.services()) {
+            list.add(NpcServices.describe(player, service, base -> purchasePrice(player, villager, base)));
+        }
+        return list;
+    }
+
     /** The resident sells {@code quantity} units to the player. */
     private static String sell(ServerPlayer player, AbstractVillager villager, Counter counter,
                                TradeCatalog.Offer offer, int quantity) {
@@ -219,7 +259,7 @@ public final class NpcTrade {
         var shop = shopOf(counter);
         if (shop != null && refused(player, villager, shop).contains(offer)) return "refused";
         if (stockOf(stock, item) < quantity) return "out_of_stock";
-        long cost = purchasePrice(player, villager, offer.price()) * quantity;
+        long cost = purchasePrice(player, villager, sellBase(shopOf(counter), offer, stock)) * quantity;
         if (Wallet.funds(player) < cost) return "cannot_afford";
         var goods = new ArrayList<ItemStack>();
         int left = quantity;
@@ -259,6 +299,19 @@ public final class NpcTrade {
         return "sold";
     }
 
+    /**
+     * Gives a resident's shop its starting capital and stock if it has never opened, as the first opening would, so
+     * that the storehouse can trade with workshops no player has visited yet.
+     */
+    static void start(NpcPopulation.Resident resident, AbstractVillager villager, TradeCatalog.Shop shop) {
+        if (resident.capital >= 0) return;
+        resident.capital = shop.startingCapital();
+        for (var entry : shop.startingStock()) {
+            Wallet.insert(villager.getInventory().getItems(), new ItemStack(entry.resolve(), entry.count()));
+        }
+        villager.getInventory().setChanged();
+    }
+
     private static void prepare(ServerPlayer player, AbstractVillager villager, Counter counter,
                                 TradeCatalog.Shop shop) {
         var stock = villager.getInventory().getItems();
@@ -277,7 +330,18 @@ public final class NpcTrade {
             villager.getInventory().setChanged();
             return;
         }
-        if (counter.capital() >= 0) return;
+        if (counter.capital() >= 0) {
+            // Controlled restocking of money: once a day a merchant left with less than a quarter of its starting capital
+            // receives a tenth of it from the village, so that no shop stays unable to buy forever.
+            long day = villager.level().getGameTime() / 24_000L;
+            var data = villager.getPersistentData();
+            if (counter.capital() < shop.startingCapital() / 4 && (!data.contains(RESTOCKED) || data.getLong(RESTOCKED) < day)) {
+                data.putLong(RESTOCKED, day);
+                counter.capital(counter.capital() + Math.max(1, shop.startingCapital() / 10));
+                counter.changed();
+            }
+            return;
+        }
         // First opening: the reserves let the economy start before any production has happened.
         counter.capital(shop.startingCapital());
         for (var entry : shop.startingStock()) {
@@ -293,7 +357,7 @@ public final class NpcTrade {
         var refused = refused(player, villager, shop);
         var sells = shop.sells().stream()
                 .map(offer -> new TradePackets.Entry(new ItemStack(offer.resolve()),
-                        purchasePrice(player, villager, offer.price()),
+                        purchasePrice(player, villager, sellBase(shop, offer, stock)),
                         refused.contains(offer) ? TradePackets.Entry.REFUSED : stockOf(stock, offer.resolve())))
                 .toList();
         var buys = shop.buys().stream()
@@ -323,7 +387,8 @@ public final class NpcTrade {
         }
         var token = UUID.randomUUID();
         var offer = new TradePackets.Offer(token, true, counter.name(), counter.label(),
-                Wallet.funds(player), Math.max(0, counter.capital()), sells, buys, lessons, known, maxProfessions);
+                Wallet.funds(player), Math.max(0, counter.capital()), sells, buys, lessons, known, maxProfessions,
+                services(player, villager, shop));
         SESSIONS.put(player, new Session(token, villager, offer));
         PacketDistributor.sendToPlayer(player, offer);
     }
@@ -353,10 +418,35 @@ public final class NpcTrade {
     private static long salePrice(ServerPlayer player, AbstractVillager villager, TradeCatalog.Shop shop,
                                   TradeCatalog.Offer offer) {
         double factor = NpcSocial.saleFactor(NpcSocial.friendship(player, villager));
-        long price = Math.max(1, Math.round(CharismaPricing.sale(offer.price(), tradeBonus(player), -1) * factor));
-        long residentSale = shop.sells().stream().filter(sale -> sale.item().equals(offer.item()))
-                .mapToLong(TradeCatalog.Offer::price).findFirst().orElse(-1);
-        return residentSale < 0 ? price : Math.min(price, purchasePrice(player, villager, residentSale));
+        var stock = villager.getInventory().getItems();
+        long base = buyBase(offer, stock);
+        long price = Math.max(1, Math.round(CharismaPricing.sale(base, tradeBonus(player), -1) * factor));
+        var residentSale = shop.sells().stream().filter(sale -> sale.item().equals(offer.item())).findFirst();
+        return residentSale.isEmpty() ? price
+                : Math.min(price, purchasePrice(player, villager, sellBase(shop, residentSale.get(), stock)));
+    }
+
+    /**
+     * Supply and demand on what the NPC sells, against its usual stock (see {@link TradeCatalog.Shop#target}): less
+     * than half of it makes the item 25 % dearer, twice as much or more makes it 10 % cheaper.
+     */
+    static long sellBase(TradeCatalog.Shop shop, TradeCatalog.Offer offer, List<ItemStack> stock) {
+        int target = shop == null ? 0 : shop.target(offer.resolve());
+        if (target <= 0) return offer.price();
+        int have = stockOf(stock, offer.resolve());
+        double factor = have * 2 < target ? 1.25 : have >= target * 2 ? 0.9 : 1;
+        return Math.max(1, Math.round(offer.price() * factor));
+    }
+
+    /**
+     * Supply and demand on what the NPC buys: up to half its limit it pays the full price; beyond that the price falls
+     * steadily, to half when the stock reaches the limit.
+     */
+    static long buyBase(TradeCatalog.Offer offer, List<ItemStack> stock) {
+        if (offer.limit() <= 1) return offer.price();
+        double half = offer.limit() / 2.0;
+        double filled = Math.clamp((stockOf(stock, offer.resolve()) - half) / half, 0, 1);
+        return Math.max(1, Math.round(offer.price() * (1 - 0.5 * filled)));
     }
 
     /** The goods the villager will not sell this player because it thinks the player does not deserve them. */

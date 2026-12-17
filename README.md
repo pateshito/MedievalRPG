@@ -81,6 +81,8 @@ Las aldeas nuevas incluyen casas señoriales de dos plantas y los trabajadores d
 
 Los comerciantes solo venden lo que tienen y compran mientras tengan dinero y espacio. Fabrican su mercancía en el puesto de trabajo con los materiales que les vendes. Para conseguir las primeras monedas, vende hierro, carbón o pedernal al herrero, o cuero, hilo o lana al sastre. Los precios y las recetas se configuran en `trade.json`; consulta [CONFIGURATION.md](CONFIGURATION.md).
 
+Algunos aldeanos trabajan para ti en la pestaña **Servicios**: el herrero repara lo que llevas en la mano, los guardias del cuartel te curan y el tabernero te alquila una habitación (te cura, te alimenta y reapareces en la taberna). El guardia, el escribano del ayuntamiento y el guarda del almacén también tienen tienda. Los precios suben cuando escasea algo y bajan cuando sobra, y el almacén reparte entre los talleres lo que a unos les sobra y a otros les falta. Las monedas que recoges del suelo van directas a la bolsa equipada.
+
 Estas mercancías no tienen receta y solo se consiguen comprándolas:
 
 | Comerciante | Objeto | Efecto |

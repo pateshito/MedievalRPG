@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Fase 11 — Servicios, tiendas nuevas y economía de la aldea
+
+- Nueva pestaña **Servicios** en la ventana de comercio. El herrero **repara** el objeto que llevas en la mano (4 cobres por cada décima de durabilidad perdida), los guardias del cuartel **curan** (20 cobres: salud completa, sin fuego ni efectos dañinos) y el tabernero **alquila una habitación** (30 cobres: salud y hambre al máximo, y la taberna pasa a ser tu punto de reaparición). El precio depende del Carisma y la amistad, como el resto del comercio.
+- Tiendas nuevas: el **guardia del cuartel** vende flechas, escudos y espadas de hierro y compra huesos, carne podrida, hilo, pólvora, pedernal y palos; el **escribano del ayuntamiento** vende mapas y libros y compra papel, plumas y tinta; el **guarda del almacén** vende troncos, tablones, palos y antorchas y compra troncos, piedra, trigo, carbón, hierro, papel, cuero e hilo. Todos fabrican su mercancía con recetas.
+- **Oferta y demanda:** un objeto del que al comerciante le queda menos de la mitad de lo habitual cuesta un 25 % más, y si tiene el doble o más, un 10 % menos. Lo que compra lo paga entero hasta la mitad de su límite; a partir de ahí paga menos, hasta la mitad del precio con el almacén lleno. Sigue sin poder revenderse con beneficio.
+- **Reposición controlada del capital:** un comerciante que se queda con menos de la cuarta parte de su capital inicial recibe de la aldea una décima parte de ese capital una vez al día, para que ninguna tienda se quede sin poder comprar para siempre.
+- **El almacén reparte:** cada minuto, en las aldeas con el guarda del almacén cargado, los porteadores recogen lo que a cada taller le sobra (el trigo de la granja, por ejemplo) y le llevan a cada taller los materiales que le faltan para sus recetas. Todo se paga al precio del almacén, así que ni la mercancía ni el dinero aparecen de la nada. Por ahora el reparto es abstracto, sin porteadores caminando.
+- **Las monedas que recoges del suelo** van directas a la bolsa equipada si caben.
+- Un `trade.json` antiguo recibe solo las tiendas nuevas que le falten; lo demás no cambia.
+
 ## Fase 12 — Encargos de los aldeanos
 
 - Cada 15 minutos de juego activo, cada aldea con un jugador cerca elige al azar a un adulto sin encargos pendientes, y este ofrece un encargo según su oficio. El herrero pide hierro o carbón, el granjero harina de hueso o semillas, el sastre cuero, hilo o lana, el tabernero patatas, zanahorias o miel, y el gremio papel o caza de monstruos. Los guardias piden cazar zombis, esqueletos o arañas, el ayuntamiento troncos o piedra, el almacén trigo, y los vecinos pan, troncos, antorchas o que se limpien de monstruos los alrededores. Se prefiere lo que le falta al taller para producir.

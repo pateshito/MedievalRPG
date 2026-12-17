@@ -112,7 +112,7 @@ NeoForge crea `config/medievalrpg-server.toml` en la instancia del servidor o de
 
 ## Comercio
 
-En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente: `smithy`, `farm`, `market`, `inn` o `guild`. Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.
+En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente: `smithy`, `farm`, `market`, `inn`, `guild`, `barracks`, `town_hall` o `storehouse`. Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.
 
 ```json
 {
@@ -145,6 +145,12 @@ En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera 
 - `buys` son los productos que compra. `limit` es cuántas unidades admite guardar como máximo (1–512). También deja de comprar cuando le falta capital o espacio.
 - `production` son las recetas que el residente fabrica durante su jornada, junto a su puesto. Usa la primera receta cuyos materiales tenga en el inventario. `inputs` admite de 1 a 4 materiales, `ticks` es la espera hasta el siguiente trabajo (20–24 000) y `max_stock` deja de fabricar cuando ya guarda esa cantidad del producto (1–64, 8 por defecto). Los materiales llegan cuando los jugadores se los venden o, en el caso del granjero, de su cosecha.
 - Cada lista admite hasta 8 entradas. Un oficio no puede comprar un objeto por más de lo que lo vende, para impedir beneficios infinitos al revender.
+- `services` (opcional) son los trabajos que hace: `{ "id": "repair", "price": 4 }`. `repair` cobra `price` por cada décima de durabilidad perdida del objeto de la mano principal; `heal` (curar) y `lodging` (alojamiento, que también fija la reaparición) cobran `price` una vez. Cada servicio puede aparecer una vez por oficio.
+- Los precios se ajustan solos por oferta y demanda: lo que vende sube un 25 % si le queda menos de la mitad de su existencia habitual (la reserva inicial o la mitad de `max_stock`, la mayor) y baja un 10 % si tiene el doble; lo que compra se paga entero hasta la mitad de `limit` y después baja hasta la mitad del precio.
+- Una vez al día, una tienda con menos de la cuarta parte de `starting_capital` recibe una décima parte de él.
+- El almacén (`storehouse`) reparte cada minuto entre los talleres de su aldea: compra a su precio de `buys` lo que les sobre por encima de cuatro tandas de sus recetas y les vende al mismo precio los materiales que les falten.
+
+Si a un `trade.json` le falta alguno de los oficios predeterminados, se añade con sus valores de fábrica al cargarlo, sin reescribir el archivo.
 
 Un `trade.json` con `schema_version` 1 se mueve a `trade.v1.json` y se genera el catálogo nuevo. Si quieres conservar precios propios, cópialos desde la copia. Si el archivo es inválido o nombra un objeto desconocido, el servidor registra el error, usa el catálogo predeterminado y no sobrescribe el archivo. Los cambios se aplican al reiniciar el servidor.
 

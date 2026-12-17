@@ -140,6 +140,7 @@ public final class Medievalrpg {
         gameBus.addListener(quests::onPlayerTick);
         gameBus.addListener(EventPriority.LOWEST, quests::onKill);
         gameBus.addListener(rpg.medievalrpg.npc.NpcErrands::onServerTick);
+        gameBus.addListener(rpg.medievalrpg.npc.NpcLogistics::onServerTick);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcErrands::onKill);
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
@@ -173,6 +174,7 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, training::onSmelted);
         gameBus.addListener(rpg.medievalrpg.item.WeaponEffects::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.accessory.Accessories::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.economy.Wallet::onPickup);
     }
     public static TrainingService training() {
         return training;

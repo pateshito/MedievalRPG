@@ -116,6 +116,16 @@ El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías 
 
 Cada tienda puede declarar recetas `production`. `NpcWork.produce` usa la primera receta con materiales suficientes y con espacio en el inventario, siempre bajo el límite `max_stock`. Simula el resultado sobre una copia antes de consumir y respeta la espera de la receta. Las mercancías exclusivas no tienen receta de fabricación ni botín, así que solo entran al mundo por este camino. La piedra de afilar guarda en el arma el componente `sharpened_until`, y `WeaponEffects` suma el daño en `LivingIncomingDamageEvent` solo para ataques cuerpo a cuerpo directos.
 
+### Servicios, oferta y demanda y almacén
+
+Cada `Shop` puede declarar `services`. `NpcServices` calcula el precio base (para `repair`, por décimas de durabilidad perdida), comprueba que haya algo que hacer y lo cobra con `Wallet.pay` antes de aplicar el efecto; el cliente envía solo el token y el índice (`TradePackets.Hire`). El dinero va al capital del comerciante.
+
+`NpcTrade.sellBase` y `buyBase` aplican oferta y demanda sobre el precio base antes del Carisma y la amistad. La regla anti-reventa se mantiene: lo que paga un residente nunca supera lo que él cobraría por el mismo objeto en ese momento. `prepare` repone una décima parte del capital inicial una vez al día cuando el capital cae por debajo de la cuarta parte, con la marca de día guardada en los datos persistentes del aldeano.
+
+`NpcLogistics` corre cada 1200 ticks sobre el registro de residentes. Por aldea, si el guarda del almacén está cargado, recorre los talleres cargados con recetas: primero `collect` (lo que sobra por encima de `Shop.inputNeed` y no se vende pasa al almacén, que lo paga) y después `deliver` (los materiales por debajo de la mitad de lo necesario llegan del almacén y el taller los paga). `NpcTrade.start` da capital y existencias iniciales a un taller que ningún jugador ha abierto todavía. El dinero solo cambia de manos, así que la suma de capitales se conserva.
+
+`Wallet.onPickup` (`ItemEntityPickupEvent.Pre`) mete en la bolsa equipada el valor de las monedas recogidas del suelo cuando cabe, y descarta la entidad.
+
 ## Roles de los aldeanos
 
 Cada residente tiene un rol desde que nace: el oficio de su edificio o `home` (vecino), y un oficio destinado (`trade` en `NpcPopulation`; vacío para un vecino sin oficio). Los trabajadores tienen `trade` igual a su rol. Los registros guardados sin `trade` lo toman del rol si es de un oficio. `NpcRoles` asocia cada oficio a una profesión vanilla, solo para el aspecto: herrero, granjero, pastor (sastre), bibliotecario (gremio), pescador (posada), armero (guardia), cartógrafo (ayuntamiento) y peletero (almacén).

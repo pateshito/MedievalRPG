@@ -33,6 +33,8 @@ final class TradeScreen extends MedievalScreen {
     private boolean buying = true;
     /** Third tab: professions the resident teaches and the ones the player knows. */
     private boolean learning;
+    /** Fourth tab: services such as repairs, healing or a room. */
+    private boolean hiring;
     private int quantity = 1;
     private boolean waiting;
     private int scroll;
@@ -41,6 +43,7 @@ final class TradeScreen extends MedievalScreen {
         super(Component.translatable(KEY + "title"));
         this.offer = offer;
         learning = !hasShop() && !offer.lessons().isEmpty();
+        hiring = !hasShop() && offer.lessons().isEmpty() && !offer.services().isEmpty();
     }
 
     private boolean hasShop() {
@@ -76,7 +79,7 @@ final class TradeScreen extends MedievalScreen {
     }
 
     private int listY() {
-        return learning ? top + 46 : top + 62;
+        return learning || hiring ? top + 46 : top + 62;
     }
 
     private int listHeight() {
@@ -112,14 +115,19 @@ final class TradeScreen extends MedievalScreen {
         layout(WIDTH, HEIGHT);
         int tabX = innerLeft();
         if (hasShop()) {
-            tabX = tab(Component.translatable(KEY + "tab_buy"), tabX, buying && !learning, () -> switchTab(true, false));
-            tabX = tab(Component.translatable(KEY + "tab_sell"), tabX, !buying && !learning, () -> switchTab(false, false));
+            tabX = tab(Component.translatable(KEY + "tab_buy"), tabX, buying && !learning && !hiring, () -> switchTab(true, false, false));
+            tabX = tab(Component.translatable(KEY + "tab_sell"), tabX, !buying && !learning && !hiring, () -> switchTab(false, false, false));
+        }
+        if (!offer.services().isEmpty()) {
+            tabX = tab(Component.translatable(KEY + "tab_services"), tabX, hiring, () -> switchTab(buying, false, true));
         }
         if (!offer.lessons().isEmpty()) {
-            tab(Component.translatable(KEY + "tab_learn"), tabX, learning, () -> switchTab(buying, true));
+            tab(Component.translatable(KEY + "tab_learn"), tabX, learning, () -> switchTab(buying, true, false));
         }
         if (learning) {
             initLessons();
+        } else if (hiring) {
+            initServices();
         } else {
             scroll = Math.clamp(scroll, 0, maxScroll());
             int qx = innerLeft() + font.width(Component.translatable(KEY + "quantity")) + 6;
@@ -151,6 +159,56 @@ final class TradeScreen extends MedievalScreen {
         int width = font.width(label) + 16;
         button(label, button -> action.run(), x, tabsY(), width, 15).tab(chosen);
         return x + width + 3;
+    }
+
+    // ---- services tab
+
+    private int serviceRows() {
+        return Math.min(offer.services().size(), visibleRows());
+    }
+
+    private void initServices() {
+        for (int index = 0; index < serviceRows(); index++) {
+            var service = offer.services().get(index);
+            int chosen = index;
+            var button = button(Component.translatable(KEY + "hire"), pressed -> sendHire(chosen),
+                    innerLeft() + innerWidth() - ROW_BUTTON - 4, rowY(index) + 4, ROW_BUTTON, 16);
+            button.active = !waiting && service.problem().isEmpty();
+            button.setTooltip(Tooltip.create(service.problem().isEmpty()
+                    ? Component.translatable("service.medievalrpg." + service.id() + ".hint")
+                    : Component.translatable("service.medievalrpg.problem." + service.problem())));
+        }
+    }
+
+    private void sendHire(int index) {
+        if (waiting) return;
+        waiting = true;
+        PacketDistributor.sendToServer(new TradePackets.Hire(offer.token(), index));
+        rebuildWidgets();
+    }
+
+    private void renderServices(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = innerLeft();
+        int textWidth = innerWidth() - ROW_BUTTON - 4 - 25 - 4;
+        for (int index = 0; index < serviceRows(); index++) {
+            var service = offer.services().get(index);
+            int y = rowY(index);
+            graphics.renderItem(service.icon(), x + 4, y + 4);
+            var name = Component.translatable("service.medievalrpg." + service.id());
+            graphics.drawString(font, font.plainSubstrByWidth(name.getString(), textWidth), x + 25, y + 4,
+                    MedievalGui.INK, false);
+            if (service.problem().startsWith("nothing_")) {
+                var reason = Component.translatable("service.medievalrpg.problem." + service.problem());
+                graphics.drawString(font, font.plainSubstrByWidth(reason.getString(), textWidth), x + 25, y + 14,
+                        MedievalGui.INK_SOFT, false);
+            } else {
+                MedievalGui.coins(graphics, font, service.price(), x + 25, y + 14,
+                        service.problem().isEmpty() ? MedievalGui.INK_SOFT : MedievalGui.CRIMSON);
+            }
+            if (mouseX >= x + 3 && mouseX < x + 21 && mouseY >= y + 3 && mouseY < y + 21 && !service.icon().isEmpty()) {
+                graphics.renderTooltip(font, service.icon(), mouseX, mouseY);
+            }
+        }
     }
 
     // ---- professions tab
@@ -261,7 +319,7 @@ final class TradeScreen extends MedievalScreen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int next = Math.clamp(scroll - (int) Math.signum(scrollY), 0, maxScroll());
-        if (!learning && next != scroll) {
+        if (!learning && !hiring && next != scroll) {
             scroll = next;
             rebuildWidgets();
             return true;
@@ -274,9 +332,10 @@ final class TradeScreen extends MedievalScreen {
         return Component.translatable(KEY + "heading", offer.merchant(), Component.translatable(KEY + "role." + offer.role()));
     }
 
-    private void switchTab(boolean toBuying, boolean toLearning) {
+    private void switchTab(boolean toBuying, boolean toLearning, boolean toHiring) {
         buying = toBuying;
         learning = toLearning;
+        hiring = toHiring;
         scroll = 0;
         rebuildWidgets();
     }
@@ -345,12 +404,18 @@ final class TradeScreen extends MedievalScreen {
         int x = innerLeft();
         int width = innerWidth();
         MedievalGui.rule(graphics, x, tabsY() + 15, width);
-        if (!learning) {
+        if (!learning && !hiring) {
             int boxX = x + font.width(Component.translatable(KEY + "quantity")) + 6 + 14;
             MedievalGui.inset(graphics, boxX, quantityY(), 22, 12);
         }
         MedievalGui.inset(graphics, x, listY(), width, listHeight());
-        if (learning) {
+        if (hiring) {
+            for (int row = 0; row < serviceRows(); row++) {
+                int y = rowY(row);
+                MedievalGui.stripe(graphics, x + 2, y, width - 4, ROW, row);
+                MedievalGui.itemFrame(graphics, x + 3, y + 3);
+            }
+        } else if (learning) {
             for (int row = 0; row < lessonRows(); row++) {
                 int y = rowY(row);
                 MedievalGui.stripe(graphics, x + 2, y, width - 4, ROW, row);
@@ -380,11 +445,13 @@ final class TradeScreen extends MedievalScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
         int x = innerLeft();
-        String purpose = learning ? "purpose_learn" : buying ? "purpose_buy" : "purpose_sell";
+        String purpose = hiring ? "purpose_services" : learning ? "purpose_learn" : buying ? "purpose_buy" : "purpose_sell";
         var purposeText = Component.translatable(KEY + purpose, offer.maxProfessions());
         graphics.drawString(font, font.plainSubstrByWidth(purposeText.getString(), innerWidth()), x, top + 34,
                 MedievalGui.INK_SOFT, false);
-        if (learning) {
+        if (hiring) {
+            renderServices(graphics, mouseX, mouseY);
+        } else if (learning) {
             renderLessons(graphics, mouseX, mouseY);
         } else {
             renderShop(graphics, mouseX, mouseY);
@@ -440,7 +507,8 @@ final class TradeScreen extends MedievalScreen {
             MedievalGui.ink(graphics, font, Component.translatable(KEY + "their_money"), x + 92, y + 5, MedievalGui.INK_SOFT);
             MedievalGui.coins(graphics, font, offer.capital(), x + 92, y + 17, MedievalGui.INK);
         }
-        String hint = learning ? PROFESSION + "tab_hint" : KEY + (buying ? "hint_buy" : "hint_sell");
+        String hint = hiring ? KEY + "hint_services" : learning ? PROFESSION + "tab_hint"
+                : KEY + (buying ? "hint_buy" : "hint_sell");
         MedievalGui.hint(graphics, font, Component.translatable(hint), x, y + 32, innerWidth());
     }
 }

@@ -67,6 +67,7 @@ public final class TradeSettings {
     private TradeCatalog read() throws IOException {
         var json = JsonParser.parseString(Files.readString(path));
         return TradeCatalog.CODEC.parse(JsonOps.INSTANCE, json)
+                .map(TradeCatalog::withMissingShops)
                 .flatMap(TradeCatalog::validateItems)
                 .getOrThrow(IOException::new);
     }

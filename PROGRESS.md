@@ -153,10 +153,10 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Revisar en el cliente una aldea durante un día completo: vecinos en casa, recados a los comercios y sucesión tras la muerte de un trabajador.
 - [ ] Revisar en el cliente una aldea nueva con los edificios tudor y suizos, el trazado orgánico, la decoración y los caminos en una zona montañosa.
 - [ ] Camas para el granjero y el sastre, cuyas casetas no tienen sitio libre junto a la puerta y al puesto.
-- [ ] Conectar inventarios de trabajo, transportistas y almacén.
+- [x] Conectar inventarios de trabajo, transportistas y almacén (reparto abstracto de `NpcLogistics`, fase 11).
 - [ ] Ampliar la respuesta de guardias con alertas coordinadas, refugio civil y delitos.
 
-## Fase 11 — Comercio y economía · En progreso
+## Fase 11 — Comercio y economía · Implementación jugable probada
 
 - [x] Tiendas de herrero, granjero y sastre del mercado con inventario real, capital persistente, reservas iniciales y catálogo `trade.json` validado.
 - [x] Pagos atómicos en el servidor: primero la bolsa equipada, después monedas físicas, con cambio automático y rechazo sin pérdidas cuando no cabe.
@@ -166,9 +166,12 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Mercancías exclusivas sin receta: piedra de afilar, kit de reparación, semillas de trigo mejoradas, ración de campaña, capa de viajero, estofado y hidromiel, con texturas propias. El gremio vende el pergamino de renacimiento por 10 platas.
 - [x] Curios API pasa a ser obligatorio: la bolsa va en la ranura `belt` y la capa en `back`, ambas se ponen con clic derecho, y el mod ya no añade ranuras propias. Lo guardado en las ranuras antiguas se mueve solo.
 - [ ] Revisar en el cliente la pantalla de comercio, las ranuras de Curios (cinturón y espalda) y las texturas nuevas.
-- [ ] Servicios (reparación, curación, alojamiento) y tiendas para el resto de oficios.
-- [ ] Precios según relación, carisma, oferta y demanda, y reposición controlada de capital.
-- [ ] Recompensas de misiones en monedas, recogida automática en la bolsa y conexión del almacén y los transportistas.
+- [x] Servicios: reparación (herrero), curación (guardias) y alojamiento con punto de reaparición (tabernero), en una pestaña propia. Tiendas del cuartel, el ayuntamiento y el almacén.
+- [x] Precios según carisma, amistad, oferta y demanda, y reposición controlada de capital una vez al día.
+- [x] Recompensas de los encargos en monedas, monedas recogidas directas a la bolsa y reparto del almacén entre talleres, pagado y sin crear mercancía (`NpcLogistics`).
+- [x] GameTests `servicesRepairHealAndLodge`, `pricesFollowSupplyAndDemand` y `storehouseCarriesSurplusToWorkshops`.
+- [ ] Probar en el cliente la pestaña «Servicios», la recogida a la bolsa y el reparto del almacén durante un día.
+- [ ] Porteadores que caminen de verdad entre el almacén y los talleres, y comercio entre aldeas (caravanas).
 
 ## Fase 12 — Misiones dinámicas · Implementación inicial probada
 
