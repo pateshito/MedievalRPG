@@ -23,6 +23,7 @@ public final class LandmarkTests {
         var landmarks = List.of(new VillageLandmark("SMITHY", new BlockPos(10, 64, -3)),
                 new VillageLandmark("home", new BlockPos(-20, 70, 41)));
         check(landmarks.getFirst().role().equals("smithy"), "roles must be stored in lower case");
+        check(landmarks.getFirst().shownOnMap() && !landmarks.getLast().shownOnMap(), "plain houses must stay off the map");
 
         var data = new StarterVillageData();
         data.beginPreparation();

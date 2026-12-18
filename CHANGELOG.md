@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Mapa
+
+- Las casas sin función (viviendas sin tienda ni servicio) ya no se marcan en el mapa de Xaero. Siguen marcados la plaza, el ayuntamiento, el mercado, la herrería, la posada, el cuartel, la granja, el gremio y el almacén. También se aplica a las aldeas ya construidas.
+
 ## Contenido y sistemas sin arte
 
 - **Oficios con ventajas:** según el rango del oficio, minar y talar más rápido (hasta un 40 %), más botín al minar, talar, cosechar y cazar, objetos fabricados por herreros y sastres con más durabilidad (hasta un 30 %), raciones extra de cocina y sastrería y mejores precios para los comerciantes. Las actividades de un oficio que conoces dan el doble de XP general (`profession_multiplier` en `xp_sources.json`).
