@@ -705,9 +705,9 @@ public final class StarterSettlement {
         return landmarks;
     }
 
-    /** Buildings of the finished starter village, in the overworld. */
+    /** Buildings of the finished starter village that have a use, in the overworld; plain houses are left out. */
     public static List<VillageLandmark> landmarks(ServerLevel overworld) {
-        return StarterVillageData.get(overworld).landmarks();
+        return StarterVillageData.get(overworld).landmarks().stream().filter(VillageLandmark::shownOnMap).toList();
     }
 
     public static List<BlockPos> patrolPoints(ServerLevel level) {
