@@ -1447,5 +1447,8 @@
   "skill.medievalrpg.archdruid.description": "Las fuerzas de la naturaleza te responden antes que a nadie.",
   "quest.medievalrpg.archdruid": "Luz de las profundidades",
   "skill.medievalrpg.effect.attribute.minecraft.generic.attack_speed": "+%s %% de velocidad de ataque",
-  "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s bloques de caída segura"
+  "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s bloques de caída segura",
+  "medievalrpg.village.welcome": "Bienvenido a",
+  "medievalrpg.configuration.villageWelcome": "Cartel de bienvenida a los pueblos",
+  "medievalrpg.configuration.villageWelcome.tooltip": "Al llegar a un pueblo, o al aparecer en uno, sale un cartel con su nombre."
 }

@@ -81,6 +81,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.registry.ModBlocks.register(modBus);
         var skinSettings = new VillagerSkinSettings(configDirectory.resolve("villager_skins.json"));
         rpg.medievalrpg.npc.NpcNames.setOverride(configDirectory.resolve("villager_names.json"));
+        rpg.medievalrpg.village.VillageNames.setOverride(configDirectory.resolve("village_names.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
         ModItems.register(modBus, villagers);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
@@ -116,6 +117,12 @@ public final class Medievalrpg {
         gameBus.addListener(settlement::onServerStarted);
         gameBus.addListener(settlement::onTick);
         gameBus.addListener(settlement::onStopping);
+        var welcome = new rpg.medievalrpg.village.VillageWelcome();
+        gameBus.addListener(welcome::onPlayerTick);
+        gameBus.addListener(welcome::onLogin);
+        gameBus.addListener(welcome::onRespawn);
+        gameBus.addListener(welcome::onDimensionChanged);
+        gameBus.addListener(welcome::onLogout);
         gameBus.addListener(onboarding::onTick);
         gameBus.addListener(onboarding::onStopping);
         gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);

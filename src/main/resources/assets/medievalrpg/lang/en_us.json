@@ -1436,5 +1436,8 @@
   "skill.medievalrpg.archdruid.description": "The forces of nature answer you before anyone else.",
   "quest.medievalrpg.archdruid": "Light of the Deep",
   "skill.medievalrpg.effect.attribute.minecraft.generic.attack_speed": "+%s %% attack speed",
-  "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s blocks of safe fall"
+  "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s blocks of safe fall",
+  "medievalrpg.village.welcome": "Welcome to",
+  "medievalrpg.configuration.villageWelcome": "Village welcome sign",
+  "medievalrpg.configuration.villageWelcome.tooltip": "On reaching a village, or spawning in one, a sign shows its name."
 }
