@@ -244,7 +244,7 @@ public final class ProceduralSettlement {
                 // The gate opens in the mountain side; the tunnel goes down into the rock under it.
                 var gate = new BlockPos(candidate.x(), gy, candidate.z());
                 var hall = gate.relative(inward, 6 + 1 + 18).below(10);
-                yield new UndergroundLayout(level, culture.habitat(), ground).build(hall, inward.getOpposite(), gate, roles,
+                yield new UndergroundLayout(level, culture.habitat(), ground, random).build(hall, inward.getOpposite(), gate, roles,
                         size.gallery());
             }
             case WARREN, CAVERN -> {
@@ -259,7 +259,7 @@ public final class ProceduralSettlement {
                     var mouth = hall.relative(outward, distance);
                     int gy = level(ground, mouth.getX(), mouth.getZ());
                     if (gy == GroundMap.WET || (!cavern && gy - hallY > distance - 6 - 1) || gy < hallY + 12) continue;
-                    built = new UndergroundLayout(level, culture.habitat(), ground).build(hall, outward, mouth.atY(gy), roles,
+                    built = new UndergroundLayout(level, culture.habitat(), ground, random).build(hall, outward, mouth.atY(gy), roles,
                             size.gallery());
                     if (built != null) break;
                 }

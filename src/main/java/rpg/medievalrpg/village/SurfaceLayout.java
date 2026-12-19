@@ -51,7 +51,7 @@ final class SurfaceLayout {
     /** Builds around {@code x, z}; null, with nothing changed, when the plaza does not fit there. */
     ProceduralSettlement.Layout build(int x, int z, List<Role> roles) {
         int s = style.scale();
-        plazaRadius = 5 * s;
+        plazaRadius = (4 + random.nextInt(4)) * s;
         if (habitat == Culture.Habitat.PEAK && !flattenSummit(x, z)) return reject(x, z, "no summit");
         int y0 = ground.at(x, z);
         if (y0 == GroundMap.WET) return reject(x, z, "wet centre");
@@ -75,6 +75,7 @@ final class SurfaceLayout {
         plaza();
         lay(plans);
         for (var plan : plans) raise(plan);
+        streetDecor();
         if (habitat == Culture.Habitat.CAMP) palisade();
         var patrol = new ArrayList<BlockPos>();
         for (var direction : Direction.Plane.HORIZONTAL) patrol.add(center.relative(direction, plazaRadius + 2));
@@ -97,7 +98,7 @@ final class SurfaceLayout {
      */
     private List<Plan> plan(List<Role> roles) {
         int s = style.scale();
-        pitch = 17 * s;
+        pitch = (15 + random.nextInt(5) + Math.max(0, style.stature().room)) * s;
         gap = 3 * s;
         int rings = 6;
         for (int dx = -plazaRadius - 1; dx <= plazaRadius + 1; dx++) {
@@ -111,7 +112,7 @@ final class SurfaceLayout {
             }
         }
         int width = s == 1 ? 0 : 1;
-        int spokes = 6;
+        int spokes = 4 + random.nextInt(4);
         double offset = random.nextDouble() * Math.PI * 2;
         int outer = plazaRadius + rings * pitch + pitch / 2;
         for (int i = 0; i < spokes; i++) {
@@ -206,12 +207,16 @@ final class SurfaceLayout {
     /** A building whose door is at {@code dx, dz}, facing the plaza, on house ring {@code ring}; null if it does not fit. */
     private Plan fit(Role role, int doorX, int doorZ, int ring) {
         int s = style.scale();
-        int width = (role == Role.HOME ? 7 : role == Role.FARM ? 5 : 9) * s - (s == 2 ? 1 : 0);
+        // Sized to the people: low small rooms for dwarves and goblins, roomier for orcs and beastfolk, twice for
+        // giants; no two houses quite the same.
+        int width = (role == Role.HOME ? 7 : role == Role.FARM ? 5 : 9) * s - (s == 2 ? 1 : 0) + style.stature().room
+                + (role == Role.FARM ? 0 : random.nextInt(2) * s);
+        int depth = Math.max(5, width + (role == Role.FARM ? 0 : (random.nextInt(3) - 1) * s));
         int dx = center.getX() - doorX, dz = center.getZ() - doorZ;
         var front = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST)
                 : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
         var door = new BlockPos(doorX, 0, doorZ);
-        var room = Room.facing(door, front, width, width);
+        var room = Room.facing(door, front, width, depth);
         int[] field = null;
         if (role == Role.FARM) {
             var side = front.getClockWise();
@@ -294,9 +299,10 @@ final class SurfaceLayout {
 
     private void raise(Plan plan) {
         var room = plan.room;
-        ProceduralRooms.house(level, style, room, plan.lowest);
+        RaceHouses.house(level, style, habitat, room, plan.lowest, random);
         ProceduralRooms.doorway(level, style, room, true);
         var building = ProceduralRooms.furnish(level, style, plan.role, room, false);
+        RaceHouses.decorate(level, habitat, plan.role, room, random);
         if (plan.field != null) {
             int[] f = plan.field;
             for (int x = f[0] - 1; x <= f[2] + 1; x++) {
@@ -357,14 +363,146 @@ final class SurfaceLayout {
                 grade(center.getX() + dx, center.getZ() + dz, y, surface, 4 * style.scale() + 2);
             }
         }
-        // A tall lamp post in the middle (a fire pit in the orc camp).
+        centrepiece(y);
+    }
+
+    /** What stands in the middle of the plaza: one of a few, by culture. */
+    private void centrepiece(int y) {
         var middle = center.offset(plazaRadius / 2 + 1, 0, 0);
-        if (habitat == Culture.Habitat.CAMP) {
-            set(level, middle, Blocks.CAMPFIRE.defaultBlockState());
-        } else {
-            for (int dy = 0; dy < 2 * style.scale(); dy++) set(level, middle.above(dy), style.pillar());
-            set(level, middle.above(2 * style.scale()), style.light());
+        int s = style.scale();
+        int kind = random.nextInt(3);
+        switch (habitat) {
+            case CAMP -> {
+                if (kind == 0) {
+                    // A fire pit ringed with stone.
+                    for (var d : Direction.Plane.HORIZONTAL) set(level, center.relative(d), Blocks.COBBLESTONE_WALL.defaultBlockState());
+                    set(level, center, Blocks.CAMPFIRE.defaultBlockState());
+                } else if (kind == 1) {
+                    totem(center, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), Blocks.SKELETON_SKULL.defaultBlockState(), 4);
+                } else {
+                    // A fighting ring of sand behind a low mud wall, a skull on a post at each side.
+                    for (int dx = -3; dx <= 3; dx++) {
+                        for (int dz = -3; dz <= 3; dz++) {
+                            int d2 = dx * dx + dz * dz;
+                            if (d2 > 10) continue;
+                            if (d2 > 6 && dz != 3 && dz != -3) set(level, center.offset(dx, 0, dz), Blocks.MUD_BRICKS.defaultBlockState());
+                            else if (d2 <= 6) set(level, center.offset(dx, -1, dz), Blocks.SAND.defaultBlockState());
+                        }
+                    }
+                    for (var d : new Direction[]{Direction.EAST, Direction.WEST}) {
+                        set(level, center.relative(d, 3).above(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+                        set(level, center.relative(d, 3).above(2), Blocks.SKELETON_SKULL.defaultBlockState());
+                    }
+                }
+            }
+            case LODGE -> {
+                if (kind == 0) totem(center, Blocks.JUNGLE_LOG.defaultBlockState(), Blocks.CARVED_PUMPKIN.defaultBlockState(), 5);
+                else if (kind == 1) {
+                    for (var d : Direction.Plane.HORIZONTAL) set(level, center.relative(d, 2), Blocks.CAMPFIRE.defaultBlockState());
+                    set(level, center, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+                } else pond(Blocks.LILY_PAD.defaultBlockState());
+            }
+            case GROVE -> {
+                if (kind == 0) {
+                    for (int dy = 0; dy < 3; dy++) set(level, middle.above(dy), style.pillar());
+                    set(level, middle.above(3), style.light());
+                } else if (kind == 1) {
+                    // An old birch in a ring of flowers.
+                    for (int dy = 0; dy < 6; dy++) set(level, center.above(dy), Blocks.BIRCH_LOG.defaultBlockState());
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 4; dy <= 7; dy++) {
+                        if (dx * dx + dz * dz + (dy - 5) * (dy - 5) > 6) continue;
+                        var pos = center.offset(dx, dy, dz);
+                        if (level.getBlockState(pos).isAir()) set(level, pos, Blocks.BIRCH_LEAVES.defaultBlockState()
+                                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
+                    }
+                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                        if ((dx != 0 || dz != 0) && dx * dx + dz * dz <= 5 && random.nextBoolean()) {
+                            set(level, center.offset(dx, 0, dz), (random.nextBoolean() ? Blocks.ALLIUM : Blocks.LILY_OF_THE_VALLEY).defaultBlockState());
+                        }
+                    }
+                } else pond(Blocks.LILY_PAD.defaultBlockState());
+            }
+            case PEAK -> {
+                if (kind == 0) {
+                    // A giant's statue: a plinth and a figure of stone.
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(level, center.offset(dx, 0, dz), Blocks.STONE_BRICKS.defaultBlockState());
+                    for (int dy = 1; dy <= 5; dy++) set(level, center.above(dy), dy == 5 ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState());
+                    set(level, center.offset(1, 4, 0), Blocks.POLISHED_ANDESITE.defaultBlockState());
+                    set(level, center.offset(-1, 4, 0), Blocks.POLISHED_ANDESITE.defaultBlockState());
+                } else if (kind == 1) {
+                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(level, center.offset(dx, 0, dz), Blocks.STONE_BRICKS.defaultBlockState());
+                    set(level, center.above(), Blocks.CAMPFIRE.defaultBlockState());
+                } else {
+                    for (int dy = 0; dy < 2 * s; dy++) set(level, middle.above(dy), style.pillar());
+                    set(level, middle.above(2 * s), style.light());
+                }
+            }
+            default -> {
+                for (int dy = 0; dy < 2 * s; dy++) set(level, middle.above(dy), style.pillar());
+                set(level, middle.above(2 * s), style.light());
+            }
         }
+    }
+
+    private void totem(BlockPos at, BlockState log, BlockState head, int height) {
+        for (int dy = 0; dy < height; dy++) set(level, at.above(dy), log);
+        set(level, at.above(height), head);
+        set(level, at.above(height - 2).east(), Blocks.RED_WALL_BANNER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.EAST));
+        set(level, at.above(height - 2).west(), Blocks.RED_WALL_BANNER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.WEST));
+    }
+
+    private void pond(BlockState top) {
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                if (dx * dx + dz * dz > 5) continue;
+                set(level, center.offset(dx, -2, dz), style.foundation());
+                set(level, center.offset(dx, -1, dz), Blocks.WATER.defaultBlockState());
+                if (random.nextInt(3) == 0) set(level, center.offset(dx, 0, dz), top);
+            }
+        }
+    }
+
+    /** Lamps, barrels, flowers and the like along the streets, on the free ground beside them. */
+    private void streetDecor() {
+        var cells = new ArrayList<>(streets.values());
+        int every = 9 + random.nextInt(6);
+        int counter = random.nextInt(every);
+        for (var cell : cells) {
+            if (++counter % every != 0) continue;
+            for (var d : Direction.Plane.HORIZONTAL) {
+                int x = cell[0] + d.getStepX(), z = cell[1] + d.getStepZ();
+                long key = key(x, z);
+                if (paths.contains(key) || taken.contains(key)) continue;
+                int g = ground.at(x, z);
+                if (g == GroundMap.WET || Math.abs(g - cell[2]) > 1) continue;
+                if (Math.hypot(x - center.getX(), z - center.getZ()) > reach) continue;
+                var pos = new BlockPos(x, g, z);
+                if (!level.getBlockState(pos).isAir() && !level.getBlockState(pos).canBeReplaced()) continue;
+                decorAt(pos);
+                taken.add(key);
+                break;
+            }
+        }
+    }
+
+    private void decorAt(BlockPos pos) {
+        int roll = random.nextInt(5);
+        int s = style.scale();
+        if (roll <= 1) {
+            for (int dy = 0; dy < 2 * s; dy++) set(level, pos.above(dy), style.pillar());
+            set(level, pos.above(2 * s), style.light());
+            return;
+        }
+        BlockState state = switch (habitat) {
+            case CAMP -> roll == 2 ? Blocks.SKELETON_SKULL.defaultBlockState() : roll == 3 ? Blocks.BARREL.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState();
+            case LODGE -> roll == 2 ? Blocks.HAY_BLOCK.defaultBlockState() : roll == 3 ? Blocks.POTTED_BAMBOO.defaultBlockState() : Blocks.COMPOSTER.defaultBlockState();
+            case GROVE -> roll == 2 ? Blocks.FLOWERING_AZALEA.defaultBlockState() : roll == 3 ? Blocks.POTTED_ALLIUM.defaultBlockState() : Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState();
+            case PEAK -> roll == 2 ? Blocks.STONE_BRICK_WALL.defaultBlockState() : roll == 3 ? Blocks.BARREL.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
+            default -> Blocks.BARREL.defaultBlockState();
+        };
+        set(level, pos, state);
     }
 
     /** The orcs' log wall around the camp, broken where paths leave. */
