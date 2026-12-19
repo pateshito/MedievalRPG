@@ -45,15 +45,22 @@ class Bone:
 
 
 class Model:
-    def __init__(self, key, bones, paint, arm_length):
+    def __init__(self, key, bones, paint, arm_length, styles, beards):
         self.key, self.bones, self.paint, self.arm_length = key, bones, paint, arm_length
+        self.styles = styles  # bone names of each hair style
+        self.beards = beards or [[]]  # bone names of each beard; one empty choice when the model has none
+
+    def hidden(self, style, beard):
+        """Bones not drawn with hair style {style} and beard {beard}."""
+        shown = set(self.styles[style % len(self.styles)]) | set(self.beards[beard % len(self.beards)])
+        return {n for group in self.styles + self.beards for n in group} - shown
 
 
 def deg(*angles):
     return tuple(math.radians(a) for a in angles)
 
 
-def humanoid(head, body, arm, leg, hair=True):
+def humanoid(head, body, arm, leg):
     """head, body, arm, leg: (w, h, d); head, body and leg heights add up to 32, the height of a player model. The
     arms follow the vanilla layout (pivot a pixel outside the shoulder, the box a pixel past it) so held items and the
     first-person arm sit where Minecraft expects them."""
@@ -64,8 +71,8 @@ def humanoid(head, body, arm, leg, hair=True):
     assert hh + bh + lh == 32, (head, body, leg)
     neck = 24 - lh - bh
     leg_x = min(bw / 2 - lw / 2, lw / 2 + 0.5)
-    hat = [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'hair', HAIR_INFLATE)] if hair else []
-    return dict(neck=neck, head=head, body=body, arm=arm, leg=leg, bones=[
+    hat = []  # The hair is on the head, one layer per style.
+    return dict(neck=neck, head=head, body=body, arm=arm, leg=leg, styles=[], beards=[], bones=[
         Bone('head', (0, neck, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'head')]),
         Bone('hat', (0, neck, 0), hat),
         Bone('body', (0, neck, 0), [Box(-bw / 2, 0, -bd / 2, bw, bh, bd, 'body')]),
@@ -248,10 +255,10 @@ def tail(s, base, tip):
 TOKENS = {
     # token: (palette key, brightness, texture)
     's': ('skin', 1.0, 'skin'), 'S': ('skin', 0.86, 'skin'), 'X': ('skin', 0.66, 'skin'), 'r': ('blush', 1.0, 'skin'),
-    'l': ('lip', 1.0, 'skin'), 'm': ('mouth', 1.0, 'flat'),
-    'H': ('hair', 1.0, 'hair'), 'h': ('hair', 0.78, 'hair'), 'b': ('brow', 1.0, 'flat'), 'y': ('hair', 1.18, 'hair'),
+    'l': ('lip', 1.0, 'skin'), 'm': ('skin', 0.58, 'flat'),
+    'H': ('hair', 1.0, 'hair'), 'h': ('hair', 0.78, 'hair'), 'b': ('hair', 0.62, 'flat'), 'y': ('hair', 1.18, 'hair'),
     'W': ('sclera', 1.0, 'flat'), 'E': ('eye', 1.0, 'flat'), 'e': ('eye', 0.7, 'flat'), 'P': ('pupil', 1.0, 'flat'),
-    'G': ('glow', 1.0, 'flat'), 'k': ('ink', 1.0, 'flat'), 't': ('tooth', 1.0, 'flat'), 'B': ('bone', 1.0, 'flat'),
+    'G': ('eye', 1.1, 'flat'), 'k': ('ink', 1.0, 'flat'), 't': ('tooth', 1.0, 'flat'), 'B': ('bone', 1.0, 'flat'),
     'C': ('cloth', 1.0, 'cloth'), 'c': ('cloth', 0.78, 'cloth'), 'D': ('cloth2', 1.0, 'cloth'), 'd': ('cloth2', 0.78, 'cloth'),
     'T': ('trim', 1.0, 'cloth'), 'u': ('trim', 0.75, 'cloth'), 'A': ('apron', 1.0, 'cloth'),
     'L': ('leather', 1.0, 'leather'), 'K': ('leather', 0.68, 'leather'), 'R': ('rope', 1.0, 'cloth'),
@@ -338,9 +345,9 @@ def shade(c, f):
     return tuple(max(0, min(255, int(round(v * f)))) for v in c)
 
 
-def texel(token, palette, kind_noise, fx, fy, face, rng):
+def texel(token, kind_noise, fx, fy, face, rng):
+    """The palette key of a token and how much lighter or darker this texel is than that colour."""
     key, bright, kind = TOKENS[token]
-    base = palette[key]
     f = bright
     # Light from above: top faces brighter, vertical faces fade towards their bottom.
     if face == 'top':
@@ -362,7 +369,7 @@ def texel(token, palette, kind_noise, fx, fy, face, rng):
         f *= 1 + rng.uniform(-0.06, 0.05)
     elif kind == 'metal':
         f *= 1.12 - 0.22 * fy + rng.uniform(-0.03, 0.03)
-    return shade(base, f) + (255,)
+    return key, f
 
 
 def strand_noise(seed, column):
@@ -382,10 +389,14 @@ def faces_of(box):
             ('front', u + d, v + d, w, h), ('left', u + d + w, v + d, d, h), ('back', u + 2 * d + w, v + d, w, h)]
 
 
-def paint(model, palette, seed):
+def paint(model, palette, seed, custom):
+    """The texture painted with {palette}, and its mask: for every texel whose palette key the player chooses
+    ({custom}: key -> channel), red is the channel and green the brightness factor times 128."""
     rng = random.Random(seed)
     img = Image.new('RGBA', (TW, TH), (0, 0, 0, 0))
+    mask = Image.new('RGBA', (TW, TH), (0, 0, 0, 0))
     px = img.load()
+    mx = mask.load()
     for bone in model.bones:
         for b, box in enumerate(bone.boxes):
             spec = model.paint[box.part]
@@ -397,8 +408,11 @@ def paint(model, palette, seed):
                         if token == '.':
                             continue
                         noise = strand_noise(seed + b * 31 + zlib.crc32(name.encode()) % 97, i)
-                        px[u + i, v + j] = texel(token, palette, noise, i / max(1, fw - 1), j / max(1, fh - 1), name, rng)
-    return img
+                        key, f = texel(token, noise, i / max(1, fw - 1), j / max(1, fh - 1), name, rng)
+                        px[u + i, v + j] = shade(palette[key], f) + (255,)
+                        if key in custom:
+                            mx[u + i, v + j] = (custom[key], max(0, min(255, round(f * 128))), 0, 255)
+    return img, mask
 
 
 # =====================================================================================================================
@@ -478,42 +492,169 @@ def hair_spec(hw, hh, hd, front, side, back=None, top='H'):
     return Spec(front=front, side=side, back=back or fill('H', hw, hh), top=top, bottom='.')
 
 
-def head_spec(face, hw, hh, hd, side=None, back='H', top='H'):
-    side = side or [('H' * hd) if j < 2 else ('S' + 's' * (hd - 1)) for j in range(hh)]
+def head_spec(face, hw, hh, hd, side=None, back='s', top='s'):
+    side = side or [('S' + 's' * (hd - 1)) for j in range(hh)]
     return Spec(front=face, side=side, back=back, top=top, bottom='s')
 
 
 # =====================================================================================================================
-# The races.
+# Hair styles and beards. Every model carries all its styles and beards as bones under the head, named s<n>_... and
+# b<n>_...; the game shows only the chosen ones. A style is a hair layer on the head (half a pixel larger, like the hat
+# layer of a skin) plus pieces such as long hair, braids or a bun.
+
+
+def _tagged(s, prefix, pieces):
+    start = len(s['bones'])
+    for piece in pieces:
+        piece()
+    names = []
+    for bone in s['bones'][start:]:
+        old = bone.name
+        bone.name = prefix + old
+        for other in s['bones'][start:]:
+            if other.parent == old:
+                other.parent = bone.name
+        names.append(bone.name)
+    return names
+
+
+def style(s, paint, hat=None, *pieces):
+    """Adds hair style number len(styles): {hat} paints the hair layer (None for none), {pieces} add the rest."""
+    n = len(s['styles'])
+    hw, hh, hd = s['head']
+
+    def layer():
+        if hat is not None:
+            add(s, Bone('hair', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'hair%d' % n, HAIR_INFLATE)], parent='head'))
+            paint['hair%d' % n] = hat
+
+    s['styles'].append(_tagged(s, 's%d_' % n, (layer,) + pieces))
+
+
+def beard_style(s, *pieces):
+    """Adds beard number len(beards); no pieces is the clean-shaven choice."""
+    n = len(s['beards'])
+    s['beards'].append(_tagged(s, 'b%d_' % n, pieces))
+
+
+def cap(s, fringe=2, frame=0, side=4, back=None, circlet=False, buzz=False, crown=False):
+    """A hair layer drawn from a few numbers: {fringe} rows over the forehead, locks {frame} rows down both sides of
+    the face, the sides covered {side} rows down (and behind the ear down to {back}). {buzz} is shaved short, {crown}
+    bald on top with hair round the back."""
+    hw, hh, hd = s['head']
+    back = hh if back is None else back
+    t = 'h' if buzz else 'H'
+    front, side_rows, back_rows = [], [], []
+    for r in range(hh):
+        if crown:
+            row = '.' * hw
+        elif r < fringe - 1:
+            row = t * hw
+        elif r == fringe - 1:
+            row = ''.join('h' if i in (1, hw - 2) or (i == hw // 2 and hw > 8) else t for i in range(hw))
+        elif r < frame:
+            row = t + '.' * (hw - 2) + t
+        else:
+            row = '.' * hw
+        if circlet and r == 1:
+            row = t + ''.join('j' if i == (hw - 2) // 2 else 'g' for i in range(hw - 2)) + t
+        front.append(row)
+        if crown:
+            srow = ''.join('H' if 3 <= r < back and i < hd - 3 else '.' for i in range(hd))
+            brow = ('H' if 3 <= r < back - 1 else 'h' if r == back - 1 else '.') * hw
+        else:
+            srow = ''.join(t if r < side or (r < back and i < hd - 3) or (r < frame and i == hd - 1) else '.'
+                           for i in range(hd))
+            if r < back - 1:
+                brow = t * hw
+            elif r == back - 1:
+                brow = ''.join('h' if i % 3 else '.' for i in range(hw)) if back < hh else 'h' * hw
+            else:
+                brow = '.' * hw
+        side_rows.append(srow)
+        back_rows.append(brow)
+    top = '.' if crown else t
+    return Spec(front=front, side=side_rows, back=back_rows, top=top, bottom='.')
+
+
+def bun(s, part='bun', high=False):
+    hw, hh, hd = s['head']
+    pivot = (0, -hh - HAIR_INFLATE, 1) if high else (0, -hh + 2, hd / 2 + HAIR_INFLATE)
+    box = Box(-1.5, -3, -1.5, 3, 3, 3, part) if high else Box(-1.5, -1.5, 0, 3, 3, 2, part)
+    add(s, Bone('bun', pivot, [box], parent='head'))
+
+
+def stubble(s, mouth, part='stubble'):
+    """A short beard as a thin layer over the jaw, leaving the mouth (face row {mouth}) clear."""
+    hw, hh, hd = s['head']
+    add(s, Bone('stubble', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, part, 0.25)], parent='head'))
+    front = []
+    for r in range(hh):
+        if r < mouth - 1:
+            front.append('.' * hw)
+        elif r == mouth - 1:
+            front.append('h' + '.' * (hw - 2) + 'h')
+        elif r == mouth:
+            front.append('HH' + '.' * (hw - 4) + 'HH')
+        else:
+            front.append('H' * hw)
+    side = [''.join('H' if (r >= mouth - 1 and i >= hd - 2) or (r >= mouth and i >= hd - 4) else '.' for i in range(hd))
+            for r in range(hh)]
+    bottom = ['.' * hw] * (hd - 3) + ['H' * hw] * 3
+    return Spec(front=front, side=side, back='.', top='.', bottom=bottom)
+
+
+def hair_back_spec(length, hw=8, tips=2, seed=1):
+    return Spec(bands=['H'] * (length - tips) + ['h'] * tips, back=strands(hw, length, tips, seed),
+                front=fill('h', hw, length), side=fill('H', 1, length), top='H', bottom='h')
+
+
+def braid_spec(length, bead='g'):
+    bands = ['H', 'h'] * (length // 2) + ['H'] * (length % 2)
+    bands[-3] = bead
+    return Spec(bands=bands, top='H', bottom='h')
+
+
+def ponytail_spec(length, tie='L'):
+    return Spec(bands=['H', tie] + ['H'] * (length - 3) + ['h'], top='H', bottom='h')
+
+
+def knot_spec(tie='L'):
+    return Spec(bands=['H', 'H', tie, 'H'], top='H', bottom='h')
+
+
+SHORT_BEARD = Spec(bands=['H'] * 4, front=grid('HhmmmmhH', 'HHHHHHHH', '.HHhHHH.', '..HHHH..'),
+                   side=grid('HH', 'HH', 'H.', '..'), back=fill('h', 8, 4), top='H', bottom=grid('..HHHH..', '..HHHH..'))
+
+
+# =====================================================================================================================
+# The races. Faces leave the hair to the hair layer, so a shaved head shows skin.
 
 def human(sex):
     female = sex == 'female'
     s = humanoid((8, 8, 8), (8, 12, 4), (3 if female else 4, 12, 4), (4, 12, 4))
     paint = {}
     if not female:
-        face = grid('HHHHHHHH',
-                    'HHHHHHHH',
+        face = grid('ssssssss',
+                    'ssssssss',
                     'ssssssss',
                     'sbbssbbs',
                     'sWEssEWs',
                     'sssSSsss',
                     'sssmmsss',
                     'SssssssS')
-        hair = hair_spec(8, 8, 8,
-                         grid('HHHHHHHH',
-                              'HhHHHHhH',
-                              'H.h..h.H',
-                              'H......H',
-                              '........', '........', '........', '........'),
-                         grid('HHHHHHHH',
-                              'HHHHHHHH',
-                              'HhHHHHHH',
-                              'HHHHH..H',
-                              'HHHH...H',
-                              'hHH.....',
-                              'Hh......',
-                              '........'),
-                         back=grid(*(['HHHHHHHH'] * 6), 'hHHhHHHh', '.h.hh.h.'))
+        short = hair_spec(8, 8, 8,
+                          grid('HHHHHHHH', 'HhHHHHhH', 'H.h..h.H', 'H......H', '........', '........', '........', '........'),
+                          grid('HHHHHHHH', 'HHHHHHHH', 'HhHHHHHH', 'HHHHH..H', 'HHHH...H', 'hHH.....', 'Hh......', '........'),
+                          back=grid(*(['HHHHHHHH'] * 6), 'hHHhHHHh', '.h.hh.h.'))
+        style(s, paint, short)
+        style(s, paint, cap(s, fringe=1, side=3, back=7), lambda: ponytail(s, 7))
+        style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=6))
+        paint['ponytail'] = ponytail_spec(7)
+        beard_style(s)
+        beard_style(s, lambda: paint.setdefault('stubble', stubble(s, 6)))
+        beard_style(s, lambda: paint.setdefault('stubble', stubble(s, 6)), lambda: beard(s, 8, 4, 2, 6, 'short_beard'))
+        paint['short_beard'] = SHORT_BEARD
         belt(s, 9)
         skirt(s, 11, 3, 'tunic_tail', flare=0.5)
         paint['body'] = tunic_body(8, 12, 4, 9)
@@ -522,25 +663,23 @@ def human(sex):
         paint['leg'] = leg_spec(12, top='D', boot_rows=5)
         boots(s, 5)
     else:
-        face = grid('HHHHHHHH',
-                    'HHHHHHHH',
+        face = grid('ssssssss',
+                    'ssssssss',
                     'ssssssss',
                     'sbbssbbs',
                     'sWEssEWs',
                     'srsSSsrs',
                     'sssllsss',
                     'SssssssS')
-        hair = hair_spec(8, 8, 8,
-                         grid('HHHHHHHH',
-                              'HHhHHhHH',
-                              'Hh....hH',
-                              'H......H',
-                              'H......H',
-                              'H......H',
-                              'h......h',
-                              'h......h'),
+        long = hair_spec(8, 8, 8,
+                         grid('HHHHHHHH', 'HHhHHhHH', 'Hh....hH', 'H......H', 'H......H', 'H......H', 'h......h', 'h......h'),
                          fill('H', 8, 8))
-        hair_back(s, 11)
+        style(s, paint, long, lambda: hair_back(s, 11))
+        style(s, paint, cap(s, fringe=2, frame=5, side=5), lambda: braids(s, 10, 3.5))
+        style(s, paint, cap(s, fringe=2, frame=3, side=4, back=6), lambda: bun(s))
+        paint['hair_back'] = hair_back_spec(11)
+        paint['braid'] = braid_spec(10, 'T')
+        paint['bun'] = Spec(bands=['H', 'T', 'H'], top='H', bottom='h')
         belt(s, 7, 'sash')
         skirt(s, 9, 9, 'dress', flare=1)
         paint['body'] = Spec(bands=['C'] * 12,
@@ -551,13 +690,9 @@ def human(sex):
         paint['dress'] = Spec(bands=['C'] * 8 + ['T'],
                               front=sym('CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'TTTTT', w=10),
                               top='C', bottom='c')
-        paint['hair_back'] = Spec(bands=['H'] * 9 + ['h', 'h'],
-                                  back=strands(8, 11, 2, 1),
-                                  front=fill('h', 8, 11), side=fill('H', 1, 11), top='H', bottom='h')
         paint['arm'] = arm_spec(12, cuff='T', extra={0: 'C'})
         paint['leg'] = leg_spec(12, top='d', boot_rows=3)
     paint['head'] = head_spec(face, 8, 8, 8)
-    paint['hair'] = hair
     paint.setdefault('belt', belt_spec(8, 4))
     paint['boot'] = Spec(bands=['L', 'K'], top='L')
     return s, paint
@@ -568,8 +703,8 @@ def elf(sex, dark=False):
     s = humanoid((8, 8, 8), (7, 11, 4), (3, 13, 3), (3, 13, 3))
     paint = {}
     eye = 'G' if dark else 'E'
-    face = grid('HHHHHHHH',
-                'HHHHHHHH',
+    face = grid('ssssssss',
+                'ssssssss',
                 'ssssssss',
                 'sbbssbbs' if not female else 'ssbssbss',
                 'sW' + eye + 'ss' + eye + 'Ws',
@@ -579,18 +714,25 @@ def elf(sex, dark=False):
     pointed_ears(s, 5, 2, 32 if not dark else 24, 30)
     if not female:
         if dark:
-            hair = hair_spec(8, 8, 8,
-                             grid('HHHHHHHH', 'HyHHHHyH', 'H......H', 'H......H', '........', '........', '........', '........'),
-                             grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHH.....', 'HH......', 'H.......'))
-            ponytail(s, 9)
-            paint['ponytail'] = Spec(bands=['H', 'g'] + ['H'] * 6 + ['h'], top='H', bottom='h')
+            tail_hat = hair_spec(8, 8, 8,
+                                 grid('HHHHHHHH', 'HyHHHHyH', 'H......H', 'H......H', '........', '........', '........', '........'),
+                                 grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHH.....', 'HH......', 'H.......'))
+            style(s, paint, tail_hat, lambda: ponytail(s, 9))
+            style(s, paint, cap(s, fringe=2, frame=6, side=5), lambda: hair_back(s, 12))
+            style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=6), lambda: mohawk(s))
+            paint['ponytail'] = ponytail_spec(9, 'M')
+            paint['hair_back'] = hair_back_spec(12, seed=4)
+            paint['mohawk'] = Spec(bands=['H', 'h'], top='H', bottom='h')
         else:
-            hair = hair_spec(8, 8, 8,
-                             grid('HHHHHHHH', 'HHyHHHHH', 'Hh...hHH', 'H.....hH', 'H......H', 'H......H', '........', '........'),
-                             grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHHH...H', 'HHHH....', 'hHHh....'))
-            hair_back(s, 6, row=5)
-            paint['hair_back'] = Spec(bands=['H'] * 5 + ['h'], back=strands(8, 6, 1, 2),
-                                      top='H', bottom='h')
+            swept = hair_spec(8, 8, 8,
+                              grid('HHHHHHHH', 'HHyHHHHH', 'Hh...hHH', 'H.....hH', 'H......H', 'H......H', '........', '........'),
+                              grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHHH...H', 'HHHH....', 'hHHh....'))
+            style(s, paint, swept, lambda: hair_back(s, 6, row=5))
+            style(s, paint, cap(s, fringe=1, side=3, back=7), lambda: ponytail(s, 9, 'ponytail'))
+            style(s, paint, cap(s, fringe=2, frame=6, side=5), lambda: hair_back(s, 12, part='long_hair'))
+            paint['hair_back'] = Spec(bands=['H'] * 5 + ['h'], back=strands(8, 6, 1, 2), top='H', bottom='h')
+            paint['long_hair'] = hair_back_spec(12, seed=5)
+            paint['ponytail'] = ponytail_spec(9, 'g')
         cloak(s, 17)
         hood(s)
         belt(s, 8)
@@ -604,19 +746,25 @@ def elf(sex, dark=False):
         boots(s, 7)
     else:
         if dark:
-            hair = hair_spec(8, 8, 8,
-                             grid('HHHHHHHH', 'HyHHHHyH', 'H......H', 'H......H', 'H......H', 'h......h', '........', '........'),
-                             fill('H', 8, 8))
-            braids(s, 14, 0, front=False)
+            braid_hat = hair_spec(8, 8, 8,
+                                  grid('HHHHHHHH', 'HyHHHHyH', 'H......H', 'H......H', 'H......H', 'h......h', '........', '........'),
+                                  fill('H', 8, 8))
+            style(s, paint, braid_hat, lambda: braids(s, 14, 0, front=False))
+            style(s, paint, cap(s, fringe=2, frame=7, side=6, circlet=True), lambda: hair_back(s, 14))
+            style(s, paint, cap(s, fringe=1, side=3, back=7), lambda: ponytail(s, 11))
             paint['braid'] = Spec(bands=['H', 'y', 'H', 'h', 'g', 'H', 'y', 'H', 'h', 'g', 'H', 'y', 'h', 'h'], top='H', bottom='h')
+            paint['hair_back'] = hair_back_spec(14, seed=6)
+            paint['ponytail'] = ponytail_spec(11, 'g')
         else:
-            hair = hair_spec(8, 8, 8,
-                             grid('HHHHHHHH', 'HgggjggH', 'H......H', 'H......H', 'H......H', 'H......H', 'h......h', 'h......h'),
-                             fill('H', 8, 8))
-            hair_back(s, 14)
-            paint['hair_back'] = Spec(bands=['H'] * 12 + ['h', 'h'],
-                                      back=strands(8, 14, 2, 3),
-                                      front=fill('h', 8, 14), side=fill('H', 1, 14), top='H', bottom='h')
+            circlet = hair_spec(8, 8, 8,
+                                grid('HHHHHHHH', 'HgggjggH', 'H......H', 'H......H', 'H......H', 'H......H', 'h......h', 'h......h'),
+                                fill('H', 8, 8))
+            style(s, paint, circlet, lambda: hair_back(s, 14))
+            style(s, paint, cap(s, fringe=2, frame=4, side=5, circlet=True), lambda: braids(s, 14, 0, front=False))
+            style(s, paint, cap(s, fringe=2, frame=3, side=4, back=6, circlet=True), lambda: bun(s))
+            paint['hair_back'] = hair_back_spec(14, seed=3)
+            paint['braid'] = braid_spec(14)
+            paint['bun'] = Spec(bands=['H', 'g', 'H'], top='H', bottom='h')
         belt(s, 6, 'sash')
         skirt(s, 8, 11, 'dress', flare=1)
         paint['body'] = Spec(bands=['C'] * 11,
@@ -629,8 +777,7 @@ def elf(sex, dark=False):
         paint['arm'] = arm_spec(13, cuff='T', hand_rows=3, cuff_rows=2, extra={0: 'C'})
         paint['leg'] = leg_spec(13, top='D', boot_rows=4, cuff='L')
     paint['head'] = head_spec(face, 8, 8, 8)
-    paint['hair'] = hair
-    paint['ear'] = Spec(bands=['s'], side=grid('SsssS', 'sSSss') if True else None, top='s', bottom='S')
+    paint['ear'] = Spec(bands=['s'], side=grid('SsssS', 'sSSss'), top='s', bottom='S')
     paint['belt'] = belt_spec(7, 4, buckle='M' if dark else 'g')
     paint['boot'] = Spec(bands=['L', 'K'], top='L')
     paint['cloak'] = Spec(bands=['Q'] * 16 + ['q'], front=fill('q', 9, 17),
@@ -645,22 +792,28 @@ def dwarf(sex):
     s = humanoid((9, 9, 8), (11, 12, 7), (4, 12, 4), (4, 11, 5))
     paint = {}
     if not female:
-        face = grid('HHHHHHHHH',
-                    'HHHHHHHHH',
+        face = grid('sssssssss',
+                    'sssssssss',
                     'sssssssss',
                     'bbbbsbbbb',
                     'sWEsssEWs',
                     'srsssssrs',
                     'sssssssss',
-                    'sssssssss',
+                    'sssmmmsss',
                     'sssssssss')
-        hair = hair_spec(9, 9, 8,
+        full = hair_spec(9, 9, 8,
                          grid('HHHHHHHHH', 'HHhHHHhHH', 'H.......H', 'H.......H', 'H.......H', 'H.......H', 'H.......H',
                               'H.......H', 'H.......H'),
                          grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHHH...H', 'HHHHHHHH', 'HHHHHHHH',
                               'hHHHHHHH'))
+        style(s, paint, full)
+        style(s, paint, cap(s, crown=True, back=8))
+        style(s, paint, cap(s, fringe=1, side=4, back=7), lambda: topknot(s, 3, 4, 3, back=0))
+        paint['topknot'] = knot_spec('M')
         nose(s, 3, 3, 2, 4)
-        beard(s, 9, 9, 2, 6)
+        beard_style(s, lambda: beard(s, 9, 9, 2, 6))
+        beard_style(s, lambda: forked_beard(s, 9, 10, 6))
+        beard_style(s, lambda: beard(s, 9, 4, 2, 6, 'short_beard'))
         paint['beard'] = Spec(bands=['H'] * 9,
                               front=grid('hHHHHHHHh', 'HHhmmmhHH', 'HHHHHHHHH', 'HhHHHHHhH', 'HHHHHHHHH', '.HHhHhHH.',
                                          '.HHHHHHH.', '..HMMMH..', '...HHH...'),
@@ -668,6 +821,12 @@ def dwarf(sex):
                               back=grid('hhhhhhhhh', 'hhhhhhhhh', 'hhhhhhhhh', 'hhhhhhhhh', 'hhhhhhhhh', '.hhhhhhh.',
                                         '.hhhhhhh.', '..hhhhh..', '...hhh...'),
                               top='H', bottom=grid('..HHHHH..', '..HHHHH..'))
+        paint['short_beard'] = Spec(bands=['H'] * 4, front=grid('hHHmmmHHh', 'HHHHHHHHH', '.HHhHHHH.', '..HHHHH..'),
+                                    side=grid('HH', 'HH', 'H.', '..'), back=fill('h', 9, 4), top='H',
+                                    bottom=grid('..HHHHH..', '..HHHHH..'))
+        paint['beard_top'] = Spec(bands=['H'] * 3, front=grid('hHHmmmHHh', 'HHHHHHHHH', 'HHHH.HHHH'), back=fill('h', 9, 3),
+                                  side=grid('HH', 'HH', 'HH'), top='H', bottom=grid('HHHH.HHHH', 'HHHH.HHHH'))
+        paint['beard_fork'] = Spec(bands=['H', 'h', 'H', 'h', 'M', 'H', 'h'], top='H', bottom='h')
         paint['nose'] = Spec(bands=['s', 's', 'S'], front=grid('sss', 'sSs', 'XsX'), top='s', bottom='S')
         pauldrons(s)
         paint['pauldron'] = Spec(bands=['M', 'M', 'N'], front=grid('MgMgM', 'MMMMM', 'NNNNN'), back=grid('MgMgM', 'MMMMM', 'NNNNN'),
@@ -682,8 +841,8 @@ def dwarf(sex):
         boots(s, 5)
         paint['belt'] = Spec(bands=['L', 'K'], front=sym('LLLggg', 'KKKgLg', w=11), top='L', bottom='K')
     else:
-        face = grid('HHHHHHHHH',
-                    'HHHHHHHHH',
+        face = grid('sssssssss',
+                    'sssssssss',
                     'sssssssss',
                     'sbbbsbbbs',
                     'sWEsssEWs',
@@ -691,14 +850,18 @@ def dwarf(sex):
                     'sssssssss',
                     'ssslllsss',
                     'SsssssssS')
-        hair = hair_spec(9, 9, 8,
-                         grid('HHHHHHHHH', 'HhHHHHHhH', 'Hh.....hH', 'H.......H', 'H.......H', 'H.......H', 'h.......h',
-                              '.........', '.........'),
-                         fill('H', 8, 9))
+        framed = hair_spec(9, 9, 8,
+                           grid('HHHHHHHHH', 'HhHHHHHhH', 'Hh.....hH', 'H.......H', 'H.......H', 'H.......H', 'h.......h',
+                                '.........', '.........'),
+                           fill('H', 8, 9))
+        style(s, paint, framed, lambda: braids(s, 11, 4))
+        style(s, paint, cap(s, fringe=2, frame=7, side=6), lambda: hair_back(s, 10))
+        style(s, paint, cap(s, fringe=2, frame=3, side=4, back=7), lambda: bun(s))
+        paint['braid'] = Spec(bands=['H', 'h', 'H', 'h', 'H', 'h', 'H', 'h', 'M', 'H', 'h'], top='H', bottom='h')
+        paint['hair_back'] = hair_back_spec(10, hw=9, seed=7)
+        paint['bun'] = Spec(bands=['H', 'M', 'H'], top='H', bottom='h')
         nose(s, 3, 2, 1, 4)
         paint['nose'] = Spec(bands=['s', 'S'], front=grid('sss', 'XsX'), top='s', bottom='S')
-        braids(s, 11, 4)
-        paint['braid'] = Spec(bands=['H', 'h', 'H', 'h', 'H', 'h', 'H', 'h', 'M', 'H', 'h'], top='H', bottom='h')
         belt(s, 8)
         skirt(s, 10, 7, 'dress', flare=1)
         paint['body'] = Spec(bands=['C'] * 12,
@@ -712,14 +875,22 @@ def dwarf(sex):
         paint['leg'] = leg_spec(11, top='d', boot_rows=4, cuff='L')
         paint['belt'] = belt_spec(11, 7)
     paint['head'] = head_spec(face, 9, 9, 8)
-    paint['hair'] = hair
     paint['boot'] = Spec(bands=['L', 'K'], top='L')
     return s, paint
 
 
+def forked_beard(s, w, length, row):
+    """A beard split in two braided forks below the chin."""
+    hw, hh, hd = s['head']
+    add(s, Bone('beard', (0, -hh + row, -hd / 2), [Box(-w / 2, 0, -1.5, w, 3, 2, 'beard_top')], deg(-6, 0, 0), 'head'))
+    for side, sign in (('right', -1), ('left', 1)):
+        add(s, Bone('fork_' + side, (sign * 2, -hh + row + 3, -hd / 2 - 0.5), [Box(-1, 0, -1, 2, length - 3, 2, 'beard_fork')],
+                    deg(-8, 0, sign * -6), 'head'))
+
+
 def goblin(sex):
     female = sex == 'female'
-    s = humanoid((10, 9, 8), (7, 10, 4), (3, 13, 3), (3, 13, 3), hair=female)
+    s = humanoid((10, 9, 8), (7, 10, 4), (3, 13, 3), (3, 13, 3))
     paint = {}
     face = grid('ssssssssss',
                 'ssssssssss',
@@ -736,14 +907,17 @@ def goblin(sex):
     paint['ear'] = Spec(bands=['s'], front=grid('sSSSss', 'sSrrSs', 'sSrrSs', 'sSSSss'), back=fill('S', 6, 4),
                         top='s', bottom='S')
     if female:
-        hair = hair_spec(10, 9, 8,
-                         grid('HHHHHHHHHH', 'Hh......hH', 'H........H', '..........', '..........', '..........',
-                              '..........', '..........', '..........'),
-                         grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHH.', 'HHHHH...', 'HHHH....', 'HHH.....', 'HH......',
-                              'H.......', '........'))
-        topknot(s, 3, 4, 3)
+        knot_hat = hair_spec(10, 9, 8,
+                             grid('HHHHHHHHHH', 'Hh......hH', 'H........H', '..........', '..........', '..........',
+                                  '..........', '..........', '..........'),
+                             grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHH.', 'HHHHH...', 'HHHH....', 'HHH.....', 'HH......',
+                                  'H.......', '........'))
+        style(s, paint, knot_hat, lambda: topknot(s, 3, 4, 3))
+        style(s, paint, cap(s, fringe=2, side=3, back=6), lambda: braids(s, 7, 4.5))
+        style(s, paint, cap(s, fringe=2, frame=5, side=5), lambda: hair_back(s, 8))
         paint['topknot'] = Spec(bands=['H', 'H', 'R', 'H'], top='H', bottom='h')
-        paint['hair'] = hair
+        paint['braid'] = braid_spec(7, 'R')
+        paint['hair_back'] = hair_back_spec(8, hw=10, seed=8)
         paint['ear'] = Spec(bands=['s'], front=grid('sSSSsg', 'sSrrSs', 'sSrrSs', 'sSSSss'), back=fill('S', 6, 4),
                             top='s', bottom='S')
         skirt(s, 6, 6, 'rags', flare=1)
@@ -756,8 +930,11 @@ def goblin(sex):
         paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=2, hand_rows=3, extra={})
         paint['leg'] = bare_leg_spec(13, 's', 0)
     else:
-        topknot(s, 2, 3, 2, 'tuft', back=0)
+        style(s, paint, None, lambda: topknot(s, 2, 3, 2, 'tuft', back=0))
+        style(s, paint, None)
+        style(s, paint, None, lambda: mohawk(s))
         paint['tuft'] = Spec(bands=['H', 'H', 'h'], top='H', bottom='h')
+        paint['mohawk'] = Spec(bands=['H', 'h'], top='H', bottom='h')
         belt(s, 7, 'rope')
         paint['body'] = Spec(bands=['L'] * 10,
                              front=sym('Lsss', 'LLss', 'LLss', 'LLss', 'KLLs', 'LLLs', 'LLKs', 'LLLs', 'DDDD', 'DDDD', w=7),
@@ -767,17 +944,13 @@ def goblin(sex):
         paint['leg'] = Spec(bands=['D'] * 5 + ['s'] * 7 + ['S'],
                             front=grid('DDD', 'DDD', 'DdD', 'DDD', 'D.d', 'sss', 'sss', 'sss', 'sss', 'sss', 'sss', 'sss', 'nSn'),
                             bottom='S')
-    head = head_spec(face, 10, 9, 8, side=[('S' + 's' * 7) for _ in range(9)], back='s', top='s')
-    if not female:
-        head.top = grid('ssssssssss', 'sHsssssHss', 'ssssssssss', 'sssHssssss', 'ssssssHsss', 'ssssssssss', 'ssHsssssss', 'ssssssssss')
-    paint['head'] = head
-    paint.setdefault('leg', bare_leg_spec(13, 'D', 5))
+    paint['head'] = head_spec(face, 10, 9, 8, side=[('S' + 's' * 7) for _ in range(9)], back='s', top='s')
     return s, paint
 
 
 def orc(sex):
     female = sex == 'female'
-    s = humanoid((9, 9, 8), (11, 12, 6), (5 if not female else 4, 13, 5 if not female else 4), (5, 11, 5), hair=female)
+    s = humanoid((9, 9, 8), (11, 12, 6), (5 if not female else 4, 13, 5 if not female else 4), (5, 11, 5))
     paint = {}
     face = grid('SSSSSSSSS',
                 'SSSSSSSSS',
@@ -795,8 +968,11 @@ def orc(sex):
     paint['jaw'] = Spec(bands=['s', 's', 'S'], front=grid('smmmmms', 'sssssss', 'SSSSSSS'), top='s', bottom='S')
     paint['tusk'] = Spec(bands=['B'], top='B', bottom='B')
     if not female:
-        mohawk(s)
+        style(s, paint, None, lambda: mohawk(s))
+        style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=6), lambda: topknot(s, 3, 4, 3, back=1))
+        style(s, paint, None)
         paint['mohawk'] = Spec(bands=['H', 'h'], top='H', bottom='h')
+        paint['topknot'] = knot_spec('B')
         pauldrons(s, 'pauldron', sides=('left',))
         paint['pauldron'] = Spec(bands=['L', 'L', 'K'], front=grid('LBLLBL', 'LLLLLL', 'KKKKKK'),
                                  top=grid('BLLLLB', 'LLLLLL', 'LLBBLL', 'LLBBLL', 'LLLLLL', 'BLLLLB'), bottom='K')
@@ -813,16 +989,18 @@ def orc(sex):
         paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=4, hand_rows=3)
         paint['leg'] = Spec(bands=['D'] * 5 + ['F', 'F', 'O', 'F', 'F', 'O'], bottom='K')
     else:
-        hair = hair_spec(9, 9, 8,
-                         grid('HHHHHHHHH', 'HhHHHHHhH', 'H.......H', 'H.......H', '.........', '.........', '.........',
-                              '.........', '.........'),
-                         grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH...', 'HHHH....', 'HHH.....', 'HH......',
-                              'H.......', '........'))
-        paint['hair'] = hair
-        topknot(s, 3, 4, 3, back=2)
-        ponytail(s, 9)
+        warrior = hair_spec(9, 9, 8,
+                            grid('HHHHHHHHH', 'HhHHHHHhH', 'H.......H', 'H.......H', '.........', '.........', '.........',
+                                 '.........', '.........'),
+                            grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH...', 'HHHH....', 'HHH.....', 'HH......',
+                                 'H.......', '........'))
+        style(s, paint, warrior, lambda: topknot(s, 3, 4, 3, back=2), lambda: ponytail(s, 9))
+        style(s, paint, cap(s, fringe=2, frame=4, side=5), lambda: braids(s, 10, 4))
+        style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=6), lambda: mohawk(s))
         paint['topknot'] = Spec(bands=['H', 'H', 'B', 'H'], top='H', bottom='h')
         paint['ponytail'] = Spec(bands=['H', 'B', 'H', 'h', 'H', 'B', 'H', 'h', 'h'], top='H', bottom='h')
+        paint['braid'] = braid_spec(10, 'B')
+        paint['mohawk'] = Spec(bands=['H', 'h'], top='H', bottom='h')
         belt(s, 9)
         skirt(s, 11, 5, 'kilt', flare=1)
         paint['body'] = Spec(bands=['s'] * 12,
@@ -840,7 +1018,7 @@ def orc(sex):
 
 def beastfolk(sex):
     female = sex == 'female'
-    s = humanoid((8, 7, 7), (8, 12, 4), (4 if not female else 3, 12, 4), (4, 13, 4), hair=female)
+    s = humanoid((8, 7, 7), (8, 12, 4), (4 if not female else 3, 12, 4), (4, 13, 4))
     paint = {}
     face = grid('FFFFFFFF',
                 'FFFFFFFF',
@@ -862,6 +1040,11 @@ def beastfolk(sex):
     fur_side = ['F' * 7 for _ in range(7)]
     paint['head'] = Spec(front=face, side=fur_side, back='F', top='F', bottom='f')
     if not female:
+        style(s, paint, None)
+        style(s, paint, cap(s, fringe=1, side=3, back=7), lambda: hair_back(s, 7, row=1))
+        style(s, paint, None, lambda: topknot(s, 2, 3, 2, 'tuft', back=0))
+        paint['hair_back'] = hair_back_spec(7, seed=9)
+        paint['tuft'] = Spec(bands=['H', 'H', 'h'], top='H', bottom='h')
         belt(s, 9)
         paint['body'] = Spec(bands=['F'] * 12,
                              front=sym('LLFf', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'DDDD', 'DDDD', 'DDDD', w=8),
@@ -873,10 +1056,14 @@ def beastfolk(sex):
                             bottom='O')
         paint['belt'] = belt_spec(8, 4, buckle='M')
     else:
-        hair = hair_spec(8, 7, 7,
-                         grid('HHHHHHHH', 'Hh....hH', 'H......H', '........', '........', '........', '........'),
-                         grid('HHHHHHH', 'HHHHHHH', 'HHHHHH.', 'HHHHH..', 'HHHH...', 'HHH....', 'hh.....'))
-        paint['hair'] = hair
+        short = hair_spec(8, 7, 7,
+                          grid('HHHHHHHH', 'Hh....hH', 'H......H', '........', '........', '........', '........'),
+                          grid('HHHHHHH', 'HHHHHHH', 'HHHHHH.', 'HHHHH..', 'HHHH...', 'HHH....', 'hh.....'))
+        style(s, paint, short)
+        style(s, paint, cap(s, fringe=2, frame=6, side=5), lambda: hair_back(s, 10, row=2))
+        style(s, paint, cap(s, fringe=1, side=3, back=6), lambda: ponytail(s, 8))
+        paint['hair_back'] = hair_back_spec(10, seed=10)
+        paint['ponytail'] = ponytail_spec(8, 'T')
         belt(s, 8, 'sash')
         skirt(s, 10, 6, 'wrap', flare=1)
         paint['body'] = Spec(bands=['F'] * 12,
@@ -895,42 +1082,53 @@ def giant(sex):
     s = humanoid((8, 8, 8), (12, 12, 7), (5, 14, 5), (5, 12, 6))
     paint = {}
     if not female:
-        face = grid('HHHHHHHH',
-                    'HHHHHHHH',
+        face = grid('ssssssss',
+                    'ssssssss',
                     'ssssssss',
                     'bbbssbbb',
                     'sWEssEWs',
                     'sssSSsss',
-                    'ssssssss',
-                    'ssssssss')
-        hair = hair_spec(8, 8, 8,
+                    'sssmmsss',
+                    'SssssssS')
+        full = hair_spec(8, 8, 8,
                          grid('HHHHHHHH', 'HhHHHHhH', 'H......H', 'H......H', 'H......H', 'H......H', '........', '........'),
                          grid('HHHHHHHH', 'HHHHHHHH', 'HHHHHHHH', 'HHHHH..H', 'HHHH...H', 'HHHH...H', 'HHHHHHHH', 'hHHHHHHH'))
-        beard(s, 8, 8, 2, 5)
+        style(s, paint, full)
+        style(s, paint, cap(s, fringe=2, frame=6, side=5), lambda: hair_back(s, 10))
+        style(s, paint, cap(s, crown=True, back=7))
+        paint['hair_back'] = hair_back_spec(10, seed=11)
+        beard_style(s, lambda: beard(s, 8, 8, 2, 5))
+        beard_style(s, lambda: paint.setdefault('stubble', stubble(s, 6)), lambda: beard(s, 8, 4, 2, 6, 'short_beard'))
+        beard_style(s)
         paint['beard'] = Spec(bands=['H'] * 8,
                               front=grid('HHHHHHHH', 'hHmmmmHh', 'HHHHHHHH', 'HhHHHHhH', 'HHHHHHHH', '.HHHHHH.', '..HMMH..', '...HH...'),
                               side=grid('HH', 'HH', 'HH', 'HH', 'HH', 'H.', '..', '..'),
                               back=grid(*(['hhhhhhhh'] * 5), '.hhhhhh.', '..hhhh..', '...hh...'), top='H',
                               bottom=grid('...HH...', '...HH...'))
+        paint['short_beard'] = SHORT_BEARD
         belt(s, 9)
         paint['body'] = tunic_body(12, 12, 7, 9, laces=False, neck='round', under='c')
         paint['arm'] = arm_spec(14, cuff='T', cuff_rows=1, hand_rows=4, extra={0: 'C'})
         paint['leg'] = leg_spec(12, top='D', boot_rows=5, cuff='F', boot='O')
         boots(s, 5, 'fur_boot')
     else:
-        face = grid('HHHHHHHH',
-                    'HHHHHHHH',
+        face = grid('ssssssss',
+                    'ssssssss',
                     'ssssssss',
                     'sbbssbbs',
                     'sWEssEWs',
                     'srsSSsrs',
                     'sssllsss',
                     'SssssssS')
-        hair = hair_spec(8, 8, 8,
-                         grid('HHHHHHHH', 'HgggggggH'[:8], 'H......H', 'H......H', 'H......H', 'H......H', 'h......h', 'h......h'),
-                         fill('H', 8, 8))
-        braids(s, 13, 3.5)
+        circlet = hair_spec(8, 8, 8,
+                            grid('HHHHHHHH', 'HggggggH', 'H......H', 'H......H', 'H......H', 'H......H', 'h......h', 'h......h'),
+                            fill('H', 8, 8))
+        style(s, paint, circlet, lambda: braids(s, 13, 3.5))
+        style(s, paint, cap(s, fringe=2, frame=7, side=6, circlet=True), lambda: hair_back(s, 14))
+        style(s, paint, cap(s, fringe=2, frame=3, side=4, back=6), lambda: bun(s))
         paint['braid'] = Spec(bands=['H', 'h'] * 5 + ['g', 'H', 'h'], top='H', bottom='h')
+        paint['hair_back'] = hair_back_spec(14, seed=12)
+        paint['bun'] = Spec(bands=['H', 'g', 'H'], top='H', bottom='h')
         belt(s, 8)
         skirt(s, 10, 9, 'dress', flare=1)
         paint['body'] = Spec(bands=['C'] * 12,
@@ -949,7 +1147,6 @@ def giant(sex):
                            bottom='O')
     paint['fur_pauldron'] = Spec(bands=['F', 'f', 'O'], top=grid('FFFFFF', 'FfFFfF', 'FFFFFF', 'FFfFFF', 'FfFFFF', 'FFFFFF'), bottom='O')
     paint['head'] = head_spec(face, 8, 8, 8)
-    paint['hair'] = hair
     paint['belt'] = belt_spec(12, 7, buckle='M')
     paint['fur_boot'] = Spec(bands=['F', 'O'], top='F')
     return s, paint
@@ -1040,6 +1237,74 @@ PALETTES = {
 }
 
 # =====================================================================================================================
+# Appearance. The player (and each villager, at random) chooses skin, hair and eye colours, two cloth colours, a hair
+# style and a beard; the colours are in race_appearance.json, shared with the game. The game paints the chosen colours
+# over the mask; PALETTES above give the colours nobody chooses (leather, metal, trim...).
+
+with open(os.path.join(ROOT, 'src/main/resources/assets/medievalrpg/race_appearance.json')) as _f:
+    APPEARANCE = json.load(_f)
+
+# Mask channels, the same numbers as RaceTextures in the game.
+CHANNELS = {'skin': 1, 'blush': 2, 'lip': 3, 'hair': 4, 'eye': 5, 'cloth': 6, 'cloth2': 7, 'fur_light': 8}
+CREAM = (242, 230, 204)
+
+# Skin, hair, eyes, cloth, cloth2 of each race's first look, as indices into race_appearance.json.
+DEFAULT_LOOKS = {
+    'human': {'male': (1, 0, 0, 0, 0), 'female': (0, 4, 1, 2, 2)},
+    'elf': {'male': (0, 0, 0, 4, 3), 'female': (1, 1, 0, 7, 3)},
+    'dark_elf': {'male': (0, 0, 0, 8, 5), 'female': (1, 0, 0, 8, 5)},
+    'dwarf': {'male': (0, 0, 0, 9, 3), 'female': (1, 1, 1, 2, 4)},
+    'goblin': {'male': (0, 0, 0, 11, 3), 'female': (1, 1, 0, 6, 3)},
+    'orc': {'male': (0, 0, 0, 6, 4), 'female': (1, 0, 0, 6, 4)},
+    'beastfolk': {'male': (0, 0, 0, 4, 0), 'female': (1, 1, 0, 3, 0)},
+    'giant': {'male': (0, 0, 0, 5, 6), 'female': (1, 1, 0, 0, 6)},
+}
+
+
+def custom_keys(race):
+    keys = {k: v for k, v in CHANNELS.items() if k != 'fur_light'}
+    if race == 'beastfolk':  # Their fur is their skin.
+        keys.update(fur=CHANNELS['skin'], fur_light=CHANNELS['fur_light'])
+    return keys
+
+
+def mix(a, b, t):
+    return tuple(int(round(x + (y - x) * t)) for x, y in zip(a, b))
+
+
+def channel_colours(race, look):
+    """The colour of each mask channel for {look} (skin, hair, eyes, cloth, cloth2 indices); RaceTextures does the
+    same in the game."""
+    options = APPEARANCE['races'][race]
+    pick = lambda values, i: hexc(values[i % len(values)])
+    skin = pick(options['skin'], look[0])
+    r, g, b = skin
+    return {1: skin, 2: (min(255, r + 6), int(g * 0.86), int(b * 0.86)), 3: shade((r, int(g * 0.72), int(b * 0.72)), 0.88),
+            4: pick(options['hair'], look[1]), 5: pick(options['eyes'], look[2]), 6: pick(APPEARANCE['cloth'], look[3]),
+            7: pick(APPEARANCE['cloth2'], look[4]), 8: mix(skin, CREAM, 0.62)}
+
+
+def look_palette(race, sex, look):
+    p = dict(PALETTES[race][sex][0])
+    for key, channel in custom_keys(race).items():
+        p[key] = channel_colours(race, look)[channel]
+    return p
+
+
+def compose(base, mask, race, look):
+    """What the game draws: the base texture with the chosen colours painted over the mask."""
+    colours = channel_colours(race, look)
+    out = base.copy()
+    o, m = out.load(), mask.load()
+    for y in range(TH):
+        for x in range(TW):
+            channel, factor, _, alpha = m[x, y]
+            if alpha:
+                o[x, y] = shade(colours[channel], factor / 128) + (255,)
+    return out
+
+
+# =====================================================================================================================
 # UV packing.
 
 
@@ -1093,13 +1358,14 @@ def bbmodel(model, skins):
     bones = model.bones
     pivots = world_pivots(bones)
     elements, groups = [], {}
+    hidden = model.hidden(0, 0)  # Other hair styles and beards start hidden; show them in the outliner.
     for bone in bones:
         p = pivots[bone.name]
         origin = [-p[0], 24 - p[1], p[2]]
         rx, ry, rz = (math.degrees(a) for a in bone.rotation)
         groups[bone.name] = {'name': bone.name, 'origin': origin, 'rotation': [-rx, -ry, rz], 'color': 0,
                              'uuid': str(uuid.uuid5(uuid.NAMESPACE_URL, model.key + bone.name)), 'export': True,
-                             'mirror_uv': False, 'isOpen': False, 'locked': False, 'visibility': True, 'autouv': 0,
+                             'mirror_uv': False, 'isOpen': False, 'locked': False, 'visibility': bone.name not in hidden, 'autouv': 0,
                              'children': []}
         for i, box in enumerate(bone.boxes):
             jx0, jy0, jz0 = p[0] + box.x, p[1] + box.y, p[2] + box.z
@@ -1107,7 +1373,7 @@ def bbmodel(model, skins):
             element_uuid = str(uuid.uuid5(uuid.NAMESPACE_URL, model.key + bone.name + str(i)))
             elements.append({'name': box.part, 'box_uv': True, 'rescale': False, 'locked': False, 'render_order': 'default',
                              'allow_mirror_modeling': True, 'from': [-jx1, 24 - jy1, jz0], 'to': [-jx0, 24 - jy0, jz1],
-                             'autouv': 0, 'color': 0, 'inflate': box.inflate, 'origin': origin, 'uv_offset': [box.u, box.v],
+                             'autouv': 0, 'color': 0, 'inflate': box.inflate, 'visibility': bone.name not in hidden, 'origin': origin, 'uv_offset': [box.u, box.v],
                              'faces': {}, 'type': 'cube', 'uuid': element_uuid})
             groups[bone.name]['children'].append(element_uuid)
     outliner = []
@@ -1174,6 +1440,15 @@ def java(models):
     w('    /** Length of the arms, in pixels: the hand is at its end. */')
     w('    public static final Map<String, Integer> ARM_LENGTHS = Map.ofEntries(')
     w(',\n'.join('            Map.entry("%s", %d)' % (m.key, m.arm_length) for m in models) + ');')
+    w('')
+    w('    /** Number of hair styles and of beards (one, clean-shaven, when there are none) of each model. */')
+    w('    public static final Map<String, int[]> CHOICES = Map.ofEntries(')
+    w(',\n'.join('            Map.entry("%s", new int[]{%d, %d})' % (m.key, len(m.styles), len(m.beards)) for m in models) + ');')
+    w('')
+    w('    /** Bones under the head that belong to one hair style (s<n>_...) or beard (b<n>_...). */')
+    w('    public static final Map<String, String[]> OPTIONAL_PARTS = Map.ofEntries(')
+    w(',\n'.join('            Map.entry("%s", new String[]{%s})' % (
+        m.key, ', '.join('"%s"' % n for group in m.styles + m.beards for n in group)) for m in models) + ');')
     w('')
     w('    public static LayerDefinition create(String key) {')
     w('        return switch (key) {')
@@ -1257,7 +1532,7 @@ def face_corners(box):
     ]
 
 
-def render(model, skin, yaw, scale=9, pitch=-10):
+def render(model, skin, yaw, scale=9, pitch=-10, hidden=()):
     """The model seen from the front turned {yaw} degrees; screen x is model +x, screen y is model +y."""
     links = chains(model.bones)
     tex = skin.load()
@@ -1275,6 +1550,8 @@ def render(model, skin, yaw, scale=9, pitch=-10):
         return x, y, z
 
     for bone in model.bones:
+        if bone.name in hidden:
+            continue
         for box in bone.boxes:
             uvs = {name: (u, v, fw, fh) for name, u, v, fw, fh in faces_of(box)}
             for name, o, a, b in face_corners(box):
@@ -1325,7 +1602,10 @@ def render(model, skin, yaw, scale=9, pitch=-10):
 
 def build(race, sex):
     s, paint = BUILDERS[race](sex)
-    model = Model('%s_%s' % (race, sex), s['bones'], paint, s['arm'][1])
+    model = Model('%s_%s' % (race, sex), s['bones'], paint, s['arm'][1], s['styles'], s['beards'])
+    names = [b.name for b in model.bones]
+    assert len(names) == len(set(names)), (model.key, sorted(n for n in names if names.count(n) > 1))
+    assert len(model.styles) == 3, (model.key, len(model.styles))
     missing = {box.part for bone in model.bones for box in bone.boxes} - set(paint)
     assert not missing, (model.key, missing)
     return model
@@ -1346,13 +1626,18 @@ def main(only=None):
         for sex in ('male', 'female'):
             model = build(race, sex)
             pack(model.bones)
-            skins = [paint(model, pal, (zlib.crc32(model.key.encode()) & 0xffff) + n) for n, pal in enumerate(PALETTES[race][sex])]
-            for n, skin in enumerate(skins):
-                skin.save(os.path.join(TEXTURES, '%s_%d.png' % (model.key, n)))
+            default = DEFAULT_LOOKS[race][sex]
+            base, mask = paint(model, look_palette(race, sex, default), zlib.crc32(model.key.encode()) & 0xffff, custom_keys(race))
+            base.save(os.path.join(TEXTURES, model.key + '_base.png'))
+            mask.save(os.path.join(TEXTURES, model.key + '_mask.png'))
+            # Three looks: each hair style and beard, with other colours.
+            looks = [tuple(v + n * (k + 1) for k, v in enumerate(default)) for n in range(3)]
+            skins = [compose(base, mask, race, look) for look in looks]
             with open(os.path.join(ART, model.key + '.bbmodel'), 'w') as f:
                 json.dump(bbmodel(model, skins), f, indent=1)
-            for skin in skins:
-                rows.append([render(model, skin, yaw) for yaw in views])
+            for n, skin in enumerate(skins):
+                hidden = model.hidden(n, n)
+                rows.append([render(model, skin, yaw, hidden=hidden) for yaw in views])
             models.append(model)
         tile_w, tile_h = rows[0][0].size
         sheet = Image.new('RGBA', (tile_w * len(views), tile_h * len(rows)), (232, 224, 206, 255))

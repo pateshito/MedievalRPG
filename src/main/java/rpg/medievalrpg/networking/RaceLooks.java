@@ -10,6 +10,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.registry.ModAttachments;
 
 import java.util.Map;
@@ -17,27 +18,30 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tells clients the race of every player they can see, so they draw that player with the race's model. A player
- * without a character yet keeps the vanilla look.
+ * Tells clients the race and look of every player they can see, so they draw that player with the race's model. A
+ * player without a character yet keeps the vanilla look.
  */
 public final class RaceLooks {
-    /** On the client: race of each player entity id it has been told about. */
-    private static final Map<Integer, ResourceLocation> CLIENT = new ConcurrentHashMap<>();
+    /** What a client knows of a player: the race and the look chosen when the character was created. */
+    public record PlayerLook(ResourceLocation race, CharacterAppearance appearance) {}
+
+    /** On the client: the look of each player entity id it has been told about. */
+    private static final Map<Integer, PlayerLook> CLIENT = new ConcurrentHashMap<>();
 
     private RaceLooks() {}
 
     static void register(PayloadRegistrar registrar) {
         registrar.playToClient(Look.TYPE, Look.CODEC, (packet, context) -> {
             if (packet.race().isPresent()) {
-                CLIENT.put(packet.entity(), packet.race().get());
+                CLIENT.put(packet.entity(), new PlayerLook(packet.race().get(), packet.appearance()));
             } else {
                 CLIENT.remove(packet.entity());
             }
         });
     }
 
-    /** The race a client was told for this player entity, if any. */
-    public static Optional<ResourceLocation> race(int entity) {
+    /** The race and look a client was told for this player entity, if any. */
+    public static Optional<PlayerLook> look(int entity) {
         return Optional.ofNullable(CLIENT.get(entity));
     }
 
@@ -46,8 +50,9 @@ public final class RaceLooks {
     }
 
     private static Look look(ServerPlayer player) {
-        var race = player.getData(ModAttachments.PLAYER_PROFILE).character().map(identity -> identity.race());
-        return new Look(player.getId(), race);
+        var character = player.getData(ModAttachments.PLAYER_PROFILE).character();
+        return new Look(player.getId(), character.map(identity -> identity.race()),
+                character.map(identity -> identity.appearance()).orElse(CharacterAppearance.DEFAULT));
     }
 
     /** Sends the player's race to the player and everyone tracking them. */
@@ -61,11 +66,12 @@ public final class RaceLooks {
         }
     }
 
-    record Look(int entity, Optional<ResourceLocation> race) implements CustomPacketPayload {
+    record Look(int entity, Optional<ResourceLocation> race, CharacterAppearance appearance) implements CustomPacketPayload {
         static final Type<Look> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "race_look"));
         static final StreamCodec<ByteBuf, Look> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Look::entity,
                 ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(96).map(ResourceLocation::parse, ResourceLocation::toString)), Look::race,
+                CharacterAppearance.STREAM_CODEC, Look::appearance,
                 Look::new);
 
         @Override

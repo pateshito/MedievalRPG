@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Apariencia del personaje
+
+- **Personaliza tu personaje al crearlo:** elige si es hombre o mujer, el color de piel, pelo y ojos de tu raza, dos colores de ropa, el peinado (tres por raza y sexo) y la barba (humanos, enanos y gigantes). Un botón aleatorio sortea una combinación.
+- **Vista previa en 3D:** el personaje gira en la pantalla de creación con lo que eliges, y puedes arrastrarlo para verlo desde cualquier lado. Su tamaño sigue la altura de la raza.
+- **Aldeanos variados:** cada aldeano tiene su propia combinación de colores, peinado y barba, siempre la misma.
+- La apariencia ya no depende de la skin: antes, una skin fina elegía el cuerpo de mujer.
+
 ## Modelos de las razas pulidos
 
 - **Modelos rehechos:** las ocho razas tienen proporciones propias (enanos anchos y bajos, elfos esbeltos, goblins cabezones, orcos y gigantes corpulentos) y piezas nuevas: pelo con volumen y melenas, trenzas, coletas, moños, cejas, narices, mandíbulas con colmillos, orejas de animal con punta, capas con capucha, mantos de piel, hombreras, cinturones con hebilla, faldas, delantales y botas.

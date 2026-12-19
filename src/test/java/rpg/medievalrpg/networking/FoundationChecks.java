@@ -444,12 +444,23 @@ public final class FoundationChecks {
         var loaded = PlayerProfile.SERIALIZER.read(null, data, null);
         require(loaded.character().orElseThrow().equals(identity), "Identity failed to round-trip");
         require(loaded.progression().orElseThrow().equals(progression), "Saving identity changed progression");
+        var appearance = new rpg.medievalrpg.player.character.CharacterAppearance(true, 3, 5, 1, 7, 2, 2, 0);
+        var looked = new CharacterIdentity("Brunilda", dwarf, mage, appearance);
+        var lookedData = (CompoundTag) PlayerProfile.SERIALIZER.write(PlayerProfile.create(FIRST_LOGIN).createCharacter(looked).orElseThrow(), null);
+        require(PlayerProfile.SERIALIZER.read(null, lookedData, null).character().orElseThrow().equals(looked),
+                "Appearance failed to round-trip");
+        require(loaded.character().orElseThrow().appearance().equals(rpg.medievalrpg.player.character.CharacterAppearance.DEFAULT),
+                "A character without a saved look did not get the default one");
+        require(!new rpg.medievalrpg.player.character.CharacterAppearance(false, 0, 0, 0, 0, 0, 0, 64).valid(),
+                "An out-of-range look was accepted");
+        require(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)
+                .equals(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)), "Villager looks are not stable");
         var buffer = Unpooled.buffer();
         try {
-            var request = new CharacterPackets.Create(identity.name(), identity.race(), identity.archetype());
+            var request = new CharacterPackets.Create(identity.name(), identity.race(), identity.archetype(), looked.appearance());
             CharacterPackets.Create.CODEC.encode(buffer, request);
             require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
-            var status = new CharacterPackets.Status(false, java.util.Optional.of(identity));
+            var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
             require(!buffer.isReadable(), "Unexpected bytes after character packets");

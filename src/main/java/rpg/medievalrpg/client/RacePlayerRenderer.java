@@ -14,6 +14,9 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
+import rpg.medievalrpg.client.model.RaceTextures;
+import rpg.medievalrpg.networking.RaceLooks;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 
 /** Draws a player who has a character with the low-poly model of their race. */
 public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, RaceModel<AbstractClientPlayer>> {
@@ -43,8 +46,19 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     }
 
     @Override
+    public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        getModel().setLook(look(player));
+        super.render(player, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(AbstractClientPlayer player) {
-        return RaceModels.texture(key, player);
+        return RaceTextures.texture(key, look(player));
+    }
+
+    /** The look the player chose when creating the character. */
+    private static CharacterAppearance look(AbstractClientPlayer player) {
+        return RaceLooks.look(player.getId()).map(RaceLooks.PlayerLook::appearance).orElse(CharacterAppearance.DEFAULT);
     }
 
     @Override

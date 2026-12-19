@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.regex.Pattern;
 
-public record CharacterIdentity(String name, ResourceLocation race, ResourceLocation archetype) {
+public record CharacterIdentity(String name, ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance) {
     private static final Pattern NAME = Pattern.compile("[\\p{L}][\\p{L}\\p{M} '’-]{1,31}");
     private static final Codec<String> NAME_CODEC = Codec.STRING.validate(name ->
             validName(name) ? DataResult.success(name) : DataResult.error(() -> "Invalid character name"));
@@ -15,8 +15,14 @@ public record CharacterIdentity(String name, ResourceLocation race, ResourceLoca
     public static final Codec<CharacterIdentity> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             NAME_CODEC.fieldOf("name").forGetter(CharacterIdentity::name),
             ResourceLocation.CODEC.fieldOf("race").forGetter(CharacterIdentity::race),
-            ResourceLocation.CODEC.fieldOf("class").forGetter(CharacterIdentity::archetype)
+            ResourceLocation.CODEC.fieldOf("class").forGetter(CharacterIdentity::archetype),
+            CharacterAppearance.CODEC.optionalFieldOf("appearance", CharacterAppearance.DEFAULT).forGetter(CharacterIdentity::appearance)
     ).apply(instance, CharacterIdentity::new));
+
+    /** A character with the default look (characters saved before looks existed load this way). */
+    public CharacterIdentity(String name, ResourceLocation race, ResourceLocation archetype) {
+        this(name, race, archetype, CharacterAppearance.DEFAULT);
+    }
 
     public static boolean validName(String name) {
         return NAME.matcher(name).matches() && name.strip().equals(name);
