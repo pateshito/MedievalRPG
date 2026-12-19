@@ -21,8 +21,12 @@ import java.util.List;
 final class ErrandScreen extends MedievalScreen {
     private static final String KEY = "errand.medievalrpg.";
     private static final int ROW = 40;
-    /** Height of the guild header: rank, reputation and its buttons. */
-    private static final int GUILD = 22;
+    /** Guild contracts have two more lines: the rank and reputation, and why they cannot be taken yet. */
+    private static final int CONTRACT_ROW = 54;
+    /** Width of the guild header's buttons, with their gaps. */
+    private int guildButtons;
+    /** The guild header (guild, rank, reputation) wrapped to fit beside its buttons. */
+    private List<net.minecraft.util.FormattedCharSequence> guildLines = List.of();
     private static final String[] RANKS = {"E", "D", "C", "B", "A", "S", "SS"};
     /** Board filter: hide the contracts the player cannot take yet. Kept while the game runs. */
     private static boolean onlyAvailable;
@@ -55,6 +59,27 @@ final class ErrandScreen extends MedievalScreen {
         return journal.offers().stream().filter(view -> view.problem().isEmpty()).toList();
     }
 
+    private int row() {
+        return journal.guild().isPresent() ? CONTRACT_ROW : ROW;
+    }
+
+    /** Height of the guild header, as many lines as it needs but at least as tall as its buttons. */
+    private int guildHeight() {
+        return journal.guild().isPresent() ? Math.max(22, guildLines.size() * 10 + 6) : 0;
+    }
+
+    private Component guildLine() {
+        var guild = journal.guild().orElseThrow();
+        Component line = guild.member()
+                ? guild.next() < 0 ? Component.translatable("guild.medievalrpg.rank_top", rank(guild.rank()), guild.reputation())
+                : Component.translatable("guild.medievalrpg.rank", rank(guild.rank()), guild.reputation(), guild.next())
+                : Component.translatable("guild.medievalrpg.not_member");
+        if (!guild.theme().isEmpty()) {
+            line = Component.translatable("guild.medievalrpg.theme." + guild.theme()).append(" · ").append(line);
+        }
+        return line;
+    }
+
     private static String rank(int index) {
         return RANKS[Math.clamp(index, 0, RANKS.length - 1)];
     }
@@ -70,11 +95,15 @@ final class ErrandScreen extends MedievalScreen {
     protected void init() {
         rows.clear();
         int sections = (showsOffers() ? 1 : 0) + 1;
-        int guildHeight = journal.guild().isPresent() ? GUILD : 0;
         int count = Math.max(1, offers().size()) * (showsOffers() ? 1 : 0)
                 + Math.max(1, journal.mine().size());
-        layout(320, 40 + guildHeight + sections * 16 + count * ROW + 14);
-        int maxRows = Math.max(1, (panelHeight - 40 - guildHeight - sections * 16) / ROW);
+        int preferredWidth = journal.guild().isPresent() ? 360 : 320;
+        guildButtons = journal.guild().isPresent() ? 64 + 8 + (journal.guild().get().board() ? 78 : 0) : 0;
+        guildLines = journal.guild().isPresent()
+                ? font.split(guildLine(), Math.min(width - 8, preferredWidth) - 32 - guildButtons) : List.of();
+        int guildHeight = guildHeight();
+        layout(preferredWidth, 40 + guildHeight + sections * 16 + count * row() + 14);
+        int maxRows = Math.max(1, (panelHeight - 40 - guildHeight - sections * 16) / row());
         int y = top + 24;
         if (journal.guild().isPresent()) {
             var guild = journal.guild().get();
@@ -87,7 +116,7 @@ final class ErrandScreen extends MedievalScreen {
                 guildButton(Component.translatable("guild.medievalrpg.class_quests"), ErrandPackets.CLASS_QUESTS, buttonX, y)
                         .setWidth(74);
             }
-            y += GUILD;
+            y += guildHeight;
         }
         if (showsOffers()) {
             if (journal.guild().isPresent()) {
@@ -101,7 +130,7 @@ final class ErrandScreen extends MedievalScreen {
             }
             y += 16;
             if (offers().isEmpty()) {
-                y += ROW;
+                y += row();
             }
             for (var view : offers()) {
                 if (rows.size() >= maxRows) break;
@@ -112,7 +141,7 @@ final class ErrandScreen extends MedievalScreen {
                     accept.setTooltip(net.minecraft.client.gui.components.Tooltip.create(
                             Component.translatable(KEY + "problem." + view.problem())));
                 }
-                y += ROW;
+                y += row();
             }
         }
         y += 16;
@@ -122,7 +151,7 @@ final class ErrandScreen extends MedievalScreen {
             var turnIn = action(Component.translatable(KEY + "turn_in"), view, ErrandPackets.TURN_IN, y, 0);
             turnIn.active = !waiting && view.ready();
             action(Component.translatable(KEY + "abandon"), view, ErrandPackets.ABANDON, y, 1).active = !waiting;
-            y += ROW;
+            y += row();
         }
     }
 
@@ -155,17 +184,12 @@ final class ErrandScreen extends MedievalScreen {
         int x = left + 16;
         int y = top + 24;
         if (journal.guild().isPresent()) {
-            var guild = journal.guild().get();
-            Component line = guild.member()
-                    ? guild.next() < 0 ? Component.translatable("guild.medievalrpg.rank_top", rank(guild.rank()), guild.reputation())
-                    : Component.translatable("guild.medievalrpg.rank", rank(guild.rank()), guild.reputation(), guild.next())
-                    : Component.translatable("guild.medievalrpg.not_member");
-            if (!guild.theme().isEmpty()) {
-                line = Component.translatable("guild.medievalrpg.theme." + guild.theme()).append(" · ").append(line);
+            int lineY = y + 4;
+            for (var line : guildLines) {
+                graphics.drawString(font, line, x, lineY, MedievalGui.INK, false);
+                lineY += 10;
             }
-            graphics.drawString(font, font.plainSubstrByWidth(line.getString(), panelWidth - 32 - 150), x, y + 4,
-                    MedievalGui.INK, false);
-            y += GUILD;
+            y += guildHeight();
         }
         if (showsOffers()) {
             graphics.drawString(font, Component.translatable(journal.guild().isPresent() ? "guild.medievalrpg.contracts"
@@ -174,9 +198,9 @@ final class ErrandScreen extends MedievalScreen {
             if (offers().isEmpty()) {
                 graphics.drawString(font, Component.translatable(journal.guild().isPresent() ? "guild.medievalrpg.no_contracts"
                         : KEY + "no_offers"), x + 4, y + 6, MedievalGui.INK_SOFT, false);
-                y += ROW;
+                y += row();
             } else {
-                y += ROW * (int) rows.stream().filter(Row::offer).count();
+                y += row() * (int) rows.stream().filter(Row::offer).count();
             }
             MedievalGui.divider(graphics, left + 12, y - 4, panelWidth - 24);
         }
@@ -199,13 +223,17 @@ final class ErrandScreen extends MedievalScreen {
         boolean travel = view.type().equals("explore") || view.type().equals("visit");
         var title = Component.translatable(KEY + "title." + view.type(), view.count(),
                 travel ? Component.literal(view.label()) : Component.translatable(view.label()));
-        String heading = view.contract() ? "[" + rank(view.rank()) + "] " + title.getString() : title.getString();
-        graphics.drawString(font, font.plainSubstrByWidth(heading, textWidth), textX, y + 2,
+        graphics.drawString(font, font.plainSubstrByWidth(title.getString(), textWidth), textX, y + 2,
                 view.contract() && !view.problem().isEmpty() && row.offer() ? MedievalGui.INK_SOFT : MedievalGui.INK, false);
-        Component reward = view.contract()
-                ? Component.translatable("guild.medievalrpg.reward", TradeScreen.money(view.copper()), view.xp(), view.reputation())
-                : Component.translatable(KEY + "reward", TradeScreen.money(view.copper()), view.xp());
-        graphics.drawString(font, reward, textX, y + 13, MedievalGui.INK_SOFT, false);
+        Component reward = Component.translatable(KEY + "reward", TradeScreen.money(view.copper()), view.xp());
+        int lineY = y + 13;
+        graphics.drawString(font, font.plainSubstrByWidth(reward.getString(), textWidth), textX, lineY, MedievalGui.INK_SOFT, false);
+        if (view.contract()) {
+            lineY += 10;
+            var standing = Component.translatable("guild.medievalrpg.contract_rank", rank(view.rank()), view.reputation());
+            graphics.drawString(font, font.plainSubstrByWidth(standing.getString(), textWidth), textX, lineY,
+                    MedievalGui.INK_SOFT, false);
+        }
         Component status;
         int colour = MedievalGui.INK_SOFT;
         int seconds = secondsLeft(view);
@@ -220,7 +248,14 @@ final class ErrandScreen extends MedievalScreen {
                 status = Component.translatable(KEY + "with_deadline", status, clock(seconds));
             }
         }
-        graphics.drawString(font, font.plainSubstrByWidth(status.getString(), textWidth), textX, y + 24, colour, false);
+        lineY += 11;
+        graphics.drawString(font, font.plainSubstrByWidth(status.getString(), textWidth), textX, lineY, colour, false);
+        // Why a contract cannot be taken yet, instead of only a greyed-out button.
+        if (row.offer() && !view.problem().isEmpty()) {
+            var problem = Component.translatable(KEY + "problem." + view.problem());
+            graphics.drawString(font, font.plainSubstrByWidth(problem.getString(), panelWidth - 16 - (textX - left)),
+                    textX, lineY + 10, MedievalGui.CRIMSON, false);
+        }
     }
 
     private int secondsLeft(ErrandPackets.View view) {
