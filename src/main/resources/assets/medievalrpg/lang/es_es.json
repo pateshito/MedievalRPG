@@ -886,7 +886,7 @@
   "guild.medievalrpg.leave": "Darse de baja",
   "guild.medievalrpg.class_quests": "Misiones de clase",
   "guild.medievalrpg.filter.all": "Mostrar: todos",
-  "guild.medievalrpg.filter.available": "Mostrar: los míos",
+  "guild.medievalrpg.filter.available": "Mostrar: disponibles",
   "guild.medievalrpg.filter.hint": "Oculta o muestra los contratos que aún no puedes aceptar por tu rango.",
   "guild.medievalrpg.not_member": "No eres miembro. Inscríbete gratis para aceptar contratos.",
   "guild.medievalrpg.rank": "Rango %s · %s de reputación (siguiente rango: %s)",
@@ -1457,5 +1457,6 @@
   "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s bloques de caída segura",
   "medievalrpg.village.welcome": "Bienvenido a",
   "medievalrpg.configuration.villageWelcome": "Cartel de bienvenida a los pueblos",
-  "medievalrpg.configuration.villageWelcome.tooltip": "Al llegar a un pueblo, o al aparecer en uno, sale un cartel con su nombre."
+  "medievalrpg.configuration.villageWelcome.tooltip": "Al llegar a un pueblo, o al aparecer en uno, sale un cartel con su nombre.",
+  "guild.medievalrpg.contract_rank": "Rango %s · +%s de reputación en el gremio"
 }

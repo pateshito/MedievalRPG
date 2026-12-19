@@ -875,7 +875,7 @@
   "guild.medievalrpg.leave": "Leave",
   "guild.medievalrpg.class_quests": "Class quests",
   "guild.medievalrpg.filter.all": "Show: all",
-  "guild.medievalrpg.filter.available": "Show: mine to take",
+  "guild.medievalrpg.filter.available": "Show: available",
   "guild.medievalrpg.filter.hint": "Hides or shows the contracts your rank does not allow yet.",
   "guild.medievalrpg.not_member": "You are not a member. Join for free to take contracts.",
   "guild.medievalrpg.rank": "Rank %s · %s reputation (next rank: %s)",
@@ -1446,5 +1446,6 @@
   "skill.medievalrpg.effect.attribute.minecraft.generic.safe_fall_distance": "+%s blocks of safe fall",
   "medievalrpg.village.welcome": "Welcome to",
   "medievalrpg.configuration.villageWelcome": "Village welcome sign",
-  "medievalrpg.configuration.villageWelcome.tooltip": "On reaching a village, or spawning in one, a sign shows its name."
+  "medievalrpg.configuration.villageWelcome.tooltip": "On reaching a village, or spawning in one, a sign shows its name.",
+  "guild.medievalrpg.contract_rank": "Rank %s · +%s guild reputation"
 }
