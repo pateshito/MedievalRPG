@@ -1,7 +1,9 @@
 package rpg.medievalrpg.client.model;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -13,11 +15,20 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private static final float[][] HUMAN = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
     private final float[][] pivots;
     private final ModelPart[] parts;
+    /** How much longer than a human arm (12 pixels) this race's arm is, in blocks: held items go to the hand. */
+    private final float extraReach;
 
     public RaceModel(ModelPart root, String key) {
         super(root);
         this.pivots = RaceModelLayers.PIVOTS.get(key);
         this.parts = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
+        this.extraReach = (RaceModelLayers.ARM_LENGTHS.get(key) - 12) / 16F;
+    }
+
+    @Override
+    public void translateToHand(HumanoidArm side, PoseStack pose) {
+        super.translateToHand(side, pose);
+        pose.translate(0, extraReach, 0);
     }
 
     @Override
