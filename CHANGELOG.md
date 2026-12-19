@@ -6,6 +6,7 @@
 - **Vista previa en 3D:** el personaje gira en la pantalla de creación con lo que eliges, y puedes arrastrarlo para verlo desde cualquier lado. Su tamaño sigue la altura de la raza.
 - **Aldeanos variados:** cada aldeano tiene su propia combinación de colores, peinado y barba, siempre la misma.
 - La apariencia ya no depende de la skin: antes, una skin fina elegía el cuerpo de mujer.
+- **Sin campo de nombre:** el personaje usa el nombre de tu cuenta de Minecraft; ya no hay que escribir uno al crearlo.
 
 ## Modelos de las razas pulidos
 

@@ -435,7 +435,10 @@ public final class FoundationChecks {
         var mage = ResourceLocation.parse("medievalrpg:mage");
         var identity = new CharacterIdentity("Éowyn del Valle", dwarf, mage);
         require(blank.character().isEmpty(), "Existing profiles must start without an identity");
-        require(blank.createCharacter(new CharacterIdentity("12", dwarf, mage)).isEmpty(), "Invalid name was saved");
+        require(blank.createCharacter(new CharacterIdentity("", dwarf, mage)).isEmpty(), "Invalid name was saved");
+        require(CharacterIdentity.validName("Steve_123") && CharacterIdentity.validName("Éowyn del Valle"),
+                "An account name was not accepted as a character name");
+        require(!CharacterIdentity.validName("<b>") && !CharacterIdentity.validName(" Steve"), "A bad name was accepted");
         var created = blank.createCharacter(identity).orElseThrow();
         require(created.createCharacter(identity).isEmpty(), "Duplicate identity was accepted");
         var progression = ProgressionState.INITIAL.gainXp(100, ProgressionRules.DEFAULT);
@@ -457,7 +460,7 @@ public final class FoundationChecks {
                 .equals(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)), "Villager looks are not stable");
         var buffer = Unpooled.buffer();
         try {
-            var request = new CharacterPackets.Create(identity.name(), identity.race(), identity.archetype(), looked.appearance());
+            var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance());
             CharacterPackets.Create.CODEC.encode(buffer, request);
             require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
             var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));

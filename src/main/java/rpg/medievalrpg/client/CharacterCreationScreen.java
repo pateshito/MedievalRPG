@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import rpg.medievalrpg.client.gui.MedievalButton;
-import rpg.medievalrpg.client.gui.MedievalEditBox;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.client.model.RaceModel;
@@ -20,7 +19,6 @@ import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.CharacterPackets;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
-import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.progression.RpgAttribute;
 
 import java.util.ArrayList;
@@ -32,7 +30,7 @@ import java.util.Random;
 import java.util.function.Supplier;
 
 /**
- * The character sheet: name, race, class and body on the left, the character turning in the middle (drag it to turn
+ * The character sheet: race, class and body on the left (the character takes the player's account name), the character turning in the middle (drag it to turn
  * it yourself), and the look on the right: skin, hair and eye colours, two cloth colours, hair style and beard.
  */
 public final class CharacterCreationScreen extends MedievalScreen {
@@ -51,7 +49,6 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private final Map<String, RaceModel<LivingEntity>> models = new HashMap<>();
 
     private final IPayloadContext connection;
-    private MedievalEditBox name;
     private final List<MedievalButton> controls = new ArrayList<>();
     private final MedievalButton[] choiceButtons = new MedievalButton[RaceTextures.CHOICES];
     private final MedievalButton[][] choiceArrows = new MedievalButton[RaceTextures.CHOICES][];
@@ -74,16 +71,11 @@ public final class CharacterCreationScreen extends MedievalScreen {
         layout(456, 252);
         controls.clear();
         int x = left + 14;
-        String draft = name == null ? "" : name.getValue();
-        name = addRenderableWidget(new MedievalEditBox(font, x, top + 28, LEFT_COLUMN, 20, Component.translatable(KEY + "name")));
-        name.setMaxLength(32);
-        name.setValue(draft);
-        name.setHint(Component.translatable(KEY + "name_hint"));
-        selector(x, top + 62, LEFT_COLUMN, () -> raceIndex = (raceIndex + 1) % races.size(),
+        selector(x, top + 28, LEFT_COLUMN, () -> raceIndex = (raceIndex + 1) % races.size(),
                 () -> raceIndex = (raceIndex + races.size() - 1) % races.size(), this::raceName);
-        selector(x, top + 96, LEFT_COLUMN, () -> classIndex = (classIndex + 1) % classes.size(),
+        selector(x, top + 62, LEFT_COLUMN, () -> classIndex = (classIndex + 1) % classes.size(),
                 () -> classIndex = (classIndex + classes.size() - 1) % classes.size(), this::className);
-        selector(x, top + 130, LEFT_COLUMN, () -> female = !female, () -> female = !female,
+        selector(x, top + 96, LEFT_COLUMN, () -> female = !female, () -> female = !female,
                 () -> Component.translatable(KEY + (female ? "female" : "male")));
 
         int rx = rightColumn();
@@ -101,7 +93,6 @@ public final class CharacterCreationScreen extends MedievalScreen {
                 top + panelHeight - 36, figureWidth - 8, 20);
         controls.add(random);
         confirm = button(Component.translatable(KEY + "confirm"), button -> submit(), rx, top + panelHeight - 34, RIGHT_COLUMN, 20);
-        setInitialFocus(name);
         refreshControls();
     }
 
@@ -197,10 +188,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
     }
 
     private void submit() {
-        String characterName = name.getValue().strip();
-        if (!submitted && CharacterIdentity.validName(characterName)) {
+        if (!submitted) {
             submitted = true;
-            connection.reply(new CharacterPackets.Create(characterName, races.get(raceIndex), classes.get(classIndex), appearance()));
+            connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), appearance()));
             refreshControls();
         }
     }
@@ -224,7 +214,6 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     private void refreshControls() {
         boolean ready = !submitted;
-        name.setEditable(ready);
         for (var control : controls) {
             control.active = ready;
         }
@@ -234,7 +223,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             choiceArrows[choice][0].active = ready && several;
             choiceArrows[choice][1].active = ready && several;
         }
-        confirm.active = ready && CharacterIdentity.validName(name.getValue().strip());
+        confirm.active = ready;
         confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving")));
     }
 
@@ -266,10 +255,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
         int x = left + 14;
-        label(graphics, "name", x, top + 18, MedievalGui.INK);
-        label(graphics, "race", x, top + 52, MedievalGui.INK);
-        label(graphics, "class", x, top + 86, MedievalGui.INK);
-        label(graphics, "body", x, top + 120, MedievalGui.INK);
+        label(graphics, "race", x, top + 18, MedievalGui.INK);
+        label(graphics, "class", x, top + 52, MedievalGui.INK);
+        label(graphics, "body", x, top + 86, MedievalGui.INK);
         int rx = rightColumn();
         label(graphics, "appearance", rx, top + 18, MedievalGui.CRIMSON);
         String key = modelKey();
@@ -301,7 +289,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     /** Height, attributes in two columns and the first skill, in small print so they fit under the selectors. */
     private void drawStats(GuiGraphics graphics) {
         int boxLeft = left + 12;
-        int boxTop = top + 156;
+        int boxTop = top + 124;
         int boxRight = boxLeft + LEFT_COLUMN + 4;
         int boxBottom = top + panelHeight - 12;
         MedievalGui.inset(graphics, boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop);

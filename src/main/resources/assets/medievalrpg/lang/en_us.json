@@ -110,8 +110,6 @@
   "command.medievalrpg.character.missing": "The character has not been created or its data is unavailable.",
   "command.medievalrpg.character.info": "%s · %s · %s",
   "creation.medievalrpg.title": "Character charter",
-  "creation.medievalrpg.name": "Name",
-  "creation.medievalrpg.name_hint": "Character name",
   "creation.medievalrpg.race": "Race",
   "creation.medievalrpg.class": "Class",
   "creation.medievalrpg.cycle": "Click an option to cycle",

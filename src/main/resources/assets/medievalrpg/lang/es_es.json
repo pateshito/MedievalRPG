@@ -110,8 +110,6 @@
   "command.medievalrpg.character.missing": "El personaje aún no está creado o sus datos no están disponibles.",
   "command.medievalrpg.character.info": "%s · %s · %s",
   "creation.medievalrpg.title": "Carta de personaje",
-  "creation.medievalrpg.name": "Nombre",
-  "creation.medievalrpg.name_hint": "Nombre del personaje",
   "creation.medievalrpg.race": "Raza",
   "creation.medievalrpg.class": "Clase",
   "creation.medievalrpg.cycle": "Pulsa para cambiar",
