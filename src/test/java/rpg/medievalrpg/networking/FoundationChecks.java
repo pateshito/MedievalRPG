@@ -464,6 +464,21 @@ public final class FoundationChecks {
                 "An out-of-range build was accepted");
         require(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)
                 .equals(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)), "Villager looks are not stable");
+        try (var stream = FoundationChecks.class.getResourceAsStream("/assets/medievalrpg/sounds.json")) {
+            var sounds = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),
+                    java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var race : rpg.medievalrpg.player.character.CharacterCatalog.loadBuiltIn().races().keySet()) {
+                require(rpg.medievalrpg.npc.NpcVoice.knownRace(race.getPath()), "Race without a voice: " + race);
+                for (char vowel : "aeiou".toCharArray()) {
+                    for (int variant = 0; variant < 2; variant++) {
+                        require(sounds.has("voice." + race.getPath() + "." + vowel + variant),
+                                "Missing voice sample for " + race + ": " + vowel + variant);
+                    }
+                }
+            }
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException(exception);
+        }
         var buffer = Unpooled.buffer();
         try {
             var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance());
