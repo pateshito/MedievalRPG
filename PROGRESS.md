@@ -108,7 +108,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] URL HTTPS, caché limitada, fallback local y modelo humanoide de cliente.
 - [ ] Probar una descarga real y verificar el renderizado en una sesión multijugador.
 - [x] Modelos low poly propios para las ocho razas, hombre y mujer, hechos para Blockbench (`art/blockbench/*.bbmodel`, generados con `tools/race_models.py`) con dos texturas pintadas por modelo. Los aldeanos y los jugadores con personaje se dibujan con el modelo de su raza, con armadura y objetos en la mano; la skin fina del jugador elige el cuerpo de mujer. Las skins por URL quedan desactivadas para los NPC.
-- [ ] Ver los modelos en el cliente: animación al andar y agacharse, armadura y objetos en la mano en cada raza, y otros jugadores en multijugador. Brazo en primera persona con el modelo de la raza.
+- [ ] Ver los modelos en el cliente: animación al andar y agacharse, armadura y objetos en la mano en cada raza, otros jugadores en multijugador y el brazo en primera persona.
 
 ## Fase 8 — Generación medieval · Flujo integrado y probado
 
@@ -128,7 +128,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Aldeas propias de cada raza (`village/cultures.json`): pueblos humanos de Towns and Towers, arboledas élficas, campamentos orcos con empalizada, chozas de los hombres bestia, salones de los gigantes en la cumbre de montañas grandes, fortalezas enanas excavadas en la ladera de una montaña, madrigueras goblin bajo prados y colinas y cavernas de los elfos oscuros con escalera en espiral. Construcción procedural según el terreno y registro de varias aldeas por mundo.
 - [x] Aldea inicial según la raza elegida: una por raza, compartida por sus jugadores y buscada junto al spawn mientras el jugador espera.
 - [x] Aldeas medianas repartidas por el mundo (una cada 500–800 bloques, raza según el bioma, sobre todo humanos y elfos). Caravanas entre aldeas del mod y comandos `/rpg settlements list|build <raza>`. Probadas las ocho culturas en un servidor dedicado.
-- [ ] Recorrer en el cliente una aldea de cada raza y la aldea inicial de una raza no humana.
+- [x] Aldeas iniciales de enanos, elfos, orcos, goblins y gigantes construidas en el servidor de prueba con `/rpg settlements starter <raza>`. GameTests del constructor procedural (`ProceduralBuildTests`).
+- [ ] Recorrer en el cliente una aldea de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje.
 - [ ] Ver en el cliente el cartel de bienvenida (aspecto, fundido y escalas de GUI) al aparecer en la aldea inicial tras crear el personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.
 
 ## Fase 9 — Vida de los NPC · Implementación inicial probada

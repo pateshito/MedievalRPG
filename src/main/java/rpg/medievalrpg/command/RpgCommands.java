@@ -154,6 +154,29 @@ public final class RpgCommands {
                                             }));
                                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);
                                     return 1;
+                                })))
+                        .then(literal("starter").then(net.minecraft.commands.Commands.argument("race", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                        rpg.medievalrpg.village.Culture.all().keySet(), builder))
+                                .executes(context -> {
+                                    // Prepares a race's starter village near the world spawn, as the first player of that race would.
+                                    var source = context.getSource();
+                                    var race = net.minecraft.commands.arguments.ResourceLocationArgument.getId(context, "race");
+                                    if (!rpg.medievalrpg.village.Culture.all().containsKey(race)) {
+                                        source.sendFailure(Component.translatable("command.medievalrpg.settlements.unsupported", race.toString()));
+                                        return 0;
+                                    }
+                                    var level = source.getServer().overworld();
+                                    var existing = rpg.medievalrpg.village.Settlements.get(level).starter(race);
+                                    if (existing.isPresent()) {
+                                        var c = existing.get().center;
+                                        source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.built",
+                                                race.toString(), c.getX(), c.getY(), c.getZ()), false);
+                                        return 1;
+                                    }
+                                    rpg.medievalrpg.village.StarterSettlement.requestStarter(level, race);
+                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);
+                                    return 1;
                                 }))))
                 .then(literal("caravans").requires(source -> source.hasPermission(2))
                         .then(literal("list").executes(context -> {

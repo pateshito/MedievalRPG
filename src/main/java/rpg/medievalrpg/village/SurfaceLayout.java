@@ -20,9 +20,10 @@ import static rpg.medievalrpg.village.ProceduralRooms.set;
 import static rpg.medievalrpg.village.StarterVillagePlan.Role;
 
 /**
- * A village of houses on rings around a round plaza, each house facing the plaza with a path down to it: the elves'
- * grove (the trees around are kept), the orcs' palisaded camp, the beastfolk lodges and, on a mountain top cut flat,
- * the giants' halls. Paths never climb more than a block per block.
+ * A village around a round plaza, with ring roads and spokes leading out of it, and houses on rings just outside each
+ * ring road, facing the plaza across a short path: the elves' grove (the trees around are kept), the orcs' palisaded
+ * camp, the beastfolk lodges and, on a mountain top cut flat, the giants' halls. Streets rise or fall a block per block
+ * at most.
  */
 final class SurfaceLayout {
     private final ServerLevel level;
@@ -72,6 +73,7 @@ final class SurfaceLayout {
             return reject(x, z, "only " + plans.size() + " of " + roles.size() + " buildings fit");
         }
         plaza();
+        lay(plans);
         for (var plan : plans) raise(plan);
         if (habitat == Culture.Habitat.CAMP) palisade();
         var patrol = new ArrayList<BlockPos>();
@@ -82,34 +84,91 @@ final class SurfaceLayout {
                 patrol);
     }
 
-    private record Plan(Role role, Room room, int lowest, List<BlockPos> path, List<Integer> heights, int[] field) {}
+    private record Plan(Role role, Room room, int lowest, List<BlockPos> path, List<Integer> heights, int[] field, int ring) {}
 
-    /** Finds a slot for each building, inner rings first; nothing is built yet. */
+    /** Streets of the village: ring roads around the plaza and spokes from it, each cell with its height. */
+    private final java.util.Map<Long, int[]> streets = new java.util.LinkedHashMap<>();
+    private int pitch;
+    private int gap;
+
+    /**
+     * Plans the streets, then a slot for each building, inner rings first; nothing is built yet. House rings sit just
+     * outside a ring road and face it across a short path, so no path has to cross another ring of houses.
+     */
     private List<Plan> plan(List<Role> roles) {
         int s = style.scale();
+        pitch = 17 * s;
+        gap = 3 * s;
+        int rings = 6;
+        for (int dx = -plazaRadius - 1; dx <= plazaRadius + 1; dx++) {
+            for (int dz = -plazaRadius - 1; dz <= plazaRadius + 1; dz++) {
+                int d2 = dx * dx + dz * dz;
+                if (d2 <= (plazaRadius + 1) * (plazaRadius + 1)) taken.add(key(center.getX() + dx, center.getZ() + dz));
+                if (d2 <= plazaRadius * plazaRadius) {
+                    paths.add(key(center.getX() + dx, center.getZ() + dz));
+                    pathHeights.put(key(center.getX() + dx, center.getZ() + dz), center.getY());
+                }
+            }
+        }
+        int width = s == 1 ? 0 : 1;
+        int spokes = 6;
+        double offset = random.nextDouble() * Math.PI * 2;
+        int outer = plazaRadius + rings * pitch + pitch / 2;
+        for (int i = 0; i < spokes; i++) {
+            double angle = offset + i * Math.PI * 2 / spokes;
+            Integer previous = center.getY();
+            for (int r = plazaRadius + 1; r <= outer; r++) {
+                int x = (int) Math.round(center.getX() + Math.cos(angle) * r), z = (int) Math.round(center.getZ() + Math.sin(angle) * r);
+                int g = ground.at(x, z);
+                if (g == GroundMap.WET) break;
+                int h = Math.clamp(g, previous - 1, previous + 1);
+                previous = h;
+                for (int w = -width; w <= width; w++) {
+                    street((int) Math.round(x - Math.sin(angle) * w), (int) Math.round(z + Math.cos(angle) * w), h, r);
+                }
+            }
+        }
+        for (int ring = 1; ring <= rings; ring++) {
+            int radius = plazaRadius + ring * pitch;
+            for (int w = -width; w <= width; w++) {
+                int r = radius + w;
+                Integer previous = null;
+                for (double angle = offset; angle < offset + Math.PI * 2; angle += 0.5 / r) {
+                    int x = (int) Math.round(center.getX() + Math.cos(angle) * r), z = (int) Math.round(center.getZ() + Math.sin(angle) * r);
+                    var known = streets.get(key(x, z));
+                    if (known != null) {
+                        previous = known[2];
+                        continue;
+                    }
+                    int g = ground.at(x, z);
+                    if (g == GroundMap.WET) {
+                        previous = null;
+                        continue;
+                    }
+                    int h = previous == null ? g : Math.clamp(g, previous - 1, previous + 1);
+                    previous = h;
+                    street(x, z, h, radius);
+                }
+            }
+        }
+        var plans = new ArrayList<Plan>();
         var slots = new ArrayList<int[]>();
-        int pitch = 13 * s;
-        for (int ring = 0; ring < 6; ring++) {
-            int radius = plazaRadius + 9 * s + ring * pitch;
-            int count = Math.max(4, (int) (2 * Math.PI * radius / pitch));
-            double offset = random.nextDouble() * Math.PI * 2;
+        for (int ring = 0; ring < rings; ring++) {
+            // The door a short path away from the ring road (the plaza's rim for the first ring).
+            int radius = plazaRadius + ring * pitch + gap + 1;
+            int count = (int) (2 * Math.PI * radius / 3);
             for (int i = 0; i < count; i++) {
-                double angle = offset + i * Math.PI * 2 / count;
+                double angle = offset + (i + 0.5) * Math.PI * 2 / count;
                 slots.add(new int[]{(int) Math.round(center.getX() + Math.cos(angle) * radius),
                         (int) Math.round(center.getZ() + Math.sin(angle) * radius), ring});
             }
         }
-        for (int dx = -plazaRadius - 1; dx <= plazaRadius + 1; dx++) {
-            for (int dz = -plazaRadius - 1; dz <= plazaRadius + 1; dz++) {
-                if (dx * dx + dz * dz <= (plazaRadius + 1) * (plazaRadius + 1)) taken.add(key(center.getX() + dx, center.getZ() + dz));
-            }
-        }
-        var plans = new ArrayList<Plan>();
-        // Farms want the outskirts: their slots are tried from the outer rings in.
-        for (var role : roles) {
-            var order = role == Role.FARM ? slots.reversed() : slots;
-            for (var slot : order) {
-                var plan = fit(role, slot[0], slot[1]);
+        // Farms want the outskirts: they are placed last, so they take the first free slots past the houses.
+        var order = new ArrayList<>(roles);
+        order.sort(java.util.Comparator.comparing(role -> role == Role.FARM));
+        for (var role : order) {
+            for (var slot : slots) {
+                var plan = fit(role, slot[0], slot[1], slot[2]);
                 if (plan != null) {
                     plans.add(plan);
                     slots.remove(slot);
@@ -120,13 +179,38 @@ final class SurfaceLayout {
         return plans;
     }
 
-    private Plan fit(Role role, int sx, int sz) {
+    private void street(int x, int z, int h, int radius) {
+        long key = key(x, z);
+        if (streets.containsKey(key)) return;
+        streets.put(key, new int[]{x, z, h, radius});
+        paths.add(key);
+        pathHeights.put(key, h);
+    }
+
+    /** Lays the streets that lead to houses: ring roads up to the outermost ring used, spokes a ring further out. */
+    private void lay(List<Plan> plans) {
+        int used = plans.stream().mapToInt(Plan::ring).max().orElse(0);
+        int ringLimit = plazaRadius + used * pitch + style.scale();
+        int spokeLimit = plazaRadius + (used + 1) * pitch;
+        for (var cell : streets.values()) {
+            boolean ring = cell[3] % pitch == plazaRadius % pitch && cell[3] > plazaRadius
+                    && Math.abs(Math.hypot(cell[0] - center.getX(), cell[1] - center.getZ()) - cell[3]) <= style.scale() + 0.5;
+            int distance = (int) Math.round(Math.hypot(cell[0] - center.getX(), cell[1] - center.getZ()));
+            if (ring ? distance <= ringLimit : distance <= spokeLimit) {
+                grade(cell[0], cell[1], cell[2], style.path(), style.height());
+                reach = Math.max(reach, distance);
+            }
+        }
+    }
+
+    /** A building whose door is at {@code dx, dz}, facing the plaza, on house ring {@code ring}; null if it does not fit. */
+    private Plan fit(Role role, int doorX, int doorZ, int ring) {
         int s = style.scale();
         int width = (role == Role.HOME ? 7 : role == Role.FARM ? 5 : 9) * s - (s == 2 ? 1 : 0);
-        int dx = center.getX() - sx, dz = center.getZ() - sz;
+        int dx = center.getX() - doorX, dz = center.getZ() - doorZ;
         var front = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST)
                 : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
-        var door = new BlockPos(sx, 0, sz).relative(front, width / 2);
+        var door = new BlockPos(doorX, 0, doorZ);
         var room = Room.facing(door, front, width, width);
         int[] field = null;
         if (role == Role.FARM) {
@@ -205,7 +289,7 @@ final class SurfaceLayout {
             paths.add(key(cell.getX(), cell.getZ()));
             this.pathHeights.put(key(cell.getX(), cell.getZ()), pathHeights.get(i));
         }
-        return new Plan(role, room, low, path, pathHeights, field);
+        return new Plan(role, room, low, path, pathHeights, field, ring);
     }
 
     private void raise(Plan plan) {

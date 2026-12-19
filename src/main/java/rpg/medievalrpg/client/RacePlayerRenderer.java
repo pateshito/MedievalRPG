@@ -4,6 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -22,6 +25,21 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
                 new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+    }
+
+    /** The first-person arm, where the vanilla arm would be, so held items line up. */
+    public void renderHand(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, boolean right) {
+        var model = getModel();
+        model.attackTime = 0;
+        model.crouching = false;
+        model.swimAmount = 0;
+        model.setupAnim(player, 0, 0, 0, 0, 0);
+        var arm = right ? model.rightArm : model.leftArm;
+        arm.x = right ? -6 : 6;
+        arm.y = 2;
+        arm.z = 0;
+        arm.xRot = 0;
+        arm.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY);
     }
 
     @Override

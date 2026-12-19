@@ -6,6 +6,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.model.RaceModelLayers;
@@ -48,18 +49,32 @@ public final class NpcClient {
         return VILLAGERS.get(RaceModels.key(identity.race(), identity.female()));
     }
 
+    private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
+        var race = RaceLooks.race(player.getId()).orElse(null);
+        if (race == null) {
+            return null;
+        }
+        boolean female = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
+        return PLAYERS.get(RaceModels.key(race, female));
+    }
+
+    @SubscribeEvent
+    public static void renderArm(RenderArmEvent event) {
+        var renderer = playerRenderer(event.getPlayer());
+        if (renderer != null) {
+            event.setCanceled(true);
+            renderer.renderHand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPlayer(),
+                    event.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+        }
+    }
+
     /** Players with a character are drawn with their race's model; a slim skin picks the female body. */
     @SubscribeEvent
     public static void renderPlayer(RenderPlayerEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) {
             return;
         }
-        var race = RaceLooks.race(player.getId()).orElse(null);
-        if (race == null) {
-            return;
-        }
-        boolean female = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
-        var renderer = PLAYERS.get(RaceModels.key(race, female));
+        var renderer = playerRenderer(player);
         if (renderer == null) {
             return;
         }
