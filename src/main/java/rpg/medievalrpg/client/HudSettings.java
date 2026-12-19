@@ -12,6 +12,7 @@ public final class HudSettings {
     public static final ModConfigSpec.EnumValue<Corner> CORNER;
     public static final ModConfigSpec.IntValue MARK_SCALE;
     public static final ModConfigSpec.IntValue MARK_DISTANCE;
+    public static final ModConfigSpec.BooleanValue VILLAGE_WELCOME;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -27,6 +28,9 @@ public final class HudSettings {
         MARK_DISTANCE = builder.comment("Errand marks farther than this many blocks are not drawn (the server sends up to 64).")
                 .translation("medievalrpg.configuration.errandMarkDistance")
                 .defineInRange("errandMarkDistance", 64, 8, 64);
+        VILLAGE_WELCOME = builder.comment("Show a \"Welcome to ...\" sign with the village's name on arriving at a village.")
+                .translation("medievalrpg.configuration.villageWelcome")
+                .define("villageWelcome", true);
         SPEC = builder.build();
     }
 
@@ -39,6 +43,10 @@ public final class HudSettings {
 
     static float markScale() {
         return SPEC.isLoaded() ? MARK_SCALE.get() / 100f : 1f;
+    }
+
+    static boolean villageWelcome() {
+        return !SPEC.isLoaded() || VILLAGE_WELCOME.get();
     }
 
     static int markDistance() {

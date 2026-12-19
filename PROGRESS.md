@@ -1,6 +1,6 @@
 # Checklist de desarrollo
 
-**Avance hasta la fase 11.** La aldea inicial y las familias tienen un flujo jugable. Granja, herrería, mercado y cuartel tienen sus primeros comportamientos de trabajo, y el herrero, el granjero y el sastre ya comercian con monedas. Las verificaciones pendientes de las fases 3 a 6 se cerraron con GameTests reproducibles (`./gradlew runGameTestServer`). Queda una revisión visual en el cliente, descrita en [TESTING.md](TESTING.md).
+**Las 14 fases tienen una implementación jugable probada con GameTests** (`./gradlew runGameTestServer`): aldea inicial, creación de personaje, progresión, pergamino, bolsa, oficios, NPC con familias y rutinas, comercio, encargos y gremios, y 200 habilidades (20 por clase). Lo que queda es sobre todo la revisión en el cliente, descrita en [TESTING.md](TESTING.md), el contenido que necesita arte nuevo y el balance con partidas reales.
 
 ## Fase 1 — Fundamentos · Probada
 
@@ -121,6 +121,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] La red de calles crece hacia el terreno libre cuando faltan fachadas, y las laderas costeras admiten las 49 parcelas.
 - [ ] Ampliar la cobertura de semillas y verificar recorridos con todas las razas en el cliente. Si se agotan los emplazamientos candidatos, la admisión se bloquea.
 - [x] Conectar el puesto de bolsas con las transacciones de la fase 11: el mercado (`market`) fabrica y vende la bolsa por monedas.
+- [x] Nombres de pueblo: la aldea inicial y cada aldea vanilla reciben un nombre único y permanente la primera vez que alguien llega, combinando raíces, adjetivos, nombres sueltos y coletillas (`village_names.json`, sustituible en `config/medieval_rpg/`). Cartel de bienvenida al entrar o aparecer en un pueblo, que no se repite hasta alejarse 24 bloques y se puede desactivar. GameTests `namesAreWellFormedAndPlenty` y `eachVillageKeepsItsOwnName`.
+- [ ] Ver en el cliente el cartel de bienvenida (aspecto, fundido y escalas de GUI) al aparecer en la aldea inicial tras crear el personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.
 
 ## Fase 9 — Vida de los NPC · Implementación inicial probada
 
@@ -215,7 +217,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Tercera tanda de habilidades: 40 nuevas, 10 por clase (5 activas y 5 pasivas), con misiones a los niveles 20, 23, 26 y 29. GameTest `everySkillIsWiredAndUsable`.
 - [x] Accesibilidad: tamaño y distancia de las marcas de encargo configurables en el cliente.
 - [x] Pruebas finales en servidor: build y GameTests repetidos.
-- [ ] Completar las habilidades hasta 10 activas y 10 pasivas por clase (van 5 y 5).
+- [x] Completar las habilidades hasta 10 activas y 10 pasivas por clase: la cuarta tanda añade 100, de los niveles 31 a 49 (ver la fase 2).
 - [ ] Ampliación de modelos, culturas y edificios (necesita arte nuevo).
 - [ ] Balance con partidas reales, medición de rendimiento con varios jugadores y pruebas finales en el cliente de todas las pantallas.
 - [ ] Decidir si Xaero's Minimap y World Map dejan de ser obligatorios en el cliente (ahora `required` en `neoforge.mods.toml`, aunque el código ya funciona sin ellos).

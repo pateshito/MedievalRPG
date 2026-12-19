@@ -451,3 +451,14 @@ No probado en el cliente: los waypoints en Xaero's Minimap y en el mapa del mund
 Los tests fijan la amistad en 30, porque la actitud innata sale de los UUID aleatorios y un resultado hostil rechazaría el encargo. En una de las ejecuciones previas falló una vez `classQuestUnlocksAndUsesSkill` («power strike did not work on a zombie in front»). Ese test no usa los encargos y pasó en las tres ejecuciones siguientes, así que parece un fallo intermitente que ya existía.
 
 No probado en el cliente: el botón «Encargo» de la conversación, la ventana y el diario (tecla J), las marcas «!» y «?» sobre los aldeanos y los textos en los dos idiomas. Para probarlo rápido: `/rpg errands round` cerca de una aldea, hablar con el aldeano que tenga el «!» y consultar el estado con `/rpg errands list`.
+
+## Pueblos con nombre y cartel de bienvenida
+
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 68 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/village/VillageNameTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `namesAreWellFormedAndPlenty` | Las listas dan más de 100 000 nombres posibles. Las uniones siguen la ortografía (Villarrubia, Villalta, Torreonsalado, Peñafría) y la coletilla no repite el nombre. En 1000 sorteos sueltos salen al menos 920 nombres distintos. |
+| `eachVillageKeepsItsOwnName` | 3000 pueblos reciben 3000 nombres distintos sin recurrir a numerar. Un pueblo conserva su nombre aunque cambie la semilla, los nombres sobreviven a guardar y cargar, y un pueblo nuevo tras recargar no toma uno usado. El área del pueblo y el margen para darlo por abandonado. |
+
+No probado en el cliente: el aspecto del cartel (pergamino, fundido, tamaño del nombre en distintas escalas de GUI), que salga al aparecer en la aldea inicial tras la pantalla de creación de personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.

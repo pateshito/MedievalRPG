@@ -18,9 +18,15 @@ import rpg.medievalrpg.village.VillageLandmark;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
-/** Server to client: the buildings of the starter village (overworld), for the client's map markers. */
+/**
+ * Server to client: the buildings of the starter village (overworld), for the client's map markers, and the name of the
+ * village the player just reached, for the welcome sign.
+ */
 public final class MapPackets {
+    private static Consumer<String> welcomeHandler = village -> {};
+
     private MapPackets() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -30,6 +36,23 @@ public final class MapPackets {
                 player.setData(ModAttachments.CLIENT_LANDMARKS, Optional.of(packet));
             }
         });
+        event.registrar(ProfileSnapshot.PROTOCOL).playToClient(Welcome.TYPE, Welcome.CODEC, (packet, context) -> {
+            if (context.player().level().isClientSide()) {
+                welcomeHandler.accept(packet.village());
+            }
+        });
+    }
+
+    /** Lo fija el cliente: muestra el cartel de bienvenida con el nombre del pueblo. */
+    public static void setWelcomeHandler(Consumer<String> handler) {
+        welcomeHandler = handler;
+    }
+
+    /** Muestra a {@code player} el cartel «Bienvenido a {@code village}». */
+    public static void welcome(ServerPlayer player, String village) {
+        if (!(player instanceof FakePlayer)) {
+            PacketDistributor.sendToPlayer(player, new Welcome(village));
+        }
     }
 
     public static void synchronize(ServerPlayer player) {
@@ -55,6 +78,16 @@ public final class MapPackets {
 
         @Override
         public Type<Landmarks> type() {
+            return TYPE;
+        }
+    }
+
+    public record Welcome(String village) implements CustomPacketPayload {
+        static final Type<Welcome> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "village_welcome"));
+        static final StreamCodec<ByteBuf, Welcome> CODEC = ByteBufCodecs.stringUtf8(64).map(Welcome::new, Welcome::village);
+
+        @Override
+        public Type<Welcome> type() {
             return TYPE;
         }
     }

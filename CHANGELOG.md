@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Pueblos con nombre
+
+- **Cartel de bienvenida:** al entrar en un pueblo, o al aparecer en uno (entrar al mundo, reaparecer o cambiar de dimensión), sale un cartel de pergamino con «Bienvenido a» y el nombre del pueblo. Vale para la aldea inicial y para todas las aldeas vanilla. Para que no se repita al pasear por el borde, hace falta alejarse 24 bloques antes de que vuelva a salir. Se puede quitar en Mods → Medieval RPG → Configurar.
+- **Nombres de pueblo:** cada pueblo recibe un nombre la primera vez que alguien llega y lo conserva para siempre. Los nombres combinan raíces con adjetivos (Villarrubia, Peñalba, Castronuevo), casi 500 nombres sueltos y 85 coletillas («del Río», «de los Lobos»), así que salen cientos de miles distintos, y dos pueblos del mismo mundo nunca comparten nombre. La lista se puede sustituir copiando `village_names.json` a `config/medieval_rpg/`.
+
 ## Mapa
 
 - Las casas sin función (viviendas sin tienda ni servicio) ya no se marcan en el mapa de Xaero. Siguen marcados la plaza, el ayuntamiento, el mercado, la herrería, la posada, el cuartel, la granja, el gremio y el almacén. También se aplica a las aldeas ya construidas.
