@@ -17,7 +17,7 @@ abstract class NpcRendererMixin {
     private void medievalrpg$renderOnlyTaggedVillagers(Entity entity, CallbackInfoReturnable<EntityRenderer<?>> callback) {
         if (entity instanceof Villager villager) {
             MedievalVillagers.identity(villager).ifPresent(identity -> {
-                var renderer = NpcClient.renderer(identity.female());
+                var renderer = NpcClient.renderer(identity);
                 if (renderer != null) {
                     callback.setReturnValue(renderer);
                 }

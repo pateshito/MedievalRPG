@@ -19,6 +19,7 @@ public final class CharacterPackets {
 
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(ProfileSnapshot.PROTOCOL);
+        RaceLooks.register(registrar);
         registrar.playToClient(Status.TYPE, Status.CODEC, (packet, context) -> {
             if (context.player().level().isClientSide()) {
                 context.player().setData(ModAttachments.CHARACTER_STATUS, packet);
@@ -29,6 +30,7 @@ public final class CharacterPackets {
     public static void synchronize(ServerPlayer player) {
         var profile = player.getData(ModAttachments.PLAYER_PROFILE);
         PacketDistributor.sendToPlayer(player, new Status(profile.canCreateCharacter(), profile.character()));
+        RaceLooks.broadcast(player);
     }
 
     public record Status(boolean pending, Optional<CharacterIdentity> identity) implements CustomPacketPayload {

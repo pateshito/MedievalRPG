@@ -42,6 +42,10 @@ neoForge {
     runs {
         client {
             client()
+            // ./gradlew runClient -PquickPlay=<world folder> opens that singleplayer world straight away.
+            if (project.hasProperty('quickPlay')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+            }
 
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
