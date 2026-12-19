@@ -69,7 +69,7 @@ public final class MapPackets {
         static final Type<Landmarks> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "village_landmarks"));
         private static final StreamCodec<ByteBuf, VillageLandmark> LANDMARK = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(32), VillageLandmark::role, BlockPos.STREAM_CODEC, VillageLandmark::pos, VillageLandmark::new);
-        static final StreamCodec<ByteBuf, Landmarks> CODEC = LANDMARK.apply(ByteBufCodecs.list(VillageLandmark.LIMIT))
+        static final StreamCodec<ByteBuf, Landmarks> CODEC = LANDMARK.apply(ByteBufCodecs.list(VillageLandmark.MAP_LIMIT))
                 .map(Landmarks::new, Landmarks::landmarks);
 
         public Landmarks {

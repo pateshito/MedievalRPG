@@ -50,43 +50,125 @@ public final class StarterSettlement {
     private static final TicketType<ChunkPos> SURVEY_TICKET =
             TicketType.create("medievalrpg_starter_survey", Comparator.comparingLong(ChunkPos::toLong));
     private final MedievalVillagers villagers;
+    /** How far from the world spawn the starting village of a race is looked for. */
+    private static final int STARTER_RANGE = 4096;
     private SiteSearch search;
+    private ProceduralSettlement.Search procedural;
+    /** Villages asked for with {@code /rpg settlements build}, built one at a time. */
+    private static final java.util.ArrayDeque<Request> REQUESTS = new java.util.ArrayDeque<>();
+    private Request request;
+    private ProceduralSettlement.Search requested;
+
+    /** An administrator's request for a village of {@code race} near {@code origin}; {@code reply} gets the outcome. */
+    public record Request(BlockPos origin, ResourceLocation race, ProceduralSettlement.Size size,
+                          java.util.function.Consumer<Settlement> reply) {}
+
+    public static void request(Request request) {
+        REQUESTS.add(request);
+    }
 
     public StarterSettlement(MedievalVillagers villagers) {
         this.villagers = villagers;
     }
 
+    /**
+     * A new world starts preparing the human starting village at the world spawn, the most common choice, while the
+     * first character is being created. Starting villages of a race that were being prepared or had failed are tried
+     * again.
+     */
     public void onServerStarted(ServerStartedEvent event) {
         var server = event.getServer();
         if (server instanceof net.minecraft.gametest.framework.GameTestServer) {
             return;
         }
         ServerLevel level = server.overworld();
-        var data = StarterVillageData.get(level);
-        if (data.plaza().isEmpty() && (level.getGameTime() == 0 || data.failed() || data.preparing())) {
-            data.beginPreparation();
-            search = new SiteSearch(level.getSharedSpawnPos());
+        var settlements = Settlements.get(level);
+        if (settlements.starter(Culture.HUMAN).isEmpty() && level.getGameTime() == 0) {
+            settlements.setStarterState(Culture.HUMAN, Settlements.StarterState.PREPARING);
+        }
+        for (var race : Culture.all().keySet()) {
+            if (settlements.starter(race).isEmpty() && settlements.starterState(race).isPresent()) {
+                settlements.setStarterState(race, Settlements.StarterState.PREPARING);
+            }
+        }
+    }
+
+    /** Asks for the starting village of {@code race}; it is built over the next ticks if it does not exist yet. */
+    public static void requestStarter(ServerLevel level, ResourceLocation race) {
+        var settlements = Settlements.get(level);
+        if (settlements.starter(race).isEmpty()
+                && settlements.starterState(race).orElse(null) != Settlements.StarterState.PREPARING) {
+            settlements.setStarterState(race, Settlements.StarterState.PREPARING);
         }
     }
 
     public void onTick(ServerTickEvent.Post event) {
-        if (search == null) return;
         var level = event.getServer().overworld();
-        if (StarterVillageData.get(level).plaza().isPresent() || search.advance(level)) {
+        if (requested == null && !REQUESTS.isEmpty()) {
+            request = REQUESTS.poll();
+            requested = new ProceduralSettlement.Search(request.origin(), Culture.of(request.race()), request.size(), 2048);
+        }
+        if (requested != null && requested.advance(level, villagers)) {
+            request.reply().accept(requested.result());
+            requested = null;
+            request = null;
+        }
+        if (search == null && procedural == null) {
+            var settlements = Settlements.get(level);
+            for (var race : Culture.all().keySet()) {
+                if (settlements.starterState(race).orElse(null) == Settlements.StarterState.PREPARING) {
+                    if (settlements.starter(race).isPresent()) {
+                        settlements.setStarterState(race, null);
+                        continue;
+                    }
+                    var culture = Culture.of(race);
+                    if (culture.habitat() == Culture.Habitat.TOWNS) {
+                        search = new SiteSearch(level.getSharedSpawnPos(), race);
+                    } else {
+                        procedural = new ProceduralSettlement.Search(level.getSharedSpawnPos(), culture,
+                                ProceduralSettlement.Size.STARTER, STARTER_RANGE);
+                    }
+                    break;
+                }
+            }
+            if (search == null && procedural == null) return;
+        }
+        if (procedural != null) {
+            var race = procedural.culture().race();
+            if (procedural.advance(level, villagers)) {
+                if (procedural.result() == null) {
+                    LogUtils.getLogger().error("No suitable terrain for the {} starting village within {} blocks of the spawn",
+                            race, STARTER_RANGE);
+                    Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
+                }
+                procedural = null;
+            }
+            return;
+        }
+        if (Settlements.get(level).starter(search.race).isPresent() || search.advance(level)) {
             search.release(level);
             search = null;
         }
     }
 
     public void onStopping(ServerStoppingEvent event) {
+        if (requested != null) {
+            requested.release(event.getServer().overworld());
+            requested = null;
+        }
+        REQUESTS.clear();
+        if (procedural != null) {
+            procedural.release(event.getServer().overworld());
+            procedural = null;
+        }
         if (search != null) {
             search.release(event.getServer().overworld());
             search = null;
         }
     }
 
-    public static boolean preparing(ServerLevel level) {
-        return StarterVillageData.get(level).preparing();
+    public static boolean preparing(ServerLevel level, ResourceLocation race) {
+        return Settlements.get(level).starterState(race).orElse(null) == Settlements.StarterState.PREPARING;
     }
 
     public static BlockPos legacyHousehold(ServerLevel level, BlockPos village, BlockPos bed) {
@@ -96,8 +178,8 @@ public final class StarterSettlement {
                 Math.floorDiv(bed.getZ() - village.getZ() + radius, parcel));
     }
 
-    public static boolean unavailable(ServerLevel level) {
-        return StarterVillageData.get(level).failed();
+    public static boolean unavailable(ServerLevel level, ResourceLocation race) {
+        return Settlements.get(level).starterState(race).orElse(null) == Settlements.StarterState.FAILED;
     }
 
     public void protectPlaza(MobSpawnEvent.PositionCheck event) {
@@ -105,12 +187,9 @@ public final class StarterSettlement {
                 || !(event.getLevel() instanceof ServerLevel level) || level != level.getServer().overworld()) {
             return;
         }
-        var data = StarterVillageData.get(level);
-        data.settlementSpawn().ifPresent(center -> {
-            if (isWithinDistrict(center, event.getEntity().blockPosition(), data.radius())) {
-                event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
-            }
-        });
+        if (Settlements.get(level).containing(event.getEntity().blockPosition()).isPresent()) {
+            event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
+        }
     }
 
     public static boolean isWithinDistrict(BlockPos center, BlockPos point) {
@@ -118,6 +197,8 @@ public final class StarterSettlement {
     }
 
     public static boolean isWithinDistrict(ServerLevel level, BlockPos center, BlockPos point) {
+        var settlement = Settlements.get(level).at(center);
+        if (settlement.isPresent()) return settlement.get().contains(point);
         return isWithinDistrict(center, point, StarterVillageData.get(level).radius());
     }
 
@@ -128,16 +209,17 @@ public final class StarterSettlement {
         return dx >= -radius && dx < radius && dz >= -radius && dz < radius && dy >= -BUILD_HEIGHT && dy < BUILD_HEIGHT * 2;
     }
 
-    public static Optional<BlockPos> spawn(ServerPlayer player) {
+    /** A free spot in the starting village of {@code race} where a new character can appear. */
+    public static Optional<BlockPos> spawn(ServerPlayer player, ResourceLocation race, double scale) {
         if (player.serverLevel() != player.getServer().overworld()) {
             return Optional.empty();
         }
-        return StarterVillageData.get(player.serverLevel()).settlementSpawn().flatMap(center -> {
+        return Settlements.get(player.serverLevel()).starter(race).map(Settlement::spawn).flatMap(center -> {
             for (var candidate : BlockPos.withinManhattan(center, 8, 2, 8)) {
                 var floor = candidate.below();
                 if (player.serverLevel().getBlockState(floor).isFaceSturdy(player.serverLevel(), floor, Direction.UP)
                         && player.serverLevel().getBlockState(candidate).isAir()
-                        && player.serverLevel().noCollision(player, EntityDimensions.scalable(0.75F, 2.25F)
+                        && player.serverLevel().noCollision(player, EntityDimensions.scalable((float) (0.6 * scale + 0.15), (float) (1.8 * scale + 0.45))
                                 .makeBoundingBox(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5))) {
                     return Optional.of(candidate.immutable());
                 }
@@ -146,28 +228,42 @@ public final class StarterSettlement {
         });
     }
 
-    public boolean build(ServerLevel level, BlockPos origin) {
-        var data = StarterVillageData.get(level);
-        if (data.plaza().isPresent() || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+    /** Builds at once, in loaded chunks, the starting village of {@code race} near {@code origin}. */
+    public boolean build(ServerLevel level, BlockPos origin, ResourceLocation race) {
+        if (Settlements.get(level).starter(race).isPresent() || level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
             return false;
         }
-        var nearby = new SiteSearch(origin);
+        var nearby = new SiteSearch(origin, race);
         nearby.tried.add(ChunkPos.asLong(origin.getX(), origin.getZ()));
         var site = survey(level, origin.getX(), origin.getZ());
-        if (site != null) return build(level, site);
+        if (site != null) return build(level, site, race, true);
         while (nearby.expand(level)) {
             nearby.scan(level, Long.MAX_VALUE);
             for (var candidate : nearby.candidates.stream().limit(nearby.limit()).toList()) {
                 nearby.tried.add(ChunkPos.asLong(candidate.x(), candidate.z()));
                 site = survey(level, candidate.x(), candidate.z());
-                if (site != null) return build(level, site);
+                if (site != null) return build(level, site, race, true);
             }
         }
         return false;
     }
 
-    private boolean build(ServerLevel level, BuildSite site) {
-        var data = StarterVillageData.get(level);
+    private boolean build(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter) {
+        return build(level, site, race, starter, villagers) != null;
+    }
+
+    /**
+     * A human village met in the world, with the trades of {@code roles}, around {@code cx, cz}, whose chunks are
+     * loaded; null if the terrain does not take it.
+     */
+    static Settlement buildTowns(ServerLevel level, int cx, int cz, ResourceLocation race, List<StarterVillagePlan.Role> roles,
+                                 MedievalVillagers villagers) {
+        var site = survey(level, cx, cz, roles);
+        return site == null ? null : build(level, site, race, false, villagers);
+    }
+
+    private static Settlement build(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter,
+                                    MedievalVillagers villagers) {
         var plan = site.plan();
         var templates = new HashMap<ResourceLocation, StructureTemplate>();
         for (var plot : plan.plots()) {
@@ -177,7 +273,7 @@ public final class StarterSettlement {
                 if (template.isEmpty() || template.get().getSize().getX() != definition.width()
                         || template.get().getSize().getZ() != definition.depth()) {
                     LogUtils.getLogger().error("Missing or invalid village structure {}", definition.id());
-                    return false;
+                    return null;
                 }
                 templates.put(definition.id(), template.get());
             }
@@ -206,14 +302,21 @@ public final class StarterSettlement {
             var placement = TemplatePlacement.at(plot, site.floors().get(plot));
             farms.put(placement.at(plot.template().assignment()), cropPositions(templates.get(plot.template().id()), placement));
         }
-        int inhabitants = populate(level, site);
-        data.complete(plan.center(), site.gate(), inhabitants, OrganicVillagePlan.DISTRICT_RADIUS, farms, site.patrol(),
-                landmarks(site));
-        data.setDirty();
+        int inhabitants = populate(level, site, race, villagers);
+        var settlement = new Settlement(plan.center(), race, Culture.Habitat.TOWNS, starter, false);
+        settlement.radius = OrganicVillagePlan.DISTRICT_RADIUS;
+        settlement.below = BUILD_HEIGHT;
+        settlement.above = BUILD_HEIGHT * 2;
+        settlement.gate = site.gate();
+        settlement.inhabitants = inhabitants;
+        settlement.farms.putAll(farms);
+        settlement.patrol = List.copyOf(site.patrol());
+        settlement.landmarks = landmarks(site).stream().limit(VillageLandmark.LIMIT).toList();
+        Settlements.get(level).add(settlement);
         rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
-        LogUtils.getLogger().info("Medieval RPG starter settlement built at {}, with {} plots and {} residents",
-                plan.center(), plan.plots().size(), inhabitants);
-        return true;
+        LogUtils.getLogger().info("Medieval RPG {} {} village built at {}, with {} plots and {} residents",
+                starter ? "starter" : "world", race, plan.center(), plan.plots().size(), inhabitants);
+        return settlement;
     }
 
     // Compare ungenerated terrain first. Request FULL chunks only for one shortlisted site at a time.
@@ -223,6 +326,7 @@ public final class StarterSettlement {
         private final Map<Long, Integer> baseHeights = new HashMap<>();
         private final long start = System.nanoTime();
         private final BlockPos origin;
+        private final ResourceLocation race;
         private final List<TerrainCandidate> candidates = new ArrayList<>();
         private List<ChunkPos> tickets = List.of();
         private int scanned;
@@ -243,8 +347,9 @@ public final class StarterSettlement {
             };
         }
 
-        SiteSearch(BlockPos origin) {
+        SiteSearch(BlockPos origin, ResourceLocation race) {
             this.origin = origin;
+            this.race = race;
             candidates.add(new TerrainCandidate(origin.getX(), origin.getZ(), 0, 0));
             scanned = 1;
         }
@@ -256,8 +361,9 @@ public final class StarterSettlement {
             }
             if (attempted >= Math.min(limit(), candidates.size())) {
                 if (expand(level)) return false;
-                LogUtils.getLogger().error("No suitable terrain for the starter settlement in the bounded search around {}", origin);
-                StarterVillageData.get(level).recordFailure();
+                LogUtils.getLogger().error("No suitable terrain for the {} starting village in the bounded search around {}",
+                        race, origin);
+                Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
                 return true;
             }
             var candidate = candidates.get(attempted);
@@ -276,7 +382,9 @@ public final class StarterSettlement {
             var site = survey(level, candidate.x(), candidate.z());
             if (site != null) {
                 long found = System.nanoTime();
-                if (!build(level, site)) StarterVillageData.get(level).recordFailure();
+                if (!build(level, site, race, true)) {
+                    Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
+                }
                 else LogUtils.getLogger().info("Starter settlement timing: {} ms locating and loading {} site(s), {} ms building",
                         (found - start) / 1_000_000, tried.size(), (System.nanoTime() - found) / 1_000_000);
                 return true;
@@ -349,6 +457,10 @@ public final class StarterSettlement {
     private record TerrainCandidate(int x, int z, int relief, int distance) {}
 
     private static BuildSite survey(ServerLevel level, int cx, int cz) {
+        return survey(level, cx, cz, StarterVillagePlan.outlyingRoles());
+    }
+
+    private static BuildSite survey(ServerLevel level, int cx, int cz, List<StarterVillagePlan.Role> roles) {
         int west = cx - RADIUS - 1, north = cz - RADIUS - 1;
         int size = RADIUS * 2 + 2;
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(west, 0, north))
@@ -402,7 +514,8 @@ public final class StarterSettlement {
         for (var offset : centers) {
             if (localCenterScore(terrain, offset) == Integer.MAX_VALUE) continue;
             if (++attempted > 5) break;
-            var layout = new OrganicVillagePlan(cx, cz, terrain, level.getSeed(), offset.getX(), offset.getZ()).place();
+            var layout = new OrganicVillagePlan(cx, cz, terrain, level.getSeed(), offset.getX(), offset.getZ())
+                    .withRoles(roles).place();
             if (layout != null) {
                 return new BuildSite(layout.plan(), layout.gate(), layout.floors(), layout.roads(), ground,
                         west, north, layout.patrol(), layout.decorations());
@@ -670,6 +783,8 @@ public final class StarterSettlement {
     }
 
     public static List<BlockPos> farmCrops(ServerLevel level, BlockPos village, BlockPos station) {
+        var settlement = Settlements.get(level).at(village).filter(found -> !found.legacy());
+        if (settlement.isPresent()) return settlement.get().farms.getOrDefault(station, List.of());
         var data = StarterVillageData.get(level);
         if (data.radius() == OrganicVillagePlan.DISTRICT_RADIUS) return data.cropsAt(station);
         if (data.radius() != LEGACY_RADIUS) return List.of();
@@ -707,11 +822,13 @@ public final class StarterSettlement {
 
     /** Buildings of the finished starter village that have a use, in the overworld; plain houses are left out. */
     public static List<VillageLandmark> landmarks(ServerLevel overworld) {
-        return StarterVillageData.get(overworld).landmarks().stream().filter(VillageLandmark::shownOnMap).toList();
+        return Settlements.get(overworld).all().stream().flatMap(settlement -> settlement.landmarks().stream())
+                .filter(VillageLandmark::shownOnMap).limit(VillageLandmark.MAP_LIMIT).toList();
     }
 
-    public static List<BlockPos> patrolPoints(ServerLevel level) {
-        return StarterVillageData.get(level).patrol();
+    /** The guards' patrol round of the village centred at {@code village}. */
+    public static List<BlockPos> patrolPoints(ServerLevel level, BlockPos village) {
+        return Settlements.get(level).at(village).map(Settlement::patrol).orElse(List.of());
     }
 
     private static void placeTemplate(ServerLevel level, BuildSite site, StarterVillagePlan.Plot plot, int y,
@@ -828,7 +945,7 @@ public final class StarterSettlement {
         level.setBlock(position, block.defaultBlockState(), FLAGS);
     }
 
-    private int populate(ServerLevel level, BuildSite site) {
+    private static int populate(ServerLevel level, BuildSite site, ResourceLocation race, MedievalVillagers villagers) {
         var plan = site.plan();
         int count = 0;
         var takenBeds = new java.util.HashSet<BlockPos>();
@@ -871,7 +988,7 @@ public final class StarterSettlement {
                     else homeless++;
                 }
                 if (villagers.spawnResident(level, position, plan.center(), assignment, role, household, i,
-                        NpcRoles.profession(role), workArea, bed)) {
+                        NpcRoles.profession(role), workArea, bed, race)) {
                     count++;
                 }
             }

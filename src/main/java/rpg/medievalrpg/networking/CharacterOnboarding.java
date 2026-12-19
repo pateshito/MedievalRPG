@@ -37,7 +37,10 @@ public final class CharacterOnboarding {
     private static final ConfigurationTask.Type TASK = new ConfigurationTask.Type(ResourceLocation.parse("medievalrpg:character_creation"));
     private static final Map<Connection, Session> SESSIONS = new WeakHashMap<>();
     private static Consumer<IPayloadContext> openScreen = ignored -> {};
-    private final Map<Connection, IPayloadContext> awaitingSettlement = new HashMap<>();
+    private final Map<Connection, Awaiting> awaitingSettlement = new HashMap<>();
+
+    /** A confirmed character waiting for the starting village of its race. */
+    private record Awaiting(IPayloadContext context, ResourceLocation race) {}
     private final CharacterCatalog catalog;
     private final ProgressionService progression;
 
@@ -83,10 +86,6 @@ public final class CharacterOnboarding {
         try {
             if (!needsCharacter(server, listener)) {
                 listener.finishCurrentTask(TASK);
-                return;
-            }
-            if (StarterSettlement.unavailable(server.overworld())) {
-                listener.disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
                 return;
             }
             synchronized (SESSIONS) {
@@ -142,7 +141,9 @@ public final class CharacterOnboarding {
             SESSIONS.put(context.connection(), new Session(this,
                     new CharacterIdentity(packet.name(), packet.race(), packet.archetype())));
         }
-        awaitingSettlement.put(context.connection(), context);
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) StarterSettlement.requestStarter(server.overworld(), packet.race());
+        awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race()));
     }
 
     public void onTick(ServerTickEvent.Post event) {
@@ -150,11 +151,12 @@ public final class CharacterOnboarding {
         var level = event.getServer().overworld();
         awaitingSettlement.entrySet().removeIf(entry -> {
             if (!entry.getKey().isConnected()) return true;
-            if (StarterSettlement.preparing(level)) return false;
-            if (StarterSettlement.unavailable(level)) {
-                entry.getValue().disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
+            var race = entry.getValue().race();
+            if (StarterSettlement.preparing(level, race)) return false;
+            if (StarterSettlement.unavailable(level, race)) {
+                entry.getValue().context().disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
             } else {
-                entry.getValue().finishCurrentTask(TASK);
+                entry.getValue().context().finishCurrentTask(TASK);
             }
             return true;
         });
@@ -178,7 +180,7 @@ public final class CharacterOnboarding {
             return;
         }
         var race = session.onboarding.catalog.races().get(session.identity.race());
-        StarterSettlement.spawn(player).ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+        StarterSettlement.spawn(player, session.identity.race(), race.standingScale()).ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
         if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
             throw new IllegalStateException("No safe spawn space for the chosen race");
         }

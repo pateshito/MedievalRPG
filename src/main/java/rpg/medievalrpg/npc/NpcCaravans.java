@@ -204,8 +204,16 @@ public final class NpcCaravans {
         return time >= 1_000 && time < 9_000;
     }
 
-    /** The nearest vanilla village at least {@value #MIN_DISTANCE} blocks away, or null. */
+    /**
+     * The nearest other village of the mod at least {@value #MIN_DISTANCE} blocks away and within
+     * {@value #SEARCH_CHUNKS} chunks, or else the nearest vanilla village (worlds made before villages had a race).
+     */
     private static BlockPos search(ServerLevel level, BlockPos village) {
+        var own = rpg.medievalrpg.village.Settlements.get(level).all().stream()
+                .filter(other -> !other.center.equals(village) && horizontal(other.center, village) >= MIN_DISTANCE
+                        && horizontal(other.center, village) <= SEARCH_CHUNKS * 16)
+                .min(java.util.Comparator.comparingDouble(other -> horizontal(other.center, village)));
+        if (own.isPresent()) return own.get().center;
         try {
             var found = level.findNearestMapStructure(StructureTags.VILLAGE, village, SEARCH_CHUNKS, false);
             if (found == null || horizontal(found, village) < MIN_DISTANCE) return null;

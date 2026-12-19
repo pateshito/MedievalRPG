@@ -114,9 +114,13 @@ public final class Medievalrpg {
         });
         gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);
         var settlement = new StarterSettlement(villagers);
+        gameBus.addListener(rpg.medievalrpg.networking.RaceLooks::onStartTracking);
         gameBus.addListener(settlement::onServerStarted);
         gameBus.addListener(settlement::onTick);
         gameBus.addListener(settlement::onStopping);
+        var worldVillages = new rpg.medievalrpg.village.WorldVillages(villagers);
+        gameBus.addListener(worldVillages::onTick);
+        gameBus.addListener(worldVillages::onStopping);
         var welcome = new rpg.medievalrpg.village.VillageWelcome();
         gameBus.addListener(welcome::onPlayerTick);
         gameBus.addListener(welcome::onLogin);

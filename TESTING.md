@@ -462,3 +462,23 @@ No probado en el cliente: el botón «Encargo» de la conversación, la ventana 
 | `eachVillageKeepsItsOwnName` | 3000 pueblos reciben 3000 nombres distintos sin recurrir a numerar. Un pueblo conserva su nombre aunque cambie la semilla, los nombres sobreviven a guardar y cargar, y un pueblo nuevo tras recargar no toma uno usado. El área del pueblo y el margen para darlo por abandonado. |
 
 No probado en el cliente: el aspecto del cartel (pergamino, fundido, tamaño del nombre en distintas escalas de GUI), que salga al aparecer en la aldea inicial tras la pantalla de creación de personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.
+
+## Aldeas y modelos por raza
+
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 75 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/village/SettlementTests.java` y `ProceduralBuildTests.java`:
+
+| Caso | Comprueba |
+|---|---|
+| `everyRaceHasACultureAndHabitat` | Goblins y gigantes son razas, el goblin cabe en un túnel de un bloque y el gigante es más alto que una puerta. Cada raza tiene cultura y los hábitats de humanos, elfos, enanos, goblins y gigantes. |
+| `registryKeepsVillagesByRace` | El registro guarda una aldea enana con su hábitat, su distrito bajo tierra y sus granjas, la registra como inicial de su raza, la encuentra por posición, sobrevive a guardar y cargar, y la aldea tiene nombre propio. |
+| `residentsTakeTheVillageRace` | Los vecinos nacen con la raza de su aldea. |
+| `aHomeHasADoorTwoBedsAndAChest` | Una casa procedural tiene puerta, la entrada despejada, dos camas dentro y un cofre. |
+| `aWorkshopGetsItsStationBlock` | La herrería trabaja en una mesa de herrería y el herrero duerme allí. Todos los oficios tienen bloque de trabajo. |
+| `everyHabitatHasAStyleAndVillagesHaveTheirServices` | Cada hábitat tiene estilo, las aldeas de los dos tamaños tienen mercado, herrería, posada, gremio, granja y casas, la inicial es mayor y los gigantes tienen puertas y salas más altas. |
+| `worldVillageSpotsAreFixedAndInsideTheirCell` | Cada celda del mundo tiene siempre el mismo punto, dentro de la celda con su margen, distinto del de las demás y dependiente de la semilla. |
+
+### Servidor de prueba
+
+`./gradlew --offline runTrialServer` arranca un servidor dedicado en `run-trial/` (RCON en el puerto 25599). Con `/rpg settlements build <raza>` y `/rpg settlements starter <raza>` se construyeron en mundos nuevos aldeas de las ocho culturas: la inicial humana (49 parcelas, 86 vecinos), la enana (29 edificios, 50 vecinos), la élfica, la orca y la goblin (37 edificios y 66 vecinos cada una) y la de gigantes (16 de 17 edificios, 25 vecinos), y aldeas medianas élficas, orcas, de hombres bestia, goblins, de elfos oscuros, enanas y de gigantes (en una cumbre a la altura 169), cada una con 10–16 edificios y 14–25 vecinos. Con los caminos rectos a la plaza, las aldeas de superficie no pasaban de 15 edificios; con las calles en anillo caben los 37 de una inicial. Se revisaron cortes del mundo guardado: salas, galerías, túneles, la escalera en espiral y la disposición de casas y caminos.
+
+No probado en el cliente: los modelos de las razas (animación al andar y agacharse, armadura, objetos en la mano, brazo en primera persona y otros jugadores en multijugador), recorrer las aldeas de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje. Para probarlo: `./gradlew --offline runClient -PquickPlay=<mundo>`.

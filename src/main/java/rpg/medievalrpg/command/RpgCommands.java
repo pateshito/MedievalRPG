@@ -118,6 +118,66 @@ public final class RpgCommands {
                             source.sendSuccess(() -> Component.translatable("command.medievalrpg.errands.round", offered), true);
                             return offered;
                         })))
+                .then(literal("settlements").requires(source -> source.hasPermission(2))
+                        .then(literal("list").executes(context -> {
+                            var source = context.getSource();
+                            var all = rpg.medievalrpg.village.Settlements.get(source.getServer().overworld()).all();
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.list", all.size()), false);
+                            for (var settlement : all) {
+                                var center = settlement.center;
+                                source.sendSuccess(() -> Component.literal(" • " + settlement.race + " (" + settlement.habitat.getSerializedName()
+                                        + (settlement.starter ? ", starter" : "") + ") " + center.getX() + " " + center.getY() + " " + center.getZ()), false);
+                            }
+                            return all.size();
+                        }))
+                        .then(literal("build").then(net.minecraft.commands.Commands.argument("race", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                        rpg.medievalrpg.village.Culture.all().keySet(), builder))
+                                .executes(context -> {
+                                    var source = context.getSource();
+                                    var race = net.minecraft.commands.arguments.ResourceLocationArgument.getId(context, "race");
+                                    var culture = rpg.medievalrpg.village.Culture.all().get(race);
+                                    if (culture == null) {
+                                        source.sendFailure(Component.translatable("command.medievalrpg.settlements.unsupported", race.toString()));
+                                        return 0;
+                                    }
+                                    rpg.medievalrpg.village.StarterSettlement.request(new rpg.medievalrpg.village.StarterSettlement.Request(
+                                            BlockPos.containing(source.getPosition()), race, rpg.medievalrpg.village.ProceduralSettlement.Size.WORLD,
+                                            settlement -> {
+                                                if (settlement == null) {
+                                                    source.sendFailure(Component.translatable("command.medievalrpg.settlements.none", race.toString()));
+                                                } else {
+                                                    var c = settlement.center;
+                                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.built",
+                                                            race.toString(), c.getX(), c.getY(), c.getZ()), true);
+                                                }
+                                            }));
+                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);
+                                    return 1;
+                                })))
+                        .then(literal("starter").then(net.minecraft.commands.Commands.argument("race", net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
+                                        rpg.medievalrpg.village.Culture.all().keySet(), builder))
+                                .executes(context -> {
+                                    // Prepares a race's starter village near the world spawn, as the first player of that race would.
+                                    var source = context.getSource();
+                                    var race = net.minecraft.commands.arguments.ResourceLocationArgument.getId(context, "race");
+                                    if (!rpg.medievalrpg.village.Culture.all().containsKey(race)) {
+                                        source.sendFailure(Component.translatable("command.medievalrpg.settlements.unsupported", race.toString()));
+                                        return 0;
+                                    }
+                                    var level = source.getServer().overworld();
+                                    var existing = rpg.medievalrpg.village.Settlements.get(level).starter(race);
+                                    if (existing.isPresent()) {
+                                        var c = existing.get().center;
+                                        source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.built",
+                                                race.toString(), c.getX(), c.getY(), c.getZ()), false);
+                                        return 1;
+                                    }
+                                    rpg.medievalrpg.village.StarterSettlement.requestStarter(level, race);
+                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);
+                                    return 1;
+                                }))))
                 .then(literal("caravans").requires(source -> source.hasPermission(2))
                         .then(literal("list").executes(context -> {
                             var source = context.getSource();

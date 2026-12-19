@@ -72,6 +72,42 @@
         "dexterity": 1.15,
         "agility": 1.25
       }
+    },
+    "medievalrpg:goblin": {
+      "standing_scale": 0.54,
+      "life_expectancy": 60,
+      "spawn_weight": 10,
+      "attribute_multipliers": {
+        "strength": 0.8,
+        "dexterity": 1.25,
+        "vitality": 0.85,
+        "agility": 1.3,
+        "charisma": 0.85
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:mining": 1.25
+      },
+      "mastery_xp_multipliers": {
+        "medievalrpg:swords": 1.15
+      }
+    },
+    "medievalrpg:giant": {
+      "standing_scale": 1.6,
+      "life_expectancy": 300,
+      "spawn_weight": 5,
+      "attribute_multipliers": {
+        "strength": 1.4,
+        "dexterity": 0.8,
+        "vitality": 1.4,
+        "agility": 0.7,
+        "resistance": 1.2
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:woodcutting": 1.2
+      },
+      "mastery_xp_multipliers": {
+        "medievalrpg:axes": 1.2
+      }
     }
   },
   "classes": {

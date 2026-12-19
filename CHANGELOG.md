@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Aldeas y modelos por raza
+
+- **Dos razas nuevas:** goblins (pequeños y ágiles, buenos mineros) y gigantes (enormes y fuertes, buenos leñadores), jugables y como aldeanos.
+- **Aldeas de cada raza:** cada raza vive en su propia aldea y solo con los suyos. Humanos en pueblos de Towns and Towers. Elfos en arboledas de abedul. Orcos en campamentos con empalizada en la sabana y las tierras baldías. Hombres bestia en chozas de la jungla y la taiga. Gigantes en salones sobre la cumbre de montañas grandes. Enanos en fortalezas excavadas dentro de la montaña, con la entrada en la ladera. Goblins en madrigueras bajo un prado o una colina. Elfos oscuros en cavernas profundas a las que se baja por una escalera en espiral.
+- **Aldea inicial de tu raza:** al crear el personaje apareces en la gran aldea inicial de tu raza, que se construye junto al spawn la primera vez que alguien la elige y la comparten todos los jugadores de esa raza.
+- **Aldeas por el mundo:** al explorar aparecen aldeas medianas cada 500–800 bloques, de la raza que mejor encaja con el bioma, sobre todo humanas y élficas. Las caravanas viajan entre ellas. Comandos `/rpg settlements list` y `/rpg settlements build <raza>`.
+- **Modelos propios:** cada raza tiene su propio modelo low poly de hombre y de mujer (orejas élficas, barbas enanas, colmillos orcos, hocicos y colas de los hombres bestia...), con dos aspectos cada uno. Los usan los aldeanos y también los jugadores; con skin fina se usa el cuerpo de mujer. Los modelos están en `art/blockbench/` para abrirlos y retocarlos en Blockbench.
+
 ## Pueblos con nombre
 
 - **Cartel de bienvenida:** al entrar en un pueblo, o al aparecer en uno (entrar al mundo, reaparecer o cambiar de dimensión), sale un cartel de pergamino con «Bienvenido a» y el nombre del pueblo. Vale para la aldea inicial y para todas las aldeas vanilla. Para que no se repita al pasear por el borde, hace falta alejarse 24 bloques antes de que vuelva a salir. Se puede quitar en Mods → Medieval RPG → Configurar.

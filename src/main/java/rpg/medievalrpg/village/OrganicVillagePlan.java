@@ -91,6 +91,14 @@ final class OrganicVillagePlan {
     private final List<Decoration> decorations = new ArrayList<>();
     private final List<Garden> gardens = new ArrayList<>();
 
+    /** The buildings to place besides the plaza; a starting village has them all, one met in the world fewer. */
+    private List<Role> roles = StarterVillagePlan.outlyingRoles();
+
+    OrganicVillagePlan withRoles(List<Role> roles) {
+        this.roles = List.copyOf(roles);
+        return this;
+    }
+
     OrganicVillagePlan(int x, int z, Terrain terrain, long seed, int shiftX, int shiftZ) {
         west = x - RADIUS - 1;
         north = z - RADIUS - 1;
@@ -156,7 +164,7 @@ final class OrganicVillagePlan {
             }
         }
         int extensions = 0;
-        for (var role : StarterVillagePlan.outlyingRoles()) {
+        for (var role : roles) {
             // When every street front is taken, grow a new street from the network into open ground and retry.
             while (!placeNearStreet(role, frontage)) {
                 if (++extensions > MAX_EXTENSIONS || !extendStreets(frontage)) return null;

@@ -331,7 +331,7 @@ public final class FoundationChecks {
 
     private static void checkCharacterCatalog() {
         var catalog = CharacterCatalog.loadBuiltIn();
-        require(catalog.races().size() == 6 && catalog.classes().size() == 10, "Incomplete character catalog");
+        require(catalog.races().size() == 8 && catalog.classes().size() == 10, "Incomplete character catalog");
         var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
