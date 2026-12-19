@@ -134,12 +134,12 @@ public final class CharacterOnboarding {
                 return;
             }
             if (!catalog.races().containsKey(packet.race()) || !catalog.classes().containsKey(packet.archetype())
-                    || !CharacterIdentity.validName(packet.name())) {
+                    || !packet.appearance().valid()) {
                 context.reply(Prompt.INSTANCE);
                 return;
             }
             SESSIONS.put(context.connection(), new Session(this,
-                    new CharacterIdentity(packet.name(), packet.race(), packet.archetype())));
+                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance())));
         }
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) StarterSettlement.requestStarter(server.overworld(), packet.race());
@@ -175,7 +175,8 @@ public final class CharacterOnboarding {
             return;
         }
         var profile = player.getData(ModAttachments.PLAYER_PROFILE);
-        var updated = profile.createCharacter(session.identity);
+        // The character takes the player's account name.
+        var updated = profile.createCharacter(session.identity.withName(player.getGameProfile().getName()));
         if (updated.isEmpty()) {
             return;
         }

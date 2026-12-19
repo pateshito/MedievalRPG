@@ -108,6 +108,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] URL HTTPS, caché limitada, fallback local y modelo humanoide de cliente.
 - [ ] Probar una descarga real y verificar el renderizado en una sesión multijugador.
 - [x] Modelos low poly propios para las ocho razas, hombre y mujer, hechos para Blockbench (`art/blockbench/*.bbmodel`, generados con `tools/race_models.py`) con dos texturas pintadas por modelo. Los aldeanos y los jugadores con personaje se dibujan con el modelo de su raza, con armadura y objetos en la mano; la skin fina del jugador elige el cuerpo de mujer. Las skins por URL quedan desactivadas para los NPC.
+- [x] Modelos pulidos: proporciones por raza, pelo como capa exterior, caras dibujadas píxel a píxel con dos ojos, ropa que casa entre piezas, texturas de 128×128 y vistas previas fieles a la UV de Minecraft.
+- [x] Apariencia elegida al crear el personaje (cuerpo, colores de piel, pelo, ojos y ropa, peinado y barba), con vista previa 3D, guardada en el personaje y enviada a los demás jugadores; texturas compuestas en el cliente desde base y máscara; aldeanos con apariencia al azar estable.
 - [ ] Ver los modelos en el cliente: animación al andar y agacharse, armadura y objetos en la mano en cada raza, otros jugadores en multijugador y el brazo en primera persona.
 
 ## Fase 8 — Generación medieval · Flujo integrado y probado

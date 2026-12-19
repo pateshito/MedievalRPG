@@ -1,7 +1,9 @@
 package rpg.medievalrpg.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
@@ -10,6 +12,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.npc.Villager;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
+import rpg.medievalrpg.client.model.RaceTextures;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 
 /** Draws the mod's villagers with the low-poly model of their race and sex. */
 public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>> {
@@ -24,7 +28,18 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
     }
 
     @Override
+    public void render(Villager villager, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
+        getModel().setLook(look(villager));
+        super.render(villager, yaw, partialTick, pose, buffers, light);
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(Villager villager) {
-        return RaceModels.texture(key, villager);
+        return RaceTextures.texture(key, look(villager));
+    }
+
+    /** Each villager's own look, picked from its UUID. */
+    private CharacterAppearance look(Villager villager) {
+        return RaceTextures.villager(villager.getUUID(), key.endsWith("_female"));
     }
 }

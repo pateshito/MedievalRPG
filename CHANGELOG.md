@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## Apariencia del personaje
+
+- **Personaliza tu personaje al crearlo:** elige si es hombre o mujer, el color de piel, pelo y ojos de tu raza, dos colores de ropa, el peinado (tres por raza y sexo) y la barba (humanos, enanos y gigantes). Un botón aleatorio sortea una combinación.
+- **Vista previa en 3D:** el personaje gira en la pantalla de creación con lo que eliges, y puedes arrastrarlo para verlo desde cualquier lado. Su tamaño sigue la altura de la raza.
+- **Aldeanos variados:** cada aldeano tiene su propia combinación de colores, peinado y barba, siempre la misma.
+- La apariencia ya no depende de la skin: antes, una skin fina elegía el cuerpo de mujer.
+- **Sin campo de nombre:** el personaje usa el nombre de tu cuenta de Minecraft; ya no hay que escribir uno al crearlo.
+
+## Modelos de las razas pulidos
+
+- **Modelos rehechos:** las ocho razas tienen proporciones propias (enanos anchos y bajos, elfos esbeltos, goblins cabezones, orcos y gigantes corpulentos) y piezas nuevas: pelo con volumen y melenas, trenzas, coletas, moños, cejas, narices, mandíbulas con colmillos, orejas de animal con punta, capas con capucha, mantos de piel, hombreras, cinturones con hebilla, faldas, delantales y botas.
+- **Caras bien dibujadas:** cada raza tiene su cara pintada a mano, con dos ojos separados (blanco, iris y pupila), cejas, nariz y boca. Los elfos ya no parecen cíclopes y los hombres bestia tienen ojos por encima del hocico.
+- **Ropa coherente:** cinturones, puños, dobladillos y botas casan entre el cuerpo, los brazos y las piernas. Las texturas tienen mechones, trama de tela, cuero y brillo de metal.
+- Los objetos en la mano se colocan al final del brazo de cada raza.
+
 ## Aldeas y modelos por raza
 
 - **Dos razas nuevas:** goblins (pequeños y ágiles, buenos mineros) y gigantes (enormes y fuertes, buenos leñadores), jugables y como aldeanos.

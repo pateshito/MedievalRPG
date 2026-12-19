@@ -50,12 +50,11 @@ public final class NpcClient {
     }
 
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
-        var race = RaceLooks.race(player.getId()).orElse(null);
-        if (race == null) {
+        var look = RaceLooks.look(player.getId()).orElse(null);
+        if (look == null) {
             return null;
         }
-        boolean female = player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
-        return PLAYERS.get(RaceModels.key(race, female));
+        return PLAYERS.get(RaceModels.key(look.race(), look.appearance().female()));
     }
 
     @SubscribeEvent
@@ -68,7 +67,7 @@ public final class NpcClient {
         }
     }
 
-    /** Players with a character are drawn with their race's model; a slim skin picks the female body. */
+    /** Players with a character are drawn with their race's model and the look they chose. */
     @SubscribeEvent
     public static void renderPlayer(RenderPlayerEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) {

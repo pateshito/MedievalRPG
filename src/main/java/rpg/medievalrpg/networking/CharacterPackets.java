@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.registry.ModAttachments;
 
@@ -38,9 +39,7 @@ public final class CharacterPackets {
         public static final Status UNKNOWN = new Status(false, Optional.empty());
         static final StreamCodec<ByteBuf, Status> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, Status::pending,
-                ByteBufCodecs.optional(Create.CODEC.map(
-                        request -> new CharacterIdentity(request.name(), request.race(), request.archetype()),
-                        identity -> new Create(identity.name(), identity.race(), identity.archetype()))), Status::identity,
+                ByteBufCodecs.optional(IDENTITY), Status::identity,
                 Status::new);
 
         @Override
@@ -49,12 +48,18 @@ public final class CharacterPackets {
         }
     }
 
-    public record Create(String name, ResourceLocation race, ResourceLocation archetype) implements CustomPacketPayload {
+    private static final StreamCodec<ByteBuf, ResourceLocation> ID = ByteBufCodecs.stringUtf8(96)
+            .map(ResourceLocation::parse, ResourceLocation::toString);
+    private static final StreamCodec<ByteBuf, CharacterIdentity> IDENTITY = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(64), CharacterIdentity::name, ID, CharacterIdentity::race, ID, CharacterIdentity::archetype,
+            CharacterAppearance.STREAM_CODEC, CharacterIdentity::appearance, CharacterIdentity::new);
+
+    /** The character the player chose. It has no name: the character takes the player's account name. */
+    public record Create(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance)
+            implements CustomPacketPayload {
         static final Type<Create> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "create_character"));
-        private static final StreamCodec<ByteBuf, ResourceLocation> ID = ByteBufCodecs.stringUtf8(96)
-                .map(ResourceLocation::parse, ResourceLocation::toString);
         static final StreamCodec<ByteBuf, Create> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(64), Create::name, ID, Create::race, ID, Create::archetype, Create::new);
+                ID, Create::race, ID, Create::archetype, CharacterAppearance.STREAM_CODEC, Create::appearance, Create::new);
 
         @Override
         public Type<Create> type() {
