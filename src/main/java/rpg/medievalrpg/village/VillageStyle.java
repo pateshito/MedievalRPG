@@ -1,0 +1,90 @@
+package rpg.medievalrpg.village;
+
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * The look and size of the buildings of a culture built by the mod: its blocks and its scale. Giants build at twice
+ * the size, with doorways four blocks high.
+ */
+record VillageStyle(int scale, BlockState floor, BlockState wall, BlockState pillar, BlockState roof, BlockState trim,
+                    BlockState window, BlockState light, BlockState hangingLight, BlockState path, BlockState foundation,
+                    Block door, Block bed, BlockState lining) {
+
+    /** Inner height of a room, floor to ceiling. */
+    int height() {
+        return scale == 1 ? 4 : 7;
+    }
+
+    int doorHeight() {
+        return scale == 1 ? 2 : 4;
+    }
+
+    int doorWidth() {
+        return scale == 1 ? 1 : 3;
+    }
+
+    static VillageStyle of(Culture.Habitat habitat) {
+        return switch (habitat) {
+            case GROVE -> new VillageStyle(1, Blocks.BIRCH_PLANKS.defaultBlockState(),
+                    Blocks.BIRCH_PLANKS.defaultBlockState(), Blocks.STRIPPED_BIRCH_LOG.defaultBlockState(),
+                    Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true),
+                    Blocks.FLOWERING_AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true),
+                    Blocks.GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.MOSS_BLOCK.defaultBlockState(), Blocks.STRIPPED_BIRCH_WOOD.defaultBlockState(),
+                    Blocks.BIRCH_DOOR, Blocks.LIME_BED, Blocks.BIRCH_PLANKS.defaultBlockState());
+            case CAMP -> new VillageStyle(1, Blocks.COARSE_DIRT.defaultBlockState(),
+                    Blocks.MUD_BRICKS.defaultBlockState(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
+                    Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.BROWN_WOOL.defaultBlockState(),
+                    Blocks.SPRUCE_FENCE.defaultBlockState(), Blocks.TORCH.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.COARSE_DIRT.defaultBlockState(), Blocks.PACKED_MUD.defaultBlockState(),
+                    Blocks.SPRUCE_DOOR, Blocks.RED_BED, Blocks.PACKED_MUD.defaultBlockState());
+            case LODGE -> new VillageStyle(1, Blocks.JUNGLE_PLANKS.defaultBlockState(),
+                    Blocks.BAMBOO_PLANKS.defaultBlockState(), Blocks.JUNGLE_LOG.defaultBlockState(),
+                    Blocks.HAY_BLOCK.defaultBlockState(), Blocks.STRIPPED_JUNGLE_LOG.defaultBlockState(),
+                    Blocks.BAMBOO_FENCE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.DIRT_PATH.defaultBlockState(), Blocks.JUNGLE_WOOD.defaultBlockState(),
+                    Blocks.JUNGLE_DOOR, Blocks.ORANGE_BED, Blocks.JUNGLE_PLANKS.defaultBlockState());
+            case PEAK -> new VillageStyle(2, Blocks.POLISHED_ANDESITE.defaultBlockState(),
+                    Blocks.STONE_BRICKS.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
+                    Blocks.DARK_OAK_PLANKS.defaultBlockState(), Blocks.CHISELED_STONE_BRICKS.defaultBlockState(),
+                    Blocks.GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                    Blocks.SPRUCE_DOOR, Blocks.WHITE_BED, Blocks.STONE.defaultBlockState());
+            case HOLD -> new VillageStyle(1, Blocks.POLISHED_DEEPSLATE.defaultBlockState(),
+                    Blocks.DEEPSLATE_BRICKS.defaultBlockState(), Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(),
+                    Blocks.DEEPSLATE_TILES.defaultBlockState(), Blocks.GILDED_BLACKSTONE.defaultBlockState(),
+                    Blocks.IRON_BARS.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.STONE_BRICKS.defaultBlockState(), Blocks.COBBLED_DEEPSLATE.defaultBlockState(),
+                    Blocks.SPRUCE_DOOR, Blocks.RED_BED, Blocks.STONE_BRICKS.defaultBlockState());
+            case WARREN -> new VillageStyle(1, Blocks.PACKED_MUD.defaultBlockState(),
+                    Blocks.ROOTED_DIRT.defaultBlockState(), Blocks.OAK_LOG.defaultBlockState(),
+                    Blocks.COARSE_DIRT.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState(),
+                    Blocks.OAK_FENCE.defaultBlockState(), Blocks.TORCH.defaultBlockState(),
+                    Blocks.SHROOMLIGHT.defaultBlockState(),
+                    Blocks.COARSE_DIRT.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                    Blocks.OAK_DOOR, Blocks.GREEN_BED, Blocks.PACKED_MUD.defaultBlockState());
+            case CAVERN -> new VillageStyle(1, Blocks.POLISHED_BLACKSTONE.defaultBlockState(),
+                    Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), Blocks.CRYING_OBSIDIAN.defaultBlockState(),
+                    Blocks.BLACKSTONE.defaultBlockState(), Blocks.AMETHYST_BLOCK.defaultBlockState(),
+                    Blocks.IRON_BARS.defaultBlockState(), Blocks.SOUL_LANTERN.defaultBlockState(),
+                    Blocks.SOUL_LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.POLISHED_BLACKSTONE.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
+                    Blocks.DARK_OAK_DOOR, Blocks.PURPLE_BED, Blocks.POLISHED_BLACKSTONE.defaultBlockState());
+            case TOWNS -> new VillageStyle(1, Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                    Blocks.STONE_BRICKS.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
+                    Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
+                    Blocks.GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.DIRT_PATH.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                    Blocks.SPRUCE_DOOR, Blocks.BROWN_BED, Blocks.STONE_BRICKS.defaultBlockState());
+        };
+    }
+}

@@ -53,6 +53,13 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // A dedicated server in its own folder (run-trial), to try world generation without touching run/world.
+        trialServer {
+            server()
+            gameDirectory = project.file('run-trial')
+            programArgument '--nogui'
+        }
+
         // This run config launches GameTestServer and runs all registered gametests, then exits.
         // By default, the server will crash when no gametests are provided.
         // The gametest system is also enabled by default for other run configs under the /test command.
