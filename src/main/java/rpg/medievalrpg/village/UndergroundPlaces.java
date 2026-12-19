@@ -91,7 +91,7 @@ final class UndergroundPlaces {
                     if (far(x, z)) {
                         set(level, at(x, -1, z), Blocks.LAVA.defaultBlockState());
                         set(level, at(x, -2, z), style.lining());
-                    } else if (far(x - entered.getStepX(), z - entered.getStepZ()) && !walkway(x, z)) {
+                    } else if (far(x + entered.getStepX(), z + entered.getStepZ()) && !edge(x, z)) {
                         set(level, at(x, 0, z), Blocks.IRON_BARS.defaultBlockState());
                         set(level, at(x, 1, z), Blocks.IRON_BARS.defaultBlockState());
                     } else if (edge(x, z) && !walkway(x, z) && random.nextInt(3) == 0) {
@@ -189,9 +189,15 @@ final class UndergroundPlaces {
         }
 
         void pond() {
-            for (int x = x0 + 2; x <= x1 - 2; x++) {
-                for (int z = z0 + 2; z <= z1 - 2; z++) {
-                    if (walkway(x, z)) continue;
+            int cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+            for (int x = x0 + 1; x <= x1 - 1; x++) {
+                for (int z = z0 + 1; z <= z1 - 1; z++) {
+                    // A one-block path of stepping stones down the middle.
+                    boolean path = entered.getAxis() == Direction.Axis.Z ? x == cx : z == cz;
+                    if (path) {
+                        set(level, at(x, -1, z), Blocks.MOSSY_COBBLESTONE.defaultBlockState());
+                        continue;
+                    }
                     set(level, at(x, -1, z), Blocks.WATER.defaultBlockState());
                     set(level, at(x, -2, z), random.nextBoolean() ? Blocks.CLAY.defaultBlockState() : Blocks.SAND.defaultBlockState());
                     if (random.nextInt(6) == 0) set(level, at(x, 0, z), Blocks.LILY_PAD.defaultBlockState());

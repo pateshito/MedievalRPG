@@ -137,6 +137,8 @@ final class RaceHouses {
                 }
             }
         }
+        // Trees and snow over the house go first, so the roof and its details stay.
+        clearAbove(level, room, top);
         // The ceiling, a block out past the walls.
         for (int x = room.x0() - 1; x <= room.x1() + 1; x++) {
             for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
@@ -152,7 +154,6 @@ final class RaceHouses {
             case HIP -> hip(level, design, room, top);
         };
         features(level, style, design, room, top, peak, random);
-        clearAbove(level, room, peak + 1);
     }
 
     /** Windows sit a block above the floor, and in tall rooms a second row near the ceiling. */
@@ -327,17 +328,17 @@ final class RaceHouses {
 
     /** Clears trees and snow left over the roof. */
     private static void clearAbove(ServerLevel level, Room room, int from) {
-        for (int x = room.x0() - 2; x <= room.x1() + 2; x++) {
-            for (int z = room.z0() - 2; z <= room.z1() + 2; z++) {
-                for (int y = from; y < from + 12; y++) {
+        for (int x = room.x0() - 1; x <= room.x1() + 1; x++) {
+            for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
+                for (int y = from; y < from + 32; y++) {
                     var pos = new BlockPos(x, y, z);
                     var state = level.getBlockState(pos);
                     if (state.isAir()) continue;
-                    if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.canBeReplaced()) {
-                        if (!(state.getBlock() instanceof LeavesBlock && state.getValue(LeavesBlock.PERSISTENT))
-                                && !state.is(Blocks.BIRCH_LOG) && !state.is(Blocks.SPRUCE_LOG)) {
-                            set(level, pos, Blocks.AIR.defaultBlockState());
-                        }
+                    // Leaves set by hand (a neighbour's roof) are persistent; a tree's are not.
+                    boolean planted = state.getBlock() instanceof LeavesBlock && state.getValue(LeavesBlock.PERSISTENT);
+                    if (!planted && (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.canBeReplaced()
+                            || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.POWDER_SNOW))) {
+                        set(level, pos, Blocks.AIR.defaultBlockState());
                     }
                 }
             }

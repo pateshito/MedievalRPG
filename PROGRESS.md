@@ -111,6 +111,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Modelos pulidos: proporciones por raza, pelo como capa exterior, caras dibujadas píxel a píxel con dos ojos, ropa que casa entre piezas, texturas de 128×128 y vistas previas fieles a la UV de Minecraft.
 - [x] Apariencia elegida al crear el personaje (cuerpo, colores de piel, pelo, ojos y ropa, peinado y barba), con vista previa 3D, guardada en el personaje y enviada a los demás jugadores; texturas compuestas en el cliente desde base y máscara; aldeanos con apariencia al azar estable.
 - [x] Apariencia completa: complexión, estatura, seis colores libres (muestras y selector HSV), 19 peinados, barbas, narices, orejas, ojos, cejas, bocas, marcas y accesorios; ropa según la clase; pantalla por pestañas con miniaturas.
+- [x] Voces con timbre propio por raza (`tools/villager_voice.py`, `sounds/voice/<raza>/`).
+- [x] Armadura escalada a las medidas de cada raza, piezas del modelo ocultas bajo casco y peto, y botón en el inventario para ocultar cada ranura (guardado y sincronizado). Comprobado en el cliente con un caballero humano y un caballero goblin.
 - [ ] Ver los modelos en el cliente: animación al andar y agacharse, armadura y objetos en la mano en cada raza, otros jugadores en multijugador y el brazo en primera persona.
 
 ## Fase 8 — Generación medieval · Flujo integrado y probado
@@ -132,6 +134,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Aldea inicial según la raza elegida: una por raza, compartida por sus jugadores y buscada junto al spawn mientras el jugador espera.
 - [x] Aldeas medianas repartidas por el mundo (una cada 500–800 bloques, raza según el bioma, sobre todo humanos y elfos). Caravanas entre aldeas del mod y comandos `/rpg settlements list|build <raza>`. Probadas las ocho culturas en un servidor dedicado.
 - [x] Aldeas iniciales de enanos, elfos, orcos, goblins y gigantes construidas en el servidor de prueba con `/rpg settlements starter <raza>`. GameTests del constructor procedural (`ProceduralBuildTests`).
+- [x] Casas a la medida de cada raza (alturas y puertas según la estatura) con cuatro diseños por cultura en superficie, interiores decorados y aldeas al azar: calles, plaza, monumento y adornos en superficie; sala, galerías que giran y bajan, salas de varios tamaños y lugares especiales bajo tierra. Comprobado en el cliente con aldeas del mundo de orcos, elfos, enanos, goblins y elfos oscuros.
 - [ ] Recorrer en el cliente una aldea de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje.
 - [ ] Ver en el cliente el cartel de bienvenida (aspecto, fundido y escalas de GUI) al aparecer en la aldea inicial tras crear el personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.
 

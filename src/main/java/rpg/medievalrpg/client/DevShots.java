@@ -149,6 +149,12 @@ final class DevShots {
                 player.setXRot(90);
             }
             if (since == 300) grab(minecraft, "dev_v4.png");
+            String place = System.getProperty("medievalrpg.devplace");
+            if (place != null) {
+                var parts = place.split(" ");
+                if (since == 320) player.connection.sendCommand("tp @s " + parts[0] + " " + parts[1] + " " + parts[2] + " " + parts[3] + " 20");
+                if (since == 380) grab(minecraft, "dev_v5.png");
+            }
         }
 
         private static void grab(Minecraft minecraft, String name) {

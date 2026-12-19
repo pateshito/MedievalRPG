@@ -488,3 +488,16 @@ No probado en el cliente: el aspecto del cartel (pergamino, fundido, tamaño del
 Comprobado en el cliente con `DevShots`: las pestañas Pelo (humano druida), Cara (enano paladín) y Cuerpo con el selector de color abierto (goblin hechicero) se ven bien a 1600×900. La barba se ve sólida desde atrás. No probado: hacer clic y arrastrar en el selector, la rueda del ratón, el aspecto en el mundo (jugadores y aldeanos con complexión y estatura) y otros jugadores en multijugador.
 
 No probado en el cliente: los modelos de las razas (animación al andar y agacharse, armadura, objetos en la mano, brazo en primera persona y otros jugadores en multijugador), recorrer las aldeas de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje. Para probarlo: `./gradlew --offline runClient -PquickPlay=<mundo>`.
+
+### Razas con cultura propia
+
+Comprobado en el cliente con `DevShots`:
+- **Armadura:** con `MEDIEVALRPG_DEVWORLD`, un caballero humano y un caballero goblin con armadura de hierro completa. Las piezas se ajustan al cuerpo (el casco del goblin, a su cabeza grande), ninguna hombrera atraviesa el peto y el casco se oculta con su botón.
+- **Aldeas:** con `MEDIEVALRPG_DEVVILLAGE=<raza>`, `/rpg settlements build` lleva al jugador a la aldea, saca cuatro vistas y una cenital, y para las subterráneas un plano (`dev_plan.png`) y una vista de un lugar especial.
+  - Superficie: campamento orco con tiendas, chozas cónicas y casas de tejado plano; arboleda élfica con cúpulas de hojas y tejados de abedul; chozas de paja de los hombres bestia; salones, torre y casas de madera de los gigantes en una cumbre nevada.
+  - Bajo tierra: fortaleza enana con forja, madriguera goblin con estanque y caverna de elfos oscuros con lago. Cada una tiene un trazado distinto, galerías con giros y salas de varios tamaños.
+
+No probado en el cliente:
+- el botón de ocultar armadura en multijugador;
+- la voz de cada raza escuchada en el juego.
+

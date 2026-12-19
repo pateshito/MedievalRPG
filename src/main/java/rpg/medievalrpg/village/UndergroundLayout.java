@@ -49,6 +49,7 @@ final class UndergroundLayout {
     private final List<Runnable> features = new ArrayList<>();
     private final List<Room> slots = new ArrayList<>();
     private final List<long[]> placeBoxes = new ArrayList<>();
+    private final List<End> ends = new ArrayList<>();
     private int hallHalf;
     private int hallHeight;
     private int reach;
@@ -111,6 +112,11 @@ final class UndergroundLayout {
             rooms.add(sized(room, role));
             roomRoles.add(role);
         }
+        // Slots left over give their rock back, for the special places.
+        for (var unused : slots) {
+            for (int x = unused.x0(); x <= unused.x1(); x++) for (int z = unused.z0(); z <= unused.z1(); z++) occupied.remove(key(x, z));
+        }
+        places(hall);
         long placedCivic = roomRoles.stream().filter(role -> role != Role.HOME).count();
         long homes = roomRoles.size() - placedCivic;
         if (placedCivic < civic || homes < Math.max(2, roles.stream().filter(role -> role == Role.HOME).count() / 2)) {
@@ -248,8 +254,8 @@ final class UndergroundLayout {
             int length = Math.min(8 + random.nextInt(14), budget - walked);
             int built = segment(pos, direction, length);
             if (built < 4) {
-                // Blocked: a special place here if it fits, else try turning before giving up.
-                if (feature(pos, direction)) return;
+                // Blocked: try turning before giving up.
+                ends.add(new End(pos.relative(direction.getOpposite()), direction));
                 boolean turned = false;
                 for (var sideways : random.nextBoolean() ? new Direction[]{direction.getClockWise(), direction.getCounterClockWise()}
                         : new Direction[]{direction.getCounterClockWise(), direction.getClockWise()}) {
@@ -268,10 +274,8 @@ final class UndergroundLayout {
             }
             var end = pos.relative(direction, built - 1);
             walked += built;
-            if (built < length) {
-                feature(end.relative(direction), direction);
-                return;
-            }
+            ends.add(new End(end, direction));
+            if (built < length) return;
             // A side branch now and then, and a turn or straight on.
             if (depth < 2 && random.nextInt(3) == 0) {
                 var sideways = random.nextBoolean() ? direction.getClockWise() : direction.getCounterClockWise();
@@ -282,8 +286,10 @@ final class UndergroundLayout {
             else if (turn <= 3) direction = direction.getCounterClockWise();
             pos = turn <= 3 ? end.relative(direction, 2) : end.relative(direction);
         }
-        if (random.nextInt(3) > 0) feature(pos, direction);
     }
+
+    /** The last cell of a run of gallery and the way it was going: where a special place may open. */
+    private record End(BlockPos cell, Direction direction) {}
 
     /** A straight run of gallery from {@code pos}: as long as it is free and under rock, up to {@code length}. */
     private int segment(BlockPos pos, Direction direction, int length) {
@@ -352,19 +358,49 @@ final class UndergroundLayout {
         return pos.relative(direction, steps).below(steps - 1);
     }
 
-    /** A special place of the culture opening off the end of a gallery, if there is room and rock for it. */
+    /**
+     * Special places of the culture opening off the ends of the galleries (straight on or to a side), the far ends
+     * first, through a short passage, wherever there is room and rock for them.
+     */
+    private void places(BlockPos hall) {
+        var order = new ArrayList<>(ends);
+        java.util.Collections.shuffle(order, new java.util.Random(random.nextLong()));
+        order.sort(java.util.Comparator.comparingDouble(end -> -end.cell().distSqr(hall)));
+        for (var end : order) {
+            if (featureBudget <= 0) return;
+            var tries = new Direction[]{end.direction(), end.direction().getClockWise(), end.direction().getCounterClockWise()};
+            for (var direction : tries) {
+                // From the gallery's last cell: past its side wall when turning, past its end when straight on.
+                var entrance = end.cell().relative(direction, direction == end.direction() ? 1 : 2);
+                if (feature(entrance, direction)) break;
+            }
+        }
+    }
+
+    /** A special place reached by a two-block passage from {@code entrance}, heading {@code direction}. */
     private boolean feature(BlockPos entrance, Direction direction) {
         if (featureBudget <= 0) return false;
-        int half = 5 + random.nextInt(3);
-        int height = habitat == Culture.Habitat.CAVERN ? 8 + random.nextInt(3) : 6 + random.nextInt(2);
-        var centre = entrance.relative(direction, half);
+        int half = 4 + random.nextInt(3);
+        int height = habitat == Culture.Habitat.CAVERN ? 7 + random.nextInt(3) : 5 + random.nextInt(2);
+        var side = direction.getClockWise();
+        var passageEnd = entrance.relative(direction, 1);
+        var a = entrance.relative(side, -1);
+        var b = passageEnd.relative(side, 1);
+        var centre = passageEnd.relative(direction, half + 1);
         int x0 = centre.getX() - half, z0 = centre.getZ() - half, x1 = centre.getX() + half, z1 = centre.getZ() + half;
         if (!covered(x0, z0, x1, z1, entrance.getY() + height)) return false;
-        if (!free(x0, z0, x1, z1, direction.getOpposite(), 2)) return false;
-        // The short way in from the gallery's end.
+        if (!covered(a.getX(), a.getZ(), b.getX(), b.getZ(), entrance.getY() + GALLERY_HEIGHT)) return false;
+        if (!free(a.getX(), a.getZ(), b.getX(), b.getZ(), direction.getOpposite(), 2)) return false;
+        if (!free(x0, z0, x1, z1, null, 0)) return false;
+        addSpace(a.getX(), a.getZ(), b.getX(), b.getZ(), entrance.getY(), GALLERY_HEIGHT);
         addSpace(x0, z0, x1, z1, entrance.getY(), height);
         featureBudget--;
         placeBoxes.add(new long[]{x0, z0, x1, z1});
+        if (System.getenv("MEDIEVALRPG_DEVVILLAGE") != null) {
+            // Development aid: where the screenshots look at a special place from, standing in its passage.
+            System.setProperty("medievalrpg.devplace", entrance.getX() + " " + (entrance.getY() + 1) + " " + entrance.getZ()
+                    + " " + direction.toYRot());
+        }
         int kind = random.nextInt(3);
         int y = entrance.getY();
         features.add(() -> UndergroundPlaces.decorate(level, style, habitat, kind, x0, z0, x1, z1, y, height, direction, random));
