@@ -9,9 +9,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.Looks;
@@ -26,8 +26,9 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     public RacePlayerRenderer(EntityRendererProvider.Context context, String key) {
         super(context, new RaceModel<>(context.bakeLayer(RaceModels.layer(key)), key), 0.5F);
         this.key = key;
-        addLayer(new HumanoidArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
-                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager()));
+        addLayer(new RaceArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
+                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager(),
+                RacePlayerRenderer::hides));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 
@@ -51,6 +52,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     @Override
     public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         getModel().setLook(look(player), outfit(player));
+        getModel().wearing(shows(player, EquipmentSlot.HEAD), shows(player, EquipmentSlot.CHEST));
         super.render(player, yaw, partialTick, pose, buffers, light);
     }
 
@@ -62,6 +64,15 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     /** The look the player chose when creating the character. */
     private static CharacterAppearance look(AbstractClientPlayer player) {
         return RaceLooks.look(player.getId()).map(RaceLooks.PlayerLook::appearance).orElse(CharacterAppearance.DEFAULT);
+    }
+
+    /** Whether the player chose not to show the armour of {@code slot}. */
+    private static boolean hides(AbstractClientPlayer player, EquipmentSlot slot) {
+        return RaceLooks.look(player.getId()).map(look -> look.hides(slot)).orElse(false);
+    }
+
+    private static boolean shows(AbstractClientPlayer player, EquipmentSlot slot) {
+        return !player.getItemBySlot(slot).isEmpty() && !hides(player, slot);
     }
 
     /** The clothes of the player's class. */

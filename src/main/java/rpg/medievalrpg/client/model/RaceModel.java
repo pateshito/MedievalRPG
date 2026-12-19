@@ -30,6 +30,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final float halfBody;
     /** For each category, for each choice, its bones. */
     private final List<List<List<ModelPart>>> groups = new ArrayList<>();
+    /** Pieces that would poke through a helmet (hats, hoods, horns, tall hair) or clash with a chestplate. */
+    private final List<ModelPart> underHelmet = new ArrayList<>();
+    private final List<ModelPart> underChest = new ArrayList<>();
+    /** Size of the head, body, arm and leg boxes, for fitting armour (see {@link RaceModelLayers#BONE_SIZES}). */
+    private final float[] boxes;
     private float width = 1;
 
     public RaceModel(ModelPart root, String key) {
@@ -53,7 +58,56 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             int category = Looks.LETTERS.indexOf(name.charAt(0));
             int choice = Integer.parseInt(name.substring(1, name.indexOf('_')));
             groups.get(category).get(choice).add(part);
+            char letter = name.charAt(0);
+            if (path.startsWith("head/") && (letter == 'o' || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))
+                    || (letter == 's' && name.matches(".*(mohawk|topknot|bun).*")))) {
+                underHelmet.add(part);
+            }
+            if (letter == 'o' && name.matches(".*(pauldron|spike|collar|cowl|mantle).*")) {
+                underChest.add(part);
+            }
         }
+        this.boxes = RaceModelLayers.BONE_SIZES.get(key);
+    }
+
+    /** Hides what would poke through the armour shown: call after {@link #setLook}. */
+    public void wearing(boolean helmet, boolean chestplate) {
+        if (helmet) underHelmet.forEach(part -> part.visible = false);
+        if (chestplate) underChest.forEach(part -> part.visible = false);
+    }
+
+    /** Copies the pose to an armour model and stretches its pieces to this race's head, body, arms and legs. */
+    @Override
+    public void copyPropertiesTo(HumanoidModel<T> other) {
+        super.copyPropertiesTo(other);
+        fit(other);
+    }
+
+    /**
+     * Fits a human-sized model (vanilla armour, or a mod's armour drawn the same way) to this race: each piece is
+     * scaled from the human box (head 8, body 8×12×4, arms and legs 4×12×4) to the race's, and the arms are moved so
+     * their boxes line up with the race's arms, which hang a pixel out from the shoulder like the vanilla ones.
+     */
+    public void fit(HumanoidModel<?> other) {
+        scale(other.head, boxes[0] / 8, boxes[1] / 8, boxes[2] / 8);
+        other.hat.copyFrom(other.head);
+        scale(other.body, boxes[3] / 8, boxes[4] / 12, boxes[5] / 4);
+        float aw = boxes[6], ah = boxes[7], ad = boxes[8];
+        for (var arm : new ModelPart[]{other.rightArm, other.leftArm}) {
+            scale(arm, aw / 4, ah / 12, ad / 4);
+            arm.y += -2 + ah / 6;
+        }
+        other.rightArm.x += 1 - aw / 4;
+        other.leftArm.x -= 1 - aw / 4;
+        for (var leg : new ModelPart[]{other.rightLeg, other.leftLeg}) {
+            scale(leg, boxes[9] / 4, boxes[10] / 12, boxes[11] / 4);
+        }
+    }
+
+    private static void scale(ModelPart part, float x, float y, float z) {
+        part.xScale *= x;
+        part.yScale *= y;
+        part.zScale *= z;
     }
 
     public String key() {

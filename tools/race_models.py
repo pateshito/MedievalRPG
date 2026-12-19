@@ -66,6 +66,7 @@ class Bone:
 class Model:
     def __init__(self, key, s, paint, face):
         self.key, self.bones, self.paint, self.arm_length = key, s['bones'], paint, s['arm'][1]
+        self.boxes = tuple(s['head']) + tuple(s['body']) + tuple(s['arm']) + tuple(s['leg'])
         self.groups = s['groups']  # category -> list of choices -> bone names
         self.face = face  # Face: anchors and stamps
         self.th = 256
@@ -2146,6 +2147,10 @@ def java(models, looks):
     w('    /** Length of the arms, in pixels: the hand is at its end. */')
     w('    public static final Map<String, Integer> ARM_LENGTHS = Map.ofEntries(')
     w(',\n'.join('            Map.entry("%s", %d)' % (m.key, m.arm_length) for m in models) + ');')
+    w('')
+    w('    /** Size of the head, body, arm and leg boxes (width, height, depth each), in pixels: armour is fitted to them. */')
+    w('    public static final Map<String, float[]> BONE_SIZES = Map.ofEntries(')
+    w(',\n'.join('            Map.entry("%s", new float[]{%s})' % (m.key, ', '.join('%gF' % v for v in m.boxes)) for m in models) + ');')
     w('')
     w('    /** Texture width and height of each model. */')
     w('    public static final Map<String, int[]> SIZES = Map.ofEntries(')

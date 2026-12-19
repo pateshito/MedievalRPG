@@ -1591,5 +1591,11 @@
   "appearance.medievalrpg.mouth.fang": "Un colmillo",
   "appearance.medievalrpg.mouth.teeth": "Dientes",
   "appearance.medievalrpg.mouth.small": "Pequeña",
-  "appearance.medievalrpg.mouth.none": "Sin boca"
+  "appearance.medievalrpg.mouth.none": "Sin boca",
+  "armor.medievalrpg.hide": "Ocultar %s",
+  "armor.medievalrpg.show": "Mostrar %s",
+  "armor.medievalrpg.slot.head": "el casco",
+  "armor.medievalrpg.slot.chest": "el peto",
+  "armor.medievalrpg.slot.legs": "las grebas",
+  "armor.medievalrpg.slot.feet": "las botas"
 }

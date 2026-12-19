@@ -65,6 +65,25 @@ public final class RaceModelLayers {
             Map.entry("giant_male", 14),
             Map.entry("giant_female", 14));
 
+    /** Size of the head, body, arm and leg boxes (width, height, depth each), in pixels: armour is fitted to them. */
+    public static final Map<String, float[]> BONE_SIZES = Map.ofEntries(
+            Map.entry("human_male", new float[]{8F, 8F, 8F, 8F, 12F, 4F, 4F, 12F, 4F, 4F, 12F, 4F}),
+            Map.entry("human_female", new float[]{8F, 8F, 8F, 8F, 12F, 4F, 3F, 12F, 4F, 4F, 12F, 4F}),
+            Map.entry("elf_male", new float[]{8F, 8F, 8F, 7F, 11F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("elf_female", new float[]{8F, 8F, 8F, 7F, 11F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("dark_elf_male", new float[]{8F, 8F, 8F, 7F, 11F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("dark_elf_female", new float[]{8F, 8F, 8F, 7F, 11F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("dwarf_male", new float[]{9F, 9F, 8F, 11F, 12F, 7F, 4F, 12F, 4F, 4F, 11F, 5F}),
+            Map.entry("dwarf_female", new float[]{9F, 9F, 8F, 11F, 12F, 7F, 4F, 12F, 4F, 4F, 11F, 5F}),
+            Map.entry("goblin_male", new float[]{10F, 9F, 8F, 7F, 10F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("goblin_female", new float[]{10F, 9F, 8F, 7F, 10F, 4F, 3F, 13F, 3F, 3F, 13F, 3F}),
+            Map.entry("orc_male", new float[]{9F, 9F, 8F, 11F, 12F, 6F, 5F, 13F, 5F, 5F, 11F, 5F}),
+            Map.entry("orc_female", new float[]{9F, 9F, 8F, 11F, 12F, 6F, 4F, 13F, 4F, 5F, 11F, 5F}),
+            Map.entry("beastfolk_male", new float[]{8F, 7F, 7F, 8F, 12F, 4F, 4F, 12F, 4F, 4F, 13F, 4F}),
+            Map.entry("beastfolk_female", new float[]{8F, 7F, 7F, 8F, 12F, 4F, 3F, 12F, 4F, 4F, 13F, 4F}),
+            Map.entry("giant_male", new float[]{8F, 8F, 8F, 12F, 12F, 7F, 5F, 14F, 5F, 5F, 12F, 6F}),
+            Map.entry("giant_female", new float[]{8F, 8F, 8F, 12F, 12F, 7F, 5F, 14F, 5F, 5F, 12F, 6F}));
+
     /** Texture width and height of each model. */
     public static final Map<String, int[]> SIZES = Map.ofEntries(
             Map.entry("human_male", new int[]{256, 256}),

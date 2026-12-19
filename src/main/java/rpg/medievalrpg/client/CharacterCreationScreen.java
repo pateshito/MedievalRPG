@@ -238,6 +238,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
             yaw = value;
             lastDrag = System.currentTimeMillis();
         });
+        if (DevShots.confirmAfter()) {
+            submit();
+        }
         if (minecraft.player != null || !connection.connection().isConnected()) {
             minecraft.setScreen(null);
             return;

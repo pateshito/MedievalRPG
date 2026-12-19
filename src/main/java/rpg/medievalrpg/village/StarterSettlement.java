@@ -224,7 +224,9 @@ public final class StarterSettlement {
                     return Optional.of(candidate.immutable());
                 }
             }
-            throw new IllegalStateException("No safe first appearance position remains in the starter plaza");
+            // Never keep a player out of the world: they appear at the world spawn instead.
+            LogUtils.getLogger().warn("No safe first appearance position remains in the {} starter plaza at {}", race, center);
+            return Optional.empty();
         });
     }
 

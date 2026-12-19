@@ -1580,5 +1580,11 @@
   "appearance.medievalrpg.mouth.fang": "One fang",
   "appearance.medievalrpg.mouth.teeth": "Teeth",
   "appearance.medievalrpg.mouth.small": "Small",
-  "appearance.medievalrpg.mouth.none": "No mouth"
+  "appearance.medievalrpg.mouth.none": "No mouth",
+  "armor.medievalrpg.hide": "Hide %s",
+  "armor.medievalrpg.show": "Show %s",
+  "armor.medievalrpg.slot.head": "helmet",
+  "armor.medievalrpg.slot.chest": "chestplate",
+  "armor.medievalrpg.slot.legs": "leggings",
+  "armor.medievalrpg.slot.feet": "boots"
 }
