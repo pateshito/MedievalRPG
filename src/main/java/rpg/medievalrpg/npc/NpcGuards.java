@@ -135,7 +135,7 @@ public final class NpcGuards {
         if (guard.tickCount % 40 != 0) return;
         long time = Math.floorMod(level.getDayTime(), 24_000L);
         boolean atBarracks = time < 3_000 || time >= 20_000;
-        var circuit = StarterSettlement.patrolPoints(level);
+        var circuit = StarterSettlement.patrolPoints(level, resident.village);
         int leg = (int) (time / 1_200);
         BlockPos target;
         if (atBarracks) {

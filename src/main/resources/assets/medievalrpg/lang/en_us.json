@@ -92,6 +92,8 @@
   "character.medievalrpg.races.dwarf": "Dwarf",
   "character.medievalrpg.races.orc": "Orc",
   "character.medievalrpg.races.beastfolk": "Beastfolk",
+  "character.medievalrpg.races.goblin": "Goblin",
+  "character.medievalrpg.races.giant": "Giant",
   "command.medievalrpg.character.classes": "Classes: %s",
   "character.medievalrpg.classes.warrior": "Warrior",
   "character.medievalrpg.classes.knight": "Knight",

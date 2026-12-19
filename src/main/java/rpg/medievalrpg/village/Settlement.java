@@ -1,0 +1,142 @@
+package rpg.medievalrpg.village;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A village built by the mod: its race, its district (a box around the centre that reaches {@link #below} blocks down
+ * and {@link #above} up), where players appear in it and what the map and the workers need from it.
+ */
+public final class Settlement {
+    /** Plaza or main hall: the key of the village for its residents, guild and errands. */
+    public final BlockPos center;
+    public final ResourceLocation race;
+    public final Culture.Habitat habitat;
+    /** The starting village of its race: new characters of that race appear here. */
+    public final boolean starter;
+    /** The village built before villages had a race: its residents are of every race. */
+    final boolean legacy;
+    int radius;
+    int below;
+    int above;
+    BlockPos spawn;
+    BlockPos gate;
+    int inhabitants;
+    List<VillageLandmark> landmarks = List.of();
+    List<BlockPos> patrol = List.of();
+    final Map<BlockPos, List<BlockPos>> farms = new HashMap<>();
+
+    Settlement(BlockPos center, ResourceLocation race, Culture.Habitat habitat, boolean starter, boolean legacy) {
+        this.center = center.immutable();
+        this.race = race;
+        this.habitat = habitat;
+        this.starter = starter;
+        this.legacy = legacy;
+    }
+
+    public int radius() {
+        return radius;
+    }
+
+    public BlockPos spawn() {
+        return spawn == null ? center : spawn;
+    }
+
+    public List<VillageLandmark> landmarks() {
+        return landmarks;
+    }
+
+    public List<BlockPos> patrol() {
+        return patrol;
+    }
+
+    public boolean legacy() {
+        return legacy;
+    }
+
+    /** Whether {@code pos} lies in the district. */
+    public boolean contains(BlockPos pos) {
+        int dx = pos.getX() - center.getX(), dy = pos.getY() - center.getY(), dz = pos.getZ() - center.getZ();
+        return dx >= -radius && dx < radius && dz >= -radius && dz < radius && dy >= -below && dy < above;
+    }
+
+    /** The key under which the village keeps its name. The legacy village kept the starter's. */
+    public String nameKey() {
+        return legacy ? VillageWelcome.STARTER_KEY : "settlement@" + center.getX() + "," + center.getY() + "," + center.getZ();
+    }
+
+    CompoundTag save() {
+        var tag = new CompoundTag();
+        tag.putLong("center", center.asLong());
+        tag.putString("race", race.toString());
+        tag.putString("habitat", habitat.getSerializedName());
+        tag.putBoolean("starter", starter);
+        if (legacy) tag.putBoolean("legacy", true);
+        tag.putInt("radius", radius);
+        tag.putInt("below", below);
+        tag.putInt("above", above);
+        if (spawn != null) tag.putLong("spawn", spawn.asLong());
+        if (gate != null) tag.putLong("gate", gate.asLong());
+        tag.putInt("inhabitants", inhabitants);
+        var marks = new ListTag();
+        for (var landmark : landmarks) {
+            var entry = new CompoundTag();
+            entry.putString("role", landmark.role());
+            entry.putLong("pos", landmark.pos().asLong());
+            marks.add(entry);
+        }
+        tag.put("landmarks", marks);
+        tag.putLongArray("patrol", patrol.stream().mapToLong(BlockPos::asLong).toArray());
+        var fields = new ListTag();
+        farms.forEach((station, crops) -> {
+            var entry = new CompoundTag();
+            entry.putLong("station", station.asLong());
+            entry.putLongArray("crops", crops.stream().mapToLong(BlockPos::asLong).toArray());
+            fields.add(entry);
+        });
+        tag.put("farms", fields);
+        return tag;
+    }
+
+    static Settlement load(CompoundTag tag) {
+        var race = ResourceLocation.tryParse(tag.getString("race"));
+        if (race == null || !tag.contains("center", Tag.TAG_LONG)) return null;
+        var habitat = Arrays.stream(Culture.Habitat.values())
+                .filter(value -> value.getSerializedName().equals(tag.getString("habitat")))
+                .findFirst().orElse(Culture.of(race).habitat());
+        var settlement = new Settlement(BlockPos.of(tag.getLong("center")), race, habitat, tag.getBoolean("starter"),
+                tag.getBoolean("legacy"));
+        settlement.radius = Math.max(8, tag.getInt("radius"));
+        settlement.below = tag.getInt("below");
+        settlement.above = tag.getInt("above");
+        if (tag.contains("spawn", Tag.TAG_LONG)) settlement.spawn = BlockPos.of(tag.getLong("spawn"));
+        if (tag.contains("gate", Tag.TAG_LONG)) settlement.gate = BlockPos.of(tag.getLong("gate"));
+        settlement.inhabitants = tag.getInt("inhabitants");
+        var marks = new ArrayList<VillageLandmark>();
+        var list = tag.getList("landmarks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < Math.min(VillageLandmark.LIMIT, list.size()); i++) {
+            var entry = list.getCompound(i);
+            if (!entry.getString("role").isEmpty()) {
+                marks.add(new VillageLandmark(entry.getString("role"), BlockPos.of(entry.getLong("pos"))));
+            }
+        }
+        settlement.landmarks = List.copyOf(marks);
+        settlement.patrol = Arrays.stream(tag.getLongArray("patrol")).limit(16).mapToObj(BlockPos::of).toList();
+        var fields = tag.getList("farms", Tag.TAG_COMPOUND);
+        for (int i = 0; i < Math.min(16, fields.size()); i++) {
+            var entry = fields.getCompound(i);
+            settlement.farms.put(BlockPos.of(entry.getLong("station")), Arrays.stream(entry.getLongArray("crops"))
+                    .limit(512).mapToObj(BlockPos::of).toList());
+        }
+        return settlement;
+    }
+}

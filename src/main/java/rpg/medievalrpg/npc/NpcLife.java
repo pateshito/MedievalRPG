@@ -334,7 +334,8 @@ public final class NpcLife {
                 continue;
             }
             if (villagers.spawnResident(level, position.immutable(), post.village(), post.work(), NpcRoles.INSTRUCTOR, null,
-                    0, NpcRoles.profession(NpcRoles.INSTRUCTOR), post.workArea(), null)) {
+                    0, NpcRoles.profession(NpcRoles.INSTRUCTOR), post.workArea(), null,
+                    rpg.medievalrpg.village.Settlements.raceOf(level, post.village()))) {
                 return true;
             }
         }

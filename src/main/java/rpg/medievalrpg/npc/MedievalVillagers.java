@@ -41,23 +41,24 @@ public final class MedievalVillagers {
     }
 
     public boolean spawn(ServerLevel level, BlockPos pos, boolean child) {
-        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE, null, null);
+        return spawn(level, pos, child, null, null, null, "", -1, VillagerProfession.NONE, null, null, null);
     }
 
     public boolean spawnResident(ServerLevel level, BlockPos pos, BlockPos center, BlockPos assignment, String role,
                                  BlockPos household, int residentIndex, VillagerProfession profession, int[] workArea,
-                                 BlockPos workerBed) {
+                                 BlockPos workerBed, ResourceLocation race) {
         // Dos de cada cinco casas son un viudo o una viuda con su hijo; el resto, un matrimonio. Un niño nunca vive
         // solo: si el adulto de la casa no llegó a aparecer, el segundo habitante también es adulto.
         boolean child = household != null && residentIndex == 1 && NpcLife.foundingFamily(household) < 2
                 && NpcPopulation.get(level).living.stream().anyMatch(other -> household.equals(other.household)
                 && center.equals(other.village) && other.adult());
-        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea, workerBed);
+        return spawn(level, pos, child, center, assignment, household, role, residentIndex, profession, workArea, workerBed,
+                race);
     }
 
     private boolean spawn(ServerLevel level, BlockPos pos, boolean child, BlockPos center, BlockPos assignment,
                           BlockPos household, String role, int residentIndex, VillagerProfession profession,
-                          int[] workArea, BlockPos workerBed) {
+                          int[] workArea, BlockPos workerBed, ResourceLocation race) {
         Villager villager = EntityType.VILLAGER.create(level);
         if (villager == null) {
             return false;
@@ -67,11 +68,17 @@ public final class MedievalVillagers {
         var races = catalog.races().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList();
         double draw = random.nextDouble() * races.stream().mapToDouble(entry -> entry.getValue().spawnWeight()).sum();
         var selected = races.getFirst();
-        for (var race : races) {
-            draw -= race.getValue().spawnWeight();
-            if (draw < 0) {
-                selected = race;
-                break;
+        // A village is of a single race; only loose villagers (spawn eggs, the creative tab) are drawn by weight.
+        var fixed = race == null ? null : races.stream().filter(entry -> entry.getKey().equals(race)).findFirst().orElse(null);
+        if (fixed != null) {
+            selected = fixed;
+        } else {
+            for (var entry : races) {
+                draw -= entry.getValue().spawnWeight();
+                if (draw < 0) {
+                    selected = entry;
+                    break;
+                }
             }
         }
         boolean female = household == null ? random.nextBoolean()

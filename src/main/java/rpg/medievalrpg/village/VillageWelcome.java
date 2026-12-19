@@ -97,12 +97,12 @@ public final class VillageWelcome {
     /** El pueblo en el que está {@code pos}, o {@code null}. */
     static Place locate(ServerLevel level, BlockPos pos) {
         if (level == level.getServer().overworld()) {
-            var data = StarterVillageData.get(level);
-            var center = data.settlementSpawn().orElse(null);
-            if (center != null && StarterSettlement.isWithinDistrict(level, center, pos)) {
-                int radius = data.radius();
-                return new Place(STARTER_KEY, new BoundingBox(center.getX() - radius, center.getY(), center.getZ() - radius,
-                        center.getX() + radius - 1, center.getY(), center.getZ() + radius - 1));
+            var settlement = Settlements.get(level).containing(pos).orElse(null);
+            if (settlement != null) {
+                var center = settlement.center;
+                int radius = settlement.radius();
+                return new Place(settlement.nameKey(), new BoundingBox(center.getX() - radius, center.getY(),
+                        center.getZ() - radius, center.getX() + radius - 1, center.getY(), center.getZ() + radius - 1));
             }
         }
         if (!level.structureManager().hasAnyStructureAt(pos)) return null;

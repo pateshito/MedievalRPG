@@ -1,0 +1,42 @@
+{
+  "medievalrpg:human": {
+    "habitat": "towns",
+    "world_weight": 30,
+    "biomes": ["c:is_plains", "c:is_forest", "minecraft:is_forest", "c:is_flower_forest"]
+  },
+  "medievalrpg:elf": {
+    "habitat": "grove",
+    "world_weight": 25,
+    "biomes": ["c:is_forest", "minecraft:is_forest", "c:is_birch_forest", "c:is_flower_forest"]
+  },
+  "medievalrpg:dwarf": {
+    "habitat": "hold",
+    "world_weight": 12,
+    "biomes": ["c:is_mountain", "minecraft:is_mountain", "c:is_windswept"]
+  },
+  "medievalrpg:giant": {
+    "habitat": "peak",
+    "world_weight": 6,
+    "biomes": ["c:is_mountain/peak", "c:is_mountain", "minecraft:is_mountain"]
+  },
+  "medievalrpg:goblin": {
+    "habitat": "warren",
+    "world_weight": 10,
+    "biomes": ["c:is_plains", "c:is_hill", "minecraft:is_hill"]
+  },
+  "medievalrpg:orc": {
+    "habitat": "camp",
+    "world_weight": 8,
+    "biomes": ["c:is_savanna", "minecraft:is_savanna", "c:is_badlands", "minecraft:is_badlands"]
+  },
+  "medievalrpg:beastfolk": {
+    "habitat": "lodge",
+    "world_weight": 8,
+    "biomes": ["c:is_jungle", "minecraft:is_jungle", "c:is_taiga", "minecraft:is_taiga"]
+  },
+  "medievalrpg:dark_elf": {
+    "habitat": "cavern",
+    "world_weight": 5,
+    "biomes": ["c:is_spooky", "c:is_forest", "minecraft:is_forest", "c:is_taiga", "minecraft:is_taiga"]
+  }
+}

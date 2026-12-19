@@ -92,6 +92,8 @@
   "character.medievalrpg.races.dwarf": "Enano",
   "character.medievalrpg.races.orc": "Orco",
   "character.medievalrpg.races.beastfolk": "Bestial",
+  "character.medievalrpg.races.goblin": "Goblin",
+  "character.medievalrpg.races.giant": "Gigante",
   "command.medievalrpg.character.classes": "Clases: %s",
   "character.medievalrpg.classes.warrior": "Guerrero",
   "character.medievalrpg.classes.knight": "Caballero",
