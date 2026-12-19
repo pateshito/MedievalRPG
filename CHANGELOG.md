@@ -1,5 +1,35 @@
 # Historial de cambios
 
+## Razas con cultura propia
+
+- **Voces por raza:** cada raza habla con su propio timbre. Los gigantes tienen la voz grave y lenta, los orcos ronca, los enanos profunda, los goblins aguda y rápida, los elfos clara y los elfos oscuros con eco.
+- **Armadura a la medida:** cascos, petos, grebas y botas, también los de otros mods, se ajustan a la cabeza, el torso, los brazos y las piernas de cada raza. Los cuernos, crestas, plumas y hombreras del modelo se esconden bajo el casco o el peto para que no lo atraviesen.
+- **Ocultar armadura:** en el inventario, un botón con un ojo junto a cada ranura de armadura la oculta o la vuelve a mostrar. La armadura sigue protegiendo. Los demás jugadores también la ven oculta, y la elección se conserva al morir.
+- **Casas a la medida de sus habitantes:** enanos y goblins viven en salas bajas con puertas de dos bloques; orcos y hombres bestia, en casas altas con puertas de tres; los gigantes, en salones con puertas de cuatro o cinco bloques y techos de siete u ocho.
+- **Varios tipos de casa por raza:**
+  - elfos: cúpulas de hojas alrededor de un tronco vivo y casas de abedul con tejado de musgo;
+  - orcos: tiendas de lana a rayas, casas de adobe de tejado plano almenado con calaveras y chozas redondas;
+  - hombres bestia: chozas de paja cónicas y casas largas con enredaderas;
+  - gigantes: salones de piedra, torres y casas largas de madera con chimenea.
+- **Interiores variados:** alfombras de los colores de cada pueblo y muebles según el oficio: libreros en el gremio, barriles en el mercado, yunques en la herrería…
+- **Aldeas de superficie distintas cada vez:** cambian el número de calles, el tamaño de la plaza y lo que hay en su centro. Puede ser una hoguera, un tótem, un ruedo de lucha, un estanque, un abedul anciano o una estatua de gigante. Por las calles hay farolas, barriles, flores y calaveras.
+- **Aldeas subterráneas distintas cada vez:** la sala central cambia de tamaño, columnas, suelo y monumento. Las galerías giran, se ramifican y bajan por escaleras a otro nivel, y sus salas tienen tamaños y acabados distintos.
+- **Lugares especiales bajo tierra:**
+  - enanos: forja con un canal de lava tras barrotes, abismo con puente o sala de columnas con mesa larga;
+  - goblins: huerto de setas, estanque bajo piedra luminosa o montón de chatarra;
+  - elfos oscuros: gruta de cristales, lago oscuro con pasarela o jardín de bayas luminosas.
+- Si la plaza de la aldea inicial está llena, el personaje nuevo aparece en el punto de aparición normal, en lugar de no poder entrar al mundo.
+
+## Apariencia completa del personaje
+
+- **Muchas más opciones:** 19 peinados, 11 barbas (humanos, enanos y gigantes; los orcos tienen las suyas), narices y orejas propias de cada raza, formas de ojos, cejas, bocas, marcas en la cara (pecas, cicatrices, pintura de guerra, rayas…) y 10 accesorios (pendientes, aro en la nariz, cinta, parche, pluma, diadema, collar, bufanda, cuernos). También se elige la complexión y la estatura.
+- **Colores libres:** cada color tiene una fila de muestras de la raza y un selector libre con cuadro de saturación y brillo y barra de tono, así que vale cualquier tono. Las marcas de la cara también tienen color propio.
+- **Pantalla por pestañas:** Cuerpo, Cara, Pelo, Ropa y Marcas. Cada opción es una cuadrícula de cabezas en miniatura que muestran cómo queda; al pasar el ratón sale su nombre.
+- **La ropa depende de la clase:** cada clase viste su propio atuendo (hombreras del guerrero y el caballero, carcaj del arquero, capucha y capa del explorador, máscara del asesino, túnica y sombrero del mago, capa del paladín, túnica del clérigo, manto y astas del druida…) con sus colores, que se pueden cambiar.
+- **Barbas sólidas:** las barbas ya no se ven transparentes por los lados ni por detrás.
+- Los aldeanos sacan al azar todas las opciones nuevas y visten su ropa de siempre.
+- Los personajes creados antes conservan el cuerpo de hombre o mujer, pero el resto de la apariencia vuelve a la de su raza.
+
 ## Apariencia del personaje
 
 - **Personaliza tu personaje al crearlo:** elige si es hombre o mujer, el color de piel, pelo y ojos de tu raza, dos colores de ropa, el peinado (tres por raza y sexo) y la barba (humanos, enanos y gigantes). Un botón aleatorio sortea una combinación.

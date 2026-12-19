@@ -275,7 +275,8 @@ public final class MedievalVillagers {
         }
         NpcSocial.startConversation(target, player);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
-                NpcVoice.of(uuid, female).ordinal(), actions,
+                NpcVoice.of(uuid, female).ordinal(),
+                identity.map(found -> found.race().getPath()).filter(NpcVoice::knownRace).orElse("human"), actions,
                 NpcSocial.state(player, target, trait, years >= 0 && years < 18)));
     }
 

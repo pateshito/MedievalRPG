@@ -88,19 +88,21 @@ public final class DialoguePackets {
     }
 
     /**
-     * Abre la conversación. {@code voice} es el ordinal de {@link rpg.medievalrpg.npc.NpcVoice}, {@code actions}
+     * Abre la conversación. {@code voice} es el ordinal de {@link rpg.medievalrpg.npc.NpcVoice} y {@code race} la ruta
+     * de la raza, que da el timbre (humano para los aldeanos sin identidad del mod); {@code actions}
      * suma {@link #FAMILY}, {@link #TRADE}, {@link #QUESTS} y {@link #SOCIAL} según lo que ofrezca y {@code state}
      * dice su carácter, su ánimo y la amistad con el jugador. Un nombre vacío o una edad negativa significan que el
      * aldeano no tiene identidad del mod (aldeanos vanilla, comerciante ambulante).
      */
-    public record Open(int entityId, String name, int years, int voice, int actions, State state)
+    public record Open(int entityId, String name, int years, int voice, String race, int actions, State state)
             implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.parse("medievalrpg:dialogue_open"));
-        static final StreamCodec<ByteBuf, Open> CODEC = StreamCodec.composite(
+        static final StreamCodec<ByteBuf, Open> CODEC = net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.composite(
                 ByteBufCodecs.VAR_INT, Open::entityId,
                 ByteBufCodecs.stringUtf8(96), Open::name,
                 ByteBufCodecs.VAR_INT.map(years -> years - 1, years -> years + 1), Open::years,
                 ByteBufCodecs.VAR_INT, Open::voice,
+                ByteBufCodecs.stringUtf8(32), Open::race,
                 ByteBufCodecs.VAR_INT, Open::actions,
                 State.CODEC, Open::state,
                 Open::new);

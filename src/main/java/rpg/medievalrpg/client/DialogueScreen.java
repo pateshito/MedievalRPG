@@ -230,7 +230,7 @@ final class DialogueScreen extends MedievalScreen {
         wrap();
         schedule = new long[text.length()];
         long time = 0;
-        long step = 1000L / Math.max(1, (int) (voice.speed * (open.child() ? 1.15F : 1)));
+        long step = 1000L / Math.max(1, (int) (voice.speed * NpcVoice.raceSpeed(race()) * (open.child() ? 1.15F : 1)));
         for (int i = 0; i < text.length(); i++) {
             if (i > 0) {
                 char previous = text.charAt(i - 1);
@@ -303,6 +303,11 @@ final class DialogueScreen extends MedievalScreen {
         shown = target;
     }
 
+    /** The race whose syllables this villager speaks with. */
+    private String race() {
+        return NpcVoice.knownRace(open.race()) ? open.race() : "human";
+    }
+
     private void blip(int index) {
         lastBlip = index;
         char letter = plain(text.charAt(index));
@@ -315,7 +320,7 @@ final class DialogueScreen extends MedievalScreen {
         if (questionEnds(index)) pitch *= 1.12F;
         if ("hostile".equals(state.lines()) || "enemy".equals(state.lines()) || state.mood() <= -2) pitch *= 0.94F;
         var sound = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID,
-                "voice." + VOWELS.charAt(vowel) + (consonant ? 1 : 0));
+                "voice." + race() + "." + VOWELS.charAt(vowel) + (consonant ? 1 : 0));
         if (minecraft != null) {
             minecraft.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.VOICE, 0.55F,
                     Math.clamp(pitch, 0.5F, 2.0F), random, false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));

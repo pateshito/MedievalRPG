@@ -167,7 +167,7 @@ final class ProceduralRooms {
                 set(level, room.door().relative(side, offset).above(dy), Blocks.AIR.defaultBlockState());
             }
         }
-        if (withDoor && style.scale() == 1) {
+        if (withDoor && style.hasDoor()) {
             var door = style.door().defaultBlockState().setValue(DoorBlock.FACING, room.front().getOpposite());
             set(level, room.door(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
             set(level, room.door().above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
@@ -219,9 +219,12 @@ final class ProceduralRooms {
                 }
             }
         }
-        // A lamp hanging from the middle of the ceiling.
-        var middle = room.door().relative(back, depth / 2).above(style.height() - 1);
-        if (level.getBlockState(middle).isAir()) set(level, middle, style.hangingLight());
+        // A lamp hanging from the middle of the ceiling, however high the ceiling is.
+        var middle = room.door().relative(back, depth / 2).above(2);
+        for (int up = 0; up < 12 && level.getBlockState(middle.above()).isAir(); up++) middle = middle.above();
+        if (level.getBlockState(middle).isAir() && !level.getBlockState(middle.above()).isAir()) {
+            set(level, middle, style.hangingLight());
+        }
         return new Building(role, room, station, List.copyOf(beds), List.of());
     }
 

@@ -447,17 +447,38 @@ public final class FoundationChecks {
         var loaded = PlayerProfile.SERIALIZER.read(null, data, null);
         require(loaded.character().orElseThrow().equals(identity), "Identity failed to round-trip");
         require(loaded.progression().orElseThrow().equals(progression), "Saving identity changed progression");
-        var appearance = new rpg.medievalrpg.player.character.CharacterAppearance(true, 3, 5, 1, 7, 2, 2, 0);
+        var appearance = rpg.medievalrpg.player.character.CharacterAppearance.DEFAULT.withFemale(true).withBuild(4).withHeight(1)
+                .withColour(rpg.medievalrpg.player.character.CharacterAppearance.SKIN, 0xC08A60).withColour(rpg.medievalrpg.player.character.CharacterAppearance.CLOTH2, 0x123456)
+                .withChoice(rpg.medievalrpg.player.character.CharacterAppearance.STYLE, 9).withChoice(rpg.medievalrpg.player.character.CharacterAppearance.EYE_SHAPE, 3).withChoice(rpg.medievalrpg.player.character.CharacterAppearance.MARKS, 0);
         var looked = new CharacterIdentity("Brunilda", dwarf, mage, appearance);
         var lookedData = (CompoundTag) PlayerProfile.SERIALIZER.write(PlayerProfile.create(FIRST_LOGIN).createCharacter(looked).orElseThrow(), null);
         require(PlayerProfile.SERIALIZER.read(null, lookedData, null).character().orElseThrow().equals(looked),
                 "Appearance failed to round-trip");
         require(loaded.character().orElseThrow().appearance().equals(rpg.medievalrpg.player.character.CharacterAppearance.DEFAULT),
                 "A character without a saved look did not get the default one");
-        require(!new rpg.medievalrpg.player.character.CharacterAppearance(false, 0, 0, 0, 0, 0, 0, 64).valid(),
-                "An out-of-range look was accepted");
+        require(!new rpg.medievalrpg.player.character.CharacterAppearance(false, 2, 2, new int[rpg.medievalrpg.player.character.CharacterAppearance.COLOURS],
+                new int[] {0, 0, 0, 0, 0, 0, 0, 0, 64}).valid(), "An out-of-range look was accepted");
+        require(!new rpg.medievalrpg.player.character.CharacterAppearance(false, 2, 2, new int[] {0, 0, 0, 0, 0, 0x1000000},
+                new int[rpg.medievalrpg.player.character.CharacterAppearance.CHOICES]).valid(), "An out-of-range colour was accepted");
+        require(!new rpg.medievalrpg.player.character.CharacterAppearance(false, 5, 2, new int[rpg.medievalrpg.player.character.CharacterAppearance.COLOURS], new int[rpg.medievalrpg.player.character.CharacterAppearance.CHOICES]).valid(),
+                "An out-of-range build was accepted");
         require(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)
                 .equals(rpg.medievalrpg.player.character.CharacterAppearance.random(42, true)), "Villager looks are not stable");
+        try (var stream = FoundationChecks.class.getResourceAsStream("/assets/medievalrpg/sounds.json")) {
+            var sounds = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(java.util.Objects.requireNonNull(stream),
+                    java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            for (var race : rpg.medievalrpg.player.character.CharacterCatalog.loadBuiltIn().races().keySet()) {
+                require(rpg.medievalrpg.npc.NpcVoice.knownRace(race.getPath()), "Race without a voice: " + race);
+                for (char vowel : "aeiou".toCharArray()) {
+                    for (int variant = 0; variant < 2; variant++) {
+                        require(sounds.has("voice." + race.getPath() + "." + vowel + variant),
+                                "Missing voice sample for " + race + ": " + vowel + variant);
+                    }
+                }
+            }
+        } catch (java.io.IOException exception) {
+            throw new IllegalStateException(exception);
+        }
         var buffer = Unpooled.buffer();
         try {
             var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance());

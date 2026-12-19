@@ -4,8 +4,9 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Voz de un aldeano al hablar: un balbuceo de una sílaba por letra. Cada tipo fija el tono base, cuánto varía
- * entre letras y la velocidad. Los hombres solo reciben voces masculinas y las mujeres femeninas; dentro de su
+ * Voz de un aldeano al hablar: un balbuceo de una sílaba por letra. Cada raza tiene sus propias muestras (su timbre
+ * y su tono de partida) y su ritmo; dentro de ella, cada tipo fija cuánto sube o baja el tono, cuánto varía entre
+ * letras y la velocidad. Los hombres solo reciben voces masculinas y las mujeres femeninas; dentro de su
  * género la voz se sortea una vez a partir del UUID del aldeano, así que siempre suena igual.
  */
 public enum NpcVoice {
@@ -41,6 +42,26 @@ public enum NpcVoice {
         long mix = id.getMostSignificantBits() * 31 + id.getLeastSignificantBits();
         mix ^= mix >>> 29;
         return options.get(Math.floorMod(mix, options.size()));
+    }
+
+    /** Races with their own syllable samples, made by tools/villager_voice.py. */
+    public static final java.util.Set<String> RACES =
+            java.util.Set.of("human", "elf", "dark_elf", "dwarf", "orc", "beastfolk", "goblin", "giant");
+
+    public static boolean knownRace(String race) {
+        return RACES.contains(race);
+    }
+
+    /** How fast each race talks, against a human: giants slowly, goblins in a rush. */
+    public static float raceSpeed(String race) {
+        return switch (race) {
+            case "giant" -> 0.78F;
+            case "orc" -> 0.88F;
+            case "dark_elf" -> 0.9F;
+            case "elf", "beastfolk" -> 0.95F;
+            case "goblin" -> 1.25F;
+            default -> 1F;
+        };
     }
 
     public static NpcVoice byId(int id) {

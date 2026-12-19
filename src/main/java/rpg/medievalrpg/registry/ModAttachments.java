@@ -31,6 +31,10 @@ public final class ModAttachments {
                     .copyOnDeath()
                     .build());
 
+    /** Armour slots whose piece the player chose not to show: a bit per slot (feet, legs, chest, head). */
+    public static final Supplier<AttachmentType<Integer>> HIDDEN_ARMOR = TYPES.register("hidden_armor",
+            () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> CLIENT_FIRST_LOGIN = TYPES.register("client_first_login",
             () -> AttachmentType.builder(() -> 0L).build());
 
