@@ -22,8 +22,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * player without a character yet keeps the vanilla look.
  */
 public final class RaceLooks {
-    /** What a client knows of a player: the race and the look chosen when the character was created. */
-    public record PlayerLook(ResourceLocation race, CharacterAppearance appearance) {}
+    /** What a client knows of a player: the race, the class (for the clothes) and the look chosen at creation. */
+    public record PlayerLook(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance) {}
 
     /** On the client: the look of each player entity id it has been told about. */
     private static final Map<Integer, PlayerLook> CLIENT = new ConcurrentHashMap<>();
@@ -33,7 +33,7 @@ public final class RaceLooks {
     static void register(PayloadRegistrar registrar) {
         registrar.playToClient(Look.TYPE, Look.CODEC, (packet, context) -> {
             if (packet.race().isPresent()) {
-                CLIENT.put(packet.entity(), new PlayerLook(packet.race().get(), packet.appearance()));
+                CLIENT.put(packet.entity(), new PlayerLook(packet.race().get(), packet.archetype().orElse(null), packet.appearance()));
             } else {
                 CLIENT.remove(packet.entity());
             }
@@ -51,7 +51,7 @@ public final class RaceLooks {
 
     private static Look look(ServerPlayer player) {
         var character = player.getData(ModAttachments.PLAYER_PROFILE).character();
-        return new Look(player.getId(), character.map(identity -> identity.race()),
+        return new Look(player.getId(), character.map(identity -> identity.race()), character.map(identity -> identity.archetype()),
                 character.map(identity -> identity.appearance()).orElse(CharacterAppearance.DEFAULT));
     }
 
@@ -66,11 +66,15 @@ public final class RaceLooks {
         }
     }
 
-    record Look(int entity, Optional<ResourceLocation> race, CharacterAppearance appearance) implements CustomPacketPayload {
+    record Look(int entity, Optional<ResourceLocation> race, Optional<ResourceLocation> archetype, CharacterAppearance appearance)
+            implements CustomPacketPayload {
+        private static final StreamCodec<ByteBuf, ResourceLocation> ID = ByteBufCodecs.stringUtf8(96)
+                .map(ResourceLocation::parse, ResourceLocation::toString);
         static final Type<Look> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "race_look"));
         static final StreamCodec<ByteBuf, Look> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Look::entity,
-                ByteBufCodecs.optional(ByteBufCodecs.stringUtf8(96).map(ResourceLocation::parse, ResourceLocation::toString)), Look::race,
+                ByteBufCodecs.optional(ID), Look::race,
+                ByteBufCodecs.optional(ID), Look::archetype,
                 CharacterAppearance.STREAM_CODEC, Look::appearance,
                 Look::new);
 

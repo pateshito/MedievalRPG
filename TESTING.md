@@ -483,6 +483,8 @@ No probado en el cliente: el aspecto del cartel (pergamino, fundido, tamaño del
 
 ### Apariencia del personaje
 
-`FoundationChecks` comprueba que la apariencia sobrevive al guardado del perfil y a los paquetes `Create` y `Status`, que un personaje guardado sin apariencia carga la de por defecto, que se rechaza un número fuera de rango y que la apariencia al azar de un aldeano es estable. El generador compone en Python las mismas texturas que `RaceTextures` y dibuja en las vistas previas cada peinado y barba de los dieciséis modelos.
+`FoundationChecks` comprueba que la apariencia (colores RGB, elecciones, complexión y estatura) sobrevive al guardado del perfil y a los paquetes `Create` y `Status`, que un personaje guardado sin apariencia carga la de por defecto, que se rechazan una elección, un color y una complexión fuera de rango y que la apariencia al azar de un aldeano es estable. Las 75 GameTests pasan. El generador compone en Python las mismas texturas que `RaceTextures` y dibuja en las vistas previas (`art/blockbench/previews/<raza>.png` y `<raza>_heads.png`) los once atuendos de frente y de espalda y cada peinado, barba, nariz, oreja, accesorio y sello de la cara.
+
+Comprobado en el cliente con `DevShots`: las pestañas Pelo (humano druida), Cara (enano paladín) y Cuerpo con el selector de color abierto (goblin hechicero) se ven bien a 1600×900. La barba se ve sólida desde atrás. No probado: hacer clic y arrastrar en el selector, la rueda del ratón, el aspecto en el mundo (jugadores y aldeanos con complexión y estatura) y otros jugadores en multijugador.
 
 No probado en el cliente: los modelos de las razas (animación al andar y agacharse, armadura, objetos en la mano, brazo en primera persona y otros jugadores en multijugador), recorrer las aldeas de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje. Para probarlo: `./gradlew --offline runClient -PquickPlay=<mundo>`.

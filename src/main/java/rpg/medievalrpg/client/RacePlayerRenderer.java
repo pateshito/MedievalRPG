@@ -14,6 +14,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
+import rpg.medievalrpg.client.model.Looks;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.RaceLooks;
 import rpg.medievalrpg.player.character.CharacterAppearance;
@@ -33,11 +34,13 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     /** The first-person arm, where the vanilla arm would be, so held items line up. */
     public void renderHand(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, boolean right) {
         var model = getModel();
+        model.setLook(look(player), outfit(player));
         model.attackTime = 0;
         model.crouching = false;
         model.swimAmount = 0;
         model.setupAnim(player, 0, 0, 0, 0, 0);
         var arm = right ? model.rightArm : model.leftArm;
+        arm.xScale = arm.zScale = 1; // the build does not change the arm seen in first person
         arm.x = right ? -6 : 6;
         arm.y = 2;
         arm.z = 0;
@@ -47,7 +50,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
 
     @Override
     public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        getModel().setLook(look(player));
+        getModel().setLook(look(player), outfit(player));
         super.render(player, yaw, partialTick, pose, buffers, light);
     }
 
@@ -61,9 +64,15 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         return RaceLooks.look(player.getId()).map(RaceLooks.PlayerLook::appearance).orElse(CharacterAppearance.DEFAULT);
     }
 
+    /** The clothes of the player's class. */
+    private static int outfit(AbstractClientPlayer player) {
+        return Looks.outfit(RaceLooks.look(player.getId()).map(RaceLooks.PlayerLook::archetype).orElse(null));
+    }
+
     @Override
     protected void scale(AbstractClientPlayer player, PoseStack pose, float partialTick) {
-        pose.scale(0.9375F, 0.9375F, 0.9375F); // The same as the vanilla player renderer.
+        float size = 0.9375F * Looks.height(look(player)); // The vanilla player renderer's size, then the chosen height.
+        pose.scale(size, size, size);
     }
 
     @Override

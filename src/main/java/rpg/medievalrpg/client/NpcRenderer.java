@@ -12,6 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.npc.Villager;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
+import rpg.medievalrpg.client.model.Looks;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
@@ -29,7 +30,7 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
 
     @Override
     public void render(Villager villager, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
-        getModel().setLook(look(villager));
+        getModel().setLook(look(villager), 0);
         super.render(villager, yaw, partialTick, pose, buffers, light);
     }
 
@@ -40,6 +41,13 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
 
     /** Each villager's own look, picked from its UUID. */
     private CharacterAppearance look(Villager villager) {
-        return RaceTextures.villager(villager.getUUID(), key.endsWith("_female"));
+        return RaceTextures.villager(villager.getUUID(), key);
+    }
+
+    @Override
+    protected void scale(Villager villager, PoseStack pose, float partialTick) {
+        super.scale(villager, pose, partialTick);
+        float size = Looks.height(look(villager));
+        pose.scale(size, size, size);
     }
 }

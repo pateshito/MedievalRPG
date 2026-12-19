@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Apariencia completa del personaje
+
+- **Muchas más opciones:** 19 peinados, 11 barbas (humanos, enanos y gigantes; los orcos tienen las suyas), narices y orejas propias de cada raza, formas de ojos, cejas, bocas, marcas en la cara (pecas, cicatrices, pintura de guerra, rayas…) y 10 accesorios (pendientes, aro en la nariz, cinta, parche, pluma, diadema, collar, bufanda, cuernos). También se elige la complexión y la estatura.
+- **Colores libres:** cada color tiene una fila de muestras de la raza y un selector libre con cuadro de saturación y brillo y barra de tono, así que vale cualquier tono. Las marcas de la cara también tienen color propio.
+- **Pantalla por pestañas:** Cuerpo, Cara, Pelo, Ropa y Marcas. Cada opción es una cuadrícula de cabezas en miniatura que muestran cómo queda; al pasar el ratón sale su nombre.
+- **La ropa depende de la clase:** cada clase viste su propio atuendo (hombreras del guerrero y el caballero, carcaj del arquero, capucha y capa del explorador, máscara del asesino, túnica y sombrero del mago, capa del paladín, túnica del clérigo, manto y astas del druida…) con sus colores, que se pueden cambiar.
+- **Barbas sólidas:** las barbas ya no se ven transparentes por los lados ni por detrás.
+- Los aldeanos sacan al azar todas las opciones nuevas y visten su ropa de siempre.
+- Los personajes creados antes conservan el cuerpo de hombre o mujer, pero el resto de la apariencia vuelve a la de su raza.
+
 ## Apariencia del personaje
 
 - **Personaliza tu personaje al crearlo:** elige si es hombre o mujer, el color de piel, pelo y ojos de tu raza, dos colores de ropa, el peinado (tres por raza y sexo) y la barba (humanos, enanos y gigantes). Un botón aleatorio sortea una combinación.
