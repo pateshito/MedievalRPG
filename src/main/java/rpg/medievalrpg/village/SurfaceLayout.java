@@ -52,7 +52,8 @@ final class SurfaceLayout {
     ProceduralSettlement.Layout build(int x, int z, List<Role> roles) {
         int s = style.scale();
         plazaRadius = (4 + random.nextInt(4)) * s;
-        if (habitat == Culture.Habitat.PEAK && !flattenSummit(x, z)) return reject(x, z, "no summit");
+        var summit = habitat == Culture.Habitat.PEAK ? planSummit(x, z) : List.<int[]>of();
+        if (summit == null) return reject(x, z, "no summit");
         int y0 = ground.at(x, z);
         if (y0 == GroundMap.WET) return reject(x, z, "wet centre");
         for (int dx = -plazaRadius; dx <= plazaRadius; dx++) {
@@ -72,6 +73,7 @@ final class SurfaceLayout {
                 || homes < Math.max(2, roles.stream().filter(role -> role == Role.HOME).count() / 2)) {
             return reject(x, z, "only " + plans.size() + " of " + roles.size() + " buildings fit");
         }
+        cutSummit(summit);
         plaza();
         lay(plans);
         for (var plan : plans) raise(plan);
@@ -523,23 +525,34 @@ final class SurfaceLayout {
         reach = radius;
     }
 
-    /** Giants: cuts the summit to a level top {@code 6} blocks below its highest point. */
-    private boolean flattenSummit(int x, int z) {
+    /**
+     * Giants: plans a level top {@code 6} blocks below the summit's highest point. Only the ground map learns the new
+     * heights; the rock is cut by {@link #cutSummit} once the whole village fits, so a rejected site stays untouched.
+     * Returns the columns to cut as {x, z, from, to}, or null when there is no summit.
+     */
+    private List<int[]> planSummit(int x, int z) {
         int top = ground.at(x, z);
-        if (top == GroundMap.WET) return false;
+        if (top == GroundMap.WET) return null;
         int target = top - 6;
         int radius = 30;
+        var cuts = new ArrayList<int[]>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx * dx + dz * dz > radius * radius) continue;
                 int g = ground.at(x + dx, z + dz);
                 if (g == GroundMap.WET || g <= target) continue;
-                for (int y = target; y < g + 3; y++) set(level, x + dx, y, z + dz, Blocks.AIR.defaultBlockState());
-                set(level, x + dx, target - 1, z + dz, Blocks.STONE.defaultBlockState());
+                cuts.add(new int[] {x + dx, z + dz, target, g + 3});
             }
         }
-        ground.forget();
-        return true;
+        for (var cut : cuts) ground.assume(cut[0], cut[1], cut[2]);
+        return cuts;
+    }
+
+    private void cutSummit(List<int[]> cuts) {
+        for (var cut : cuts) {
+            for (int y = cut[2]; y < cut[3]; y++) set(level, cut[0], y, cut[1], Blocks.AIR.defaultBlockState());
+            set(level, cut[0], cut[2] - 1, cut[1], Blocks.STONE.defaultBlockState());
+        }
     }
 
     private ProceduralSettlement.Layout reject(int x, int z, String reason) {

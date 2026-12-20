@@ -21,6 +21,11 @@ repositories {
         url = "https://chocolateminecraft.com/maven/"
         content { includeGroupByRegex "xaero\\..*" }
     }
+    // Towns and Towers (required) and its library Cristel Lib, loaded in dev runs only, never bundled.
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
 }
 
 base {
@@ -127,6 +132,12 @@ dependencies {
     compileOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
     runtimeOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
     runtimeOnly "xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}"
+    // A copy already dropped in a run folder's mods/ wins, so the same mod is never loaded twice.
+    def inRunMods = { String prefix ->
+        ['run', 'run-trial'].any { dir -> project.file("${dir}/mods").listFiles()?.any { it.name.startsWith(prefix) } }
+    }
+    if (!inRunMods('t_and_t')) runtimeOnly "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
+    if (!inRunMods('cristellib')) runtimeOnly "maven.modrinth:cristel-lib:${cristel_lib_version}"
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
