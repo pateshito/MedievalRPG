@@ -145,9 +145,19 @@ abstract class InstallDevMods extends DefaultTask {
         def mods = modsDir.get().asFile
         mods.mkdirs()
         jars.files.each { jar ->
-            def prefix = PREFIXES.find { jar.name.startsWith(it.key) }.value
-            if (!mods.listFiles().any { it.name.startsWith(prefix) }) {
-                java.nio.file.Files.copy(jar.toPath(), new File(mods, "${prefix}-${jar.name}").toPath())
+            def entry = PREFIXES.find { jar.name.startsWith(it.key) }
+            def prefix = entry.value
+            // Copies made here are named "<prefix>-<artifact>-…": a stale one is replaced, while any other jar of the
+            // mod was put there by hand and wins.
+            def own = "${prefix}-${entry.key}-"
+            def target = new File(mods, "${prefix}-${jar.name}")
+            def manual = mods.listFiles().any { it.name.startsWith(prefix) && !it.name.startsWith(own) }
+            mods.listFiles().findAll { it.name.startsWith(own) && (manual || it.name != target.name) }.each {
+                it.delete()
+                logger.lifecycle("Removed ${it.name} from ${mods}")
+            }
+            if (!manual && !target.exists()) {
+                java.nio.file.Files.copy(jar.toPath(), target.toPath())
                 logger.lifecycle("Installed ${jar.name} in ${mods}")
             }
         }
