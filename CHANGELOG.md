@@ -5,7 +5,8 @@
 - **Cimas de gigantes intactas si la aldea no cabe:** la cima se aplana solo en el plan; la roca se recorta cuando caben la plaza, los servicios y las viviendas. Un sitio descartado ya no queda mutilado.
 - **Entrada sin aldea inicial:** si la aldea inicial de la raza no se puede generar (por ejemplo, enanos en un mundo superplano), el personaje entra en el punto de aparición del mundo con un aviso, en vez de ser desconectado.
 - **Aldeas de exploración tras un reinicio:** una celda solo cuenta como visitada cuando su búsqueda termina; si el servidor se detiene a mitad, se vuelve a intentar al arrancar.
-- **Arranque de desarrollo reproducible:** Gradle descarga Towns and Towers y Cristel Lib para las ejecuciones de desarrollo si no están ya en `run/mods`.
+- **Arranque de desarrollo reproducible:** antes de cada ejecución de desarrollo, Gradle copia Towns and Towers y Cristel Lib en la carpeta `mods` de esa ejecución, salvo que ya tenga su propio jar.
+- **Razas grandes sin sitio al aparecer:** si un gigante aparece bajo un techo bajo, busca sitio en la superficie a hasta 32 bloques. Si aun así no cabe, el personaje se crea igualmente y crece en cuanto tiene espacio.
 
 ## Razas con cultura propia
 

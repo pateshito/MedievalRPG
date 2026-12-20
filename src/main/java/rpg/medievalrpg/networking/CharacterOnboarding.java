@@ -198,7 +198,9 @@ public final class CharacterOnboarding {
             }
         }
         if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
-            throw new IllegalStateException("No safe spawn space for the chosen race");
+            // The character is created anyway: its size is applied on login as soon as there is room around it.
+            com.mojang.logging.LogUtils.getLogger().warn("No room for the {} size of {} at {}; it grows once there is",
+                    session.identity.race(), player.getGameProfile().getName(), player.blockPosition());
         }
         player.setData(ModAttachments.PLAYER_PROFILE, updated.orElseThrow());
         session.onboarding.progression.applyCharacterAttributes(player);
