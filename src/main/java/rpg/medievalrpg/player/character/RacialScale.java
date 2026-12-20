@@ -64,21 +64,31 @@ public final class RacialScale {
                 }
             }
         }
-        // A low ceiling around the spawn (a big race under a roof or in a cave): look on the open surface nearby.
+        // A low ceiling around the spawn (a big race under a roof or in a cave): look on the open ground nearby. Where
+        // the dimension has a roof (the Nether), only below it, never on top of the bedrock.
         var level = player.level();
+        boolean roofed = level.dimensionType().hasCeiling();
+        int ceiling = level.getMinBuildHeight() + level.dimensionType().logicalHeight() - 1;
         int x0 = player.getBlockX(), z0 = player.getBlockZ();
         for (int radius = 1; radius <= 32; radius++) {
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
-                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz);
-                    var position = new BlockPos(x0 + dx, y, z0 + dz);
-                    var below = position.below();
-                    if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
-                            && level.getFluidState(below).isEmpty() && level.getFluidState(position).isEmpty()) {
-                        player.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
-                        if (apply(player, factor)) {
-                            return true;
+                    int x = x0 + dx, z = z0 + dz;
+                    int top = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), ceiling);
+                    // Open sky: only the top of the column. Under a roof: every floor of it, highest first.
+                    int bottom = roofed ? level.getMinBuildHeight() + 1 : top;
+                    for (int y = top; y >= bottom; y--) {
+                        var position = new BlockPos(x, y, z);
+                        var below = position.below();
+                        if (level.getBlockState(position).getCollisionShape(level, position).isEmpty()
+                                && level.getFluidState(position).isEmpty()
+                                && level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                                && level.getFluidState(below).isEmpty()) {
+                            player.setPos(x + 0.5, y, z + 0.5);
+                            if (apply(player, factor)) {
+                                return true;
+                            }
                         }
                     }
                 }
