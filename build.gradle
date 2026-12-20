@@ -125,6 +125,44 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
+// Towns and Towers and Cristel Lib for dev runs. Each run gets them in its own game folder's mods/, unless a copy of
+// the same mod is already there, so a run never loads a mod twice nor goes without it.
+configurations {
+    devMods { transitive = false }
+}
+
+abstract class InstallDevMods extends DefaultTask {
+    private static final Map<String, String> PREFIXES = ['towns-and-towers': 't_and_t', 'cristel-lib': 'cristellib']
+
+    @InputFiles
+    abstract ConfigurableFileCollection getJars()
+
+    @Internal
+    abstract DirectoryProperty getModsDir()
+
+    @TaskAction
+    void install() {
+        def mods = modsDir.get().asFile
+        mods.mkdirs()
+        jars.files.each { jar ->
+            def prefix = PREFIXES.find { jar.name.startsWith(it.key) }.value
+            if (!mods.listFiles().any { it.name.startsWith(prefix) }) {
+                java.nio.file.Files.copy(jar.toPath(), new File(mods, "${prefix}-${jar.name}").toPath())
+                logger.lifecycle("Installed ${jar.name} in ${mods}")
+            }
+        }
+    }
+}
+
+neoForge.runs.configureEach { run ->
+    def install = tasks.register("installDevMods${run.name.capitalize()}", InstallDevMods) {
+        jars.from(configurations.devMods)
+        modsDir = run.gameDirectory.dir('mods')
+        outputs.upToDateWhen { false }
+    }
+    tasks.matching { it.name == "run${run.name.capitalize()}" }.configureEach { dependsOn install }
+}
+
 dependencies {
     compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
@@ -132,12 +170,8 @@ dependencies {
     compileOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
     runtimeOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
     runtimeOnly "xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}"
-    // A copy already dropped in a run folder's mods/ wins, so the same mod is never loaded twice.
-    def inRunMods = { String prefix ->
-        ['run', 'run-trial'].any { dir -> project.file("${dir}/mods").listFiles()?.any { it.name.startsWith(prefix) } }
-    }
-    if (!inRunMods('t_and_t')) runtimeOnly "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
-    if (!inRunMods('cristellib')) runtimeOnly "maven.modrinth:cristel-lib:${cristel_lib_version}"
+    devMods "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
+    devMods "maven.modrinth:cristel-lib:${cristel_lib_version}"
     // Example mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"

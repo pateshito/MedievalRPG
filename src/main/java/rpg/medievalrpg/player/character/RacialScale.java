@@ -8,6 +8,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class RacialScale {
     private static final ResourceLocation ID = ResourceLocation.parse("medievalrpg:racial_scale");
@@ -60,6 +61,26 @@ public final class RacialScale {
                 player.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
                 if (apply(player, factor)) {
                     return true;
+                }
+            }
+        }
+        // A low ceiling around the spawn (a big race under a roof or in a cave): look on the open surface nearby.
+        var level = player.level();
+        int x0 = player.getBlockX(), z0 = player.getBlockZ();
+        for (int radius = 1; radius <= 32; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz);
+                    var position = new BlockPos(x0 + dx, y, z0 + dz);
+                    var below = position.below();
+                    if (level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                            && level.getFluidState(below).isEmpty() && level.getFluidState(position).isEmpty()) {
+                        player.setPos(position.getX() + 0.5, position.getY(), position.getZ() + 0.5);
+                        if (apply(player, factor)) {
+                            return true;
+                        }
+                    }
                 }
             }
         }

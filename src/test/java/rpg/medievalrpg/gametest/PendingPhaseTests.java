@@ -101,6 +101,27 @@ public final class PendingPhaseTests {
         helper.succeed();
     }
 
+    // A giant whose spawn has a low ceiling over the whole search box finds room on the open surface nearby.
+    @GameTest(template = PLATFORM)
+    public static void giantFindsRoomBesideLowCeiling(GameTestHelper helper) {
+        var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-giant"));
+        // Two blocks of headroom over the whole platform; iron bars on top so nobody can stand on the roof either.
+        for (int x = 0; x <= 8; x++) {
+            for (int z = 0; z <= 8; z++) {
+                helper.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
+                helper.setBlock(new BlockPos(x, 5, z), Blocks.IRON_BARS);
+            }
+        }
+        moveTo(helper, player, 4, 2, 4);
+        check(RacialScale.applyAtSpawn(player, 1.6), "the giant found no room near a low ceiling");
+        checkScale(player, 1.6, "beside the low ceiling");
+        var roof = helper.absolutePos(BlockPos.ZERO);
+        check(player.getBlockX() < roof.getX() || player.getBlockX() > roof.getX() + 8
+                || player.getBlockZ() < roof.getZ() || player.getBlockZ() > roof.getZ() + 8, "the giant stayed under the roof");
+        leave(player);
+        helper.succeed();
+    }
+
     // Phase 4: cancel keeps everything, a stale or swapped offer is rejected, confirmation consumes exactly one scroll.
     @GameTest(template = PLATFORM)
     public static void rebirthScrollCancelSwapAndSingleUse(GameTestHelper helper) {
