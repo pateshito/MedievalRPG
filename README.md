@@ -21,6 +21,8 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 En Windows, usa `gradlew.bat`. Para arrancar el servidor de desarrollo por primera vez, revisa la EULA de Minecraft y, si la aceptas, establece `eula=true` en `run/eula.txt`. Tras una compilación con Gradle, el JAR se genera en `build/libs/`. Copia el JAR a la carpeta `mods/` del cliente y del servidor NeoForge. Usa la misma versión en ambos extremos.
 
+`runClient`, `runServer` y `runGameTestServer` descargan de Modrinth Towns and Towers 1.13.11 y Cristel Lib 3.1.7, que son obligatorios, así que no hace falta copiarlos a mano. Si ya hay un jar de alguno de los dos en `run/mods` o `run-trial/mods`, Gradle usa ese y no carga una segunda copia. CTOV y Lithostitched no se descargan: para las farolas, el pozo y los jardines, ponlos en `run/mods`.
+
 ## Comandos
 
 | Comando | Acceso | Uso |

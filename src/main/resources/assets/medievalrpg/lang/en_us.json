@@ -185,7 +185,7 @@
   "village.medievalrpg.storehouse": "Storehouse",
   "village.medievalrpg.quest_board": "Quest board",
   "village.medievalrpg.pouch_stall": "Coin pouches",
-  "creation.medievalrpg.starter_unavailable": "The starter settlement could not be generated for this world. Check the server log.",
+  "creation.medievalrpg.starter_unavailable": "The starting village of your race could not be generated in this world, so you appear at the world spawn. Check the server log.",
   "family.medievalrpg.title": "Family tree",
   "family.medievalrpg.self": "Resident",
   "family.medievalrpg.partner": "Spouse",

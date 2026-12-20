@@ -40,6 +40,8 @@ public final class WorldVillages {
                 if (search.result() == null) {
                     LogUtils.getLogger().debug("No {} village fits in world cell {}", search.culture().race(), new ChunkPos(cell));
                 }
+                // Only a finished search uses up the cell: one cut short by a stop is tried again after the restart.
+                Settlements.get(level).visit(cell);
                 search = null;
             }
             return;
@@ -58,12 +60,15 @@ public final class WorldVillages {
                     if (settlements.visited(key)) continue;
                     var spot = spot(level.getSeed(), cx + dx, cz + dz);
                     if (spot.distSqr(player.blockPosition().atY(0)) > (long) TRIGGER * TRIGGER) continue;
-                    settlements.visit(key);
                     if (settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
+                        settlements.visit(key);
                         continue;
                     }
                     var culture = culture(level, spot, RandomSource.create(level.getSeed() ^ key));
-                    if (culture == null) continue;
+                    if (culture == null) {
+                        settlements.visit(key);
+                        continue;
+                    }
                     cell = key;
                     search = new ProceduralSettlement.Search(spot, culture, ProceduralSettlement.Size.WORLD, SEARCH_RANGE);
                     return;

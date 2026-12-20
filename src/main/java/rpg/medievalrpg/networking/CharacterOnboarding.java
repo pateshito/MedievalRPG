@@ -38,6 +38,8 @@ public final class CharacterOnboarding {
     private static final Map<Connection, Session> SESSIONS = new WeakHashMap<>();
     private static Consumer<IPayloadContext> openScreen = ignored -> {};
     private final Map<Connection, Awaiting> awaitingSettlement = new HashMap<>();
+    /** New characters that appeared at the world spawn because their starting village could not be built. */
+    private static final java.util.Set<java.util.UUID> WITHOUT_STARTER = new java.util.HashSet<>();
 
     /** A confirmed character waiting for the starting village of its race. */
     private record Awaiting(IPayloadContext context, ResourceLocation race) {}
@@ -153,13 +155,20 @@ public final class CharacterOnboarding {
             if (!entry.getKey().isConnected()) return true;
             var race = entry.getValue().race();
             if (StarterSettlement.preparing(level, race)) return false;
-            if (StarterSettlement.unavailable(level, race)) {
-                entry.getValue().context().disconnect(Component.translatable("creation.medievalrpg.starter_unavailable"));
-            } else {
-                entry.getValue().context().finishCurrentTask(TASK);
-            }
+            // Without a starting village (a superflat world has no slope for a dwarf hold) the character still joins:
+            // it appears at the world spawn and is told why.
+            entry.getValue().context().finishCurrentTask(TASK);
             return true;
         });
+    }
+
+    /** Tells a new character that appeared at the world spawn why it is not in its starting village. */
+    public static void onLogin(ServerPlayer player) {
+        boolean fallback;
+        synchronized (WITHOUT_STARTER) {
+            fallback = WITHOUT_STARTER.remove(player.getUUID());
+        }
+        if (fallback) player.sendSystemMessage(Component.translatable("creation.medievalrpg.starter_unavailable"));
     }
 
     public void onStopping(ServerStoppingEvent event) {
@@ -181,7 +190,13 @@ public final class CharacterOnboarding {
             return;
         }
         var race = session.onboarding.catalog.races().get(session.identity.race());
-        StarterSettlement.spawn(player, session.identity.race(), race.standingScale()).ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+        var start = StarterSettlement.spawn(player, session.identity.race(), race.standingScale());
+        start.ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+        if (start.isEmpty()) {
+            synchronized (WITHOUT_STARTER) {
+                WITHOUT_STARTER.add(player.getUUID());
+            }
+        }
         if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
             throw new IllegalStateException("No safe spawn space for the chosen race");
         }

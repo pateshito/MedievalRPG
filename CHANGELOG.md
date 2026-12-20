@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Correcciones de la revisión de aldeas
+
+- **Cimas de gigantes intactas si la aldea no cabe:** la cima se aplana solo en el plan; la roca se recorta cuando caben la plaza, los servicios y las viviendas. Un sitio descartado ya no queda mutilado.
+- **Entrada sin aldea inicial:** si la aldea inicial de la raza no se puede generar (por ejemplo, enanos en un mundo superplano), el personaje entra en el punto de aparición del mundo con un aviso, en vez de ser desconectado.
+- **Aldeas de exploración tras un reinicio:** una celda solo cuenta como visitada cuando su búsqueda termina; si el servidor se detiene a mitad, se vuelve a intentar al arrancar.
+- **Arranque de desarrollo reproducible:** Gradle descarga Towns and Towers y Cristel Lib para las ejecuciones de desarrollo si no están ya en `run/mods`.
+
 ## Razas con cultura propia
 
 - **Voces por raza:** cada raza habla con su propio timbre. Los gigantes tienen la voz grave y lenta, los orcos ronca, los enanos profunda, los goblins aguda y rápida, los elfos clara y los elfos oscuros con eco.

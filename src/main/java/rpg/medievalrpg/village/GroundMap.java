@@ -33,6 +33,11 @@ final class GroundMap {
         heights.clear();
     }
 
+    /** Plans column {@code x, z} at height {@code y} before anything is built there. */
+    void assume(int x, int z, int y) {
+        heights.put(ChunkPos.asLong(x, z), y);
+    }
+
     private int measure(int x, int z) {
         var chunk = level.getChunk(x >> 4, z >> 4);
         var pos = new BlockPos.MutableBlockPos(x, chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15), z);
