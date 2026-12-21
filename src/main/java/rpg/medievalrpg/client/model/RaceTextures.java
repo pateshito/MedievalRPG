@@ -75,6 +75,10 @@ public final class RaceTextures {
     public static CharacterAppearance villager(UUID id, String key) {
         long seed = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
         var look = CharacterAppearance.random(seed, key.endsWith("_female"));
+        // These beards are opt-in. Preserve the appearance of existing villagers with the same UUID.
+        switch (race(key)) {
+            case "elf", "dark_elf", "goblin", "beastfolk" -> look = look.withChoice(CharacterAppearance.BEARD, 0);
+        }
         var random = new Random(seed ^ 0x5DEECE66DL);
         for (int i = 0; i < CharacterAppearance.COLOURS; i++) {
             int[] values = swatches(key, i);

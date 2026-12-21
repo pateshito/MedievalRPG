@@ -30,6 +30,8 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final float halfBody;
     /** For each category, for each choice, its bones. */
     private final List<List<List<ModelPart>>> groups = new ArrayList<>();
+    /** Previous selections, so changing a look only touches the old and new groups. */
+    private final int[] active = new int[RaceModelLayers.CATEGORIES.length];
     /** Pieces that would poke through a helmet (hats, hoods, horns, tall hair) or clash with a chestplate. */
     private final List<ModelPart> underHelmet = new ArrayList<>();
     private final List<ModelPart> underChest = new ArrayList<>();
@@ -58,12 +60,14 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             int category = Looks.LETTERS.indexOf(name.charAt(0));
             int choice = Integer.parseInt(name.substring(1, name.indexOf('_')));
             groups.get(category).get(choice).add(part);
+            part.visible = choice == 0;
             char letter = name.charAt(0);
             if (path.startsWith("head/") && (letter == 'o' || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))
-                    || (letter == 's' && name.matches(".*(mohawk|topknot|bun).*")))) {
+                    || (letter == 's' && name.matches(".*(mohawk|topknot|bun|bangs|curl|ponytail).*")))) {
                 underHelmet.add(part);
             }
-            if (letter == 'o' && name.matches(".*(pauldron|spike|collar|cowl|mantle).*")) {
+            if (letter == 'o' && name.matches(
+                    ".*(pauldron|spike|collar|cowl|mantle|shoulder|guard|brooch).*")) {
                 underChest.add(part);
             }
         }
@@ -117,15 +121,22 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Shows the choices of {@code look} and the clothes of outfit {@code outfit}, and takes its build. */
     public void setLook(CharacterAppearance look, int outfit) {
         int[] chosen = Looks.groups(key, look);
+        chosen[Looks.OUTFIT] = Math.floorMod(outfit, groups.get(Looks.OUTFIT).size());
+        // Class boxes already include the hands and feet. Keep the pivots and all children active,
+        // but omit the five underlying parts and the two everyday toe boxes.
+        boolean dressed = chosen[Looks.OUTFIT] != 0;
+        body.skipDraw = dressed;
+        rightArm.skipDraw = leftArm.skipDraw = dressed;
+        rightLeg.skipDraw = leftLeg.skipDraw = dressed;
         for (int category = 0; category < groups.size(); category++) {
-            int index = category == Looks.OUTFIT ? outfit : chosen[category];
             var choices = groups.get(category);
-            index = Math.floorMod(index, choices.size());
-            for (int i = 0; i < choices.size(); i++) {
-                for (var part : choices.get(i)) {
-                    part.visible = i == index;
-                }
+            int index = chosen[category];
+            if (active[category] != index) {
+                for (var part : choices.get(active[category])) part.visible = false;
+                active[category] = index;
             }
+            // wearing() can hide pieces even when the next entity uses the same look.
+            for (var part : choices.get(index)) part.visible = true;
         }
         width = BUILDS[Math.max(0, Math.min(BUILDS.length - 1, look.build()))];
     }

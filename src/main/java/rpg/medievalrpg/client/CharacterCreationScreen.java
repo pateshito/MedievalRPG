@@ -434,6 +434,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
                 y = steps(graphics, "stature", true, cx, y, mouseX, mouseY);
             }
             case 1 -> {
+                y = facePresets(graphics, key, cx, y, mouseX, mouseY);
                 y = choices(graphics, key, "eye_shape", EYE_SHAPE, cx, y, mouseX, mouseY);
                 y = colours(graphics, key, "eyes", EYES, cx, y, mouseX, mouseY);
                 y = choices(graphics, key, "brows", BROWS, cx, y, mouseX, mouseY);
@@ -493,6 +494,33 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return y + 4;
     }
 
+    private void headFrame(GuiGraphics graphics, int x, int y, boolean selected, int mouseX, int mouseY) {
+        boolean hover = mouseX >= x && mouseX < x + CELL && mouseY >= y && mouseY < y + CELL
+                && mouseY >= contentTop() && mouseY < contentBottom();
+        graphics.fill(x, y, x + CELL, y + CELL, selected ? MedievalGui.CRIMSON : hover ? MedievalGui.GOLD : MedievalGui.INK_SOFT);
+        graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, selected ? 0xFFEFD9AE : 0xFFDCC49A);
+        if (selected) graphics.fill(x + 1, y + 1, x + CELL - 1, y + 2, MedievalGui.CRIMSON);
+    }
+
+    private int facePresets(GuiGraphics graphics, String key, int x, int y, int mouseX, int mouseY) {
+        var presets = RaceModelLayers.FACE_PRESETS.get(key);
+        if (presets == null) return y;
+        y = header(graphics, "face_presets", x, y);
+        int perRow = (usable() + GAP) / (CELL + GAP);
+        for (int i = 0; i < presets.size(); i++) {
+            int cx = x + (i % perRow) * (CELL + GAP);
+            int cy = y + (i / perRow) * (CELL + GAP);
+            if (cy + CELL <= contentTop() || cy >= contentBottom()) continue;
+            var preset = presets.get(i);
+            headFrame(graphics, cx, cy, Looks.matchesFace(key, look, preset), mouseX, mouseY);
+            var shown = Looks.withFace(look, preset).withChoice(BEARD, 0);
+            head(graphics, key, shown, EYE_SHAPE, cx, cy);
+            hits.add(new Hit(cx, cy, cx + CELL, cy + CELL, () -> look = Looks.withFace(look, preset),
+                    Component.translatable(KEY + "face_preset." + preset.name())));
+        }
+        return y + (presets.size() + perRow - 1) / perRow * (CELL + GAP) + 4;
+    }
+
     /** A grid of small heads, one per value of a choice; hidden when the race has only one. */
     private int choices(GuiGraphics graphics, String key, String name, int choice, int x, int y, int mouseX, int mouseY) {
         int count = Looks.count(key, choice);
@@ -502,22 +530,19 @@ public final class CharacterCreationScreen extends MedievalScreen {
         y = header(graphics, name, x, y);
         int perRow = (usable() + GAP) / (CELL + GAP);
         int chosen = Looks.choice(key, look, choice);
-        boolean face = choice == EYE_SHAPE || choice == BROWS || choice == MOUTH || choice == MARKS;
         for (int i = 0; i < count; i++) {
             int cx = x + (i % perRow) * (CELL + GAP);
             int cy = y + (i / perRow) * (CELL + GAP);
-            boolean hover = mouseX >= cx && mouseX < cx + CELL && mouseY >= cy && mouseY < cy + CELL
-                    && mouseY >= contentTop() && mouseY < contentBottom();
-            graphics.fill(cx, cy, cx + CELL, cy + CELL, i == chosen ? MedievalGui.CRIMSON : hover ? MedievalGui.GOLD : MedievalGui.INK_SOFT);
-            graphics.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, i == chosen ? 0xFFEFD9AE : 0xFFDCC49A);
-            if (i == chosen) {
-                graphics.fill(cx + 1, cy + 1, cx + CELL - 1, cy + 2, MedievalGui.CRIMSON);
+            if (cy + CELL <= contentTop() || cy >= contentBottom()) continue;
+            headFrame(graphics, cx, cy, i == chosen, mouseX, mouseY);
+            // Clear obstructions only in the thumbnail. Choosing a feature keeps the player's other choices.
+            var shown = look.withChoice(choice, i);
+            if (choice == STYLE || choice == MOUTH || choice == MARKS || choice == NOSE) shown = shown.withChoice(BEARD, 0);
+            if (choice == MARKS || choice == EARS) {
+                shown = shown.withChoice(STYLE, RaceModelLayers.BALD_STYLE).withChoice(ACCESSORY, 0);
             }
-            if (cy + CELL > contentTop() && cy < contentBottom()) {
-                // Hair styles show without the beard, so the beard does not hide them.
-                var shown = choice == STYLE ? look.withChoice(STYLE, i).withChoice(BEARD, 0) : look.withChoice(choice, i);
-                head(graphics, key, shown, face, choice == EARS || choice == STYLE, cx, cy);
-            }
+            if (choice == STYLE || choice == BEARD) shown = shown.withChoice(ACCESSORY, 0);
+            head(graphics, key, shown, choice, cx, cy);
             int value = i;
             hits.add(new Hit(cx, cy, cx + CELL, cy + CELL, () -> look = look.withChoice(choice, value),
                     optionLabel(key, choice, i)));
@@ -545,22 +570,48 @@ public final class CharacterCreationScreen extends MedievalScreen {
     }
 
     /** The head (and shoulders) of the character with {@code shown}, inside a cell. */
-    private void head(GuiGraphics graphics, String key, CharacterAppearance shown, boolean face, boolean side, int x, int y) {
+    private void head(GuiGraphics graphics, String key, CharacterAppearance shown, int choice, int x, int y) {
         var model = model(key);
         model.setLook(shown, 0);
         model.standStill();
         var texture = RaceTextures.texture(key, shown);
         float headTop = RaceModelLayers.PIVOTS.get(key)[0][1];
-        int headHeight = RaceModelLayers.FACES.get(key)[3];
-        float centre = headTop - headHeight / 2F + (face ? 0 : 1.5F);
-        float pixel = (CELL - 2) / (face ? headHeight + 1.5F : headHeight + 7F);
+        // FACES describes texels. Centre the preview using the physical height of the head.
+        float headHeight = RaceModelLayers.BONE_SIZES.get(key)[1];
+        boolean face = choice == EYE_SHAPE || choice == BROWS || choice == MOUTH || choice == MARKS;
+        float yaw = face ? 0 : choice == EARS ? 50 : 28;
+        float above = face ? 0.75F : 2;
+        float below = face ? 0.75F : 5;
+        if (choice == STYLE) {
+            String cut = Looks.name(key, STYLE, Looks.choice(key, shown, STYLE));
+            // Use a rear three-quarter view when the tie or braid is behind the head.
+            yaw = switch (cut) {
+                case "long", "back_braid", "ponytail", "high_ponytail", "bun", "dreads" -> 140;
+                case "mohawk", "warrior_knot", "high_bun" -> 58;
+                default -> 30;
+            };
+            switch (cut) {
+                case "long", "back_braid", "braids", "dreads" -> below = 11;
+                case "ponytail", "high_ponytail", "pigtails" -> below = 7;
+                case "mohawk", "warrior_knot", "high_bun" -> { above = 5; below = 2; }
+            }
+        } else if (choice == BEARD) {
+            yaw = 12;
+            below = switch (Looks.name(key, BEARD, Looks.choice(key, shown, BEARD))) {
+                case "huge", "braided" -> 14;
+                case "long", "forked" -> 10;
+                default -> 5;
+            };
+        }
+        float centre = headTop - (headHeight + above - below) / 2;
+        float pixel = (CELL - 2) / (headHeight + above + below);
         graphics.enableScissor(x + 1, y + 1, x + CELL - 1, y + CELL - 1);
         var pose = graphics.pose();
         pose.pushPose();
         pose.translate(x + CELL / 2F, y + CELL / 2F - centre * pixel, 120);
         pose.scale(pixel * 16, pixel * 16, -pixel * 16);
         pose.mulPose(Axis.XP.rotationDegrees(-6));
-        pose.mulPose(Axis.YP.rotationDegrees(face ? 0 : side ? 50 : 28));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
         Lighting.setupForEntityInInventory();
         model.renderToBuffer(pose, graphics.bufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)),
                 LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);

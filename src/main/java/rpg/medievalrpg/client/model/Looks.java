@@ -59,6 +59,26 @@ public final class Looks {
                 choice(key, look, CharacterAppearance.EYE_SHAPE), choice(key, look, CharacterAppearance.MOUTH)};
     }
 
+    /** Apply only the five facial choices. They remain editable and use the normal save and network codecs. */
+    public static CharacterAppearance withFace(CharacterAppearance look, RaceModelLayers.FacePreset preset) {
+        int[] choices = look.choices();
+        choices[CharacterAppearance.EYE_SHAPE] = preset.eyes();
+        choices[CharacterAppearance.BROWS] = preset.brows();
+        choices[CharacterAppearance.NOSE] = preset.nose();
+        choices[CharacterAppearance.MOUTH] = preset.mouth();
+        choices[CharacterAppearance.MARKS] = preset.marks();
+        return new CharacterAppearance(look.female(), look.build(), look.height(), look.colours(), choices);
+    }
+
+    /** Resolve inherited defaults before highlighting the selected face. */
+    public static boolean matchesFace(String key, CharacterAppearance look, RaceModelLayers.FacePreset preset) {
+        return choice(key, look, CharacterAppearance.EYE_SHAPE) == preset.eyes()
+                && choice(key, look, CharacterAppearance.BROWS) == preset.brows()
+                && choice(key, look, CharacterAppearance.NOSE) == preset.nose()
+                && choice(key, look, CharacterAppearance.MOUTH) == preset.mouth()
+                && choice(key, look, CharacterAppearance.MARKS) == preset.marks();
+    }
+
     /** The outfit a class wears: its own, or the everyday clothes for no class. */
     public static int outfit(ResourceLocation archetype) {
         if (archetype != null) {

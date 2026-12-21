@@ -3,8 +3,8 @@
 Each model is boxes on the bones of a humanoid (head, body, arms, legs) plus pieces hung on them: ears, noses, tusks,
 tails, and every optional piece of the look as a group of bones the game shows or hides:
 
-  style      hair styles: a hair layer half a pixel larger than the head, plus long hair, braids, buns, crests...
-  beard      beards and moustaches (one empty choice for races without them)
+  style      hair styles: a fitted hair layer plus long hair, braids, buns, crests...
+  beard      beards and moustaches, with an empty choice for a clean shave
   nose       noses (the beastfolk's muzzles)
   ears       ears
   accessory  earrings, headband, eye patch, circlet, necklace, scarf, horns...
@@ -58,6 +58,13 @@ class Box:
         self.u = self.v = 0
 
 
+def detailed_box(x, y, z, w, h, d, part, extra):
+    """Give each side more UV space, then inset all six planes equally. Same bounds, one vanilla box,
+    identical in Blockbench, the software renderer and Minecraft (CubeDeformation)."""
+    inset = extra / 2
+    return Box(x - inset, y - inset, z - inset, w + extra, h + extra, d + extra, part, -inset)
+
+
 class Bone:
     def __init__(self, name, pivot, boxes, rotation=(0, 0, 0), parent=None):
         self.name, self.pivot, self.boxes, self.rotation, self.parent = name, pivot, boxes, rotation, parent
@@ -79,6 +86,9 @@ class Model:
                 every.update(names)
             if choices:
                 shown.update(choices[look.get(category, 0) % len(choices)])
+        if look.get('outfit', 0) % self.count('outfit'):
+            # Mirrors ModelPart.skipDraw in RaceModel: the children keep their animation pivots.
+            every.update(('body', 'right_arm', 'left_arm', 'right_leg', 'left_leg'))
         return every - shown
 
     def count(self, category):
@@ -89,20 +99,21 @@ def deg(*angles):
     return tuple(math.radians(a) for a in angles)
 
 
-def humanoid(head, body, arm, leg):
+def humanoid(head, body, arm, leg, *, reach=0, drop=0, stance=None):
     """head, body, arm, leg: (w, h, d); head, body and leg heights add up to 32, the height of a player model. The
     arms follow the vanilla layout (pivot a pixel outside the shoulder, the box a pixel past it) so held items and the
-    first-person arm sit where Minecraft expects them."""
+    first-person arm sit where Minecraft expects them. Reach and drop set the resting head position in pixels,
+    while stance is the distance from the centre line to either hip."""
     hw, hh, hd = head
     bw, bh, bd = body
     aw, ah, ad = arm
     lw, lh, ld = leg
     assert hh + bh + lh == 32, (head, body, leg)
     neck = 24 - lh - bh
-    leg_x = min(bw / 2 - lw / 2, lw / 2 + 0.5)
+    leg_x = stance if stance is not None else min(bw / 2 - lw / 2, lw / 2 + 0.5)
     return dict(neck=neck, head=head, body=body, arm=arm, leg=leg, groups={c: [] for c in CATEGORIES}, bones=[
-        Bone('head', (0, neck, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'head')]),
-        Bone('hat', (0, neck, 0), []),
+        Bone('head', (0, neck + drop, -reach), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'head')]),
+        Bone('hat', (0, neck + drop, -reach), []),
         Bone('body', (0, neck, 0), [Box(-bw / 2, 0, -bd / 2, bw, bh, bd, 'body')]),
         Bone('right_arm', (-(bw / 2 + 1), neck + 2, 0), [Box(-(aw - 1), -2, -ad / 2, aw, ah, ad, 'arm')]),
         Bone('left_arm', (bw / 2 + 1, neck + 2, 0), [Box(-1, -2, -ad / 2, aw, ah, ad, 'arm')]),
@@ -180,9 +191,58 @@ def boots(s, height, part='boot'):
         add(s, Bone('boot_' + side, (0, lh - height, 0), [Box(-lw / 2, 0, -ld / 2, lw, 2, ld, part, 0.35)], parent=side + '_leg'))
 
 
+def toe(s, paint, material, part, *, layer=False):
+    """Extend the foot beyond the shin, on the same leg or trouser bone that owns it."""
+    w, h, d = s['leg']
+    rise = 3 if w >= 5 or material == 'paw' else 2
+    depth = 3 if material == 'paw' or w >= 5 else 2
+    if material == 'paw':
+        paint[part] = Spec(bands=['F', 'O', 'O'], front=grid('FoFo', 'ofOf', 'nOnO'), top='F', bottom='O')
+    elif material == 'bare':
+        paint[part] = Spec(bands=['s', 'S'], front=grid('ssS', 'nSn'), top='s', bottom='S')
+    else:
+        rim, face, sole = {'plate': ('i', 'M', 'N'), 'fur': ('f', 'F', 'O'), 'hide': ('L', 'K', 'V')}[material]
+        paint[part] = Spec(bands=[face] * (rise - 1) + [sole], top=[rim * w] + [face * w] * (depth - 1),
+                           bottom=sole)
+    for side, _ in SIDES:
+        name = 'pants_' + side if layer else side + '_leg'
+        leg = next(b for b in reversed(s['bones']) if b.name == name)
+        leg.boxes.append(Box(-w / 2, h - rise, -d / 2 - depth + 0.4, w, rise, depth, part, 0.22 if layer else 0))
+
+
+def arm_guards(s, paint, bands, start, *, grow=1, top=None, name='guard', part='guard'):
+    """Raised sleeves and vambraces follow the arms, including in first person."""
+    aw, _, ad = s['arm']
+    w, d = aw + grow, ad + grow
+    paint[part] = Spec(bands=bands, top=top or bands[0], bottom=bands[-1])
+    for side, sign in SIDES:
+        x = arm_centre(s, side) + sign * (grow / 2 - 0.15)
+        add(s, Bone(name + '_' + side, (x, start - 2, 0),
+                    [Box(-w / 2, 0, -d / 2, w, len(bands), d, part)], parent=side + '_arm'))
+
+
+def bell_hem(s, paint, part, height):
+    """Split a long skirt into a fitted upper panel and a flared lower bell, keeping the artwork aligned."""
+    skirt_bone = next(b for b in s['bones'] if b.name == 'skirt')
+    box, cloth = skirt_bone.boxes[0], paint[part]
+    cut = box.h - height
+    panels = {}
+    for name, _, _, w, h in faces_of(box):
+        if name in ('top', 'bottom'):
+            continue
+        rows = cloth.face(name, w, h)
+        panels[name] = [row[0] + row + row[-1] for row in rows[cut:]]
+        setattr(cloth, name, rows[:cut])
+    box.h = cut
+    hem = part + '_hem'
+    paint[hem] = Spec(**panels, top=cloth.bands[cut], bottom=cloth.bottom)
+    skirt_bone.boxes.append(Box(box.x - 1, cut, box.z - 1, box.w + 2, height, box.d + 2, hem))
+
+
 def muzzle(s, w, h, d, row, part='muzzle'):
     hw, hh, hd = s['head']
-    add(s, Bone('muzzle', (0, -hh + row, -hd / 2), [Box(-w / 2, 0, -d, w, h, d, part)], parent='head'))
+    add(s, Bone('muzzle', (0, -hh + row, -hd / 2), [Box(-w / 2, 0, -d, w, h, d, part),
+                                                     Box(-1, -0.45, -d - 0.65, 2, 1, 1, 'snout')], parent='head'))
 
 
 def brow_ridge(s, row):
@@ -200,14 +260,16 @@ def tusks(s, x, length, row, depth):
     hw, hh, hd = s['head']
     for side, sign in SIDES:
         add(s, Bone('tusk_' + side, (sign * x, -hh + row, -hd / 2 - depth), [Box(-0.5, -length, 0, 1, length, 1, 'tusk')],
-                    deg(-10, 0, sign * 8), 'head'))
+                    deg(11, 0, sign * 17), 'head'))
 
 
 def tail(s, base, tip):
-    """A bushy tail: a thick base and a lighter tip, hanging down and back from the lower back."""
+    """A bent brush that curves out to the side, with a pale tip."""
     bw, bh, bd = s['body']
-    add(s, Bone('tail', (0, bh - 2, bd / 2), [Box(-1.5, -1.5, 0, 3, 3, base, 'tail'),
-                                             Box(-1, -1, base, 2, 2, tip, 'tail_tip')], deg(-55, 0, 0), 'body'))
+    add(s, Bone('tail', (0, bh - 2, bd / 2 - 0.4), [Box(-1.5, -1.5, 0, 3, 3, base, 'tail')],
+                deg(-26, 37, 0), 'body'))
+    add(s, Bone('brush', (0, 0, base - 0.6), [Box(-2, -2, 0, 4, 4, tip, 'tail_tip'),
+                                               Box(-1, -1, tip, 2, 2, 2, 'tail_end')], deg(52, 12, 0), 'tail'))
 
 
 # =====================================================================================================================
@@ -216,8 +278,23 @@ def tail(s, base, tip):
 
 TOKENS = {
     # token: (palette key, brightness, texture)
+    # Material highlights, creases and seams. Cloth and hair use the same tint channels as the base.
+    # Extra shades use existing tint channels, including the iris and the skin-dependent lip colour.
+    '1': ('eye', 0.45, 'flat'), '2': ('eye', 1.42, 'flat'), '3': ('lip', 1.16, 'flat'),
+    '4': ('blush', 1.08, 'flat'), '5': ('lip', 0.84, 'flat'),
+    # Portrait features: lash line, lip shadows, brow ink, cheek contour and war paint.
+    '6': ('hair', 0.40, 'flat'), '7': ('lip', 0.64, 'flat'), '8': ('lip', 0.37, 'flat'),
+    '9': ('hair', 0.52, 'flat'), '@': ('sclera', 1.24, 'flat'),
+    ':': ('skin', 0.94, 'flat'), ';': ('skin', 1.055, 'flat'),
+    '+': ('paint', 1.32, 'flat'), '-': ('paint', 0.68, 'flat'),
+    'J': ('wool', 1.12, 'cloth'), 'I': ('wool', 0.78, 'cloth'),
+    'v': ('leather', 1.45, 'leather'), 'V': ('leather', 0.45, 'leather'),
+    'i': ('metal', 1.32, 'metal'), 'z': ('metal', 0.44, 'metal'),
+    'w': ('gold', 1.26, 'metal'), 'U': ('gold', 0.60, 'metal'), 'a': ('apron', 0.74, 'cloth'),
+    'Y': ('cloth', 1.18, 'cloth'), 'x': ('cloth', 0.54, 'cloth'), 'Z': ('cloth2', 1.18, 'cloth'),
     's': ('skin', 1.0, 'skin'), 'S': ('skin', 0.86, 'skin'), 'X': ('skin', 0.66, 'skin'), 'r': ('blush', 1.0, 'skin'),
     'l': ('lip', 1.0, 'skin'), 'm': ('skin', 0.58, 'flat'),
+    '!': ('hair', 1.48, 'hair'),
     'H': ('hair', 1.0, 'hair'), 'h': ('hair', 0.78, 'hair'), 'b': ('hair', 0.62, 'flat'), 'y': ('hair', 1.18, 'hair'),
     'W': ('sclera', 1.0, 'flat'), 'E': ('eye', 1.0, 'flat'), 'e': ('eye', 0.7, 'flat'), 'P': ('pupil', 1.0, 'flat'),
     'G': ('eye', 1.1, 'flat'), 'k': ('ink', 1.0, 'flat'), 't': ('tooth', 1.0, 'flat'), 'B': ('bone', 1.0, 'flat'),
@@ -256,16 +333,6 @@ def mirror_fill(row, w):
     """A row given for the left half (and middle) made symmetric across width {w}."""
     half = row[:(w + 1) // 2]
     return half + half[:w // 2][::-1]
-
-
-def strands(w, h, tips=2, seed=0):
-    """Long hair seen from behind: darker strands down whole columns, ragged ends over the last {tips} rows."""
-    rng = random.Random(seed)
-    cols = ''.join('h' if rng.random() < 0.3 else 'H' for _ in range(w))
-    rows = [cols] * (h - tips)
-    for t in range(tips):
-        rows.append(''.join(c if rng.random() > 0.35 * (t + 1) else 'b' for c in cols.replace('H', 'h')))
-    return rows
 
 
 def sym(*rows, w):
@@ -367,8 +434,12 @@ def paint(model, palette, seed, custom):
     mask = Image.new('RGBA', (TW, model.th), (0, 0, 0, 0))
     px = img.load()
     mx = mask.load()
+    painted = set()
     for bone in model.bones:
         for b, box in enumerate(bone.boxes):
+            if (box.u, box.v) in painted:
+                continue
+            painted.add((box.u, box.v))
             spec = model.paint[box.part]
             for name, u, v, fw, fh in faces_of(box):
                 rows = spec.face(name, fw, fh)
@@ -400,11 +471,6 @@ def arm_spec(ah, sleeve='C', cuff='T', hand='s', hand_rows=3, cuff_rows=1, bare_
 def leg_spec(lh, top='D', boot='K', boot_rows=4, cuff='L', hem=None, hem_rows=0, sole='k', front=None):
     rows = [hem] * hem_rows + [top] * (lh - hem_rows - boot_rows) + [cuff] + [boot] * (boot_rows - 1)
     return Spec(bands=rows, bottom=sole, front=front)
-
-
-def bare_leg_spec(lh, top, top_rows, skin='s', foot='S', toes='n'):
-    rows = [top] * top_rows + [skin] * (lh - top_rows - 1) + [foot]
-    return Spec(bands=rows, bottom=foot)
 
 
 def tunic_body(w, h, d, belt_row, cloth='C', trim='T', neck='V', laces=True, skin='s', under=None):
@@ -511,211 +577,270 @@ def tag_existing(s, category, names):
 # Hair -----------------------------------------------------------------------------------------------------------------
 
 
-def style(s, paint, hat, *pieces, inflate=HAIR_INFLATE):
-    """Adds hair style number len(styles): {hat} paints the hair layer (None for none), {pieces} add the rest."""
-    n = len(s['groups']['style'])
-    hw, hh, hd = s['head']
-
-    def layer():
-        if hat is not None:
-            add(s, Bone('hair', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'hair%d' % n, inflate)], parent='head'))
-            paint['hair%d' % n] = hat
-
-    return group(s, 'style', layer, *pieces)
-
-
-def cap(s, fringe=2, frame=0, side=4, back=None, buzz=False, crown=False, part_side=False):
-    """A hair layer drawn from a few numbers: {fringe} rows over the forehead, locks {frame} rows down both sides of
-    the face, the sides covered {side} rows down (and behind the ear down to {back}). {buzz} is shaved short, {crown}
-    bald on top with hair round the back, {part_side} a fringe swept to one side."""
-    hw, hh, hd = s['head']
-    back = hh if back is None else back
-    t = 'h' if buzz else 'H'
-    front, side_rows, back_rows = [], [], []
-    for r in range(hh):
-        if crown:
-            row = '.' * hw
-        elif part_side and r < fringe + 1:
-            # Longer on the left of the face, short on the right.
-            reach = hw - 1 - r * 2 if r else hw
-            row = ''.join(t if i < reach else '.' for i in range(hw)) if r else t * hw
-            if r and row[0] == '.':
-                row = t + row[1:]
-        elif r < fringe - 1:
-            row = t * hw
-        elif r == fringe - 1:
-            row = ''.join('h' if i in (1, hw - 2) or (i == hw // 2 and hw > 8) else t for i in range(hw))
-        elif r < frame:
-            row = t + '.' * (hw - 2) + t
-        else:
-            row = '.' * hw
-        front.append(row)
-        if crown:
-            srow = ''.join('H' if 3 <= r < back and i < hd - 3 else '.' for i in range(hd))
-            brow = ('H' if 3 <= r < back - 1 else 'h' if r == back - 1 else '.') * hw
-        else:
-            srow = ''.join(t if r < side or (r < back and i < hd - 3) or (r < frame and i == hd - 1) else '.'
-                           for i in range(hd))
-            if r < back - 1:
-                brow = t * hw
-            elif r == back - 1:
-                brow = ''.join('h' if i % 3 else '.' for i in range(hw)) if back < hh else 'h' * hw
-            else:
-                brow = '.' * hw
-        side_rows.append(srow)
-        back_rows.append(brow)
-    top = '.' if crown else t
-    return Spec(front=front, side=side_rows, back=back_rows, top=top, bottom='.')
-
-
-def hair_back(s, length, row=3, part='hair_back', width=None):
-    """Long hair hanging behind, from face row {row} down past the shoulders."""
-    hw, hh, hd = s['head']
-    w = width or hw
-    add(s, Bone('hair_back', (0, -hh + row, hd / 2 + HAIR_INFLATE), [Box(-w / 2, 0, 0, w, length, 1, part)],
-                deg(-8, 0, 0), 'head'))
-
-
-def braids(s, length, x, part='braid', front=True):
-    """Two braids from the sides of the head, hanging in front of the shoulders (or behind them)."""
-    hw, hh, hd = s['head']
-    for side, sign in SIDES:
-        z = -hd / 2 + 1 if front else hd / 2 - 2
-        add(s, Bone('braid_' + side, (sign * x, -3, z), [Box(-1, 0, -1, 2, length, 2, part)],
-                    deg(-12 if front else -6, 0, sign * -4), 'head'))
-
-
-def back_braid(s, length, part):
-    hw, hh, hd = s['head']
-    add(s, Bone('braid', (0, -hh + 3, hd / 2 + HAIR_INFLATE), [Box(-1, 0, 0, 2, length, 2, part)], deg(-6, 0, 0), 'head'))
-
-
-def topknot(s, w, h, d, part='topknot', back=1.0):
-    hw, hh, hd = s['head']
-    add(s, Bone('topknot', (0, -hh - HAIR_INFLATE, back), [Box(-w / 2, -h, -d / 2, w, h, d, part)], deg(-15, 0, 0), 'head'))
-
-
-def ponytail(s, length, part='ponytail'):
-    hw, hh, hd = s['head']
-    add(s, Bone('ponytail', (0, -hh + 2, hd / 2 + HAIR_INFLATE), [Box(-1, 0, -1, 2, length, 2, part)], deg(-8, 0, 0), 'head'))
-
-
-def high_ponytail(s, length, part):
-    """A tail tied on the crown, swinging back."""
-    hw, hh, hd = s['head']
-    add(s, Bone('ponytail', (0, -hh, hd / 2 - 1.5), [Box(-1, -1, 0, 2, length, 2, part)], deg(28, 0, 0), 'head'))
-
-
-def pigtails(s, length, part):
-    hw, hh, hd = s['head']
-    for side, sign in SIDES:
-        x0 = -2 if sign < 0 else 0
-        add(s, Bone('pigtail_' + side, (sign * (hw / 2 + HAIR_INFLATE), -hh + 2, 1.5), [Box(x0, 0, -1, 2, length, 2, part)],
-                    deg(0, 0, -sign * 14), 'head'))
-
-
-def dreads(s, length, part):
-    """Thin locks hanging all round the back of the head."""
-    hw, hh, hd = s['head']
-    xs = [-hw / 2 + 1 + i * (hw - 2) / 4 for i in range(5)]
-    for i, x in enumerate(xs):
-        add(s, Bone('lock%d' % i, (x, -hh + 3, hd / 2 + HAIR_INFLATE), [Box(-0.5, 0, 0, 1, length - (i % 2) * 2, 1, part)],
-                    deg(-7, 0, -x * 2), 'head'))
-    for side, sign in SIDES:
-        add(s, Bone('lock_' + side, (sign * (hw / 2 + HAIR_INFLATE), -hh + 4, 1), [Box(-0.5, 0, -0.5, 1, length - 3, 1, part)],
-                    deg(0, 0, -sign * 6), 'head'))
-
-
-def mohawk(s, part='mohawk'):
-    hw, hh, hd = s['head']
-    add(s, Bone('mohawk', (0, -hh - HAIR_INFLATE, 0), [Box(-1, -2, -hd / 2, 2, 2, hd, part)], parent='head'))
-
-
-def bun(s, part='bun', high=False):
-    hw, hh, hd = s['head']
-    pivot = (0, -hh - HAIR_INFLATE, 1) if high else (0, -hh + 2, hd / 2 + HAIR_INFLATE)
-    box = Box(-1.5, -3, -1.5, 3, 3, 3, part) if high else Box(-1.5, -1.5, 0, 3, 3, 2, part)
-    add(s, Bone('bun', pivot, [box], parent='head'))
-
-
-def hair_back_spec(length, hw=8, tips=2, seed=1):
-    return Spec(bands=['H'] * (length - tips) + ['h'] * tips, back=strands(hw, length, tips, seed),
-                front=fill('h', hw, length), side=fill('H', 1, length), top='H', bottom='h')
-
-
-def braid_spec(length, bead='T'):
-    bands = ['H', 'h'] * (length // 2) + ['H'] * (length % 2)
-    bands[-3] = bead
-    return Spec(bands=bands, top='H', bottom='h')
-
-
-def tail_spec(length, tie='L'):
-    return Spec(bands=['H', tie] + ['H'] * (length - 3) + ['h'], top='H', bottom='h')
-
-
 HAIR_STYLES = ('short', 'buzz', 'bald', 'crown', 'long', 'shoulder', 'ponytail', 'high_ponytail', 'pigtails', 'braids',
                'back_braid', 'bun', 'high_bun', 'mohawk', 'fringe', 'curly', 'dreads', 'warrior_knot', 'swept')
 
+# Patterns are drawn at ten texels wide. Keep both temples when fitting a wider forehead.
+# Each cut has an outline, not just a different colour on the same straight hairline.
+HAIRLINES = {
+    'short':         ('hHyHHbyHHh', 'yHHbhHyhhH', 'Hbh.b...bh', 'b........b'),
+    'buzz':          ('hHHyhhHyyh', 'bh......hb'),
+    'crown':         (),
+    'long':          ('hHyybbHyHh', 'HyHh..hHyH', 'yH......Hy', 'H........H'),
+    'shoulder':      ('hHyHHhbHyh', 'yHHHhh.hyH', 'HHhb....Hy', 'Hb.......H'),
+    'ponytail':      ('hHHyyyHHHh', 'HyHh..hHyH', 'hb......bh'),
+    'high_ponytail': ('HyHHhhHHyH', 'hHh....hHh', 'b........b'),
+    'pigtails':      ('hHyHbbHHyh', 'yHHhbbhHHy', 'HbhHhhHhbH', 'b..b..b..b'),
+    'braids':        ('hHyHHHHyHh', 'yHHh..hHHy', 'Hh......hH', 'b........b'),
+    'back_braid':    ('hyHHhhHHyh', 'HHh....hHH', 'hb......bh'),
+    'bun':           ('yHHHhbhHyH', 'Hhh...bhHy', 'hb......hH'),
+    'high_bun':      ('hHyybbyyHh', 'Hhh....hhH', 'b........b'),
+    'mohawk':        ('...hHyH...', '....hh....'),
+    'fringe':        ('HyHhHyHhHH', 'y!Hy!HHy!H', 'hHHHhHHhHh', 'Hbhbbhb.bH'),
+    'curly':         ('yhbHyhHbyh', 'HyyhHbhyHH', 'bhHy.hhHbH', 'b.h....b.b'),
+    'dreads':        ('yhHbyhHbyh', 'HhHyhhHhHH', 'b.Hb.hb..h'),
+    'warrior_knot':  ('bhHHyyHHhb', '..hhHHhh..'),
+    'swept':         ('hHyHHHhbHy', 'yHHHhh..hH', 'HHhb.....b', 'bb........'),
+}
 
-def hair_library(s, paint, tie='L', bead='T'):
-    """Every hair style, the same list for every race, sized to the head and the body."""
-    hw, hh, hd = s['head']
-    bh = s['body'][1]
-    long_len = bh - 1
-    mid = max(5, bh // 2)
-    seed = hw * 7 + bh
+# Highlight, body and shade of the bindings used at the nape and in the beard.
+BINDINGS = {
+    'human': 'wgU', 'elf': 'wgU', 'dark_elf': 'ijN', 'dwarf': 'wgU',
+    'giant': 'BgU', 'goblin': 'BRK', 'orc': 'tBa', 'beastfolk': 'TuK',
+}
 
-    def p(name):
-        return 's%d_%s' % (len(s['groups']['style']), name)
 
-    style(s, paint, cap(s, fringe=2, side=4, back=hh - 1))                                            # short
-    style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=hh - 2))                                 # buzz
-    style(s, paint, None)                                                                             # bald
-    style(s, paint, cap(s, crown=True, back=hh - 1))                                                  # crown
-    part = p('back')
-    paint[part] = hair_back_spec(long_len, hw, seed=seed)
-    style(s, paint, cap(s, fringe=2, frame=hh - 1, side=hh - 3), lambda: hair_back(s, long_len, part=part))  # long
-    part = p('back')
-    paint[part] = hair_back_spec(mid, hw, seed=seed + 1)
-    style(s, paint, cap(s, fringe=2, frame=hh - 2, side=hh - 3), lambda: hair_back(s, mid, row=4, part=part))  # shoulder
-    part = p('tail')
-    paint[part] = tail_spec(long_len - 3, tie)
-    style(s, paint, cap(s, fringe=1, side=3, back=hh - 1), lambda: ponytail(s, long_len - 3, part))   # ponytail
-    part = p('tail')
-    paint[part] = tail_spec(mid + 2, tie)
-    style(s, paint, cap(s, fringe=1, side=3, back=hh - 1), lambda: high_ponytail(s, mid + 2, part))   # high ponytail
-    part = p('tail')
-    paint[part] = tail_spec(mid + 1, bead)
-    style(s, paint, cap(s, fringe=2, frame=3, side=4, back=hh - 1), lambda: pigtails(s, mid + 1, part))  # pigtails
-    part = p('braid')
-    paint[part] = braid_spec(long_len - 1, bead)
-    style(s, paint, cap(s, fringe=2, frame=hh - 3, side=hh - 3), lambda: braids(s, long_len - 1, hw / 2 - 0.5, part))  # braids
-    part = p('braid')
-    paint[part] = braid_spec(long_len + 1, bead)
-    style(s, paint, cap(s, fringe=1, side=4, back=hh - 1), lambda: back_braid(s, long_len + 1, part))  # back braid
-    part = p('bun')
-    paint[part] = Spec(bands=['H', tie, 'H'], top='H', bottom='h')
-    style(s, paint, cap(s, fringe=2, frame=3, side=4, back=hh - 2), lambda: bun(s, part))             # bun
-    part = p('bun')
-    paint[part] = Spec(bands=['H', 'H', tie], top='H', bottom='h')
-    style(s, paint, cap(s, fringe=1, side=3, back=hh - 2), lambda: bun(s, part, high=True))           # high bun
-    part = p('crest')
-    paint[part] = Spec(bands=['H', 'h'], top='H', bottom='h')
-    style(s, paint, cap(s, buzz=True, fringe=0, side=2, back=hh - 3), lambda: mohawk(s, part))        # mohawk
-    style(s, paint, cap(s, fringe=3, frame=hh - 2, side=hh - 3, back=hh - 1))                        # long fringe
-    part = p('back')
-    paint[part] = hair_back_spec(mid - 1, hw, seed=seed + 2)
-    style(s, paint, cap(s, fringe=2, frame=hh - 2, side=hh - 2), lambda: hair_back(s, mid - 1, row=4, part=part),
-          inflate=1.0)                                                                                # curly
-    part = p('lock')
-    paint[part] = Spec(bands=['H', 'h', 'H', bead] + ['H', 'h'] * long_len, top='H', bottom='h')
-    paint[part].bands = paint[part].bands[:long_len]
-    style(s, paint, cap(s, fringe=1, side=4, back=hh - 1), lambda: dreads(s, long_len, part))        # dreads
-    part = p('knot')
-    paint[part] = Spec(bands=['H', 'H', tie, 'H'], top='H', bottom='h')
-    style(s, paint, cap(s, buzz=True, fringe=1, side=2, back=hh - 3), lambda: topknot(s, 3, 4, 3, part, back=0.5))  # knot
-    style(s, paint, cap(s, fringe=2, side=hh - 3, back=hh - 1, part_side=True))                      # swept
-    assert len(s['groups']['style']) == len(HAIR_STYLES)
+def hair_cap(s, cut, race):
+    w, h, d = (n + 2 for n in s['head'])
+    fringe = HAIRLINES[cut]
+    short = cut in ('buzz', 'mohawk', 'warrior_knot')
+    parted = cut in ('long', 'braids', 'pigtails', 'high_bun')
+    pulled = cut in ('bun', 'high_bun', 'ponytail', 'high_ponytail', 'back_braid', 'warrior_knot')
+    curls = cut == 'curly'
+    crown = cut == 'crown'
+    close = race in ('goblin', 'beastfolk')
+    frame = {'braids': h - 3, 'shoulder': h - 2, 'long': h - 1, 'fringe': h - 2, 'curly': h - 2,
+             'back_braid': h - 3, 'dreads': 4, 'bun': 4, 'swept': 4, 'short': 3}.get(cut, 2)
+    nape = h - (3 if short else 1 if pulled or cut in ('short', 'crown', 'swept', 'pigtails') else 0)
+    wave = ('hHyhHb', 'y!HbhH', 'HHbyyh', 'bhyHHb', 'HhHbhH')
+
+    def panel(width, height, pixel):
+        return [''.join(pixel(x, y) for x in range(width)) for y in range(height)]
+
+    def front(i, y):
+        edge = min(i, w - i - 1)
+        if y < len(fringe) and (not close or y < 3 or not edge):
+            return fringe[y][round(i * 9 / (w - 1))]
+        if not edge and y < frame and not crown:
+            return 'hHyHhb'[min(5, y - 1)]
+        return '.'
+
+    def side(i, y):
+        if crown:
+            return 'hyHHhb'[(i + y // 3) % 6] if 3 <= y < nape and i < d - 2 else '.'
+        if y >= max(2 if short else 3, nape - max(0, i - 1), frame if i == d - 1 else 0):
+            return '.'
+        if short:
+            return 'bhh9bhbH'[(i + y % 2) % 8]
+        if curls:
+            return wave[y % 4][(i + 3) % 6]
+        if pulled or cut == 'swept':
+            return 'hHyyHhbHh9'[(2 * y + i + (3 if cut == 'swept' else 0)) % 10]
+        if cut == 'braids' and 1 <= y <= 2:
+            return ('Hybh' if y == 1 else 'bhHy')[i % 4]
+        return wave[min(y, 4)][(i + y // 4) % 6]
+
+    def back(i, y):
+        edge = min(i, w - i - 1)
+        if (crown and y < 3) or y >= nape - (edge == 0 or (edge == 2 and not pulled)):
+            return '.'
+        if cut == 'mohawk' and abs(i - (w - 1) / 2) < 1.5:
+            return 'HhyHh'[y % 5]
+        if short:
+            return 'hbhhHb9h'[(i + y % 2) % 8]
+        if pulled or cut in ('braids', 'pigtails'):
+            # Paired diagonals meet at the clasp. Reverse them for the two side braids.
+            step = edge if cut in ('braids', 'pigtails') else -edge
+            return 'byHHh9hHHh'[(y + step + 2) % 10]
+        if curls:
+            return wave[y % 4][(i + 3 * (y // 4)) % 6]
+        return wave[min(y, 4)][(i + (y // 3 if cut == 'swept' else 0)) % 6]
+
+    def top(i, y):
+        if crown:
+            return '.'
+        if cut == 'mohawk' and abs(i - (w - 1) / 2) > 1.5:
+            return '9bhhb'[(i + y * 2) % 5]
+        if curls or cut == 'buzz':
+            return wave[y % 4][i % 6] if curls else 'hbhHh'[(i + y * 2) % 5]
+        if parted or pulled:
+            return 'bhHyHHh9'[(min(i, w - 1 - i) + y // 2) % 8]
+        return 'hHyHbHhyH'[(i + y // 2) % 9]
+
+    return Spec(front=panel(w, h, front), side=panel(d, h, side), back=panel(w, h, back),
+                top=panel(w, d, top), bottom='.')
+
+
+def plait(length, metal, reverse=False, double=False):
+    """Alternating crossings and a shaded cuff. Four texels across on a two-unit braid."""
+    a, b, c = metal
+    crossing = grid('!H96', 'hy!h', '69H!', 'h!yh')
+    rows = [crossing[i % 4] for i in range(length)]
+    for end in ([length // 2 - 1, length - 3] if double else [length - 3]):
+        rows[end - 1:end + 1] = [b + a + b + c, c + b + b + c]
+    rows[-2:] = ['hHyh', 'bhHb']
+    if reverse:
+        rows = [r[::-1] for r in rows]
+    return Spec(front=rows, side=[r[::-1] for r in rows], back=rows, top='H', bottom='9')
+
+
+def hair_library(s, paint, race):
+    w, h, d = s['head']
+    half, z = w / 2, d / 2
+    long = s['body'][1] - 1
+    mid = max(5, s['body'][1] // 2)
+    shine, metal, shade = BINDINGS[race]
+    elven = race in ('elf', 'dark_elf')
+    high = race in ('beastfolk', 'goblin')
+    # Keep slim temple pieces in front of the ears. Leave space for tusks, muzzles and cheek fur.
+    temple = half + (0.55 if race in ('orc', 'beastfolk') else 0.18)
+
+    def cut_parts(cut):
+        if cut == 'bald':
+            return
+        prefix = 's%d_' % HAIR_STYLES.index(cut)
+
+        def piece(name, pivot, boxes, pitch=0, roll=0):
+            add(s, Bone(name, pivot, boxes, deg(pitch, 0, roll), 'head'))
+
+        def block(name, x, y, depth, width, height, thick, spec, extra=0):
+            paint[prefix + name] = spec
+            return detailed_box(x, y, depth, width, height, thick, prefix + name, extra)
+
+        grow = {'buzz': .13, 'crown': .24, 'curly': .75, 'warrior_knot': .2, 'mohawk': .19}.get(cut, .43)
+        paint[prefix + 'cap'] = hair_cap(s, cut, race)
+        shell = [Box(-half - 1, -h - 1, -z - 1, w + 2, h + 2, d + 2, prefix + 'cap', grow - 1)]
+        piece('hair', (0, 0, 0), shell)
+        if cut in ('buzz', 'crown'):
+            return
+
+        if cut in ('short', 'swept', 'fringe', 'ponytail'):
+            # Different part, fall and volume even on characters wearing the same hair colour.
+            x, y, tilt, width = {'short': (-.7, .21, -11, 4), 'swept': (-.8, .17, -17, 6),
+                                 'fringe': (.3, .7, 5, 5), 'ponytail': (1.65, .45, 18, 3)}[cut]
+            y -= .43 if high else 0
+            rows = grid('hHyHhyHH', 'y!HHy!Hh', 'HhbhHhbh') if cut == 'fringe' else grid('bhHyHHhh', 'Hy!HHhhb', 'hHHhbb99')
+            front = [r[:width + 1] for r in rows]
+            piece('bangs', (x, -h + y, -z + .3),
+                  [block('wave', -width / 2, -.6, -1.35, width, 2, 2,
+                         Spec(front=front, bands=['H', 'y', 'h'], top='H', bottom='b'), 1)], roll=tilt)
+            if cut != 'fringe':
+                shell.append(block('lift', x - 1.55, -h - (1.32 if cut == 'swept' else .95), -z - .23, 3, 2, 4,
+                                   Spec(front=grid('hyH', 'HHb'), top=grid('hHh', 'HHh', 'yHH', 'HyH'),
+                                        bands=['H', 'h'], bottom='h')))
+
+        if cut in ('long', 'shoulder', 'back_braid', 'braids', 'bun', 'fringe'):
+            for side, sign in SIDES:
+                length = {'long': h + 2, 'shoulder': h, 'braids': 4, 'back_braid': h - 2,
+                          'bun': h - 3, 'fringe': h - 2}[cut] - (sign > 0 and cut in ('long', 'shoulder', 'bun'))
+                row = ['hH', 'Hy', 'y!', 'Hy', 'hH', 'bh', 'hH', 'Hy', 'HH', 'Hh', 'hb', 'b9'][:length + 1]
+                if cut == 'braids' or elven:
+                    row[-2] = shine + metal
+                row[-1] = 'bh'
+                if sign > 0:
+                    row = [r[::-1] for r in row]
+                piece('temple_' + side, (sign * temple, -h + 1, -z + .2),
+                      [block(side, -.5, 0, -1, 1, length, 2, Spec(front=row, bands=[r[0] for r in row], top='H', bottom='b'), 1)],
+                      pitch=-6 if cut == 'long' else 3, roll=-sign * (6 if cut == 'shoulder' else 2))
+
+        if cut in ('long', 'shoulder', 'curly'):
+            length = {'long': long, 'shoulder': mid + 1, 'curly': mid}[cut]
+            def fall(width, height, offset):
+                weave = (('yhHbHH', 'Hby!Hh', 'hHhyhb', 'HHbhyH', 'by!HHb') if cut == 'curly' else
+                         ('hHyHbH', 'Hy!HbH', 'hHyHbh', 'bhHHby', 'bhHhhH'))
+                return [''.join(weave[(j + offset + i // 3) % 5][(i + (j // 3 if cut == 'curly' else 0)) % 6]
+                                for i in range(width)) for j in range(height)]
+            cascade = [block('mantle', -half, -.5, -.4, w, length, 2,
+                             Spec(back=fall(w + 3, length + 3, 0), front=fall(w + 3, length + 3, 3),
+                                  side=fall(5, length + 3, 1), top='H', bottom='b'), 3)]
+            if cut == 'long':
+                cascade.append(block('ends', 1 - half, length - 2.4, -.2, w - 2, 4, 1,
+                                     Spec(front=fall(w - 2, 4, 1), back=fall(w - 2, 4, 0),
+                                          bands=['H', 'h', 'H', 'b'], bottom='9')))
+            # Positive pitch follows the back away from the body.
+            piece('hair_back', (0, -h + 3.5, z + grow), cascade, 6 if cut == 'long' else 9)
+            if cut == 'curly':
+                for side, sign in SIDES:
+                    piece('curl_' + side, (sign * (half - .2), -h + 1.7, -z + .9),
+                          [block(side, -1.5, -1.5, -2, 3, 3, 3,
+                                 Spec(front=grid('hyH','ybh','HHb'), side=grid('Hhb','hyH','bHH'),
+                                      bands=['H', 'y', 'b'], bottom='b'))], roll=sign * 18)
+                shell.append(block('curl', -2, -h - 1.52, -z - .57, 4, 3, 4,
+                                   Spec(front=grid('hHyh','HybH','hHhy'), bands=['H','y','h'], bottom='b')))
+
+        elif cut in ('ponytail', 'high_ponytail', 'pigtails'):
+            twin = cut == 'pigtails'
+            tall = cut == 'high_ponytail'
+            length = mid + 1 if twin else (mid + 4 if tall else long - 2)
+            for side, sign in (SIDES if twin else [('back', 0)]):
+                root = (sign * (half + .5), -h + 1.4, 2.1) if twin else (0, -h + (.3 if tall else 3.2), z + .45)
+                cuff = Spec(bands=['H', metal, shade], back=['hyH', metal + shine + metal, shade * 3], bottom='b')
+                locks = grid('hH','Hy','yH','Hh','hb','hH')
+                hair = [locks[i % 6] for i in range(length)]
+                piece('ponytail_' + side, root,
+                      [block('tie', -1.5, -1.4, -1.4, 3, 3, 3, cuff),
+                       block('tail', -1, 1.32, -.62, 2, length, 2,
+                             Spec(front=hair, back=hair, side=hair, top='H', bottom='b'))],
+                      pitch=24 if tall else 12, roll=-sign * 13)
+
+        elif cut in ('braids', 'back_braid'):
+            if cut == 'braids':
+                for side, sign in SIDES:
+                    piece('braid_' + side, (sign * temple, -h + 4.1, -z + .15),
+                          [block('braid_' + side, -1, 0, -1, 2, long - 1, 2,
+                                 plait(long + 1, BINDINGS[race], sign > 0, race == 'dwarf'), 2)], -12, -sign * 4)
+            else:
+                piece('braid', (0, -h + 2.6, z + .24),
+                      [block('braid', -1, 0, 0, 2, long + 1, 2, plait(long + 3, BINDINGS[race], double=True), 2),
+                       block('clasp', -1.5, -.6, -.2, 3, 2, 2, Spec(front='h', back=[metal + shine + metal, shade + 'j' + shade],
+                             bands=[metal, shade], top='H'))], 9)
+
+        elif cut in ('bun', 'high_bun', 'warrior_knot'):
+            low = cut == 'bun'
+            knot = cut == 'warrior_knot'
+            curl = grid('hyHHh', 'yHbhH', 'HhHyh', 'hHyHb', 'bHhh9')
+            piece('topknot' if knot else 'bun', (0, -h + 2.4, z + 1.12) if low else (0, -h - 1.55, 1),
+                  [block('twist', -1.5, -1.5, -1.5, 3, 3, 3,
+                         Spec(front=curl, back=curl[::-1], side=curl, top=curl, bottom='b'), 2),
+                   block('pin', -2.5, .2 if low else .9, -.5, 5, 1, 1,
+                         Spec(front=[shine + metal + 'j' + metal + shine], bands=[metal], bottom=shade))],
+                  pitch=-23 if knot else 6, roll=9 if low else 0)
+            if knot:
+                piece('topknot_end', (0, -h - 1.6, 1.72),
+                      [block('tip', -1, -.65, 0, 2, 2, 4, Spec(bands=['H', 'h'], side=grid('yHhb', 'hHhb')))], -22)
+
+        elif cut == 'mohawk':
+            ridge = grid('bHyHhy!H', 'hHyHyyHh', 'hhHbHHhb')
+            piece('mohawk', (0, -h, 0), [
+                block('crest', -1, -2.65, -z, 2, 3, d, Spec(side=[r[:d] for r in ridge], bands=['y','H','h'], bottom='b')),
+                block('point', -1, -3.85, -z + .25, 2, 2, 4, Spec(bands=['y','H'], side=grid('Hy!y','hHyH'), top='y'))
+            ], pitch=-9)
+
+        elif cut == 'dreads':
+            for i in range(7):
+                lateral = i in (0, 6)
+                x = (i - 3) * ((half + .48) / 3 if lateral else (half - .5) / 2)
+                length = long - (3, 1, 2, 0, 2, 1, 3)[i]
+                rows = (['h','H','y','H','h','H'] * 3)[:length]
+                rows[2 + i % 3] = metal
+                if not i % 2:
+                    rows[-2] = shine
+                piece('lock%d' % i, (x, -h + 2.1, -.6 if lateral else z + .29),
+                      [block('cord%d' % i, -.5, 0, -.4, 1, length, 1, Spec(bands=rows, bottom='9'))],
+                      pitch=-7 if lateral else 8 + i % 2 * 5, roll=-x * 1.25)
+
+    for cut in HAIR_STYLES:
+        group(s, 'style', lambda cut=cut: cut_parts(cut))
 
 
 # Beards ---------------------------------------------------------------------------------------------------------------
@@ -723,126 +848,135 @@ def hair_library(s, paint, tie='L', bead='T'):
 BEARDS = ('none', 'stubble', 'moustache', 'goatee', 'moustache_goatee', 'chops', 'short', 'long', 'forked', 'braided', 'huge')
 
 
-def stubble_spec(s, mouth, chops=False):
-    """A short beard as a thin layer over the jaw, leaving the mouth (face row {mouth}) clear; {chops} only the
-    sideburns down the cheeks."""
-    hw, hh, hd = s['head']
-    front = []
-    for r in range(hh):
-        if chops:
-            front.append(('HH' + '.' * (hw - 4) + 'HH') if mouth - 3 <= r else '.' * hw)
-        elif r < mouth - 1:
-            front.append('.' * hw)
-        elif r == mouth - 1:
-            front.append('h' + '.' * (hw - 2) + 'h')
-        elif r == mouth:
-            front.append('HH' + '.' * (hw - 4) + 'HH')
+# Keep the original order of each menu, including the shorter orc list. New choices follow 'none'.
+BEARD_OPTIONS = {
+    'elf': ('none', 'stubble', 'moustache', 'goatee', 'moustache_goatee', 'short'),
+    'dark_elf': ('none', 'stubble', 'goatee', 'moustache_goatee', 'short', 'braided'),
+    'goblin': ('none', 'moustache', 'goatee', 'moustache_goatee', 'chops', 'forked'),
+    'orc': ('none', 'moustache', 'goatee', 'moustache_goatee', 'short', 'long', 'braided'),
+    'beastfolk': ('none', 'goatee', 'chops', 'short', 'long', 'braided'),
+}
+
+
+def beard_library(s, paint, face, race):
+    w, h, d = s['head']
+    orc, beast = race == 'orc', race == 'beastfolk'
+    dwarf, goblin = race == 'dwarf', race == 'goblin'
+    elven = race in ('elf', 'dark_elf')
+    shine, metal, shade = BINDINGS[race]
+    lip = face.mouth - h
+    chin = -.35 if beast else -.78 if orc else lip + .83
+    jaw = -d / 2 - (1.25 if orc else .9 if beast else 0)
+    span = 6 if beast or elven else 7 if orc or goblin else w
+    s['beard_names'] = list(BEARD_OPTIONS.get(race, BEARDS))
+
+    def part(key, spec):
+        key = 'beard_' + key
+        paint[key] = spec
+        return key
+
+    def stubble(sides_only=False):
+        # A shallow shell allows small gaps between hairs without spending UV space on the scalp.
+        if sides_only:
+            front = sym('b.....', 'Hh....', 'yH....', 'Hhb...', 'hHh...', 'bhyh..', w=w + 3)
         else:
-            front.append('H' * hw)
-    if chops:
-        side = [''.join('H' if r >= mouth - 3 and i >= hd - 3 else 'H' if 2 <= r < mouth - 3 and i == hd - 3 else '.'
-                        for i in range(hd)) for r in range(hh)]
-        bottom = ['.' * hw] * (hd - 2) + [('HH' + '.' * (hw - 4) + 'HH')] * 2
-    else:
-        side = [''.join('H' if (r >= mouth - 1 and i >= hd - 2) or (r >= mouth and i >= hd - 4) else '.' for i in range(hd))
-                for r in range(hh)]
-        bottom = ['.' * hw] * (hd - 3) + ['H' * hw] * 3
-    return Spec(front=front, side=side, back='.', top='.', bottom=bottom)
+            front = sym('h.....', '.b....', 'bh....', 'H.b...', 'hh.b..', 'bHhhbh', w=w + 3)
+        side = grid('....h', '...bh', '...hH', '..hbh', '.hhHb', 'hbhhb')
+        p = part('cheeks' if sides_only else 'stubble', Spec(front=front, side=side, bottom='b'))
+        add(s, Bone('stubble', (0, 0, 0), [Box(-w / 2 - 1.5, -4.5, -d / 2 - 1.5, w + 3, 6, 5, p, -1.4)],
+                    parent='head'))
 
+    def chops():
+        for side, sign in SIDES:
+            rows = grid('9bh', 'bhH', 'hHy', 'hy!', 'bHy', 'hHH', 'bhb')
+            if sign > 0:
+                rows = [r[::-1] for r in rows]
+            p = part('chop_' + side, Spec(front=rows, side=grid('bbh','bhH','hHy','HH!','hHy','hHH','bhb'),
+                                         bands=['b','h','H','y','H','h','b'], bottom='9'))
+            add(s, Bone('chop_' + side, (sign * (w / 2 - .42), -3.4 if beast else -3.7, -d / 2 + .25),
+                        [detailed_box(-1, 0, -1, 2, 6, 2, p, 1)], deg(-5, 0, sign * (-14 if beast else 4)), 'head'))
 
-def beard_spec(w, h, seed, mouth_row=False):
-    """A solid block of beard: strands down the front, the mouth showing through on its first row."""
-    rng = random.Random(seed)
-    cols = ''.join('h' if rng.random() < 0.3 else 'H' for _ in range(w))
-    front = [cols] * h
-    if mouth_row and w >= 5:
-        front = ['H' + 'h' + 'm' * (w - 4) + 'h' + 'H'] + front[1:]
-    return Spec(bands=['H'] * h, front=front, back=fill('h', w, h), top='H', bottom='h')
-
-
-def stacked(s, paint, name, widths, heights, row, depth, front=0.0, pitch=-6, mouth=True):
-    """A tapering beard: boxes {widths} wide and {heights} high, one under the other, from face row {row}."""
-    hw, hh, hd = s['head']
-    boxes, y = [], 0
-    for i, (w, h) in enumerate(zip(widths, heights)):
-        part = '%s%d' % (name, i)
-        paint[part] = beard_spec(w, h, zlib.crc32(part.encode()) & 0xff, mouth_row=mouth and i == 0)
-        boxes.append(Box(-w / 2, y, -depth + 0.5, w, h, depth, part))
-        y += h
-    add(s, Bone('beard', (0, -hh + row, -hd / 2 - front), boxes, deg(pitch, 0, 0), 'head'))
-
-
-def beard_library(s, paint, face, front=0.0, only=None):
-    """The beards, sized to the face; {front} is how far a jaw sticks out in front of it; {only} limits the list."""
-    hw, hh, hd = s['head']
-    m = face.mouth
-
-    def b(name):
-        return 'b%d_%s' % (len(s['groups']['beard']), name)
-
-    def moustache():
-        mw = hw - 4
-        part = b('moustache')
-        paint[part] = Spec(bands=['H'], front=fill('H', mw, 1), top='H', bottom='h')
-        paint[part + '_end'] = Spec(bands=['H', 'h'], top='H', bottom='h')
-        add(s, Bone('moustache', (0, -hh + m - 1, -hd / 2 - front),
-                    [Box(-mw / 2, 0, -1, mw, 1, 1, part), Box(-mw / 2 - 1, 0, -1, 1, 2, 1, part + '_end'),
-                     Box(mw / 2, 0, -1, 1, 2, 1, part + '_end')], parent='head'))
+    def whiskers(full=False):
+        # Two independently angled wings meet below the nose. On orcs they fit between the tusks.
+        width = 2 if orc else 4 if dwarf or goblin else 3
+        y = -2.86 if orc else lip - (.35 if full else .3)
+        depth = -d / 2 - (1.65 if orc else 0)
+        for side, sign in SIDES:
+            rows = grid('hy!Hyh', 'HyHHHy', 'bHhhHh', '9bhhb9') if full else grid('hHy!yh', 'HyHHhb','bhhhb9')
+            rows = [r[:width + 2] for r in rows]
+            if sign < 0:
+                rows = [r[::-1] for r in rows]
+            p = part(('thick_' if full else 'wing_') + side, Spec(front=rows, bands=['y','H','b'], top='H', bottom='b'))
+            x = -.08 if sign > 0 else .08 - width
+            height = 2 if full else 1
+            boxes = [detailed_box(x, -.58, -1.65 if full else -.9, width, height, height, p, 2)]
+            if not full and not orc and not elven:
+                tip = part('curl', Spec(bands=['y','H','b'], front=['yH','Hh','bb'], top='H', bottom='9'))
+                boxes.append(detailed_box(sign * (width - .22) - .5, -1.25, -.8, 1, 2, 1, tip, 1))
+            add(s, Bone('whisker_' + side, (sign * (.85 if full else .05), y, depth),
+                        boxes, deg(0, 0, sign * (21 if full else 12)), 'head'))
 
     def goatee():
-        part = b('goatee')
-        paint[part] = Spec(bands=['H', 'h'], top='H', bottom='h')
-        gw = 2 if hw % 2 == 0 else 3
-        add(s, Bone('goatee', (0, -hh + m + 1, -hd / 2 - front), [Box(-gw / 2, 0, -1, gw, 2, 1, part)], parent='head'))
+        length = 4 if elven or goblin else 3
+        pattern = grid('bhHyh','hy!Hb','bHHhb','hHyhh','bhHhb')[:length + 1]
+        if dwarf or goblin or orc:
+            pattern[-1] = shade + metal + shine + metal + shade
+        root = part('chin', Spec(front=pattern, bands=['h','H','y','H','h'], bottom='b'))
+        point = part('point', Spec(front=grid('hHy','Hyh','bhb'), bands=['H','h','b']))
+        add(s, Bone('goatee', (0, chin, jaw),
+                    [detailed_box(-2, 0, -1.08, 4, length, 2, root, 1),
+                     detailed_box(-1, length - .19, -.95, 2, 2, 2, point, 1)], deg(-10, 0, 0), 'head'))
 
-    def layer(chops=False):
-        part = b('stubble')
-        paint[part] = stubble_spec(s, m, chops)
-        add(s, Bone('stubble', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, part, 0.25)], parent='head'))
+    def full_beard(cut):
+        fork = cut == 'forked'
+        braid = cut == 'braided'
+        large = cut in ('long', 'huge')
+        if not (orc or beast or goblin):
+            stubble(sides_only=True)
+        if (large or fork or braid) and not (beast or orc or goblin):
+            whiskers(full=True)
+        # Hand-shaded locks converge towards the point. Metal rings follow the local trim.
+        levels = {'short': (2, 1, 1), 'long': (3, 2, 2, 2), 'huge': (4, 3, 3, 2, 1),
+                  'forked': (3,), 'braided': (2, 2)}[cut]
+        texture = ('9bhh996', 'hHyhbhH', 'H!H9hy!', 'hyb9yHH', 'bb6hHhb', '9hH!H9h', 'b!yHbhH')
+        y = 0
+        boxes = []
+        for i, height in enumerate(levels):
+            width = max(2, span - 2 * max(0, i - (cut == 'huge')))
+            extra = 3 if i == 0 else 2
+            if large and i == len(levels) - 2 and not beast:
+                rows = sym(shade + metal + shade + metal, metal + shine + metal + shine,
+                           shade + metal + shade + 'j', '9' + shade + metal + shade, w=width + extra)
+                spec = Spec(front=rows, bands=[shade, shine, metal, shade], bottom='9')
+            else:
+                rows = [mirror_fill(texture[(j + y) % len(texture)], width + extra) for j in range(height + extra)]
+                bands = ['H','y','H','h','b'] if not i else ['H','h','b']
+                spec = Spec(front=rows, bands=bands, top='h', bottom='9')
+            p = part(cut + '_fall%d' % i, spec)
+            thick = 3 if cut == 'huge' or (beast and not i) else 2
+            boxes.append(detailed_box(-width / 2, y, .65 - thick, width, height, thick, p, extra))
+            y += height
+        add(s, Bone('beard', (0, chin, jaw), boxes, deg(-7, 0, 0), 'head'))
+        if fork or braid:
+            for side, sign in (SIDES if fork else [('centre', 0)]):
+                length = 5 if goblin else 7 if fork else 8
+                p = part('plait_' + side, plait(length + 2, BINDINGS[race], sign > 0, double=braid))
+                add(s, Bone('braid_' + side, (sign * (span / 4), y - .23, -.4),
+                            [detailed_box(-1, 0, -1, 2, length, 2, p, 2)], deg(-4, 0, -sign * 12), 'beard'))
 
-    def forked():
-        part = b('top')
-        paint[part] = beard_spec(hw, 3, 5, mouth_row=True)
-        fork = b('fork')
-        paint[fork] = Spec(bands=['H', 'h', 'H', 'h', 'T', 'H', 'h', 'H', 'h'], top='H', bottom='h')
-        add(s, Bone('beard', (0, -hh + m, -hd / 2 - front), [Box(-hw / 2, 0, -1.5, hw, 3, 2, part)], deg(-6, 0, 0), 'head'))
-        for side, sign in SIDES:
-            add(s, Bone('fork_' + side, (sign * hw / 4, 3, -0.5), [Box(-1, 0, -1, 2, 7, 2, fork)], deg(-4, 0, sign * -8),
-                        'beard'))
-
-    def braided():
-        part = b('top')
-        paint[part] = beard_spec(hw, 3, 7, mouth_row=True)
-        knot = b('braid')
-        paint[knot] = Spec(bands=['H', 'h', 'H', 'T', 'H', 'h', 'H', 'T', 'h'], top='H', bottom='h')
-        paint[part + '_low'] = beard_spec(hw - 2, 2, 8)
-        add(s, Bone('beard', (0, -hh + m, -hd / 2 - front), [Box(-hw / 2, 0, -1.5, hw, 3, 2, part),
-                                                              Box(-hw / 2 + 1, 3, -1.5, hw - 2, 2, 2, part + '_low')],
-                    deg(-6, 0, 0), 'head'))
-        add(s, Bone('beard_braid', (0, 5, -0.5), [Box(-1, 0, -1, 2, 8, 2, knot)], deg(-4, 0, 0), 'beard'))
-
-    makers = {
-        'none': (),
-        'stubble': (layer,),
-        'moustache': (moustache,),
-        'goatee': (goatee,),
-        'moustache_goatee': (moustache, goatee),
-        'chops': (lambda: layer(True),),
-        'short': (lambda: stacked(s, paint, b('short'), (hw, hw - 2, hw - 4), (2, 1, 1), m, 2, front),),
-        'long': (lambda: stacked(s, paint, b('long'), (hw, hw - 2, hw - 4, max(2, hw - 6)), (3, 3, 2, 1), m, 2, front),),
-        'forked': (forked,),
-        'braided': (braided,),
-        'huge': (lambda: stacked(s, paint, b('huge'), (hw, hw, hw - 2, hw - 4, max(2, hw - 6)), (3, 3, 3, 2, 2), m, 2,
-                                 front, pitch=-4),),
-    }
-    s['beard_names'] = [name for name in BEARDS if only is None or name in only]
-    for name in s['beard_names']:
-        group(s, 'beard', *makers[name])
+    makers = {'none': (), 'stubble': (stubble,), 'moustache': (whiskers,), 'goatee': (goatee,),
+              'moustache_goatee': (whiskers, goatee), 'chops': (chops,)}
+    for cut in s['beard_names']:
+        group(s, 'beard', *makers.get(cut, (lambda cut=cut: full_beard(cut),)))
 
 
-def no_beard(s):
-    s['beard_names'] = ['none']
-    group(s, 'beard')
+def grooming(s, paint, face, race, female):
+    hair_library(s, paint, race)
+    if not female or race == 'dwarf':
+        beard_library(s, paint, face, race)
+    else:
+        s['beard_names'] = ['none']
+        group(s, 'beard')
 
 
 # Ears and noses ---------------------------------------------------------------------------------------------------
@@ -868,25 +1002,31 @@ def pointed_ears(s, paint, n, length, height, lift, sweep=32, row=None):
     """Elf ears: thin, long, swept back (and up by {lift} degrees) from eye level."""
     hw, hh, hd = s['head']
     part = 'e%d_ear' % n
-    paint[part] = Spec(bands=['s'], side=[('S' + 's' * (length - 2) + 'S'), ('s' + 'S' * (length - 2) + 's')] +
-                       ['s' * length] * (height - 2), top='s', bottom='S')
+    paint[part] = Spec(bands=['s'], side=['s' * length, 'S' + 'r' * (length - 2) + 's'] +
+                       ['S' * length] * (height - 2), top='s', bottom='S')
     for side, sign in SIDES:
         x0 = 0 if sign > 0 else -1
-        add(s, Bone('ear_' + side, (sign * hw / 2, -hh * 0.5 if row is None else -hh + row, 0.5),
-                    [Box(x0, -height + 1, -1, 1, height, length, part)], deg(lift, sign * sweep, 0), 'head'))
+        boxes = [Box(x0, -height + 1, -1, 1, height, length, part)]
+        if length >= 4:
+            paint[part + '_point'] = Spec(bands=['s'], bottom='S')
+            boxes.append(Box(x0, -height + 1, length - 1, 1, 1, 2, part + '_point'))
+        add(s, Bone('ear_' + side, (sign * hw / 2, -hh * 0.5 if row is None else -hh + row, 0),
+                    boxes, deg(lift, sign * sweep, 0), 'head'))
 
 
 def goblin_ears(s, paint, n, length, height, droop=-14, turn=-20):
     """Big goblin ears, standing out sideways (drooping by {droop} degrees)."""
     hw, hh, hd = s['head']
     part = 'e%d_ear' % n
-    inner = 'sS' + 'r' * (length - 4) + 'Ss' if length > 4 else 's' * length
-    paint[part] = Spec(bands=['s'], front=[('sSSS' + 's' * length)[:length]] + [inner] * (height - 2) + ['s' + 'S' * (length - 2) + 's'],
-                       back=fill('S', length, height), top='s', bottom='S')
+    base = length - 2
+    inner = 'S' + 'r' * (base - 2) + 'S'
+    paint[part] = Spec(bands=['s'], front=['s' * base] + [inner] * (height - 2) + ['S' * base], top='s', bottom='S')
+    paint[part + '_tip'] = Spec(bands=['s', 'S'], top='s', bottom='S')
     for side, sign in SIDES:
-        x0 = 0 if sign > 0 else -length
-        add(s, Bone('ear_' + side, (sign * hw / 2, -hh * 0.55, 0.5),
-                    [Box(x0, -height / 2, -1, length, height, 1, part)], deg(0, sign * turn, sign * droop), 'head'))
+        boxes = [Box(0 if sign > 0 else -base, -height / 2, -1, base, height, 1, part),
+                 Box(base if sign > 0 else -length - 1, -height / 2, -1, 3, height - 2, 1, part + '_tip')]
+        add(s, Bone('ear_' + side, (sign * (hw / 2 - 0.3), -hh * 0.54, 0), boxes,
+                    deg(0, sign * turn, sign * droop), 'head'))
 
 
 def animal_ears(s, paint, n, kind):
@@ -895,13 +1035,15 @@ def animal_ears(s, paint, n, kind):
     p = 'e%d_' % n
     paint[p + 'base'] = Spec(bands=['F'], front=grid('FrF', 'FrF', 'FrF')[:2] if kind != 'round' else grid('FrF', 'FFF'),
                              top='F', bottom='F')
-    paint[p + 'mid'] = Spec(bands=['F'], top='F', bottom='F')
+    paint[p + 'mid'] = Spec(bands=['O', 'F', 'F'], top='O', bottom='F')
     paint[p + 'tip'] = Spec(bands=['O'], top='O', bottom='O')
     for side, sign in SIDES:
         if kind == 'pointed':
-            boxes = [Box(-1.5, -2, -0.5, 3, 2, 1, p + 'base'), Box(-1, -3, -0.5, 2, 1, 1, p + 'mid'),
-                     Box(-0.5, -4, -0.5, 1, 1, 1, p + 'tip')]
-            add(s, Bone('ear_' + side, (sign * (hw / 2 - 1.5), -hh, 0.5), boxes, deg(-6, 0, sign * 10), 'head'))
+            paint[p + 'base'] = Spec(bands=['O', 'F', 'F'], front=grid('OrrO', 'FrrF', 'FffF'), top='F')
+            paint[p + 'mid'] = Spec(bands=['O', 'F'], front=grid('OO', 'Fo'), top='O')
+            boxes = [Box(-2, -2.5, -1, 4, 3, 2, p + 'base'), Box(-1, -4.5, -1, 2, 2, 2, p + 'mid'),
+                     Box(-0.5, -5.5, -0.5, 1, 1, 1, p + 'tip')]
+            add(s, Bone('ear_' + side, (sign * (hw / 2 - 1.3), -hh, 0.4), boxes, deg(-13, -sign * 10, sign * 24), 'head'))
         elif kind == 'round':
             boxes = [Box(-1.5, -2, -0.5, 3, 2, 1, p + 'base'), Box(-1, -3, -0.5, 2, 1, 1, p + 'mid')]
             add(s, Bone('ear_' + side, (sign * (hw / 2 - 1.5), -hh, 0.5), boxes, deg(0, 0, sign * 20), 'head'))
@@ -961,8 +1103,15 @@ def accessory_library(s, paint, face):
 
     def nose_ring():
         part = a('ring')
-        paint[part] = Spec(bands=['g'], top='g', bottom='g')
-        add(s, Bone('nose_ring', (0, -hh + e + 2, -hd / 2 - 0.6), [Box(-0.5, 0, -0.5, 1, 1, 1, part)], parent='head'))
+        if face.density > 1:
+            # Below the tip of the longer noses, above the mouth even for the flat profile.
+            paint[part] = Spec(bands=['U', 'g', 'U'], front=grid('g.g', 'w.U', 'Ugw'), top='U', bottom='g')
+            ring_y = -.5 if hh == 8 else (.48 if hh == 7 else .2)
+            ring = detailed_box(-.375, ring_y, -.14, .75, .75, .75, part, 2.25)
+        else:
+            paint[part] = Spec(bands=['g'], top='g', bottom='g')
+            ring = Box(-0.5, 0, -0.5, 1, 1, 1, part)
+        add(s, Bone('nose_ring', (0, -hh + e + 2, -hd / 2 - 0.6), [ring], parent='head'))
 
     def headband():
         part = a('band')
@@ -994,6 +1143,13 @@ def accessory_library(s, paint, face):
 
     def circlet():
         part = a('circlet')
+        if s.get('elf_circlet'):
+            # The gem sits above the eyebrows instead of obscuring them.
+            rim = sym('....gg', 'wgggwj', 'UgwUgj', '....Ug', w=12)
+            paint[part] = Spec(bands=['.', 'g', 'U', '.'], front=rim, top='.', bottom='.')
+            band = detailed_box(-4.625, -hh + .54, -4.625, 9.25, 1.25, 9.25, part, 2.75)
+            add(s, Bone('circlet', (0, 0, 0), [band], parent='head'))
+            return
         front = ''.join('j' if i == (hw - 1) // 2 else 'g' for i in range(hw))
         paint[part] = Spec(bands=['g'], front=[front], top='.', bottom='.')
         add(s, Bone('circlet', (0, 0, 0), [Box(-hw / 2, -hh + 1, -hd / 2, hw, 1, hd, part, 0.65)], parent='head'))
@@ -1029,34 +1185,70 @@ def accessory_library(s, paint, face):
 
 
 # Outfits --------------------------------------------------------------------------------------------------------------
-# Each class wears its own clothes: a layer a quarter of a pixel over the body, arms and legs (the hands stay bare, the
-# base arm shows through), plus the class's own piece. C and c are the first cloth colour, D and d the second, both
-# chosen by the player; T trim, L leather, M metal and g gold come from the race's palette.
+# Class clothes replace the underlying body, arm and leg boxes. Merge the bare hand and foot pixels at
+# generation time so every visible class uses a single opaque layer and keeps the full set of colour masks.
 
 
 def cells(w, h, fn):
     return [''.join(fn(i, j) for i in range(w)) for j in range(h)]
 
 
-def outfit_layers(s, paint, prefix, body=None, arm=None, leg=None):
-    """Adds the clothes layer over the body, both arms and both legs, painted {body}, {arm} and {leg}."""
+def dressed(base, cloth, dims):
+    """Transfer uncovered skin to the outer box, retaining the original palette tokens."""
+    faces = {}
+    for name, _, _, w, h in faces_of(Box(0, 0, 0, *dims, '')):
+        rows = overlay(base.face(name, w, h), [row.replace('.', ' ') for row in cloth.face(name, w, h)])
+        assert all('.' not in row and ' ' not in row for row in rows), (name, rows)
+        faces[name] = rows
+    return Spec(**faces)
+
+
+def outfit_layers(s, paint, prefix, body, arm, leg):
     bw, bh, bd = s['body']
     aw, ah, ad = s['arm']
     lw, lh, ld = s['leg']
-    if body is not None:
-        paint[prefix + '_body'] = body
-        add(s, Bone('jacket', (0, 0, 0), [Box(-bw / 2, 0, -bd / 2, bw, bh, bd, prefix + '_body', LAYER_INFLATE)], parent='body'))
-    if arm is not None:
-        paint[prefix + '_arm'] = arm
-        for side, sign in SIDES:
-            x0 = -(aw - 1) if sign < 0 else -1
-            add(s, Bone('sleeve_' + side, (0, 0, 0), [Box(x0, -2, -ad / 2, aw, ah, ad, prefix + '_arm', LAYER_INFLATE)],
-                        parent=side + '_arm'))
-    if leg is not None:
-        paint[prefix + '_leg'] = leg
-        for side, sign in SIDES:
-            add(s, Bone('pants_' + side, (0, 0, 0), [Box(-lw / 2, 0, -ld / 2, lw, lh, ld, prefix + '_leg', LAYER_INFLATE)],
-                        parent=side + '_leg'))
+    for part, cloth in (('body', body), ('arm', arm), ('leg', leg)):
+        paint[prefix + '_' + part] = dressed(paint[part], cloth, s[part])
+    add(s, Bone('jacket', (0, 0, 0), [Box(-bw / 2, 0, -bd / 2, bw, bh, bd, prefix + '_body', LAYER_INFLATE)], parent='body'))
+    for side, sign in SIDES:
+        x0 = -(aw - 1) if sign < 0 else -1
+        add(s, Bone('sleeve_' + side, (0, 0, 0), [Box(x0, -2, -ad / 2, aw, ah, ad, prefix + '_arm', LAYER_INFLATE)],
+                    parent=side + '_arm'))
+        add(s, Bone('pants_' + side, (0, 0, 0), [Box(-lw / 2, 0, -ld / 2, lw, lh, ld, prefix + '_leg', LAYER_INFLATE)],
+                    parent=side + '_leg'))
+
+
+# Heraldry in a six-pixel field, embroidered on the backs of capes.
+CRESTS = {
+    'human':    ('g gg g', 'gggggg', ' g  g ', ' gggg ', '  gg  '),  # crown
+    'orc':      ('g    g', 'gg  gg', ' gggg ', '  gg  ', ' g  g '),  # tusks
+    'dwarf':    (' gggg ', 'gggggg', '  gg  ', '  gg  ', '  gg  '),  # hammer
+    'beastfolk':('  gg  ', 'g    g', '  gg  ', ' gggg ', ' g  g '),  # paw
+    'elf':      ('  gg  ', ' g  g ', 'g gg g', ' gggg ', '  gg  '),  # leaf
+    'dark_elf': (' g  g ', 'g gg g', ' g  g ', '  gg  ', '  gg  '),  # crystal
+    'goblin':   ('  ggg ', ' g  g ', '  gg  ', ' g g  ', 'g     '),  # key
+    'giant':    ('  gg  ', ' g  g ', 'g gg g', '  gg  ', 'gggggg'),  # peak
+}
+
+
+def tapestry(race, width, length, sacred):
+    cloth, shade, light = ('C', 'c', 'Y') if sacred else ('D', 'd', 'Z')
+    edge = 'U' if sacred else 'K'
+    def weave(i, j):
+        seam = min(i, width - 1 - i)
+        if seam == 0 or j == length - 1:
+            return edge
+        if j == length - 3:
+            return 'g' if sacred else 'v'
+        if j < 2 or seam == 2 and j > 4:
+            return shade
+        if seam == 1 and j < length - 3:
+            return light
+        return cloth
+
+    field = cells(width, length, weave)
+    emblem = [row.replace('g', 'g' if sacred else 'T') for row in CRESTS[race]]
+    return overlay(field, emblem, (width - 6) // 2, 4)
 
 
 def outfit_library(s, paint, race):
@@ -1074,6 +1266,8 @@ def outfit_library(s, paint, race):
         """{rows} down the arm, then the bare hand."""
         rows = list(rows)[:ah - hand]
         rows += [rows[-1]] * (ah - hand - len(rows))
+        if rows[-1] in ('L', 'K'):
+            rows[-3:] = ['v', 'L', 'K']
         return Spec(bands=rows + ['.'] * hand, top=rows[0], bottom='.')
 
     def leg_rows(rows, sole='K'):
@@ -1084,7 +1278,7 @@ def outfit_library(s, paint, race):
         return Spec(bands=rows, top=rows[0], bottom='.' if bare else sole)
 
     def boots_rows(upper, boot='K', cuff='L', height=5):
-        return [upper] * (lh - height) + [cuff] + [boot] * (height - 1)
+        return [upper] * (lh - height) + [cuff] + [boot] * (height - 4) + ['v', boot, 'V']
 
     def belt_at(j, i, leather='L', buckle='M'):
         if j == belt_row:
@@ -1093,19 +1287,38 @@ def outfit_library(s, paint, race):
             return 'K'
         return None
 
-    def robe(name, length, bands, front=None, flare=1):
+    def robe(name, length, bands, front, flare=1):
         top = belt_row + 2
         length = min(length, bh + lh - 1 - top)
         part = name
         bands = (list(bands) + [bands[-1]] * length)[:length]
-        paint[part] = Spec(bands=bands, front=front(bw + 2 * flare, length) if front else None, top=bands[0], bottom='c')
+        width = bw + 2 * flare
+        def folds(grid):
+            width = len(grid[0])
+            # Shade the long folds under the belt and embroider a double hem.
+            rows = []
+            for j, row in enumerate(grid):
+                if j == length - 2:
+                    rows.append(mirror_fill('uTgTutu', width))
+                elif j == length - 1:
+                    rows.append('u' * width)
+                else:
+                    shadow = {'C': 'c', 'D': 'd'}
+                    rows.append(''.join(shadow.get(c, c) if j == 0 or min(i, width - 1 - i) in (0, 2) else c
+                                        for i, c in enumerate(row)))
+            return rows
+        paint[part] = Spec(bands=bands, front=folds(front(width, length)), back=folds(bands_grid(bands, width)),
+                           side=folds(bands_grid(bands, bd + 2 * flare)), top=bands[0], bottom='c')
         skirt(s, top, length, part, flare=flare, name='robe')
-
-    classes = []
 
     # Warrior: a quilted gambeson, leather bracers and boots, one big spiked pauldron.
     def warrior(p):
-        quilt = lambda i, j: belt_at(j, i) or ('c' if j % 3 == 2 or (i % 3 == 1 and j % 3 == 0) else 'C')
+        def quilt(i, j):
+            if j < belt_row and i == j:
+                return 'g' if j == 3 else 'v'
+            if j < belt_row and i == j + 1:
+                return 'K'
+            return belt_at(j, i) or ('c' if j % 3 == 2 or (i % 3 == 1 and j % 3 == 0) else 'C')
         outfit_layers(s, paint, p, body=Spec(bands=['C'] * bh, front=cells(bw, bh, quilt), back=cells(bw, bh, quilt),
                                              side=cells(bd, bh, lambda i, j: belt_at(j, 1) or ('c' if j % 3 == 2 else 'C')),
                                              top='C'),
@@ -1162,10 +1375,11 @@ def outfit_library(s, paint, race):
                                              top='L'),
                       arm=arm_rows(['C'] * (ah - hand - 4) + ['L', 'K', 'L', 'L']),
                       leg=leg_rows(boots_rows('D', height=6)))
-        paint[p + '_quiver'] = Spec(bands=['L', 'K'] + ['L'] * 5 + ['K', 'L'], top='K', bottom='K')
-        paint[p + '_arrows'] = Spec(bands=['W', 'T'], front=grid('WT', 'TW'), top=grid('WT'), bottom='R')
+        paint[p + '_quiver'] = Spec(bands=['v', 'K'] + ['L'] * 5 + ['K', 'L'], top='K', bottom='K',
+                                    back=grid('vgv', 'VKV', 'vLK', 'vLK', 'KgK', 'vLK', 'vLK', 'KKK', 'vLv'))
+        paint[p + '_arrows'] = Spec(bands=['W', 'T', 'R', 'R'], front=grid('WT', 'TW', 'RL', 'RL'), top=grid('WT'), bottom='R')
         add(s, Bone('quiver', (bw / 2 - 2, 1.5, bd / 2 + 0.5), [Box(-1.5, 0, 0, 3, 9, 2, p + '_quiver'),
-                                                                Box(-1, -2, 0.5, 2, 2, 1, p + '_arrows')], deg(0, 0, -20), 'body'))
+                                                                Box(-1, -4, 0.5, 2, 4, 1, p + '_arrows')], deg(0, 0, -20), 'body'))
 
     # Ranger: a hooded cloak over a belted tunic.
     def ranger(p):
@@ -1174,10 +1388,16 @@ def outfit_library(s, paint, race):
                       arm=arm_rows(['C'] * (ah - hand - 2) + ['L', 'L']),
                       leg=leg_rows(boots_rows('D', height=5)))
         front = ['D' * hw] + ['D' + '.' * (hw - 2) + 'D'] * (hh - 2) + ['D' * 2 + '.' * (hw - 4) + 'D' * 2]
-        paint[p + '_hood'] = Spec(front=front, side=fill('D', hd, hh), back=fill('D', hw, hh), top='D', bottom='.')
-        add(s, Bone('hood', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, hd, p + '_hood', 1.0)], parent='head'))
+        # Leave room for the rear hair layer without moving the opening over the face.
+        depth = hd + 1
+        back = cells(hw, hh, lambda i, j: 'd' if j == hh - 1 or i == hw // 2 else
+                     'Z' if j == hh - 2 or i == hw // 2 - 1 else 'D')
+        side = fill('D', depth, hh - 2) + ['Z' * depth, 'd' * depth]
+        paint[p + '_hood'] = Spec(front=front, side=side, back=back, top='D', bottom='.')
+        add(s, Bone('hood', (0, 0, 0), [Box(-hw / 2, -hh, -hd / 2, hw, hh, depth, p + '_hood', 1.0)], parent='head'))
         length = bh + lh - 4
-        paint[p + '_cloak'] = Spec(bands=['D'] * (length - 1) + ['d'], front=fill('d', bw + 2, length), top='D', bottom='d')
+        paint[p + '_cloak'] = Spec(bands=['D'] * (length - 1) + ['d'], front=fill('d', bw + 2, length),
+                                   back=tapestry(race, bw + 2, length, False), top='D', bottom='d')
         cloak(s, length, p + '_cloak', flare=1)
 
     # Assassin: dark close-fitting clothes with crossed straps, wrapped forearms and shins, a mask over the face.
@@ -1247,15 +1467,22 @@ def outfit_library(s, paint, race):
                 return b
             if j == 0:
                 return 'g'
-            if not back and ((abs(i - mid) < 1 and 2 <= j <= 6) or (j == 4 and abs(i - mid) < 2.6)):
-                return 'g'
-            return 'N' if j > belt_row else 'M'
+            if not back:
+                radius = abs(i - mid) + abs(j - 4)
+                if radius < 1:
+                    return 'j'
+                if radius < 2 or (radius < 3 and (j == 4 or abs(i - mid) < 1)):
+                    return 'g'
+            if j >= belt_row - 1 or i in (0, bw - 1):
+                return 'N'
+            return 'i' if j == 1 or i == 1 else 'M'
         outfit_layers(s, paint, p, body=Spec(bands=['M'] * bh, front=cells(bw, bh, plate), back=cells(bw, bh, lambda i, j: plate(i, j, True)),
                                              top='M'),
                       arm=arm_rows(['M'] * ((ah - hand) // 2 - 1) + ['N'] + ['M'] * 8 + ['g']),
                       leg=leg_rows(['D'] * (lh - 7) + ['M', 'N', 'M', 'M', 'M', 'M', 'N'], sole='N'))
         length = bh + lh - 4
-        paint[p + '_cape'] = Spec(bands=['C'] * (length - 1) + ['T'], front=fill('c', bw + 2, length), top='C', bottom='T')
+        paint[p + '_cape'] = Spec(bands=['C'] * (length - 1) + ['T'], front=fill('c', bw + 2, length),
+                                  back=tapestry(race, bw + 2, length, True), top='C', bottom='T')
         cloak(s, length, p + '_cape', name='cape')
         paint[p + '_pauldron'] = Spec(bands=['M', 'M', 'g'], top=cells(aw + 1, ad + 1, lambda i, j: 'g' if i in (0, aw) else 'M'),
                                       bottom='N')
@@ -1306,9 +1533,19 @@ def outfit_library(s, paint, race):
 
     makers = dict(warrior=warrior, knight=knight, archer=archer, ranger=ranger, assassin=assassin, mage=mage,
                   sorcerer=sorcerer, paladin=paladin, cleric=cleric, druid=druid)
+
+    def make_outfit(name, n):
+        prefix = 'o%d' % n
+        makers[name](prefix)
+        material = 'plate' if name in ('knight', 'paladin') else 'hide'
+        toe(s, paint, {'goblin': 'bare', 'beastfolk': 'paw'}.get(race, material), prefix + '_toe', layer=True)
+        if name in ('mage', 'cleric', 'sorcerer'):
+            bands = ['c', 'C', 'C', 'T', 'u'] if name != 'sorcerer' else ['d', 'D', 'D', 'C', 'c']
+            arm_guards(s, paint, bands, ah - hand - 5, grow=2, part=prefix + '_cuff')
+
     for name in CLASSES:
         n = len(s['groups']['outfit'])
-        group(s, 'outfit', lambda name=name, n=n: makers[name]('o%d' % n))
+        group(s, 'outfit', lambda name=name, n=n: make_outfit(name, n))
 
 
 # =====================================================================================================================
@@ -1319,10 +1556,10 @@ def outfit_library(s, paint, race):
 
 FACE_KINDS = ('marks', 'brows', 'eyes', 'mouth')
 
-EYES = (('normal', {0: ' WE '}), ('dark', {0: ' EE '}), ('big', {0: ' WE ', 1: ' EE '}), ('small', {0: '  E '}),
+EYES = (('normal', {0: ' We '}), ('dark', {0: ' EE '}), ('big', {0: ' WE ', 1: ' EE '}), ('small', {0: '  E '}),
         ('side', {0: ' EW '}), ('wide', {0: 'WE  '}), ('close', {0: '  WE'}), ('tired', {0: ' WE ', 1: ' XX '}),
-        ('lined', {0: 'kWE '}), ('glow', {0: ' GG '}), ('narrow', {0: ' XE '}))
-GOBLIN_EYES = (('normal', {0: '  GG ', 1: ' SGP '}), ('round', {0: '  GG ', 1: '  GP '}), ('dull', {0: '  EE ', 1: '  EP '}),
+        ('lined', {0: 'kWE '}), ('glow', {0: ' eG '}), ('narrow', {0: ' XE '}))
+GOBLIN_EYES = (('normal', {0: ' GGP ', 1: ' SGe '}), ('round', {0: '  GG ', 1: '  GP '}), ('dull', {0: '  EE ', 1: '  EP '}),
                ('huge', {0: ' GGG ', 1: ' GGP '}), ('small', {0: '   G ', 1: '  GP '}), ('squint', {0: '  XX ', 1: '  GP '}),
                ('wide', {0: ' GG  ', 1: ' GP  '}))
 BEAST_EYES = (('normal', {0: ' EP '}), ('round', {0: ' EE '}), ('big', {0: 'EEP '}), ('glow', {0: ' GP '}),
@@ -1335,7 +1572,7 @@ BEAST_BROWS = (('normal', {0: ' ff '}), ('dark', {0: ' OO '}), ('thick', {0: 'ff
 MOUTHS = (('normal', {0: '   m'}), ('lips', {0: '   l'}), ('wide', {0: '  mm'}), ('smile', {0: '  m ', 1: '   m'}),
           ('frown', {0: '   m', 1: '  m '}), ('grin', {0: ' mtt'}), ('fangs', {0: '  mm', 1: '  t '}),
           ('open', {0: '  mm', 1: '  mm'}), ('full', {0: '  ll', 1: '   l'}))
-GOBLIN_MOUTHS = (('grin', {0: ' Skkk', 1: '  ktk'}), ('smile', {0: '  kkk', 1: '   tk'}), ('closed', {0: ' Skkk'}),
+GOBLIN_MOUTHS = (('grin', {0: '  kkk', 1: '  tSS'}), ('smile', {0: '  kkk', 1: '   tk'}), ('closed', {0: ' Skkk'}),
                  ('fang', {0: '   kk', 1: '   kt'}), ('teeth', {0: ' kkkk', 1: ' tktk'}), ('small', {0: '    k'}))
 MARKS = (('none', {}),
          ('freckles', {('e', 1): 'S S  S S', ('e', 2): ' S    S '}),
@@ -1371,14 +1608,17 @@ def widen_row(row, w):
 
 
 class Face:
-    def __init__(self, w, h, eye, brow, mouth, base='s', eyes=EYES, brows=BROWS, mouths=MOUTHS, marks=MARKS, raw=()):
-        self.w, self.h, self.eye, self.brow, self.mouth, self.base = w, h, eye, brow, mouth, base
+    def __init__(self, w, h, eye, brow, mouth, base='s', eyes=EYES, brows=BROWS, mouths=MOUTHS, marks=MARKS, raw=(), density=1):
+        # Keep attachment anchors in model units, even for higher resolution artwork.
+        self.w, self.h, self.density = w * density, h * density, density
+        self.eye, self.brow, self.mouth, self.base = eye, brow, mouth, base
         self.sets = dict(marks=marks, brows=brows, eyes=eyes, mouth=mouths)
         self.raw = raw  # kinds whose halves are already ten pixels wide
 
     def anchor(self, key):
         name, offset = key
-        return dict(e=self.eye, b=self.brow, m=self.mouth, c=self.h - 1, t=0)[name] + offset
+        return dict(e=self.eye * self.density, b=self.brow * self.density, m=self.mouth * self.density,
+                    c=self.h - 1, t=0)[name] + offset
 
     def stamps(self, kind):
         """Every stamp of {kind}: a grid of the face's size, ' ' where it leaves the face alone."""
@@ -1390,7 +1630,8 @@ class Face:
                     r, full = self.anchor(key), widen_row(text, self.w)
                 else:
                     anchor = dict(brows=self.brow, eyes=self.eye, mouth=self.mouth)[kind]
-                    r, full = anchor + key, widen_half(text, self.w, kind in self.raw)
+                    r = anchor * self.density + key
+                    full = text if len(text) == self.w else widen_half(text, self.w, kind in self.raw)
                 if 0 <= r < self.h:
                     for i, ch in enumerate(full):
                         if ch != ' ':
@@ -1416,6 +1657,7 @@ def blank_face(face, token='s'):
 def face_atlas(model, palette, custom):
     """The stamps of every kind, one row per kind (marks, brows, eyes, mouth), one column per choice."""
     face = model.face
+    assert face_rect(model)[2:] == (face.w, face.h), model.key
     columns = max(face.count(kind) for kind in FACE_KINDS)
     img = Image.new('RGBA', (face.w * columns, face.h * len(FACE_KINDS)), (0, 0, 0, 0))
     mask = Image.new('RGBA', img.size, (0, 0, 0, 0))
@@ -1437,7 +1679,8 @@ def face_atlas(model, palette, custom):
 # build()). Faces are bare: the stamps draw eyes, brows and mouth.
 
 EVERYDAY = {'belt', 'skirt', 'cloak', 'hood', 'mantle', 'pauldron_right', 'pauldron_left', 'bracer_right', 'bracer_left',
-            'boot_right', 'boot_left'}
+            'boot_right', 'boot_left', 'cape', 'cowl', 'brooch', 'tasset', 'shoulder_right', 'shoulder_left',
+            'apron', 'spike', 'guard_right', 'guard_left'}
 
 
 def ear_choices(s, makers):
@@ -1466,34 +1709,65 @@ def human(sex):
     s = humanoid((8, 8, 8), (8, 12, 4), (3 if female else 4, 12, 4), (4, 12, 4))
     paint = {}
     face = Face(8, 8, eye=4, brow=3, mouth=6)
-    paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
-    hair_library(s, paint)
-    beard_library(s, paint, face) if not female else no_beard(s)
+    paint['head'] = head_spec(grid('SSSSSSSS', 'SssssssS', 'Ssssssss', 'ssssssss', 'ssssssss',
+                                   'SssSSssS', 'SssssssS', 'SSssssSS'), 8, 8, 8)
+    grooming(s, paint, face, 'human', female)
     nose_library(s, paint, face, [None, (2, 1, 1, 0), (2, 2, 1, 0), (1, 1, 1, 0), (3, 2, 1, 0), (2, 3, 1, -8)])
     humanlike_ears(s, paint, face)
     if not female:
         belt(s, 9)
-        skirt(s, 11, 3, 'tunic_tail', flare=0.5)
-        paint['body'] = tunic_body(8, 12, 4, 9)
-        paint['tunic_tail'] = Spec(bands=['C', 'C', 'T'], top='C', bottom='c')
-        paint['arm'] = arm_spec(12, extra={0: 'C'})
-        paint['leg'] = leg_spec(12, top='D', boot_rows=5)
+        skirt(s, 11.55, 3, 'tunic_tail', flare=0.5)
+        # Short, lined travelling coat with a diagonal baldric.
+        paint['body'] = Spec(bands=['c', 'C', 'C', 'C', 'c', 'C', 'C', 'c', 'x', 'L'],
+                             front=grid('vLTssTcC', 'KvLTTCYC', 'cKvLgCCc', 'CcKvLxCC', 'YCcKgLCC',
+                                        'CCccKvLC', 'cYCcxKvL', 'CCccCCKV', 'xcxxxccx', 'KKKKKKKK',
+                                        'cccxxccc', 'CYCccCYC'),
+                             back=grid('ccTTTTLv', 'CYccccvK', 'CCCCCvKc', 'cCCCvKCC', 'CCCvKCCY',
+                                       'CCvKCCCC', 'CvKcCCcC', 'vKcCCCCc', 'Kxxxxxxx', 'KKKKKKKK',
+                                       'cccxxccc', 'CYCCCCYC'), top='C')
+        paint['tunic_tail'] = Spec(bands=['c', 'C', 'u'], front=grid('ccccxcccc', 'CYCcxcCYC', 'TTTu.uTTT'),
+                                   back=grid('ccccccccc', 'CYCcccCYC', 'uTTTuTTTu'), top='C', bottom='c')
+        paint['arm'] = Spec(bands=['Y', 'C', 'c', 'C', 'C', 'c', 'T', 'L', 'K', 'S', 's', 's'],
+                            front=grid('CYYC', 'CCCY', 'cCCC', 'YCCc', 'CCcC', 'xccx', 'uTTu', 'LvLg', 'KKKK',
+                                       'SSSS', 'ssss', 'sSsS'), bottom='S')
+        paint['leg'] = leg_spec(12, top='D', boot_rows=5, front=grid('dddd', 'DDdd', 'ZDDd', 'DDDD', 'dDDD',
+                                                                     'DddD', 'DdDD', 'LLLL', 'KKKK', 'vLKg', 'KLLK', 'VVVV'))
         boots(s, 5)
     else:
         belt(s, 7, 'sash')
         skirt(s, 9, 9, 'dress', flare=1)
-        paint['body'] = Spec(bands=['C'] * 12,
-                             front=sym('TTsss', 'CTTss', 'CCTsT', 'CCCTu', 'CCCCT', 'CCCCu', 'CCCCT',
-                                       'CCCCC', 'CCCCC', 'CCCCC', 'CCCCC', 'CCCCC', w=8),
-                             back=sym('CCTTT', 'CCCCC', *(['CCCCC'] * 10), w=8), top='C')
-        paint['sash'] = Spec(bands=['T', 'u'], front=sym('TTTT', 'uuuu', w=8), top='T')
-        paint['dress'] = Spec(bands=['C'] * 8 + ['T'],
-                              front=sym('CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'CCAAA', 'TTTTT', w=10),
+        paint['body'] = Spec(bands=['c', 'C', 'C', 'Y', 'C', 'c', 'L', 'K'],
+                             front=grid('TssssssT', 'CTTssTTC', 'cLTTTTLc', 'CLvRRvLC', 'CKLRRLKC', 'cLvRRvLc',
+                                        'cKLLLLKc', 'KKKKKKKK', 'KKKKKKKK', 'ccaAAacc', 'CCaAAaCC', 'CCaAAaCC'),
+                             back=grid('CCTTTTCC', 'YCCCCCCY', 'CLvCCvLC', 'CCvLLvCC', 'CCKvvKCC', 'CvLccLvC',
+                                       'LKCCCCKL', 'KKKKKKKK', 'KKKKKKKK', 'cccccccc', 'CYCccCYC', 'CYCCCCYC'), top='C')
+        paint['sash'] = Spec(bands=['L', 'K'], front=grid('vLLgwLLv', 'KKKUUKKK'), top='L')
+        paint['dress'] = Spec(bands=['x', 'c', 'C', 'C', 'Y', 'C', 'c', 'u', 'T'],
+                              front=sym('xcaAa', 'cCaAA', 'CYaAA', 'cCaAA', 'CCaAA', 'cYaAA', 'CCaTT', 'ccaaa', 'TuTTu', w=10),
+                              back=sym('xxxxx', 'cCcCc', 'CCcCY', 'CYcCC', 'CCcCc', 'CcCYC', 'CcCCC', 'cuuuc', 'TTuTT', w=10),
                               top='C', bottom='c')
-        paint['arm'] = arm_spec(12, cuff='T', extra={0: 'C'})
+        paint['arm'] = Spec(bands=['Y', 'C', 'c', 'C', 'C', 'c', 'u', 'T', 'K', 'S', 's', 's'], bottom='S')
         paint['leg'] = leg_spec(12, top='d', boot_rows=3)
-    paint.setdefault('belt', belt_spec(8, 4))
-    paint['boot'] = Spec(bands=['L', 'K'], top='L')
+        bell_hem(s, paint, 'dress', 5)
+        arm_guards(s, paint, ['c', 'C', 'Y', 'C', 'c', 'T'], -0.25, grow=2, name='shoulder')
+        paint['guard'].front = grid('ccCcc', 'cCYCc', 'CYCYC', 'cCYCc', 'ccCcc', 'TuTuT')
+    if not female:
+        # A folded travelling cloak with a short, off-centre fall and a brass pin.
+        add(s, Bone('cowl', (0, 0, 0), [Box(-5, -0.65, -3.2, 10, 3, 7, 'cowl')], parent='body'))
+        paint['cowl'] = Spec(bands=['J', 'J', 'I'], front=grid('JJJJIIJJJJ', 'IJJJJIJwgJ', 'IIIIIJIUgI'),
+                             top='J', bottom='I')
+        add(s, Bone('cape', (0, 0, 2.5), [Box(-2, 0, 0, 8, 14, 1, 'cape')], deg(12, 0, -6), 'body'))
+        paint['cape'] = Spec(bands=['I'], back=grid('IIIIIJII', 'JJIIJIJJ', 'JIJJIJJI', 'IIJJIJJI',
+                                  'IJJJIJJI', 'IJJJIJIJ', 'IJJIJJIJ', 'IJJIJJIJ', 'IJJIJJIJ', 'IJJIJJIJ',
+                                  'IJJIJJIJ', 'IJJJJJJI', 'IuTTTTuI', 'IIJIIJII'), top='I', bottom='I')
+        arm_guards(s, paint, ['K', 'v', 'L', 'K'], 5, part='vambrace')
+        paint['vambrace'].front = grid('KKKKK', 'vLLvg', 'LLLKg', 'KKKKK')
+    paint.setdefault('belt', Spec(bands=['L', 'K'], front=grid('vLLwgLLv', 'KKKUUKKK'), top='L'))
+    paint['boot'] = Spec(bands=['v', 'K'], front=['vLLv', 'KLgK'], top='L')
+    # Attach the pouch to the existing belt so the class outfits hide it with the belt.
+    waist = next(bone for bone in s['bones'] if bone.name == 'belt')
+    waist.boxes.append(Box(-4, -0.2, -4, 3, 3, 2, 'pouch'))
+    paint['pouch'] = Spec(bands=['v', 'K', 'L'], front=grid('vvL', 'KgK', 'LLK'), top='L', bottom='V')
     return s, paint, face
 
 
@@ -1503,11 +1777,10 @@ def elf(sex, dark=False):
     paint = {}
     face = Face(8, 8, eye=4, brow=3, mouth=6)
     paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
-    hair_library(s, paint, tie='g' if not dark else 'M', bead='g')
-    no_beard(s)
+    grooming(s, paint, face, 'dark_elf' if dark else 'elf', female)
     nose_library(s, paint, face, [None, (1, 1, 1, 0), (2, 1, 1, 0), (2, 2, 1, -6)])
-    lift = 32 if not dark else 24
-    ear_choices(s, [lambda n: pointed_ears(s, paint, n, 5, 2, lift, 30),
+    lift = 38 if not dark else 15
+    ear_choices(s, [lambda n: pointed_ears(s, paint, n, 5, 2, lift, 48 if dark else 40),
                     lambda n: pointed_ears(s, paint, n, 3, 2, 20, 24),
                     lambda n: pointed_ears(s, paint, n, 7, 2, 44, 26),
                     lambda n: pointed_ears(s, paint, n, 5, 2, -16, 34)])
@@ -1516,121 +1789,667 @@ def elf(sex, dark=False):
         hood(s)
         belt(s, 8)
         skirt(s, 10, 4, 'tunic_tail', flare=0.5)
-        paint['body'] = Spec(bands=['C'] * 11,
-                             front=sym('CTss', 'CCTs', 'CCCT', 'CCCT', 'CCCu', 'CCCT', 'CCCu', 'CCCT', 'CCCC', 'CCCC', 'CCCC', w=7),
-                             back=fill('C', 7, 11), top='C')
+        paint['body'] = Spec(bands=['C'] * 11, back=fill('C', 7, 11), top='C')
         paint['tunic_tail'] = Spec(bands=['C', 'C', 'C', 'T'], front=sym('CCCT', 'CCCT', 'CCCT', 'TTTT', w=8), top='C', bottom='c')
-        paint['arm'] = arm_spec(13, cuff='L', hand_rows=3, cuff_rows=4, extra={0: 'C', 9: 'K'})
         paint['leg'] = leg_spec(13, top='D', boot_rows=7, cuff='L')
         boots(s, 7)
     else:
         belt(s, 6, 'sash')
         skirt(s, 8, 11, 'dress', flare=1)
-        paint['body'] = Spec(bands=['C'] * 11,
-                             front=sym('TTss', 'CTTs', 'CCTT', 'CCCT', 'CCCC', 'CCCC', 'CCCC', 'CCCC', 'CCCC', 'CCCC', 'CCCC', w=7),
-                             back=sym('CTTT', *(['CCCC'] * 10), w=7), top='C')
+        paint['body'] = Spec(bands=['C'] * 11, back=sym('CTTT', *(['CCCC'] * 10), w=7), top='C')
         paint['sash'] = Spec(bands=['T', 'u'], front=sym('TTTj', 'uuuu', w=7), top='T')
         paint['dress'] = Spec(bands=['C'] * 9 + ['T', 'u'],
                               front=sym('CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'CCCCT', 'TTTTT', 'uuuuu', w=9),
                               top='C', bottom='c')
-        paint['arm'] = arm_spec(13, cuff='T', hand_rows=3, cuff_rows=2, extra={0: 'C'})
         paint['leg'] = leg_spec(13, top='D', boot_rows=4, cuff='L')
+    # An over-robe fitted across the shoulders, with a raised clasp at the throat.
+    if female:
+        bell_hem(s, paint, 'dress', 4)
+        paint['dress'].front = sym('ccccc', 'cCTuT', 'cCCTT', 'cCYCg', 'CCcCT', 'cCCYT', 'CCcCT', w=9)
+    else:
+        next(b for b in s['bones'] if b.name == 'cloak').rotation = deg(10, 0, 0)
+    if dark:
+        # Folded gorget and tall, wing-like pauldrons.
+        paint['gorget'] = Spec(bands=['N', 'd', 'D'], front=grid('NMMNNMMN', 'DNijjiND', 'ddNTTNdd'), top='N')
+        add(s, Bone('cowl', (0, 0, 0), [Box(-4, -0.8, -3.15, 8, 3, 6, 'gorget')], parent='body'))
+        paint['pauldron'] = Spec(bands=['M', 'N', 'D', 'd'], front=grid('ziMMz', 'NMjMN', 'dNTNd', 'ddNdd'), top='M')
+        pauldrons(s, grow=2, height=4)
+        for pad, (_, sign) in zip(s['bones'][-2:], SIDES):
+            pad.rotation = deg(0, 0, -sign * 24)
+            pad.pivot = (pad.pivot[0] + 0.35 * sign, -1.8, 0)
+        paint['arm'] = Spec(bands=['N', 'z', 'D', 'd', 'C', 'C', 'N', 'M', 'z', 'N', 'S', 's', 's'])
+        paint['body'].front = sym('dDMD', 'DdNT', 'CDdM', 'cCDj', 'CcDM', 'cCdN', 'ccDD', 'NdDN', 'dddd', 'cdDd', 'uTTu', w=7)
+        paint['tasset'] = Spec(bands=['D', 'd'], front=grid('NNMNN', 'dNjNd', 'CdidC', 'CNdNC', 'cNdNc', 'dNMNd', '.zjz.', '..z..'))
+        add(s, Bone('tasset', (0, 7.85 if female else 9.8, -2.85 if female else -2.35), [Box(-2.5, 0, -1, 5, 8, 1, 'tasset')],
+                    deg(-8, 0, 0), 'body'))
+    else:
+        paint['leaf'] = Spec(bands=['Q', 'Q', 'q', 'T'], front=grid('QQgQQ', 'QqTqQ', 'TQqQT', 'qTuTq'),
+                             back=grid('QQgQQ', 'QqTqQ', 'TQqQT', 'qTuTq'), top='Q')
+        pauldrons(s, 'leaf', grow=2, height=4)
+        for pad, (_, sign) in zip(s['bones'][-2:], SIDES):
+            pad.rotation = deg(0, 0, sign * 18)
+            pad.pivot = (pad.pivot[0], -1.35, 0)
+        paint['leaf_pin'] = Spec(bands=['Q', 'T', 'q'], front=grid('QTTTQ', 'TgjgT', 'qTuTq'))
+        add(s, Bone('brooch', (0, 0.2, -2.2), [Box(-2.5, 0, -1, 5, 3, 1, 'leaf_pin')], parent='body'))
+        paint['arm'] = Spec(bands=['Q', 'q', 'C', 'Y', 'c', 'C', 'T', 'L', 'K', 'g', 'S', 's', 's'])
+        paint['body'].front = sym('QqTg', 'CQqT', 'CCQT', 'cCCT', 'CcCg', 'cYCT', 'CcCT', 'cccu', 'CCCC', 'CCCT', 'cuTT', w=7)
     paint['belt'] = belt_spec(7, 4, buckle='M' if dark else 'g')
     paint['boot'] = Spec(bands=['L', 'K'], top='L')
     paint['cloak'] = Spec(bands=['Q'] * 16 + ['q'], front=fill('q', 9, 17),
-                          back=[('Q' if j < 15 else 'q') * 9 if j % 5 else 'QQQQQQQQQ' for j in range(16)] + ['TqTqTqTqT'],
+                          back=tapestry('dark_elf' if dark else 'elf', 9, 17, False),
                           top='Q', bottom='q')
     paint['hood'] = Spec(bands=['Q', 'Q', 'q'], back=grid('QQQQQQ', 'QqQQqQ', 'qqqqqq'), top='Q', bottom='q')
     return s, paint, face
 
 
+def dwarf_portraits():
+    """Half rows are reflected, full rows allow directional glances, glints and one-sided scars.
+    Keep each list in save order. Offsets are texels from the (model-space) feature anchor."""
+    def stamp(name, start=0, *rows):
+        assert all(len(row) in (9, 18) for row in rows), (name, rows)
+        return name, dict(enumerate(rows, start))
+
+    def mark(name, top=0, *rows):
+        _, pattern = stamp(name, top, *rows)
+        return name, {('t', y): row if len(row) == 18 else mirror_fill(row, 18) for y, row in pattern.items()}
+
+    # Warm lashes, tinted irises, a shaded top edge and a pinpoint of light.
+    eyes = (
+        stamp('normal', 0, '...6kk6..', '...W@1W....W1@W...', '...W2EW..'),
+        stamp('dark', 0, '..6kkk6..', '...1@P1....1P@1...', '...e1Ee..'),
+        stamp('big', -1, '...6kk6..', '..kW1P1W.', '..6W@P1W..W@P1W6..', '...W2EGW.', '....eG...'),
+        stamp('small', 0, '...666...', '...W1e...', '....G....'),
+        stamp('side', 0, '..6kkk6..', '..@1WWW....@1WWW..', '..2EWW.....2EWW...'),
+        stamp('wide', 0, '..kk66...', '..W@1W......W@1W..', '..W2EW...'),
+        stamp('close', 0, '....66kk.', '....W@1W..W1@W....', '....W2EW.'),
+        stamp('tired', 0, '.....SS..', '..66kk6..', '...WE1W..', '...SXXS..'),
+        stamp('lined', -1, '..6......', '..kkkk6..', '..kW@1W....W1@Wk..', '...62E6..'),
+        stamp('glow', 0, '...6kk6..', '..W2@GW....W2@GW..', '...G2@W..', '....2G...'),
+        stamp('narrow', 0, '..6k6....', '...W1k6..', '....2eW..'),
+        stamp('clear', 0, '..66kk6..', '...W@P1....1@PW...', '...W2E1..', '....G2...'),
+        stamp('almond', 0, '..6kk6...', '...W@1k....k1@W...', '....2EW..'),
+        stamp('winged', -1, '.6.k.....', '..kkkk6..', '...k@1W....W1@k...', '....2eW..'),
+        stamp('laughing', 0, '....66...', '..6k..k..', '...S...6.'),
+    )
+    brows = (
+        stamp('normal', -1, '...hb....', '..h..bbh.'),
+        stamp('thick', -1, '...hbbh..', '..hbbbbh.'),
+        stamp('light', 0, '...hh9h..'),
+        stamp('angry', -1, '..hb.....', '....bb...', '......bb.'),
+        stamp('worried', -1, '.....hbh.', '...hb....', '..h......'),
+        stamp('arched', -1, '...hbb...', '..b...hh.'),
+        stamp('unibrow', -1, '...hbh...', '..hbbbbbh', '........b'),
+        stamp('short', 0, '....bbb..'),
+        stamp('none'),
+        stamp('soft', 0, '...Hhh...'),
+        stamp('tapered', -1, '..Hhbb...', '......bh.'),
+        stamp('angled', -1, '..Hbb....', '.....bb..', '.......h.'),
+    )
+    mouths = (
+        stamp('normal', 0, '.......m7', '........4'),
+        stamp('lips', 0, '......5l7', '.......34'),
+        stamp('wide', 0, '.....m777', '.......rr'),
+        stamp('smile', -1, '.....7...', '......775', '........3'),
+        stamp('frown', 0, '.......77', '......7..'),
+        stamp('grin', -1, '....7....', '.....7ttt', '......553'),
+        stamp('fangs', 0, '.....7t88', '......t5l'),
+        stamp('open', -1, '.......55', '.......88', '.......5l'),
+        stamp('full', -1, '.......l.', '......577', '.......l3'),
+        stamp('gentle', -1, '......l..', '.......75', '........4'),
+        stamp('rose', 0, '.......l5', '........3'),
+        stamp('berry', 0, '......775', '.......5l'),
+        stamp('bright', -1, '.....5...', '......8tt', '.......5l'),
+    )
+    marks = (
+        mark('none'),
+        mark('freckles', 11, '...X..S....S..X...', '..S..X......X..S..', '....S........S....'),
+        mark('blush', 11, '...44r...', '..4rrr4..', '...44....'),
+        mark('scar_eye', 3, '...............5..', '..............5r..', '..............5...',
+             '.............5....', '.............l....', '.............5....', '............5.....',
+             '............5.....', '...........5r.....', '...........l......', '..........5.......'),
+        mark('scar_cheek', 11, '.....l4...........', '....5r............', '...5r.............', '..l...............'),
+        mark('war_paint', 11, '..ppp++..', '..+pp....', '...p.....', '...-.....'),
+        mark('forehead', 3, '........+', '.......p.', '......p.g', '.......p.', '........-'),
+        mark('stripes', 4, '...+.....', '...p.....', '...p.....', '...-.....', '...p.....',
+             '...p.....', '...p.....', '...p.+...', '...p.p...', '...-.p...', '.....-...'),
+        mark('chin', 16, '......p.+', '.......-p'),
+        mark('mole', 12, '.............8....'),
+        mark('claws', 10, '.....5............', '....l..5..........', '...5r.l...........',
+             '..5r.5............', '....5.............'),
+        mark('shadow', 7, '..+pp++..', '.-pppp+..', '..p......', '...+.....'),
+        mark('flush', 11, '..44r4...', '..4rlr4..', '....4....'),
+        mark('sun_kissed', 11, '..4Xrr4....4rrX4..', '..rr4X4....4X4rr..', '...S4........4S...'),
+    )
+    return Face(9, 9, eye=4, brow=3, mouth=7, eyes=eyes, brows=brows, mouths=mouths, marks=marks, density=2)
+
+
+# Portrait artwork. The original choice names stay in save order. Each row describes a half face,
+# except where light or an asymmetrical feature calls for the full width.
+def portrait_stamps(race, female, face, width, height):
+    template = dwarf_portraits()
+    # The UV net of a box grows by the same amount on all three axes. Non-square heads get
+    # one more vertical texel than twice the physical height. Bone anchors stay in model units.
+    face.w, face.h, face.density = 2 * width, height + width, 2
+    face.raw = ()
+    eye = 6 if race == 'goblin' else 5 if race == 'beastfolk' else 7 if height == 8 else 8
+    mouth = 13 if height == 8 else 14
+    elf = race in ('elf', 'dark_elf')
+    features = {}
+    for kind in FACE_KINDS:
+        # Reuse the common shapes in face space, keeping the eyes, lips and chin registered separately.
+        stamps = {}
+        for name, pattern in template.sets[kind]:
+            rows = {}
+            for offset, text in pattern.items():
+                row = text if len(text) == 18 else mirror_fill(text, 18)
+                if width == 8:
+                    row = row[1:-1]
+                elif width == 10:
+                    row = '.' + row + '.'
+                if kind == 'marks':
+                    y = offset[1]
+                    y += face.h - 18 if name == 'chin' else (0 if name == 'forehead' else eye - 8)
+                else:
+                    y = {'eyes': eye, 'brows': eye - 2, 'mouth': mouth}[kind] + offset
+                rows[y] = row
+            stamps[name] = rows
+        features[kind] = stamps
+
+    def draw(kind, name, y, *rows):
+        assert all(len(row) in (width, 2 * width) for row in rows), (race, name, rows)
+        features[kind][name] = {j: row if len(row) == 2 * width else mirror_fill(row, 2 * width)
+                               for j, row in enumerate(rows, y)}
+
+    def eyes(name, *rows, shift=0):
+        draw('eyes', name, eye + shift, *rows)
+
+    def brows(name, *rows, shift=0):
+        draw('brows', name, eye - 2 + shift, *rows)
+
+    def lips(name, *rows, shift=0):
+        draw('mouth', name, mouth + shift, *rows)
+
+    def mark(name, y, *rows):
+        draw('marks', name, y, *rows)
+
+    if width == 8:
+        # Keep both pupils inside the strip left clear by the hair caps.
+        eyes('wide', '.6kk6...', '..@1W...', '..2EW...')
+        eyes('side', '..6kk6..', '..@1WW....@1WW..', '..2EWW....2EWW..')
+        eyes('big', '...kk6..', '..W@P1W.', '..W2EEW.', '...G2...', shift=-1)
+        eyes('lined', '.6......', '..kkk6..', '..k@1W..', '...2e6..', shift=-1)
+        eyes('winged', '.k.k....', '..kkkk..', '...@1W..', '...2e...', shift=-1)
+        brows('normal', '..hbbh..')
+        brows('short', '...bbh..')
+        mark('freckles', 10, '..X..S....S..X..', '....X......X....', '..S..........S..')
+        mark('blush', 10, '..4rr4..', '..rrr...', '...4....')
+        mark('forehead', 2, '.......+', '......p.', '.....p.g', '......-.', '.......p')
+        mark('chin', 14, '.....+..', '......pp')
+        mark('mole', 11, '............8...')
+        eyes('clear', '..6kk6..', '..W@1W..', '..W2GW..')
+        mark('sun_kissed', 10, '..4Xr4..', '..rr4X..', '...S4...')
+    if race == 'human':
+        eyes('normal', '..6kk6..' if female else '..9669..', '..W@1W..' if female else '..WePW..', '..W2EW..')
+        if female:
+            brows('short', '..hbb...')
+            lips('lips', '.....5..', '......75', '.......3', shift=-1)
+        else:
+            brows('normal', '..bbbh..')
+            lips('normal', '.....m77', '.......:')
+            eyes('clear', '..6kk6..', '..W@1W..', '..W2EW..', '...::...')
+    elif elf:
+        # A high outer corner and longer sweep contrast with the angular ember eyes of dark elves.
+        eyes('normal', '.6kk6...' if female else '..6kk6..', '..W@1k..' if female else '..W1eW..',
+             '...2EW..' if female else '..WEGW..')
+        eyes('glow', '.k6.....' if female else '..6.....', '..k11e..', '..E2@G..' if female else '..G1@E..', '...Ge...', shift=-1)
+        eyes('almond', '..6kk...', '...@1k..', '...2EW..')
+        eyes('narrow', '..k6....', '..W1k6..', '...Ge...')
+        eyes('clear', '..6kk6..', '..W@1E..', '...2GW..')
+        brows('normal', '..hbb...', '.....bh.', shift=-1)
+        brows('short', '..9hb...')
+        brows('light', '...HHh..')
+        brows('angled', '.hbb....', '....bh..', '......b.', shift=-1)
+        lips('normal', '......m7', '.......:')
+        lips('lips', '.....l75', '......34')
+        if race == 'dark_elf':
+            lips('lips', '.....5..', '......75', '.......l', shift=-1)
+            mark('war_paint', 10, '..+p....', '.p......', '..+.....')
+            mark('forehead', 2, '.....+..', '......p.', '.......-', '......p.', '.......+')
+            mark('shadow', 6, '.p++....', '..---p..', '.p....p.', '..+.....')
+            eyes('dark', '..6kkk..', '..1@P1..', '...1e...')
+        else:
+            mark('forehead', 2, '....+...', '.....g.+', '......p.', '.......g')
+            mark('war_paint', 10, '..+pp...', '...p....', '..+.....')
+            mark('blush', 10, '..4rr...', '...44...')
+    elif race == 'giant':
+        eyes('normal', '..6kk6..' if female else '..9999..', '..W@1e..' if female else '..W1PW..',
+             '..W2GW..' if female else '..W2EW..', '...::...' if female else '...SS...')
+        eyes('narrow', '..666b..', '...WeE..', '...SS...')
+        brows('normal', '..699...', '.....9..', shift=-1)
+        brows('thick', '..hbb...', '.hbbbbh.', shift=-1)
+        lips('normal', '.....m77', '......SS')
+        lips('lips', '.....l75', '......34')
+        mark('forehead', 1, '.......p', '.....p.+', '......pp', '.......-', '.......+')
+        mark('war_paint', 10, '..p.++..', '..p.p...', '..+.-...', '....p...')
+        mark('stripes', 9, '..p.....', '...p....', '....p...', '..+..p..', '...+....')
+    elif race == 'dwarf':
+        eyes('normal', '..66kk6..', '...W@1W..', '...WGEW..', '....SS...')
+        brows('thick', '...hbbh..', '..9bbbbh.', shift=-1)
+        lips('normal', '......m77', '.......::')
+        mark('forehead', 2, '......ggg', '........p', '.......g+', '........p')
+    elif race == 'goblin':
+        features['eyes'], features['mouth'] = {}, {}
+        eyes('normal', '..66kkk...' if female else '...66kk...', '...G@P1e..' if female else '...e1PGe..', '...E2Pe...' if female else '...GEPG...', '....eG....')
+        eyes('round', '....666...', '...G2@Ge..', '...E1PGe..', '....eEe...')
+        eyes('dull', '...6666...', '...e11e...', '....EEe...', '....SSS...')
+        eyes('huge', '...6kk6...', '..6G2@G6..', '..kG1P2k..', '...2EPG...', '....eG....', shift=-1)
+        eyes('small', '....66....', '....GP....', '.....e....')
+        eyes('squint', '....SS....', '...66kk6..', '....eGP...', '.....S....')
+        eyes('wide', '..6kk.....', '..2@P1....', '..EePG....')
+        eyes('clear', '...kkk6...', '...W@1W...', '...W2EW...', '....eG....')
+        eyes('laughing', '....66....', '..6k..k...', '...S...6..')
+        brows('normal', '...hbh....', '......b...' if not female else '......h...', shift=-1)
+        lips('grin', '...7......' if female else '..7.......', '....7t7777' if female else '...kt8kk88', '.....t.:ss' if female else '....t.mmm.', shift=-1)
+        lips('smile', '....7.....', '.....77ttt', '........55', shift=-1)
+        lips('closed', '.....mmmmm', '.......:::')
+        lips('fang', '.....7t88778877.....', '......t...55........')
+        lips('teeth', '....888888', '....ktBttB', '.....57775', shift=-1)
+        lips('small', '........78', '.........5')
+        lips('gentle', '......7...', '.......775', shift=-1)
+        mark('war_paint', 9, '..ppp.....', '...pp.....', '..+.......')
+        mark('forehead', 2, '........+.', '.........p', '........g.', '.........-')
+        mark('blush', 9, '...4rr4...', '...rrr....')
+    elif race == 'orc':
+        # The eyebrow and the lower lip are sculpted, so keep the original single choice for both.
+        features['brows'] = features['mouth'] = {'none': {}}
+        eyes('normal', '..6kkk6..' if female else '..66666..', '...W@1W..' if female else '...W11W..', '...W2EW..')
+        eyes('glow', '...6kk6..', '...G@2e..', '...E2GW..')
+        eyes('narrow', '..6kk....', '...E1k6..', '....GG...')
+        eyes('tired', '..66666..', '...WE1W..', '...XSSX..')
+        mark('forehead', 1, '.......p.', '......p.g', '.......+.')
+        mark('scar_eye', 2, '..............5...', '.............5....', '.............5....', '.............5....',
+             '.............5....', '.............5....', '.............5....', '.............l....', '.............5....', '..............5...', '...............l..')
+        mark('war_paint', 10, '.++pp....', '..pp++...', '..-p.....', '..+......')
+        eyes('laughing', '...666...', '..6...6..')
+        mark('stripes', 8, '.+.......', '.p.......', '..p......', '...p.+...', '....p....')
+        mark('chin', 12, '.p.......', 'p+.......', '.p.......')
+        mark('shadow', 7, '..+--++..', '.p.....p.', '.pp......', '..+......')
+        mark('mole', 11, '............8.....')
+    elif race == 'beastfolk':
+        features['eyes'], features['brows'], features['mouth'] = {}, {}, {'none': {}}
+        eyes('normal', '.kkk6...' if female else '..kk6...', '..G@P...' if female else '..ePG...', '..E2P...' if female else '..2PG...', '...e....')
+        eyes('round', '..6k6...', '.kG@P...', '..2EG...', '...e....')
+        eyes('big', '..kk6...', '.k2@P1..', '.kGEPG..', '..eGG...', shift=-1)
+        eyes('glow', '..kkk...', '.e2@2e..', '..EGG...')
+        eyes('human', '..kk6...', '..W@1W..', '..W2EW..')
+        eyes('slit', '..6kk...', '..2PG...', '..GPE...', '...1....')
+        eyes('fierce', '.kk.....', '..Gkk...', '...1P...')
+        eyes('laughing', '...kk...', '..k..k..')
+        brows('normal', '..ffo...')
+        brows('dark', '..OOO...')
+        brows('thick', '..fof...', '.fofff..', shift=-1)
+        brows('angry', '.OO.....', '...OO...', shift=-1)
+        brows('none')
+        mark('forehead', 1, '......p.', '.......+', '......g.', '.......p')
+        mark('chin', 12, '..p.....', '...+....', '...-....')
+        mark('mole', 9, '.............k..')
+        mark('war_paint', 8, '.+pp....', '.-p.....', '..+.....')
+        mark('scar_eye', 2, '.............5..', '............l...', '...........5....',
+             '...........5....', '...........l....', '...........5....', '............l...', '.............5..')
+    if race in ('orc', 'beastfolk'):
+        # Bring the cheek accents out from behind the muzzle or the raised jaw.
+        if race == 'orc':
+            mark('freckles', 10, '.X..S........S..X.', '...X.S......S.X...', '..S............S..')
+            mark('blush', 10, '..r4r....', '..rr4....')
+            mark('scar_cheek', 10, '....l.............', '...5..............', '..5...............')
+        else:
+            mark('freckles', 8, '..O.o...', '...O....')
+            mark('blush', 8, '..rr4...', '..4r....')
+            mark('scar_cheek', 8, '....l...........', '...5............', '..5.............')
+    for kind, stamps in features.items():
+        # Preserve the sequence of the pre-portrait options, including intentionally blank ones.
+        assert list(stamps)[:face.count(kind)] == face.names(kind), (race, kind)
+        def anchor(y):
+            if kind == 'marks':
+                return 't', y
+            return y - 2 * {'eyes': face.eye, 'brows': face.brow, 'mouth': face.mouth}[kind]
+        face.sets[kind] = tuple((name, {anchor(y): row for y, row in rows.items()}) for name, rows in stamps.items())
+
+
+def portrait_head(s, paint, race, female):
+    hw, hh, hd = s['head']
+    bone = next(b for b in s['bones'] if b.name == 'head')
+    bone.boxes[0] = detailed_box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'head', hw)
+    w, h, d = hw * 2, hh + hw, hd + hw
+    if race == 'beastfolk':
+        # A pale blaze between the eyes links the mask to the snout and the two cheek tufts.
+        face = sym('OOFFFFFF', 'OFFOFFFO', 'FFOFFFOF', 'FFFFFOFf', 'OOOFOFff', 'FOOOOFff', 'FOOOOOFf',
+                   'FFFOOFff', 'fFFffFff', 'ffofFfff', 'offfffff', 'foffffff', 'foffffff', 'ofofffff', 'ooofffff', w=w)
+        side = ['OOFFFoFFFFFoFFF', 'FOOOFFoFFFFFFFO', 'FFOOOFoFFFFFFOO', 'FFFOOOOOFFFFOOO',
+                'FFFFFOOOFFFOOOF', 'FoFFFFFFOFOOFFF', 'FOOFFFOOOFFOFFF', 'FFOOFFFOFFFFFff',
+                'FFFOOFFFOFFfffF', 'FFFFOFFoFffofff', 'FFFFFFoffffofff'] + ['OFFFFFoffffffff'] * 4
+        paint['head'] = Spec(front=face, side=side, back='F', top='F', bottom='f')
+        return
+    profile = ['S' * hw, 'S' + ':' * (hw - 1), 'S:' + 's' * (hw - 2)]
+    profile.extend([':' + 's' * (hw - 1)] * (h - 6))
+    profile.extend(['S:' + 's' * (hw - 2), 'S::' + 's' * (hw - 3), 'XS:' + ':' * (hw - 3)])
+    if race in ('elf', 'dark_elf'):
+        profile[8:12] = [':ssssss;', 'ss;;sss;', ':;;ssss4', '::sssss:']
+        profile[-2:] = ['XS::ssss', 'XXS:::::']
+    elif race == 'human':
+        profile[9:12] = [':ssssss;', ':s;;sss4', ':ssssss:']
+    elif race == 'giant':
+        profile[3:5] = ['S::::ss:', ':sssssss']
+        profile[9:12] = [':ssssss;', 'Ss;;sss;', 'S:sssssS']
+        profile[-3:] = ['S::sssss', 'XS:sssss', 'XXS:::::']
+    elif race == 'dwarf':
+        profile[10:13] = [':sssssss;', 'S:s;;sss4', 'S:ssssss:']
+    elif race == 'goblin':
+        profile[8:12] = ['S:sssssss;', ':s;;ssssss', ':s;sssssss', 'S:ssssssss']
+        profile[15:] = ['S::sssss;;', 'SS::ssssss', 'XS::::ssss', 'XXSS::::::']
+    elif race == 'orc':
+        profile[10:13] = ['S:ssssss;', ':ss;;ssXs', 'S:ssssssS']
+    side = ['S' + 's' * (d - 1)] * (h - 3) + ['S' + ':' * (d - 1)] * 3
+    if race in ('human', 'dwarf', 'giant', 'orc'):
+        side = overlay(side, [';;s', 'sr:', 'sS:', ':s:'], d // 2 - 1, h // 2 - 1)
+    paint['head'] = head_spec(sym(*profile, w=w), w, h, d, side=side)
+
+
+def portrait_noses(s, paint, race, female):
+    # Width, height, projection, pitch. Each existing nose keeps its own bone and choice index.
+    shapes = {
+        'human': [None, (1.55, .9, .69, 0), (1.55, 1.4, .8, 0), (1, .85, .53, 0),
+                  (2.18, 1.13, .87, 0), (1.6, 1.75, 1.16, -6)],
+        'elf': [None, (.95, .88, .48, 0), (1.48, .89, .68, 0), (1.25, 1.48, .84, -5)],
+        'dark_elf': [None, (1, .9, .55, 0), (1.5, .96, .7, 0), (1.35, 1.55, .92, -7)],
+        'dwarf': [(2.62, 1.66, 1.51, 0), (3.06, 1.34, 1.48, 0), (2.4, 1.5, 1.86, 0),
+                  (1.85, 1.8, 1.37, -5), None],
+        'giant': [None, (1.84, 1.34, .93, 0), (2.44, 1.27, 1.05, 0), (1.88, 1.88, 1.45, -6)],
+        'orc': [None, (2.85, 1.06, 1.13, 0), (2.26, 1.56, 1.56, -5)],
+        'goblin': [(1.93, 1.51, 2.26, 5), (1.64, 1.54, 3.53, 9), (2.6, 1.49, 2.15, 4), (1.56, 1.13, 1.46, 4)],
+    }
+    _, hh, hd = s['head']
+    tip = {'goblin': 6.04, 'dwarf': 6.56, 'orc': 6.17}.get(race, 5.93)
+    for bone in s['bones']:
+        if not bone.name.endswith('_nose'):
+            continue
+        n = int(bone.name[1:bone.name.index('_')])
+        width, height, depth, pitch = shapes[race][n]
+        if female:
+            width *= .92
+            depth *= .9
+        part = bone.boxes[0].part
+        # UV dimensions are integers. Use a small inset for the subpixel bridge and smooth tip.
+        tw = 5 if width >= 2.1 else 4 if width > 1.2 else 3
+        th = 4 if height > 1.2 else 3
+        inset = ((tw - width) + (th - height)) / 2
+        w, h = tw - inset, th - inset
+        extra = math.ceil(depth + inset + .05) - inset
+        bone.pivot = (0, -hh + tip - h - math.sin(math.radians(pitch)) * depth, -hd / 2)
+        bone.rotation = deg(pitch, 0, 0)
+        bone.boxes = [detailed_box(-w / 2, 0, -depth, w, h, extra, part, inset)]
+        bridge = {3: 's;s', 4: 's;;s', 5: 'ss;ss'}[tw]
+        front = {3: ['r4r', 'SrS'], 4: [':44:', 'S::S'], 5: [':s4s:', ':X:X:']}[tw]
+        if race in ('goblin', 'orc'):
+            front = {3: ['s;s', 'XsX'], 4: [':;;:', 'XssX'], 5: [':s;s:', 'SXsXS']}[tw]
+        paint[part] = Spec(front=[bridge] * (th - 2) + front, bands=['s'] * (th - 1) + [':'], top=';', bottom='S')
+
+
+def portrait_ears(s, paint, race):
+    """Shade the inner ear separately from the edge. Retain the original silhouette and bone count."""
+    for bone in s['bones']:
+        if '_ear_' not in bone.name:
+            continue
+        for i, box in enumerate(bone.boxes):
+            part = box.part
+            if race == 'beastfolk':
+                if part.endswith('_tip'):
+                    paint[part] = Spec(bands=['O'], top='O', bottom='F')
+                elif part.endswith('_mid'):
+                    if box.w == 1:
+                        paint[part] = Spec(bands=['O', 'F', 'F', 'O'], side=['OFF', 'Frr', 'Frf', 'oFF'], top='O', bottom='O')
+                    else:
+                        paint[part] = Spec(bands=['O', 'F', 'F'], front=['OO', 'Or', 'Fr'][:box.h], top='O')
+                else:
+                    paint[part] = Spec(bands=['F'], front=['OrrO', 'Fr4F', 'oFFo'] if box.w == 4 else ['OrO', 'F4F'],
+                                       top='F', bottom='F')
+                continue
+            if i:
+                paint[part] = Spec(bands=[';', 's', ':'], top=';', bottom='S')
+                continue
+            w, h, d = box.w, box.h, box.d
+            bone.boxes[0] = detailed_box(box.x, box.y, box.z, w, h, d, part, 2)
+            if race == 'goblin':
+                mid = [';' * (w + 2), 's' + 'r' * w + 's'] + ['s' + 'l' * w + ':'] * (h - 2)
+                mid += [':' + 'r' * w + ':', 'S' * (w + 2)]
+                paint[part] = Spec(front=mid, bands=['s'] * h + [':', 'S'], top=';', bottom='S')
+            else:
+                edge = 'S' if race == 'dark_elf' else ':'
+                inner = [';' * (d + 2), ':s' + 'r' * (d - 1) + 's', edge + 'l' * (d - 1) + '4s']
+                if h == 3:
+                    inner.append(':r4s')
+                inner.append(':' * (d + 2))
+                paint[part] = Spec(side=inner, bands=[';', 's', 'r', ':', 'S'], top=';', bottom='S')
+
+
+def orc_features(s, paint, female):
+    # Cut the overhang back to expose the whole iris. The tusks remain attached to the lower jaw.
+    parts = {b.name: b for b in s['bones']}
+    ridge = parts['brow']
+    ridge.pivot = (0, -7.05, -4)
+    ridge.boxes = [detailed_box(-4.25, 0, -.61, 8.5, 1.5, 1.5, 'brow', 3.5)]
+    paint['brow'] = Spec(bands=['s', 's', 's', ':', 'S'], top='s', bottom='S',
+                         front=sym(':sssss', 's;;;ss', 'sssss:', 'sbbssS' if female else ':bbs:;',
+                                   'SssbbS' if female else 'XSSbbS', w=12))
+    mouth = parts['jaw']
+    mouth.pivot = (0, -2.71, -4)
+    mouth.boxes[0] = detailed_box(-3.5, 0, -1.74, 7, 3, 2, 'jaw', 3)
+    mouth.boxes[1] = Box(-2.5, 2.48, -1.43, 5, 1, 2, 'chin')
+    paint['jaw'] = Spec(bands=[':', 's', 's', 's', ':', 'S'], top='s', bottom='S',
+                        front=sym(':s::s', 'sXk77' if female else 'SXkmm', ':srrl' if female else ':s:SS',
+                                  'ss;;s', 'S:::s', 'XSS::', w=10))
+    paint['chin'] = Spec(bands=['S'], front=['S:::S'], bottom='X')
+    for side, sign in SIDES:
+        part = parts['tusk_' + side]
+        part.pivot = (sign * 2.24, -.72, -6.24)
+        part.rotation = deg(9, 0, sign * 13)
+        length = 2 if female else 3
+        part.boxes = [detailed_box(-.4, -length + .2, 0, .8, length - .2, .8, 'tusk', 1.2)]
+    paint['tusk'] = Spec(bands=['t', 't', 'B', 'o'], top='t', bottom='B',
+                         front=['tt', 'tB', 'BB', 'Ba'][:3 if female else 4])
+
+
+def animal_features(s, paint, female):
+    """Five distinct muzzles, with a light strip, whisker spots and a mouth below the nose."""
+    paint['snout'] = Spec(bands=['k', 'P', 'k'], front=['6666', 'kPPk', 'kPPk'], top='6', bottom='k')
+    for bone in s['bones']:
+        if not bone.name.endswith('_muzzle'):
+            continue
+        n = int(bone.name[1])
+        box = bone.boxes[0]
+        w, h, d = box.w, box.h, box.d
+        depth = (2.28, 1.69, 3.14, 2.34, 1.92)[n] - (.15 if female else 0)
+        bone.pivot = (0, -2.83, -3.5)
+        bone.boxes = [detailed_box(-w / 2, 0, -depth, w, h, d, box.part, 3),
+                      detailed_box(-1, -.32, -depth - .37, 2, 1, 1, 'snout', 2)]
+        front = [
+            ['FffkffF', 'fffkfff', 'fofkfof', 'fomfmof', 'fffmfff', 'offfffo'],
+            ['FffkffF', 'ffokoff', 'fofffof', 'ffmmmff', 'offfffo'],
+            ['offkffo', 'fffkfff', 'fofkfof', 'fffmfff', 'fmmfmmf', 'offfffo'],
+            ['FffkkffF', 'ffoffoff', 'foffffof', 'ffmmmmff', 'ffBffBff', 'ooffffoo'],
+            ['FfkkfF', 'ffmmff', 'ofofof', 'fmffmf', 'offffo'],
+        ][n]
+        paint[box.part] = Spec(front=front, bands=['F'] + ['f'] * (h + 1) + ['o'], top='f', bottom='o')
+
+
+def finish_portrait(s, paint, race, sex, face):
+    if race == 'dwarf' and sex == 'female':
+        return  # The reference portrait already has a high-resolution head, nose and ears.
+    female = sex == 'female'
+    portrait_stamps(race, female, face, *s['head'][:2])
+    portrait_head(s, paint, race, female)
+    portrait_ears(s, paint, race)
+    if race == 'beastfolk':
+        animal_features(s, paint, female)
+    else:
+        portrait_noses(s, paint, race, female)
+    if race == 'orc':
+        orc_features(s, paint, female)
+
+
+def dwarf_head(s, paint):
+    hw, hh, hd = s['head']
+    head = next(b for b in s['bones'] if b.name == 'head')
+    head.boxes[0] = detailed_box(-hw / 2, -hh, -hd / 2, hw, hh, hd, 'head', 9)
+    # Temple shadows, a little light on the cheekbones and a softly shaded jaw.
+    face = sym('SSSSSSSSS', 'SS:::::::', 'S:::sssss', 'S:sssssss', ':sssss;;;', ':ssssssss',
+               ':ssssssss', ':ssssssss', ':ssssssss', ':ssssssss', ':ssssssss', ':s;;ssss4',
+               ':sssssssS', '::sssssss', 'S:sssssss', 'S::ssss;;', 'XS::sssss', 'XSS::::::', w=18)
+    # A flush ear on the side texture is visible without either projecting ear.
+    side = ['S:' + 's' * 15] * 15 + ['S:' + 's' * 14 + ':', 'SS' + ':' * 15, 'XS' + ':' * 14 + 'S']
+    side = overlay(side, [';;s', 'sr:', 'sS:', ':s:'], 6, 8)
+    paint['head'] = head_spec(face, 18, 18, 17, side=side)
+
+    def sculpt(name, row, depth, projection, extra, front):
+        # Front rows and columns are texels. The inset sets the contour independently of the UV grid.
+        w, h = len(front[0]) - extra, len(front) - extra
+        paint[name] = Spec(front=front, bands=['s'] * (len(front) - 1) + [':'], top=';', bottom=':')
+        box = detailed_box(-w / 2, 0, -projection, w, h, depth, name, extra)
+        add(s, Bone('nose', (0, -hh + row, -hd / 2), [box], parent='head'))
+
+    # Leave the eyes above the bridge clear and keep the lip line below the tip.
+    group(s, 'nose', lambda: sculpt('n0_nose', 5.26, 1.2, .89, 2.8, ['ss;ss', ':s4s:', 'SrsrS', ':X:X:']))
+    group(s, 'nose', lambda: sculpt('n1_nose', 4.95, 1.5, .72, 2.5, ['s;s;', 's;;s', ':44:', 'S::S']))
+    group(s, 'nose', lambda: sculpt('n2_nose', 4.69, 1.75, 1.42, 2.25, ['ssss', ':;;:', 'r44r', 'X::X']))
+    group(s, 'nose')  # Flat, shaded on the head.
+    group(s, 'nose', lambda: sculpt('button_nose1', 5.46, 1, .55, 2, [';4;', 'r4r', 'SrS']))
+    group(s, 'nose', lambda: sculpt('button_nose2', 5.44, 1, .67, 2, ['s;;s', 'r44r', 'S::S']))
+
+    def ears(n, pointed):
+        part = 'e%d_ear' % n
+        if pointed:
+            paint[part] = Spec(bands=[';', 's', 'r', ':'], side=grid(';;sss:', ':srrrs', 'S:5l4s', 'S::ss:'),
+                               top='s', bottom='S')
+            lift, sweep, z, depth = 29, 15, -.85, 4
+        else:
+            paint[part] = Spec(bands=[';', 's', 'r', 's', ':'], side=grid(':;;:', ';rrs', 'sl5s', 'sr4s', ':ss:'),
+                               top='s', bottom='S')
+            lift, sweep, z, depth = 5, 8, -.92, 2
+        for side, sign in SIDES:
+            box = detailed_box(0 if sign > 0 else -1, -1, z, 1, 2 if pointed else 3, depth, part, 2)
+            add(s, Bone('ear_' + side, (sign * (hw / 2 - .13), -hh + (5 if pointed else 4.1), .32),
+                        [box], deg(lift, sign * sweep, 0), 'head'))
+
+    ear_choices(s, [None, lambda n: ears(n, False), lambda n: ears(n, True)])
+
+
 def dwarf(sex):
     female = sex == 'female'
-    s = humanoid((9, 9, 8), (11, 12, 7), (4, 12, 4), (4, 11, 5))
+    s = humanoid((9, 9, 8), (11, 13, 7), (4, 12, 4), (5, 10, 5), reach=0.8, stance=2.7)
     paint = {}
-    face = Face(9, 9, eye=4, brow=3, mouth=7)
-    paint['head'] = head_spec(bare_face(9, 9, 6, shade_row=False), 9, 9, 8)
-    hair_library(s, paint, tie='M', bead='M')
-    beard_library(s, paint, face)
-    noses = [(3, 3, 2, 0), (4, 2, 2, 0), (3, 2, 3, 0), (2, 3, 2, -6), None] if not female else \
-        [(3, 2, 1, 0), (2, 2, 1, 0), (3, 3, 2, 0), None]
-    for v in noses:
-        n = len(s['groups']['nose'])
-        group(s, 'nose', *([lambda v=v, n=n: nose(s, paint, n, v[0], v[1], v[2], face.eye, v[3])] if v else []))
-    humanlike_ears(s, paint, face)
+    face = dwarf_portraits() if female else Face(9, 9, eye=4, brow=3, mouth=7)
+    grooming(s, paint, face, 'dwarf', female)
+    if female:
+        dwarf_head(s, paint)
+    else:
+        paint['head'] = head_spec(bare_face(9, 9, 6, shade_row=False), 9, 9, 8)
+        noses = [(3, 3, 2, 0), (4, 2, 2, 0), (3, 2, 3, 0), (2, 3, 2, -6), None]
+        for v in noses:
+            n = len(s['groups']['nose'])
+            group(s, 'nose', *([lambda v=v, n=n: nose(s, paint, n, v[0], v[1], v[2], face.eye, v[3])] if v else []))
+        humanlike_ears(s, paint, face)
     if not female:
-        pauldrons(s)
-        paint['pauldron'] = Spec(bands=['M', 'M', 'N'], front=grid('MgMgM', 'MMMMM', 'NNNNN'), back=grid('MgMgM', 'MMMMM', 'NNNNN'),
-                                 top=grid('MMMMM', 'MgMgM', 'MMMMM', 'MgMgM', 'MMMMM'), bottom='N')
+        pauldrons(s, grow=2, height=4)
+        rim = grid('NiMMiN', 'gNMMNg', 'NgwwgN', 'zzNNzz')
+        paint['pauldron'] = Spec(bands=['M', 'N', 'g', 'z'], front=rim, back=rim, side=rim,
+                                 top=grid('NNNNNN', 'NiggiN', 'MgMMgM', 'MgMMgM', 'NiggiN', 'NNNNNN'), bottom='z')
         belt(s, 8)
         paint['body'] = Spec(bands=['C'] * 12,
                              front=sym('CCCCss', 'CCCCCs', 'CCCCCT', 'CCCCCT', 'CCCCCT', 'CCCCCT', 'CCCCCT', 'CCCCCT',
                                        'CCCCCT', 'CCCCCT', 'cccccc', 'cccccc', w=11),
                              back=fill('C', 11, 12), top='C')
-        paint['arm'] = arm_spec(12, cuff='L', cuff_rows=3, extra={0: 'C'})
-        paint['leg'] = leg_spec(11, top='D', boot_rows=5, cuff='L')
+        paint['arm'] = Spec(bands=['M', 'z', 'c', 'C', 'c', 'K', 'v', 'L', 'K', 'S', 's', 's'],
+                            side=grid('NNNN', 'zzzz', 'cCCc', 'YCCY', 'cCCc', 'KKKK', 'LggL', 'vgLv', 'KKKK',
+                                      'SSSS', 'ssss', 'sSsS'), bottom='S')
         boots(s, 5)
-        paint['belt'] = Spec(bands=['L', 'K'], front=sym('LLLggg', 'KKKgLg', w=11), top='L', bottom='K')
+        paint['belt'] = Spec(bands=['v', 'K'], front=sym('vLgUgw', 'KKKUgV', w=11), top='L', bottom='K')
     else:
         belt(s, 8)
         skirt(s, 10, 7, 'dress', flare=1)
         paint['body'] = Spec(bands=['C'] * 12,
-                             front=sym('TTTTss', 'CTTTTs', 'CCCCTT', 'CCCCAA', 'CCCCAA', 'CCCCAA', 'CCCCAA', 'CCCCAA',
-                                       'CCCCAA', 'CCCCAA', 'CCCCAA', 'CCCCAA', w=11),
+                             front=sym('LvTTss', 'CKgTTs', 'CcLgTT', 'CcvLgU', 'CcLLvA', 'CcLvKA', 'CcvLLA', 'cxKKKA',
+                                       'cccccc', 'cccccc', 'cccccc', 'cccccc', w=11),
                              back=fill('C', 11, 12), top='C')
-        paint['dress'] = Spec(bands=['C'] * 6 + ['T'],
-                              front=sym('CCCAAAA', 'CCCAAAA', 'CCCAAAA', 'CCCAAAA', 'CCCAAAA', 'CCCAAAA', 'TTTTTTT', w=13),
+        paint['dress'] = Spec(bands=['x', 'c', 'C', 'Y', 'C', 'u', 'T'],
+                              front=sym('xcxaaaa', 'cCaAAaA', 'CCaAaUA', 'cYaAUgU', 'CCaAaUA', 'ccauuuu', 'TgTTgTT', w=13),
                               top='C', bottom='c')
-        paint['arm'] = arm_spec(12, cuff='T', cuff_rows=1, bare_rows=0, extra={0: 'C'})
-        paint['leg'] = leg_spec(11, top='d', boot_rows=4, cuff='L')
-        paint['belt'] = belt_spec(11, 7)
-    paint['boot'] = Spec(bands=['L', 'K'], top='L')
+        paint['arm'] = Spec(bands=['Y', 'C', 'c', 'g', 'c', 'C', 'K', 'g', 'U', 'S', 's', 's'], bottom='S')
+        paint['belt'] = Spec(bands=['L', 'K'], front=sym('vLgUgw', 'KKKUgV', w=11), top='L')
+    paint['body'].back = sym('LLCCCT', 'KvLccC', 'cKvLCC', 'CCKvLC', 'YCCKgL', 'cCKvLK',
+                             'CKvLCC', 'KvLccc', 'KKKKKK', 'KKKKKK', 'cCcCcC', 'CuTTTu', w=11)
+    # The smith's overhanging leather hem and short, plated boots.
+    paint['body'].front.append('cuTTTuTTTuc')
+    paint['body'].back.append('c' * 11)
+    paint['boot'] = Spec(bands=['L', 'K'], front=['MiMiM', 'NgggN'], top='M')
+    if female:
+        bell_hem(s, paint, 'dress', 4)
+        arm_guards(s, paint, ['N', 'g', 'K', 'L', 'K'], 4, grow=2)
+    else:
+        add(s, Bone('apron', (0, 9.8, -3.4), [Box(-3.5, 0, -1, 7, 6, 1, 'apron')],
+                    deg(-7, 0, 0), 'body'))
+        paint['apron'] = Spec(bands=['K'], front=grid('vLLLLLv', 'LgKgKgL', 'LKvgvKL', 'LLKgKLL', 'KLLvLLK', 'VKKKKKV'))
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'D', 'c', 'N', 'M', 'N', 'M', 'z'],
+                        front=grid('ddddd', 'DDDdD', 'DDDDd', 'DDdDD', 'ddddd', 'NiiiN', 'NMgMN', 'NMMMN', 'MiiiM', 'zzzzz'))
     return s, paint, face
 
 
 def goblin(sex):
     female = sex == 'female'
-    s = humanoid((10, 9, 8), (7, 10, 4), (3, 13, 3), (3, 13, 3))
+    s = humanoid((10, 9, 8), (7, 10, 4), (3, 13, 3), (3, 13, 3), reach=1.65, drop=1.1, stance=1.9)
     paint = {}
     face = Face(10, 9, eye=3, brow=2, mouth=6, eyes=GOBLIN_EYES, mouths=GOBLIN_MOUTHS, raw=('eyes', 'mouth'))
     paint['head'] = head_spec(blank_face(grid('ssssssssss', 'ssssssssss', 'ssssssssss', 'ssssssssss', 'sSssssssSs',
                                               'ssssssssss', 'sSssssssSs', 'ssssssssss', 'SssssssssS')),
                               10, 9, 8, side=[('S' + 's' * 7) for _ in range(9)], back='s', top='s')
-    hair_library(s, paint, tie='R', bead='R')
-    no_beard(s)
-    for v in [(2, 2, 3, 18), (2, 2, 5, 25), (3, 2, 3, 10), (2, 1, 2, 10)]:
+    grooming(s, paint, face, 'goblin', female)
+    for v in [(2, 2, 3, 12), (2, 2, 5, 25), (3, 2, 3, 10), (2, 1, 2, 10)]:
         n = len(s['groups']['nose'])
         group(s, 'nose', lambda v=v, n=n: nose(s, paint, n, v[0], v[1], v[2], face.eye + 1, v[3]))
-    ear_choices(s, [lambda n: goblin_ears(s, paint, n, 6, 4),
+    ear_choices(s, [lambda n: goblin_ears(s, paint, n, 6, 4, droop=-25, turn=-25),
                     lambda n: goblin_ears(s, paint, n, 8, 5, droop=-8),
                     lambda n: goblin_ears(s, paint, n, 6, 4, droop=32, turn=-10),
                     lambda n: goblin_ears(s, paint, n, 4, 3, droop=-24)])
     if female:
         skirt(s, 6, 6, 'rags', flare=1)
-        paint['body'] = Spec(bands=['C'] * 10,
-                             front=sym('Csss', 'CCss', 'CCCs', 'CCCC', 'CcCC', 'CCCC', 'CCCC', 'CCCC', 'CCCC', 'CCCC', w=7),
-                             back=fill('C', 7, 10), top='C')
-        paint['rags'] = Spec(bands=['C'] * 5 + ['c'], front=sym('RRRRR', 'CCCCC', 'CcCCC', 'CCCcC', 'CCCCC', 'CccCC', w=9),
+        paint['body'] = Spec(bands=['C'] * 10, back=fill('C', 7, 10), top='C',
+                             front=grid('KLsssLK', 'LvLsLvL', 'CKvLvKC', 'CcKgKcC', 'cCCcCCc', 'CCcCcCC',
+                                        'ccLLLcc', 'KKKKKKK', 'CCCCCCC', 'ccCcCcc'))
+        paint['rags'] = Spec(bands=['C'] * 5 + ['c'],
+                             front=grid('IJJJJJJJI', 'KggKKKKKK', 'CYCcCCYCC', 'cCcCCcCcC', 'CCcCYCCcC', 'ccTCcuTTc'),
                              back=sym('RRRRR', 'CCCCC', 'CCCCC', 'CcCCC', 'CCCCC', 'cCccC', w=9),
                              side=grid('RRRRRR', 'CCCCCC', 'CCcCCC', 'CCCCCC', 'CCCCCC', 'CcCccC'), top='C', bottom='c')
-        paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=2, hand_rows=3, extra={})
-        paint['leg'] = bare_leg_spec(13, 's', 0)
     else:
         belt(s, 7, 'rope')
+        paint['rope'] = Spec(bands=['J', 'I'], front=grid('JJIggIJ', 'IIIUgII'), bottom='I')
         paint['body'] = Spec(bands=['L'] * 10,
-                             front=sym('Lsss', 'LLss', 'LLss', 'LLss', 'KLLs', 'LLLs', 'LLKs', 'LLLs', 'DDDD', 'DDDD', w=7),
+                             front=grid('KsssssL', 'vLsSsLK', 'KvLSLvK', 'LKLsvLL', 'LvKgKvL', 'KKLvLKK', 'LKvLKLK',
+                                        'KVVVVVK', 'DDDDDDD', 'ddDDddd'),
                              back=sym('LLLL', 'LLLL', 'LKLL', 'LLLL', 'LLLL', 'LLLK', 'LLLL', 'LLLL', 'DDDD', 'DDDD', w=7), top='L')
-        paint['rope'] = Spec(bands=['R', 'R'], front=sym('RRRR', 'RRRR', w=7), top='R', bottom='R')
-        paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=2, hand_rows=3)
-        paint['leg'] = Spec(bands=['D'] * 5 + ['s'] * 7 + ['S'],
-                            front=grid('DDD', 'DDD', 'DdD', 'DDD', 'DDd', 'sss', 'sss', 'sss', 'sss', 'sss', 'sss', 'sss', 'nSn'),
-                            bottom='S')
+    paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=2, hand_rows=3)
+    # A cross-body pack with a brass snap, tied with a contrasting sash.
+    arm_guards(s, paint, ['V', 'v', 'L', 'K'], 6, part='hide')
+    paint['hide'].front = grid('KKKK', 'vLLv', 'KgKg', 'VKKV')
+    paint['satchel'] = Spec(bands=['v', 'K', 'L', 'K'], front=grid('vLLv', 'KKKK', 'LggL', 'KLLK'), bottom='V')
+    add(s, Bone('tasset', (2.3, 6 if female else 6.9, -2.6), [Box(-2, 0, -1.7, 4, 4, 2, 'satchel')],
+                deg(-5, 0, -9), 'body'))
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'D', 'K', 'v', 'S', 's', 'S', 's', 'L', 'K', 'S'], bottom='S')
     return s, paint, face
 
 
 def orc(sex):
     female = sex == 'female'
-    s = humanoid((9, 9, 8), (11, 12, 6), (5 if not female else 4, 13, 5 if not female else 4), (5, 11, 5))
+    s = humanoid((9, 9, 8), (11, 12, 6), (5 if not female else 4, 13, 5 if not female else 4),
+                 (5, 11, 5), reach=1.7, drop=0.85, stance=2.85)
     paint = {}
     face = Face(9, 9, eye=4, brow=2, mouth=7, brows=NONE, mouths=NONE)
     paint['head'] = head_spec(grid('SSSSSSSSS', 'SSSSSSSSS', 'sssssssss', 'sssssssss', 'sssssssss', 'sssXsXsss',
@@ -1638,45 +2457,62 @@ def orc(sex):
                               9, 9, 8, side=[('S' * 8) if j < 3 else ('S' + 's' * 7) for j in range(9)], back='S', top='S')
     brow_ridge(s, 2)
     jaw(s, 7, 3, 2, 6)
-    tusks(s, 2.5, 2 if not female else 1, 7, 2)
-    paint['brow'] = Spec(bands=['s', 'S'], front=grid('SSSSSSSSS', 'SbbSSSbbS'), top='S', bottom='X')
-    paint['jaw'] = Spec(bands=['s', 's', 'S'], front=grid('smmmmms', 'sssssss', 'SSSSSSS'), top='s', bottom='S')
-    paint['tusk'] = Spec(bands=['B'], top='B', bottom='B')
-    hair_library(s, paint, tie='B', bead='B')
-    if not female:
-        beard_library(s, paint, face, front=2, only=('none', 'moustache', 'goatee', 'moustache_goatee', 'short', 'long', 'braided'))
-    else:
-        no_beard(s)
+    chin = s['bones'][-1]
+    chin.rotation = deg(7, 0, 0)
+    chin.boxes.append(Box(-2.5, 2.8, -1.5, 5, 1, 2, 'chin'))
+    paint['chin'] = Spec(bands=['S'], front=['XSSSX'], bottom='X')
+    tusks(s, 2.35, 3 if not female else 2, 8, 2.55)
+    paint['brow'] = Spec(bands=['s', 'S'], front=grid('SsssssssS', 'bbXSSSXbb'), top='S', bottom='X')
+    paint['jaw'] = Spec(bands=['s', 's', 'S'], front=grid('XkmmmkX', 'SsssssS', 'XSSSSSX'), top='s', bottom='S')
+    paint['tusk'] = Spec(bands=['t', 'B', 'a'], top='t', bottom='a')
+    grooming(s, paint, face, 'orc', female)
     nose_library(s, paint, face, [None, (3, 1, 1, 0), (2, 2, 2, -10)])
-    ear_choices(s, [lambda n: pointed_ears(s, paint, n, 3, 2, 12, 22, row=4), None])
+    ear_choices(s, [lambda n: pointed_ears(s, paint, n, 4, 2, 21, 54, row=4), None])
     if not female:
-        pauldrons(s, 'pauldron', sides=('left',))
-        paint['pauldron'] = Spec(bands=['L', 'L', 'K'], front=grid('LBLLBL', 'LLLLLL', 'KKKKKK'),
-                                 top=grid('BLLLLB', 'LLLLLL', 'LLBBLL', 'LLBBLL', 'LLLLLL', 'BLLLLB'), bottom='K')
+        pauldrons(s, sides=('left',), grow=2, height=4)
+        s['bones'][-1].rotation = deg(0, 0, 12)
+        add(s, Bone('spike', (1, -1.8, 0), [Box(-1, -2, -1, 2, 2, 2, 'spike'),
+                                            Box(-0.5, -3.5, -0.5, 1, 2, 1, 'spike')],
+                    deg(-10, 0, 19), 'pauldron_left'))
+        paint['spike'] = Spec(bands=['t', 'B'], top='t', bottom='a')
+        hide = grid('vLLvLLv', 'LBNLNBL', 'KKvLvKK', 'VKVVVKV')
+        paint['pauldron'] = Spec(bands=['v', 'L', 'K', 'V'], front=hide, back=hide, side=hide, top='L', bottom='V')
         belt(s, 9)
         skirt(s, 11, 4, 'kilt', flare=1)
         paint['body'] = Spec(bands=['s'] * 12,
-                             front=grid('ssssLssssss', 'sssssLsssss', 'ssSsssLsSss', 'sssssssLsss', 'ssssssssLss', 'sssBsBssssL',
-                                        'ssssBssssss', 'sssssssssss', 'sSsssssssSs', 'sssssssssss', 'sssssssssss', 'sssssssssss'),
-                             back=grid('ssssssssssL', 'sssssssssLs', 'ssssssssLss', 'sssssssLsss', 'ssssssLssss', 'sssssLsssss',
-                                       'ssssLssssss', 'sssssssssss', 'sssssssssss', 'sssssssssss', 'sssssssssss', 'sssssssssss'),
-                             top='s')
-        paint['kilt'] = Spec(bands=['F', 'F', 'F', 'O'], front=sym('FFFFFFL', 'FOFFFFL', 'FFFOFFL', 'OFOFOOO', w=13),
-                             back=sym('FFFFFFF', 'FFOFFFF', 'FFFFOFF', 'FOFOOOF', w=13), top='F', bottom='O')
-        paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=4, hand_rows=3)
-        paint['leg'] = Spec(bands=['D'] * 5 + ['F', 'F', 'O', 'F', 'F', 'O'], bottom='K')
+                             front=grid('SSSSSSSSKvL', 'SssssssKvLK', 'ssSsssKvLKs', 'sssssKwLKss', 'sSSSKvLKSSs',
+                                        'sssKvLKssss', 'ssKvLKsSsss', 'sKvLKssssss', 'KvLKSSSSSSS', 'KKKKKKKKKKK',
+                                        'KKKKKKKKKKK', 'SSSSSSSSSSS'),
+                             back=grid('LvKSSSSSSSS', 'KLvKssssssS', 'sKLvKssSSss', 'ssKLvKsssss', 'sssKLvKSSss',
+                                       'ssssKLvKsss', 'ssSssKLvKss', 'ssssssKLvKs', 'SSSSSSSKLvK', 'KKKKKKKKKKK',
+                                       'KKKKKKKKKKK', 'SSSSSSSSSSS'), top='s')
     else:
         belt(s, 9)
         skirt(s, 11, 5, 'kilt', flare=1)
-        paint['body'] = Spec(bands=['s'] * 12,
-                             front=sym('ssssss', 'ssssss', 'LLLLLL', 'LLLLKL', 'LLLLLL', 'ssssss', 'ssssss', 'ssssss',
-                                       'ssssss', 'ssssss', 'ssssss', 'ssssss', w=11),
-                             back=sym('ssssss', 'ssssss', 'LLLLLL', 'LLLLLL', 'LLLLLL', *(['ssssss'] * 7), w=11), top='s')
-        paint['kilt'] = Spec(bands=['F', 'F', 'F', 'F', 'O'], front=sym('FFFFFFF', 'FOFFFFF', 'FFFOFFF', 'FFFFFOF', 'OFOFOOO', w=13),
-                             back=sym('FFFFFFF', 'FFOFFFF', 'FFFFOFF', 'FOFFFFF', 'FOFOOOF', w=13), top='F', bottom='O')
-        paint['arm'] = arm_spec(13, sleeve='s', cuff='L', cuff_rows=3, hand_rows=3)
-        paint['leg'] = Spec(bands=['s'] * 5 + ['F', 'F', 'O', 'F', 'F', 'O'], bottom='K')
-    paint['belt'] = belt_spec(11, 6, buckle='B')
+        paint['body'] = Spec(bands=['s', 'S', 'L', 'L', 'K', 'V', 's'],
+                             front=sym('SvKsss', 'SKvKss', 'vLvLvB', 'KLvLBL', 'LLKBLK', 'VKVVVV', 'SSSSSS',
+                                       'ssssss', 'sSssss', 'ssssss', 'ssssss', 'ssssss', w=11),
+                             back=sym('sKLsss', 'ssKLss', 'LLLvLL', 'KKKKKK', 'vLLvLL', 'VVVVVV', *['ssssss'] * 6, w=11),
+                             top='s')
+    paint['belt'] = Spec(bands=['L', 'K'], front=sym('LvKVBB', 'KKVVBV', w=11), top='K', bottom='V')
+    paint['arm'] = Spec(bands=['S', 's', 'X', 's', 's', 'S', 'K', 'v', 'L', 'V', 'S', 's', 's'], bottom='S')
+    paint['arm'].side = sym('Sss', 'sss', 'Xss', 'sXs', 'ssX', 'SSS', 'KKK', 'vLv', 'LNL', 'VVV',
+                            'SSS', 'sss', 'sSs', w=s['arm'][2])
+    rows = 5 if female else 4
+    paint['kilt'] = Spec(bands=['F'] * (rows - 1) + ['O'],
+                         front=sym('OVLKKKL', 'FKLKVKv', 'OFLKVKL', 'OOFKVKK', 'VOVVVVO', w=13)[:rows],
+                         back=sym('OFOFFOF', 'FOFFFOF', 'FFOFFFO', 'OFOOFOO', 'FOOOOFO', w=13)[:rows],
+                         top='F', bottom='O')
+    if female:
+        pauldrons(s, sides=('right',), grow=2, height=4)
+        paint['pauldron'] = Spec(bands=['L', 'K', 'B', 'V'], front=grid('vLLvLv', 'KKBBKK', 'LBKKBL', 'VVVVVV'))
+        s['bones'][-1].rotation = deg(0, 0, -14)
+    # Biceps are part of the civilian outfit so the shirt sleeves replace them on class models.
+    arm_guards(s, paint, ['S', 's', 's', 's', 'S'], -0.15, grow=1, name='shoulder', part='biceps')
+    paint['biceps'].side = sym('SSS', 'ssS', 'Sss', 'ssS', 'SSX', w=s['arm'][2] + 1)
+    arm_guards(s, paint, ['V', 'v', 'L', 'K', 'V'], 5.5, part='hide')
+    paint['hide'].front = sym('VVVV', 'vLvL', 'LBBL', 'KLLK', 'VVVV', w=s['arm'][0] + 1)
+    paint['leg'] = Spec(bands=['s' if female else 'D'] * 5 + ['V', 'F', 'O', 'L', 'K', 'V'], bottom='V')
     return s, paint, face
 
 
@@ -1689,55 +2525,73 @@ def muzzle_spec(w, h, d):
 
 def beastfolk(sex):
     female = sex == 'female'
-    s = humanoid((8, 7, 7), (8, 12, 4), (4 if not female else 3, 12, 4), (4, 13, 4))
+    s = humanoid((8, 7, 7), (8, 12, 4), (4 if not female else 3, 12, 4), (4, 13, 4), reach=0.7, stance=2.2)
     paint = {}
     face = Face(8, 7, eye=3, brow=2, mouth=6, base='F', eyes=BEAST_EYES, brows=BEAST_BROWS, mouths=NONE)
-    paint['head'] = Spec(front=grid('FFFFFFFF', 'FFFFFFFF', 'FFFFFFFF', 'FFFFFFFF', 'ffFFFFff', 'ffFFFFff', 'ffffffff'),
-                         side=['F' * 7 for _ in range(7)], back='F', top='F', bottom='f')
+    paint['head'] = Spec(front=grid('OFFFFFFO', 'FFOFFOFF', 'FFFffFFF', 'OOFffFOO', 'fffFFfff', 'ffffffff', 'offffffo'),
+                         side=grid('OOFFFFF', 'FOOFFFF', 'FFOFFFF', 'FFFFOOO', 'OFFFOFf', 'FFOffff', 'FOoffff'),
+                         back='F', top='F', bottom='f')
+    # Splay the cream ruff out towards the cheekbones.
+    for side, sign in SIDES:
+        part = 'ruff_' + side
+        front = grid('OF', 'Ff', 'ff', 'of')
+        paint[part] = Spec(front=front if sign < 0 else [row[::-1] for row in front],
+                           side=grid('OFF', 'FFf', 'off', 'ooo'), back=grid('FF', 'OF', 'ff', 'oo'), top='O', bottom='o')
+        add(s, Bone(part, (sign * 3.4, -3.7, -2.15), [Box(-1, 0, -1.5, 2, 4, 3, part)],
+                    deg(14, sign * -6, -sign * 23), 'head'))
     tail(s, 4, 5)
+    paint['tail_end'] = Spec(bands=['f', 'o'], top='f', bottom='o')
     paint['tail'] = Spec(bands=['F', 'F', 'F'], top=fill('F', 3, 4), bottom=fill('f', 3, 4), side=fill('F', 4, 3))
-    paint['tail_tip'] = Spec(bands=['f', 'f'], top=grid('FF', 'Ff', 'ff', 'ff', 'ff'), bottom='f', side=fill('f', 5, 2))
-    hair_library(s, paint, tie='T', bead='T')
-    no_beard(s)
+    paint['tail_tip'] = Spec(bands=['F', 'f', 'f', 'o'], top=grid('FFFF', 'FOOF', 'fFFf', 'ffff', 'offo'),
+                             bottom='o', side=grid('ofFOF', 'fffFF', 'ffFOO', 'offoo'), back=grid('offo', 'ffff', 'ffff', 'offo'))
+    grooming(s, paint, face, 'beastfolk', female)
+    paint['snout'] = Spec(bands=['k'], top='k', bottom='k')
     for w, h, d in [(4, 3, 3), (4, 2, 2), (4, 3, 4), (5, 3, 3), (3, 2, 3)]:
         n = len(s['groups']['nose'])
         part = 'n%d_muzzle' % n
         paint[part] = muzzle_spec(w, h, d)
         group(s, 'nose', lambda w=w, h=h, d=d, part=part: muzzle(s, w, h, d, 4, part))
     ear_choices(s, [lambda n, k=k: animal_ears(s, paint, n, k) for k in ('pointed', 'round', 'tall', 'floppy')])
-    if not female:
-        belt(s, 9)
-        paint['body'] = Spec(bands=['F'] * 12,
-                             front=sym('LLFf', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'LFff', 'DDDD', 'DDDD', 'DDDD', w=8),
-                             back=sym('LLLL', 'LLLL', 'LLLL', 'LLLL', 'LLLL', 'LLLL', 'LLLL', 'LLLL', 'LLLL', 'DDDD', 'DDDD', 'DDDD', w=8),
-                             top='L')
-        paint['arm'] = arm_spec(12, sleeve='F', cuff='L', cuff_rows=3, hand='O', hand_rows=2)
-        paint['leg'] = Spec(bands=['D'] * 6 + ['F'] * 5 + ['O', 'O'],
-                            front=grid('DDDD', 'DDDD', 'DDDD', 'DdDD', 'DDDD', 'dDdD', 'FFFF', 'FFFF', 'FFFF', 'FFFF', 'FFFF', 'OOOO', 'nOnO'),
-                            bottom='O')
-        paint['belt'] = belt_spec(8, 4, buckle='M')
-    else:
+    # Leather harness, contrasting cuffs and a raised clasp in the weave.
+    if female:
         belt(s, 8, 'sash')
         skirt(s, 10, 6, 'wrap', flare=1)
-        paint['body'] = Spec(bands=['F'] * 12,
-                             front=sym('Ffff', 'Ffff', 'CCCC', 'CCCC', 'CCCC', 'CCCT', 'Ffff', 'Ffff', 'FFff', 'Ffff', 'FFFF', 'FFFF', w=8),
-                             back=sym('FFFF', 'FFFF', 'CCCC', 'CCCC', 'CCCC', 'CCCC', *(['FFFF'] * 6), w=8), top='F')
+        paint['body'] = Spec(bands=['F', 'F', 'C', 'C', 'C', 'c', 'F'],
+                             front=grid('FFffffFF', 'FffffffF', 'vTTTTTTv', 'cCYCCYCc', 'CCcTTcCC', 'CCTjjTCC',
+                                        'ccTggTcc', 'FffffffF', 'FFffffFF', 'FffffffF', 'FFFFFFFF', 'FFFFFFFF'),
+                             back=sym('FFFF', 'FFFF', 'CCCC', 'CCCC', 'CCCC', 'CCCC', *['FFFF'] * 6, w=8), top='F')
         paint['sash'] = Spec(bands=['T', 'u'], front=sym('TTTj', 'uuuu', w=8), top='T')
-        paint['wrap'] = Spec(bands=['C'] * 5 + ['T'], front=grid('CCCCCCTCCC', 'CCCCCCTCCC', 'CCCCCCTCCC', 'CCCCCCTCCC', 'CCCCCCTCCC', 'TTTTTTTTTT'),
+        paint['wrap'] = Spec(bands=['c', 'C', 'C', 'C', 'c', 'T'],
+                             front=grid('cccccccccc', 'CYCcCCLTCC', 'CCYCcCLTCY', 'YCCCcCLTCC', 'ccuuccuguc', 'TTTTTTTTTT'),
                              top='C', bottom='c')
-        paint['arm'] = arm_spec(12, sleeve='F', cuff='T', cuff_rows=1, hand='O', hand_rows=2)
-        paint['leg'] = Spec(bands=['F'] * 11 + ['O', 'O'], front=grid(*(['FFFF'] * 11), 'OOOO', 'nOnO'), bottom='O')
+    else:
+        belt(s, 9)
+        paint['body'] = Spec(bands=['F'] * 9 + ['D'] * 3,
+                             front=grid('vLFffFLv', 'KLffffLK', 'KLffffLK', 'LvLffLvL', 'FKvggvKF', 'FFKjjKFF',
+                                        'FFfggfFF', 'LFffffFL', 'KOoffoOK', 'DDDDDDDD', 'DDDDDDDD', 'DDDDDDDD'),
+                             back=grid('vLFFFFLv', 'KvLFFLvK', 'LKvLLvKL', 'LLKggKLL', 'LLLKKLLL', 'LLvKKvLL',
+                                       'LvKLLKvL', 'vKLLLLKv', 'KKKKKKKK', 'DDDDDDDD', 'DDDDDDDD', 'DDDDDDDD'), top='L')
+        paint['belt'] = belt_spec(8, 4, buckle='M')
+    paint['arm'] = Spec(bands=['F', 'O', 'F', 'F', 'O', 'F', 'F', 'K', 'v', 'K', 'O', 'O'], bottom='O')
+    arm_guards(s, paint, ['K', 'v', 'L', 'V'], 6.1)
+    if not female:
+        add(s, Bone('cowl', (0, -0.2, 0), [Box(-5, 0, -3.5, 10, 3, 7, 'mane'),
+                                            Box(-3, 2.6, -3.15, 6, 2, 2, 'bib')], parent='body'))
+        paint['mane'] = Spec(bands=['F', 'f', 'o'], front=sym('FFfff', 'Ffoff', 'OofFo', w=10))
+        paint['bib'] = Spec(bands=['f', 'o'], front=grid('ofFFfo', 'OoggoO'))
+    trousers = ['F'] * 7 if female else ['D', 'D', 'D', 'd', 'D', 'd', 'F']
+    paint['leg'] = Spec(bands=trousers + ['F', 'O', 'F', 'f', 'O', 'O'],
+                        front=bands_grid(trousers, 4) + grid('FOOF', 'OFOF', 'FFFF', 'foof', 'OOOO', 'nOnO'), bottom='O')
     return s, paint, face
 
 
 def giant(sex):
     female = sex == 'female'
-    s = humanoid((8, 8, 8), (12, 12, 7), (5, 14, 5), (5, 12, 6))
+    s = humanoid((8, 8, 8), (12, 12, 7), (5, 14, 5), (5, 12, 6), reach=0.7, stance=2.95)
     paint = {}
     face = Face(8, 8, eye=4, brow=3, mouth=6)
     paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
-    hair_library(s, paint, tie='L', bead='g')
-    beard_library(s, paint, face) if not female else no_beard(s)
+    grooming(s, paint, face, 'giant', female)
     nose_library(s, paint, face, [None, (2, 2, 1, 0), (3, 2, 1, 0), (2, 3, 2, -6)])
     humanlike_ears(s, paint, face)
     if not female:
@@ -1765,6 +2619,19 @@ def giant(sex):
                            bottom='O')
     paint['fur_pauldron'] = Spec(bands=['F', 'f', 'O'], top=grid('FFFFFF', 'FfFFfF', 'FFFFFF', 'FFfFFF', 'FfFFFF', 'FFFFFF'), bottom='O')
     paint['belt'] = belt_spec(12, 7, buckle='M')
+    for pad, (_, sign) in zip(s['bones'][-2:], SIDES):
+        pad.rotation = deg(0, 0, 17 * sign)
+        pad.pivot = (pad.pivot[0], -2.35, 0)
+        pad.boxes.append(Box(-3.5, 1, -3.5, 7, 3, 7, 'pelt'))
+    paint['pelt'] = Spec(bands=['F', 'O', 'K'], front=grid('FoFfFoF', 'OFoffFO', 'KOKOFOK'), bottom='O')
+    arm_guards(s, paint, ['z', 'M', 'N', 'M', 'z'], 5.15, grow=2)
+    paint['guard'].front = grid('NzNNNzN', 'iMMgMMi', 'NNgNgNN', 'MMMgMMM', 'zzNNNzz')
+    if female:
+        bell_hem(s, paint, 'dress', 4)
+    paint['rune'] = Spec(bands=['L', 'K', 'L', 'K', 'L', 'K'], front=grid('vLNgNLv', 'LKvMvKL', 'KLgMgLK', 'LvMMMvL',
+                                   'LKNMNKL', 'KLLMLLK', 'vLNMNLv', 'KLgggLK', 'VKKKKKV'), bottom='V')
+    add(s, Bone('tasset', (0, 9.65 if female else 10.85, -4.25 if female else -3.8), [Box(-3.5, 0, -1, 7, 9, 1, 'rune')],
+                deg(-6, 0, 0), 'body'))
     paint['fur_boot'] = Spec(bands=['F', 'O'], top='F')
     return s, paint, face
 
@@ -1783,7 +2650,7 @@ BUILDERS = {
 # =====================================================================================================================
 # Palettes: two looks per race and sex. Keys not given fall back to DEFAULTS; colours are hex.
 
-DEFAULTS = dict(sclera='#ecebe2', pupil='#141418', ink='#1b1512', tooth='#efe9d6', bone='#e7dfc4', gold='#e0b04a',
+DEFAULTS = dict(wool='#973e35', sclera='#ecebe2', pupil='#141418', ink='#1b1512', tooth='#efe9d6', bone='#e7dfc4', gold='#e0b04a',
                 metal='#9ba1a8', gem='#4fc3d9', rope='#b49a68', nail='#d9c8b0', paint='#7a2a22', apron='#e6dcc0',
                 glow='#ff5a4a', mouth='#7a4038', fur='#8a6a4a', fur_light='#d9c3a0', cloak='#3a5a34')
 
@@ -1873,6 +2740,25 @@ CREAM = (242, 230, 204)
 COLOURS = ('skin', 'hair', 'eyes', 'cloth', 'cloth2', 'paint')
 CHOICES = CATEGORIES + FACE_KINDS  # every numbered choice of a look
 
+# Presets only set existing appearance fields. Hair, skin, colours, ears and equipment are independent.
+FACE_PRESETS = {
+    'dwarf_female': {
+        'serene': dict(eyes='clear', brows='light', nose='4', mouth='gentle', marks='flush'),
+        'freckled': dict(eyes='almond', brows='soft', nose='3', mouth='rose', marks='sun_kissed'),
+        'bold': dict(eyes='normal', brows='angled', nose='5', mouth='lips', marks='scar_cheek'),
+        'joyful': dict(eyes='laughing', brows='none', nose='4', mouth='bright', marks='blush'),
+        'elegant': dict(eyes='winged', brows='tapered', nose='3', mouth='berry', marks='mole'),
+        'classic': dict(eyes='normal', brows='thick', nose='0', mouth='lips', marks='blush'),
+    }
+}
+
+
+def face_presets(model):
+    for name, features in FACE_PRESETS.get(model.key, {}).items():
+        yield name, {kind: (model.names[kind] if kind in CATEGORIES else model.face.names(kind)).index(value)
+                     for kind, value in features.items()}
+
+
 # Each race's first look: colour swatch indices (skin, hair, eyes, cloth, cloth2, paint) and choices by name.
 DEFAULT_LOOKS = {
     'human': {'male': dict(colours=(1, 0, 0, 0, 0, 0), style='short', beard='none', eyes='normal', brows='normal', mouth='normal'),
@@ -1882,7 +2768,8 @@ DEFAULT_LOOKS = {
     'dark_elf': {'male': dict(colours=(0, 0, 0, 8, 5, 3), style='ponytail', eyes='glow', marks='war_paint'),
                  'female': dict(colours=(1, 0, 0, 8, 5, 3), style='back_braid', eyes='glow', brows='short', mouth='lips')},
     'dwarf': {'male': dict(colours=(0, 0, 0, 9, 3, 0), style='short', beard='long', brows='thick'),
-              'female': dict(colours=(1, 1, 1, 2, 4, 0), style='braids', beard='none', brows='thick', mouth='lips', marks='blush')},
+              'female': dict(colours=(1, 1, 1, 2, 4, 0), style='braids', beard='none',
+                             **FACE_PRESETS['dwarf_female']['serene'])},
     'goblin': {'male': dict(colours=(0, 0, 0, 11, 3, 0), style='mohawk', mouth='grin'),
                'female': dict(colours=(1, 1, 0, 6, 3, 0), style='warrior_knot', mouth='grin', accessory='earrings')},
     'orc': {'male': dict(colours=(0, 0, 0, 6, 4, 0), style='mohawk', marks='war_paint'),
@@ -1892,6 +2779,54 @@ DEFAULT_LOOKS = {
     'giant': {'male': dict(colours=(0, 0, 0, 5, 6, 0), style='short', beard='long', brows='thick'),
               'female': dict(colours=(1, 1, 0, 0, 6, 0), style='braids', mouth='lips', marks='blush')},
 }
+
+
+def portrait_presets(race, sex):
+    """Six portraits per model. Use named choices so saves and the individual edit controls stay independent."""
+    def preset(eyes, brows, nose, mouth, marks):
+        return dict(eyes=eyes, brows=brows, nose=str(nose), mouth=mouth, marks=marks)
+
+    defaults = DEFAULT_LOOKS[race][sex]
+    first = preset(defaults.get('eyes', 'normal'), defaults.get('brows', 'none' if race == 'orc' else 'normal'),
+                   0, defaults.get('mouth', 'none' if race in ('orc', 'beastfolk') else 'normal'),
+                   defaults.get('marks', 'none'))
+    if race == 'orc':
+        variants = (preset('clear', 'none', 1, 'none', 'freckles'),
+                    preset('narrow', 'none', 2, 'none', 'stripes'),
+                    preset('laughing', 'none', 0, 'none', 'blush'),
+                    preset('glow', 'none', 1, 'none', 'forehead'),
+                    preset('dark', 'none', 2, 'none', 'scar_eye'))
+    elif race == 'beastfolk':
+        variants = (preset('round', 'normal', 1, 'none', 'freckles'),
+                    preset('fierce', 'angry', 2, 'none', 'war_paint'),
+                    preset('laughing', 'none', 4, 'none', 'blush'),
+                    preset('glow', 'dark', 3, 'none', 'forehead'),
+                    preset('slit', 'thick', 0, 'none', 'scar_eye'))
+    elif race == 'goblin':
+        variants = (preset('clear', 'light', 3, 'gentle', 'sun_kissed'),
+                    preset('squint', 'angry', 1, 'fang', 'war_paint'),
+                    preset('laughing', 'arched', 3, 'teeth', 'blush'),
+                    preset('round', 'angled', 0, 'small', 'forehead'),
+                    preset('dull', 'thick', 2, 'closed', 'scar_eye'))
+    else:
+        calm, brave, happy, mystic, scar = {
+            'human': (3, 4, 1, 0, 5), 'elf': (1, 3, 0, 1, 2), 'dark_elf': (0, 2, 1, 0, 3),
+            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3)
+        }[race]
+        female = sex == 'female'
+        variants = (preset('clear', 'soft', calm, 'gentle', 'sun_kissed' if female else 'freckles'),
+                    preset('narrow', 'angry', brave, 'frown', 'war_paint'),
+                    preset('laughing', 'arched', happy, 'bright' if female else 'grin', 'blush'),
+                    preset('winged' if female else 'glow', 'tapered', mystic, 'berry' if female else 'normal', 'forehead'),
+                    preset('almond' if female else 'tired', 'angled', scar, 'wide', 'scar_eye'))
+    return dict(zip(('signature', 'calm', 'defiant', 'joy', 'mystic', 'veteran'), (first,) + variants))
+
+
+for _race in BUILDERS:
+    for _sex in ('male', 'female'):
+        _key = _race + '_' + _sex
+        if _key not in FACE_PRESETS:
+            FACE_PRESETS[_key] = portrait_presets(_race, _sex)
 
 
 def swatches(race, name):
@@ -1994,8 +2929,43 @@ def uv_size(box):
     return 2 * d + 2 * w, d + h
 
 
+def pack_gaps(boxes, height):
+    """Try the holes under the skyline before doubling the texture. Each bit represents a used column."""
+    rows = [0] * height
+    for box in boxes:
+        w, h = uv_size(box)
+        mask = (1 << w) - 1
+        for y in range(height - h + 1):
+            used = 0
+            for row in rows[y:y + h]:
+                used |= row
+            x = 0
+            while x + w <= TW:
+                overlap = used & (mask << x)
+                if not overlap:
+                    break
+                x = overlap.bit_length()
+            if x + w <= TW:
+                box.u, box.v = x, y
+                for i in range(y, y + h):
+                    rows[i] |= mask << x
+                break
+        else:
+            return False
+    return True
+
+
 def pack(model):
-    boxes = sorted((b for bone in model.bones for b in bone.boxes), key=lambda b: (-uv_size(b)[1], -uv_size(b)[0]))
+    # Reuse a rectangle only for exact copies of a named part. Mirrored or differently
+    # painted pieces have their own names. All shared faces use the same tint mask, too.
+    slots = {}
+    copies = []
+    for bone in model.bones:
+        for box in bone.boxes:
+            original = slots.setdefault((box.part, box_size(box)), box)
+            if original is not box:
+                copies.append((box, original))
+    boxes = sorted(slots.values(), key=lambda b: (-uv_size(b)[1], -uv_size(b)[0]))
     for th in (256, 512):
         sky = [0] * TW
         ok = True
@@ -2012,7 +2982,9 @@ def pack(model):
             box.u, box.v = best
             for xx in range(best[0], best[0] + rw):
                 sky[xx] = best[1] + rh
-        if ok:
+        if ok or (th == 256 and pack_gaps(boxes, th)):
+            for box, original in copies:
+                box.u, box.v = original.u, original.v
             model.th = th
             return
     raise SystemExit('texture full while packing ' + model.key)
@@ -2040,11 +3012,11 @@ def world_pivots(bones):
     return out
 
 
-def bbmodel(model, skins):
+def bbmodel(model, skins, look):
     bones = model.bones
     pivots = world_pivots(bones)
     elements, groups = [], {}
-    hidden = model.hidden({})  # Other choices start hidden; show them in the outliner.
+    hidden = model.hidden(look)  # Other choices start hidden; show them in the outliner.
     for bone in bones:
         p = pivots[bone.name]
         origin = [-p[0], 24 - p[1], p[2]]
@@ -2114,6 +3086,7 @@ def java(models, looks):
     w('import net.minecraft.client.model.geom.builders.MeshDefinition;')
     w('import net.minecraft.client.model.geom.builders.PartDefinition;')
     w('')
+    w('import java.util.List;')
     w('import java.util.Map;')
     w('')
     w('/**')
@@ -2127,9 +3100,22 @@ def java(models, looks):
     w('')
     w('    /** The groups of bones, in the order of {@link #GROUPS}: hair style, beard, nose, ears, accessory, outfit. */')
     w('    public static final String[] CATEGORIES = %s;' % jstrings(CATEGORIES))
+    w('    public static final int BALD_STYLE = %d;' % HAIR_STYLES.index('bald'))
     w('')
     w('    /** The face stamps, drawn in this order: marks, brows, eyes, mouth. */')
     w('    public static final String[] FACE_KINDS = %s;' % jstrings(FACE_KINDS))
+    w('')
+    w('    /** Starting points in the face tab. Only the individual choices are saved. */')
+    w('    public record FacePreset(String name, int eyes, int brows, int nose, int mouth, int marks) {}')
+    w('    public static final Map<String, List<FacePreset>> FACE_PRESETS = Map.ofEntries(')
+    entries = []
+    for model in models:
+        items = ['new FacePreset("%s", %d, %d, %d, %d, %d)' %
+                 (name, v['eyes'], v['brows'], v['nose'], v['mouth'], v['marks']) for name, v in face_presets(model)]
+        if items:
+            entries.append('            Map.entry("%s", List.of(\n                    %s))' %
+                           (model.key, ',\n                    '.join(items)))
+    w(',\n'.join(entries) + ');')
     w('')
     w('    /** Outfit n of every model: the everyday clothes first, then one per class. */')
     w('    public static final String[] OUTFITS = %s;' % jstrings(('commoner',) + CLASSES))
@@ -2254,12 +3240,10 @@ def roots(bones):
 
 
 def to_model(point, chain):
-    """A point in a bone's space to model space: each bone rotates (z, then y, then x) then moves to its pivot."""
+    """Apply Minecraft's rotationZYX (x acts first on the point), then translate to the pivot."""
     x, y, z = point
     for pivot, (rx, ry, rz) in reversed(chain):
-        x, y, z = rot((x, y, z), 0, 0, rz)
-        x, y, z = rot((x, y, z), 0, ry, 0)
-        x, y, z = rot((x, y, z), rx, 0, 0)
+        x, y, z = rot((x, y, z), rx, ry, rz)
         x, y, z = x + pivot[0], y + pivot[1], z + pivot[2]
     return (x, y, z)
 
@@ -2282,16 +3266,16 @@ def face_corners(box):
 BACKGROUND = (232, 224, 206, 255)
 
 
-def render(model, skin, yaw, scale=9, pitch=-10, hidden=(), head_only=False):
+def render(model, skin, yaw, scale=9, pitch=-10, hidden=(), head_only=False, head_offset=-1):
     """The model seen from the front turned {yaw} degrees; screen x is model +x, screen y is model +y. {head_only}
     draws the head and what hangs from it, framed on the head."""
     links = chains(model.bones)
     root_of = roots(model.bones)
     tex = skin.load()
     if head_only:
-        size_w = size_h = 24 * scale
+        size_w = size_h = 28 * scale
     else:
-        size_w, size_h = 34 * scale, 40 * scale
+        size_w, size_h = 34 * scale, 48 * scale
     img = Image.new('RGBA', (size_w, size_h), BACKGROUND)
     out = img.load()
     depth = [[1e9] * size_w for _ in range(size_h)]
@@ -2306,7 +3290,7 @@ def render(model, skin, yaw, scale=9, pitch=-10, hidden=(), head_only=False):
         return x, y, z
 
     if head_only:
-        centre_y = view((0, head_pivot[1] - model.face.h / 2 - 1, 0))[1]
+        centre_y = view((0, head_pivot[1] - model.boxes[1] / 2 + head_offset, 0))[1]
         sx = lambda p: size_w / 2 + p[0] * scale
         sy = lambda p: size_h / 2 + (p[1] - centre_y) * scale
     else:
@@ -2374,7 +3358,11 @@ def sheet(rows, background=BACKGROUND):
 
 def build(race, sex):
     s, paint, face = BUILDERS[race](sex)
+    finish_portrait(s, paint, race, sex, face)
+    s['elf_circlet'] = race in ('elf', 'dark_elf')
     s['face_eye'] = face.eye
+    material = {'beastfolk': 'paw', 'goblin': 'bare', 'dwarf': 'plate', 'giant': 'fur'}.get(race, 'hide')
+    toe(s, paint, material, 'toe')
     tag_existing(s, 'outfit', EVERYDAY)
     outfit_library(s, paint, race)
     accessory_library(s, paint, face)
@@ -2410,7 +3398,7 @@ def textures(race, sex):
     atlas_mask.save(os.path.join(TEXTURES, model.key + '_face_mask.png'))
     skin = compose(model, base, mask, atlas, atlas_mask, look)
     with open(os.path.join(ART, model.key + '.bbmodel'), 'w') as f:
-        json.dump(bbmodel(model, [skin]), f, indent=1)
+        json.dump(bbmodel(model, [skin], look), f, indent=1)
     return model, look, (base, mask, atlas, atlas_mask)
 
 
@@ -2437,11 +3425,25 @@ def previews(race):
                 v[category] = n
                 if category != 'style':
                     v['style'] = model.names['style'].index('short')
+                else:
+                    v['beard'] = 0
+                if category in ('style', 'beard'):
+                    v['accessory'] = 0
                 skin = compose(model, *images, v)
-                row.append(render(model, skin, 35 if category != 'ears' else 60, scale=6, head_only=True,
+                yaw = 60 if category == 'ears' else 15 if category == 'beard' else 35
+                if category == 'style' and HAIR_STYLES[n] in ('long', 'ponytail', 'high_ponytail', 'back_braid',
+                                                             'bun', 'dreads'):
+                    yaw = 140
+                # A long beard can extend twelve units below the chin.
+                offset = 3 if category == 'beard' else 1 if category == 'style' else -1
+                row.append(render(model, skin, yaw, scale=6, head_only=True, head_offset=offset,
                                   hidden=model.hidden(v)))
             heads.append(row)
-        if sex == 'male':
+        presets = [dict(look, **features) for _, features in face_presets(model)]
+        if presets:
+            heads.append([render(model, compose(model, *images, v), 0, scale=6, pitch=0, head_only=True,
+                                 hidden=model.hidden(v)) for v in presets])
+        if sex == 'male' or presets:
             for kind in FACE_KINDS:
                 row = []
                 for n in range(model.face.count(kind)):
