@@ -201,8 +201,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     public void setupAnim(T entity, float swing, float intensity, float age, float yaw, float pitch) {
         young = false; // The synchronized scale attribute already accounts for the life stage.
         for (int i = 0; i < parts.length; i++) {
-            // The animation never sets the legs' x, so start every bone from the human position.
+            // The animation never sets the legs' x nor the head's z, so start every bone from the human position;
+            // otherwise the race's offset is added again every frame and the bone drifts away.
             parts[i].x = HUMAN[i][0];
+            parts[i].y = HUMAN[i][1];
+            parts[i].z = HUMAN[i][2];
         }
         super.setupAnim(entity, swing, intensity, age, yaw, pitch);
         for (int i = 0; i < parts.length; i++) {
