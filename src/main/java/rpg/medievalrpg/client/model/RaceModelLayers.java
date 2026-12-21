@@ -230,7 +230,7 @@ public final class RaceModelLayers {
             Map.entry("dark_elf_male", new int[]{19, 6, 4, 4, 10, 11}),
             Map.entry("dark_elf_female", new int[]{19, 1, 4, 4, 10, 11}),
             Map.entry("dwarf_male", new int[]{19, 11, 5, 3, 10, 11}),
-            Map.entry("dwarf_female", new int[]{19, 11, 6, 3, 10, 11}),
+            Map.entry("dwarf_female", new int[]{19, 1, 6, 3, 10, 11}),
             Map.entry("goblin_male", new int[]{19, 6, 4, 4, 10, 11}),
             Map.entry("goblin_female", new int[]{19, 1, 4, 4, 10, 11}),
             Map.entry("orc_male", new int[]{19, 7, 3, 2, 10, 11}),
@@ -268,7 +268,7 @@ public final class RaceModelLayers {
             Map.entry("dark_elf_male", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none", "stubble", "goatee", "moustache_goatee", "short", "braided"}, {"0", "1", "2", "3"}, {"0", "1", "2", "3"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"normal", "lips", "wide", "smile", "frown", "grin", "fangs", "open", "full", "gentle", "rose", "berry", "bright"}}),
             Map.entry("dark_elf_female", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none"}, {"0", "1", "2", "3"}, {"0", "1", "2", "3"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"normal", "lips", "wide", "smile", "frown", "grin", "fangs", "open", "full", "gentle", "rose", "berry", "bright"}}),
             Map.entry("dwarf_male", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none", "stubble", "moustache", "goatee", "moustache_goatee", "chops", "short", "long", "forked", "braided", "huge"}, {"0", "1", "2", "3", "4"}, {"0", "1", "2"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"normal", "lips", "wide", "smile", "frown", "grin", "fangs", "open", "full", "gentle", "rose", "berry", "bright"}}),
-            Map.entry("dwarf_female", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none", "stubble", "moustache", "goatee", "moustache_goatee", "chops", "short", "long", "forked", "braided", "huge"}, {"0", "1", "2", "3", "4", "5"}, {"0", "1", "2"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"normal", "lips", "wide", "smile", "frown", "grin", "fangs", "open", "full", "gentle", "rose", "berry", "bright"}}),
+            Map.entry("dwarf_female", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none"}, {"0", "1", "2", "3", "4", "5"}, {"0", "1", "2"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"normal", "lips", "wide", "smile", "frown", "grin", "fangs", "open", "full", "gentle", "rose", "berry", "bright"}}),
             Map.entry("goblin_male", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none", "moustache", "goatee", "moustache_goatee", "chops", "forked"}, {"0", "1", "2", "3"}, {"0", "1", "2", "3"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "round", "dull", "huge", "small", "squint", "wide", "clear", "laughing"}, {"grin", "smile", "closed", "fang", "teeth", "small", "gentle"}}),
             Map.entry("goblin_female", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none"}, {"0", "1", "2", "3"}, {"0", "1", "2", "3"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"normal", "thick", "light", "angry", "worried", "arched", "unibrow", "short", "none", "soft", "tapered", "angled"}, {"normal", "round", "dull", "huge", "small", "squint", "wide", "clear", "laughing"}, {"grin", "smile", "closed", "fang", "teeth", "small", "gentle"}}),
             Map.entry("orc_male", new String[][]{{"short", "buzz", "bald", "crown", "long", "shoulder", "ponytail", "high_ponytail", "pigtails", "braids", "back_braid", "bun", "high_bun", "mohawk", "fringe", "curly", "dreads", "warrior_knot", "swept"}, {"none", "moustache", "goatee", "moustache_goatee", "short", "long", "braided"}, {"0", "1", "2"}, {"0", "1"}, {"none", "earrings", "nose_ring", "headband", "eye_patch", "feather", "circlet", "necklace", "scarf", "horns"}, {"commoner", "warrior", "knight", "archer", "ranger", "assassin", "mage", "sorcerer", "paladin", "cleric", "druid"}, {"none", "freckles", "blush", "scar_eye", "scar_cheek", "war_paint", "forehead", "stripes", "chin", "mole", "claws", "shadow", "flush", "sun_kissed"}, {"none"}, {"normal", "dark", "big", "small", "side", "wide", "close", "tired", "lined", "glow", "narrow", "clear", "almond", "winged", "laughing"}, {"none"}}),
@@ -308,7 +308,7 @@ public final class RaceModelLayers {
             Map.entry("dark_elf_male", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/b1_stubble", "head/b2_goatee", "head/b3_whisker_right", "head/b3_whisker_left", "head/b3_goatee", "head/b4_stubble", "head/b4_beard", "head/b5_stubble", "head/b5_whisker_right", "head/b5_whisker_left", "head/b5_beard", "head/b5_beard/b5_braid_centre", "head/n1_nose", "head/n2_nose", "head/n3_nose", "head/e0_ear_right", "head/e0_ear_left", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/e3_ear_right", "head/e3_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_cloak", "body/o0_hood", "body/o0_belt", "body/o0_skirt", "right_leg/o0_boot_right", "left_leg/o0_boot_left", "body/o0_cowl", "right_arm/o0_pauldron_right", "left_arm/o0_pauldron_left", "body/o0_tasset", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
             Map.entry("dark_elf_female", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/n1_nose", "head/n2_nose", "head/n3_nose", "head/e0_ear_right", "head/e0_ear_left", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/e3_ear_right", "head/e3_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_belt", "body/o0_skirt", "body/o0_cowl", "right_arm/o0_pauldron_right", "left_arm/o0_pauldron_left", "body/o0_tasset", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
             Map.entry("dwarf_male", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/b1_stubble", "head/b2_whisker_right", "head/b2_whisker_left", "head/b3_goatee", "head/b4_whisker_right", "head/b4_whisker_left", "head/b4_goatee", "head/b5_chop_right", "head/b5_chop_left", "head/b6_stubble", "head/b6_beard", "head/b7_stubble", "head/b7_whisker_right", "head/b7_whisker_left", "head/b7_beard", "head/b8_stubble", "head/b8_whisker_right", "head/b8_whisker_left", "head/b8_beard", "head/b8_beard/b8_braid_right", "head/b8_beard/b8_braid_left", "head/b9_stubble", "head/b9_whisker_right", "head/b9_whisker_left", "head/b9_beard", "head/b9_beard/b9_braid_centre", "head/b10_stubble", "head/b10_whisker_right", "head/b10_whisker_left", "head/b10_beard", "head/n0_nose", "head/n1_nose", "head/n2_nose", "head/n3_nose", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "right_arm/o0_pauldron_right", "left_arm/o0_pauldron_left", "body/o0_belt", "right_leg/o0_boot_right", "left_leg/o0_boot_left", "body/o0_apron", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
-            Map.entry("dwarf_female", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/b1_stubble", "head/b2_whisker_right", "head/b2_whisker_left", "head/b3_goatee", "head/b4_whisker_right", "head/b4_whisker_left", "head/b4_goatee", "head/b5_chop_right", "head/b5_chop_left", "head/b6_stubble", "head/b6_beard", "head/b7_stubble", "head/b7_whisker_right", "head/b7_whisker_left", "head/b7_beard", "head/b8_stubble", "head/b8_whisker_right", "head/b8_whisker_left", "head/b8_beard", "head/b8_beard/b8_braid_right", "head/b8_beard/b8_braid_left", "head/b9_stubble", "head/b9_whisker_right", "head/b9_whisker_left", "head/b9_beard", "head/b9_beard/b9_braid_centre", "head/b10_stubble", "head/b10_whisker_right", "head/b10_whisker_left", "head/b10_beard", "head/n0_nose", "head/n1_nose", "head/n2_nose", "head/n4_nose", "head/n5_nose", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_belt", "body/o0_skirt", "right_arm/o0_guard_right", "left_arm/o0_guard_left", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
+            Map.entry("dwarf_female", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/n0_nose", "head/n1_nose", "head/n2_nose", "head/n4_nose", "head/n5_nose", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_belt", "body/o0_skirt", "right_arm/o0_guard_right", "left_arm/o0_guard_left", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
             Map.entry("goblin_male", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/b1_whisker_right", "head/b1_whisker_left", "head/b2_goatee", "head/b3_whisker_right", "head/b3_whisker_left", "head/b3_goatee", "head/b4_chop_right", "head/b4_chop_left", "head/b5_beard", "head/b5_beard/b5_braid_right", "head/b5_beard/b5_braid_left", "head/n0_nose", "head/n1_nose", "head/n2_nose", "head/n3_nose", "head/e0_ear_right", "head/e0_ear_left", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/e3_ear_right", "head/e3_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_belt", "right_arm/o0_guard_right", "left_arm/o0_guard_left", "body/o0_tasset", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
             Map.entry("goblin_female", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/n0_nose", "head/n1_nose", "head/n2_nose", "head/n3_nose", "head/e0_ear_right", "head/e0_ear_left", "head/e1_ear_right", "head/e1_ear_left", "head/e2_ear_right", "head/e2_ear_left", "head/e3_ear_right", "head/e3_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "body/o0_skirt", "right_arm/o0_guard_right", "left_arm/o0_guard_left", "body/o0_tasset", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
             Map.entry("orc_male", new String[]{"head/s0_hair", "head/s0_bangs", "head/s1_hair", "head/s3_hair", "head/s4_hair", "head/s4_temple_right", "head/s4_temple_left", "head/s4_hair_back", "head/s5_hair", "head/s5_temple_right", "head/s5_temple_left", "head/s5_hair_back", "head/s6_hair", "head/s6_bangs", "head/s6_ponytail_back", "head/s7_hair", "head/s7_ponytail_back", "head/s8_hair", "head/s8_ponytail_right", "head/s8_ponytail_left", "head/s9_hair", "head/s9_temple_right", "head/s9_temple_left", "head/s9_braid_right", "head/s9_braid_left", "head/s10_hair", "head/s10_temple_right", "head/s10_temple_left", "head/s10_braid", "head/s11_hair", "head/s11_temple_right", "head/s11_temple_left", "head/s11_bun", "head/s12_hair", "head/s12_bun", "head/s13_hair", "head/s13_mohawk", "head/s14_hair", "head/s14_bangs", "head/s14_temple_right", "head/s14_temple_left", "head/s15_hair", "head/s15_hair_back", "head/s15_curl_right", "head/s15_curl_left", "head/s16_hair", "head/s16_lock0", "head/s16_lock1", "head/s16_lock2", "head/s16_lock3", "head/s16_lock4", "head/s16_lock5", "head/s16_lock6", "head/s17_hair", "head/s17_topknot", "head/s17_topknot_end", "head/s18_hair", "head/s18_bangs", "head/b1_whisker_right", "head/b1_whisker_left", "head/b2_goatee", "head/b3_whisker_right", "head/b3_whisker_left", "head/b3_goatee", "head/b4_beard", "head/b5_beard", "head/b6_beard", "head/b6_beard/b6_braid_centre", "head/n1_nose", "head/n2_nose", "head/e0_ear_right", "head/e0_ear_left", "head/a1_earring_right", "head/a1_earring_left", "head/a2_nose_ring", "head/a3_headband", "head/a4_eye_patch", "head/a5_feather", "head/a6_circlet", "body/a7_necklace", "body/a8_scarf", "body/a8_scarf_end", "head/a9_horn_right", "head/a9_horn_left", "left_arm/o0_pauldron_left", "left_arm/o0_pauldron_left/o0_spike", "body/o0_belt", "body/o0_skirt", "right_arm/o0_shoulder_right", "left_arm/o0_shoulder_left", "right_arm/o0_guard_right", "left_arm/o0_guard_left", "body/o1_jacket", "right_arm/o1_sleeve_right", "right_leg/o1_pants_right", "left_arm/o1_sleeve_left", "left_leg/o1_pants_left", "left_arm/o1_pauldron_left", "left_arm/o1_pauldron_left/o1_spike", "body/o2_jacket", "right_arm/o2_sleeve_right", "right_leg/o2_pants_right", "left_arm/o2_sleeve_left", "left_leg/o2_pants_left", "right_arm/o2_pauldron_right", "left_arm/o2_pauldron_left", "body/o3_jacket", "right_arm/o3_sleeve_right", "right_leg/o3_pants_right", "left_arm/o3_sleeve_left", "left_leg/o3_pants_left", "body/o3_quiver", "body/o4_jacket", "right_arm/o4_sleeve_right", "right_leg/o4_pants_right", "left_arm/o4_sleeve_left", "left_leg/o4_pants_left", "head/o4_hood", "body/o4_cloak", "body/o5_jacket", "right_arm/o5_sleeve_right", "right_leg/o5_pants_right", "left_arm/o5_sleeve_left", "left_leg/o5_pants_left", "head/o5_mask", "body/o6_jacket", "right_arm/o6_sleeve_right", "right_leg/o6_pants_right", "left_arm/o6_sleeve_left", "left_leg/o6_pants_left", "body/o6_robe", "head/o6_hat", "head/o6_hat/o6_hat_cone", "head/o6_hat/o6_hat_cone/o6_hat_tip", "right_arm/o6_guard_right", "left_arm/o6_guard_left", "body/o7_jacket", "right_arm/o7_sleeve_right", "right_leg/o7_pants_right", "left_arm/o7_sleeve_left", "left_leg/o7_pants_left", "body/o7_robe", "body/o7_collar", "right_arm/o7_guard_right", "left_arm/o7_guard_left", "body/o8_jacket", "right_arm/o8_sleeve_right", "right_leg/o8_pants_right", "left_arm/o8_sleeve_left", "left_leg/o8_pants_left", "body/o8_cape", "right_arm/o8_pauldron_right", "left_arm/o8_pauldron_left", "body/o9_jacket", "right_arm/o9_sleeve_right", "right_leg/o9_pants_right", "left_arm/o9_sleeve_left", "left_leg/o9_pants_left", "body/o9_robe", "body/o9_cowl", "body/o9_pendant", "right_arm/o9_guard_right", "left_arm/o9_guard_left", "body/o10_jacket", "right_arm/o10_sleeve_right", "right_leg/o10_pants_right", "left_arm/o10_sleeve_left", "left_leg/o10_pants_left", "body/o10_robe", "body/o10_mantle", "head/o10_leaf_band", "head/o10_antler_right", "head/o10_antler_left"}),
@@ -4694,25 +4694,25 @@ public final class RaceModelLayers {
                 .texOffs(212, 63).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 1F, 0F, 0F, 0F, 0F));
         PartDefinition right_arm = root.addOrReplaceChild("right_arm", CubeListBuilder.create()
-                .texOffs(144, 84).addBox(-3F, -2F, -2F, 4F, 12F, 4F, CubeDeformation.NONE),
+                .texOffs(0, 136).addBox(-3F, -2F, -2F, 4F, 12F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-6.5F, 3F, 0F, 0F, 0F, 0F));
         PartDefinition left_arm = root.addOrReplaceChild("left_arm", CubeListBuilder.create()
-                .texOffs(144, 84).addBox(-1F, -2F, -2F, 4F, 12F, 4F, CubeDeformation.NONE),
+                .texOffs(0, 136).addBox(-1F, -2F, -2F, 4F, 12F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(6.5F, 3F, 0F, 0F, 0F, 0F));
         PartDefinition right_leg = root.addOrReplaceChild("right_leg", CubeListBuilder.create()
-                .texOffs(230, 140).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, CubeDeformation.NONE)
-                .texOffs(198, 230).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, CubeDeformation.NONE),
+                .texOffs(234, 141).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, CubeDeformation.NONE)
+                .texOffs(142, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-2.7F, 14F, 0F, 0F, 0F, 0F));
         PartDefinition left_leg = root.addOrReplaceChild("left_leg", CubeListBuilder.create()
-                .texOffs(230, 140).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, CubeDeformation.NONE)
-                .texOffs(198, 230).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, CubeDeformation.NONE),
+                .texOffs(234, 141).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, CubeDeformation.NONE)
+                .texOffs(142, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(2.7F, 14F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s0_hair", CubeListBuilder.create()
                 .texOffs(70, 0).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F))
-                .texOffs(238, 36).addBox(-2.25F, -9.95F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
+                .texOffs(124, 220).addBox(-2.25F, -9.95F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s0_bangs", CubeListBuilder.create()
-                .texOffs(214, 230).addBox(-2.5F, -1.1F, -1.85F, 5F, 3F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(158, 214).addBox(-2.5F, -1.1F, -1.85F, 5F, 3F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-0.7F, -8.79F, -3.7F, 0F, 0F, -0.192F));
         head.addOrReplaceChild("s1_hair", CubeListBuilder.create()
                 .texOffs(112, 0).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.87F)),
@@ -4724,409 +4724,303 @@ public final class RaceModelLayers {
                 .texOffs(196, 0).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s4_temple_right", CubeListBuilder.create()
-                .texOffs(120, 157).addBox(-1F, -0.5F, -1.5F, 2F, 12F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(238, 171).addBox(-1F, -0.5F, -1.5F, 2F, 12F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, -0.1047F, 0F, 0.0349F));
         head.addOrReplaceChild("s4_temple_left", CubeListBuilder.create()
-                .texOffs(230, 170).addBox(-1F, -0.5F, -1.5F, 2F, 11F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(54, 172).addBox(-1F, -0.5F, -1.5F, 2F, 11F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, -0.1047F, 0F, -0.0349F));
         head.addOrReplaceChild("s4_hair_back", CubeListBuilder.create()
                 .texOffs(36, 104).addBox(-6F, -2F, -1.9F, 12F, 15F, 5F, new CubeDeformation(-1.5F))
-                .texOffs(104, 237).addBox(-3.5F, 9.6F, -0.2F, 7F, 4F, 1F, CubeDeformation.NONE),
+                .texOffs(52, 226).addBox(-3.5F, 9.6F, -0.2F, 7F, 4F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -5.5F, 4.43F, 0.1047F, 0F, 0F));
         head.addOrReplaceChild("s5_hair", CubeListBuilder.create()
                 .texOffs(70, 21).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s5_temple_right", CubeListBuilder.create()
-                .texOffs(82, 171).addBox(-1F, -0.5F, -1.5F, 2F, 10F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(114, 172).addBox(-1F, -0.5F, -1.5F, 2F, 10F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, 0.0524F, 0F, 0.1047F));
         head.addOrReplaceChild("s5_temple_left", CubeListBuilder.create()
-                .texOffs(210, 171).addBox(-1F, -0.5F, -1.5F, 2F, 9F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(124, 184).addBox(-1F, -0.5F, -1.5F, 2F, 9F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, 0.0524F, 0F, -0.1047F));
         head.addOrReplaceChild("s5_hair_back", CubeListBuilder.create()
-                .texOffs(32, 141).addBox(-6F, -2F, -1.9F, 12F, 10F, 5F, new CubeDeformation(-1.5F)),
+                .texOffs(44, 157).addBox(-6F, -2F, -1.9F, 12F, 10F, 5F, new CubeDeformation(-1.5F)),
                 PartPose.offsetAndRotation(0F, -5.5F, 4.43F, 0.1571F, 0F, 0F));
         head.addOrReplaceChild("s6_hair", CubeListBuilder.create()
                 .texOffs(112, 21).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F))
-                .texOffs(148, 231).addBox(0.1F, -9.95F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
+                .texOffs(138, 220).addBox(0.1F, -9.95F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s6_bangs", CubeListBuilder.create()
-                .texOffs(162, 236).addBox(-2F, -1.1F, -1.85F, 4F, 3F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(152, 220).addBox(-2F, -1.1F, -1.85F, 4F, 3F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(1.65F, -8.55F, -3.7F, 0F, 0F, 0.3142F));
         head.addOrReplaceChild("s6_ponytail_back", CubeListBuilder.create()
-                .texOffs(204, 236).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
-                .texOffs(248, 63).addBox(-1F, 1.32F, -0.62F, 2F, 10F, 2F, CubeDeformation.NONE),
+                .texOffs(194, 220).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
+                .texOffs(134, 184).addBox(-1F, 1.32F, -0.62F, 2F, 10F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -5.8F, 4.45F, 0.2094F, 0F, 0F));
         head.addOrReplaceChild("s7_hair", CubeListBuilder.create()
                 .texOffs(154, 21).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s7_ponytail_back", CubeListBuilder.create()
-                .texOffs(216, 236).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
-                .texOffs(160, 84).addBox(-1F, 1.32F, -0.62F, 2F, 10F, 2F, CubeDeformation.NONE),
+                .texOffs(206, 220).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
+                .texOffs(142, 184).addBox(-1F, 1.32F, -0.62F, 2F, 10F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -8.7F, 4.45F, 0.4189F, 0F, 0F));
         head.addOrReplaceChild("s8_hair", CubeListBuilder.create()
                 .texOffs(196, 21).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s8_ponytail_right", CubeListBuilder.create()
-                .texOffs(228, 236).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
-                .texOffs(10, 206).addBox(-1F, 1.32F, -0.62F, 2F, 7F, 2F, CubeDeformation.NONE),
+                .texOffs(218, 220).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
+                .texOffs(244, 205).addBox(-1F, 1.32F, -0.62F, 2F, 7F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-5F, -7.6F, 2.1F, 0.2094F, 0F, 0.2269F));
         head.addOrReplaceChild("s8_ponytail_left", CubeListBuilder.create()
-                .texOffs(228, 236).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
-                .texOffs(10, 206).addBox(-1F, 1.32F, -0.62F, 2F, 7F, 2F, CubeDeformation.NONE),
+                .texOffs(218, 220).addBox(-1.5F, -1.4F, -1.4F, 3F, 3F, 3F, CubeDeformation.NONE)
+                .texOffs(244, 205).addBox(-1F, 1.32F, -0.62F, 2F, 7F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(5F, -7.6F, 2.1F, 0.2094F, 0F, -0.2269F));
         head.addOrReplaceChild("s9_hair", CubeListBuilder.create()
                 .texOffs(0, 35).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s9_temple_right", CubeListBuilder.create()
-                .texOffs(142, 223).addBox(-1F, -0.5F, -1.5F, 2F, 5F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(116, 206).addBox(-1F, -0.5F, -1.5F, 2F, 5F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, 0.0524F, 0F, 0.0349F));
         head.addOrReplaceChild("s9_temple_left", CubeListBuilder.create()
-                .texOffs(152, 223).addBox(-1F, -0.5F, -1.5F, 2F, 5F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(126, 206).addBox(-1F, -0.5F, -1.5F, 2F, 5F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, 0.0524F, 0F, -0.0349F));
         head.addOrReplaceChild("s9_braid_right", CubeListBuilder.create()
-                .texOffs(238, 19).addBox(-2F, -1F, -2F, 4F, 13F, 4F, new CubeDeformation(-1F)),
+                .texOffs(84, 124).addBox(-2F, -1F, -2F, 4F, 13F, 4F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(-4.68F, -4.9F, -3.85F, -0.2094F, 0F, 0.0698F));
         head.addOrReplaceChild("s9_braid_left", CubeListBuilder.create()
-                .texOffs(240, 83).addBox(-2F, -1F, -2F, 4F, 13F, 4F, new CubeDeformation(-1F)),
+                .texOffs(100, 124).addBox(-2F, -1F, -2F, 4F, 13F, 4F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(4.68F, -4.9F, -3.85F, -0.2094F, 0F, -0.0698F));
         head.addOrReplaceChild("s10_hair", CubeListBuilder.create()
                 .texOffs(42, 42).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s10_temple_right", CubeListBuilder.create()
-                .texOffs(220, 171).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(112, 185).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, 0.0524F, 0F, 0.0349F));
         head.addOrReplaceChild("s10_temple_left", CubeListBuilder.create()
-                .texOffs(150, 184).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(20, 186).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, 0.0524F, 0F, -0.0349F));
         head.addOrReplaceChild("s10_braid", CubeListBuilder.create()
-                .texOffs(238, 0).addBox(-2F, -1F, -1F, 4F, 15F, 4F, new CubeDeformation(-1F))
-                .texOffs(20, 151).addBox(-1.5F, -0.6F, -0.2F, 3F, 2F, 2F, CubeDeformation.NONE),
+                .texOffs(0, 117).addBox(-2F, -1F, -1F, 4F, 15F, 4F, new CubeDeformation(-1F))
+                .texOffs(92, 226).addBox(-1.5F, -0.6F, -0.2F, 3F, 2F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -6.4F, 4.24F, 0.1571F, 0F, 0F));
         head.addOrReplaceChild("s11_hair", CubeListBuilder.create()
                 .texOffs(84, 42).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s11_temple_right", CubeListBuilder.create()
-                .texOffs(160, 205).addBox(-1F, -0.5F, -1.5F, 2F, 7F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(244, 195).addBox(-1F, -0.5F, -1.5F, 2F, 7F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, 0.0524F, 0F, 0.0349F));
         head.addOrReplaceChild("s11_temple_left", CubeListBuilder.create()
-                .texOffs(0, 206).addBox(-1F, -0.5F, -1.5F, 2F, 6F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(50, 197).addBox(-1F, -0.5F, -1.5F, 2F, 6F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, 0.0524F, 0F, -0.0349F));
         head.addOrReplaceChild("s11_bun", CubeListBuilder.create()
-                .texOffs(44, 205).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
-                .texOffs(240, 100).addBox(-2.5F, 0.2F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
+                .texOffs(0, 187).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
+                .texOffs(128, 226).addBox(-2.5F, 0.2F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -6.6F, 5.12F, 0.1047F, 0F, 0.1571F));
         head.addOrReplaceChild("s12_hair", CubeListBuilder.create()
                 .texOffs(126, 42).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s12_bun", CubeListBuilder.create()
-                .texOffs(64, 205).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
-                .texOffs(152, 101).addBox(-2.5F, 0.9F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
+                .texOffs(60, 196).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
+                .texOffs(140, 226).addBox(-2.5F, 0.9F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -10.55F, 1F, 0.1047F, 0F, 0F));
         head.addOrReplaceChild("s13_hair", CubeListBuilder.create()
                 .texOffs(168, 42).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.81F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s13_mohawk", CubeListBuilder.create()
-                .texOffs(234, 184).addBox(-1F, -2.65F, -4F, 2F, 3F, 8F, CubeDeformation.NONE)
-                .texOffs(240, 236).addBox(-1F, -3.85F, -3.75F, 2F, 2F, 4F, CubeDeformation.NONE),
+                .texOffs(198, 184).addBox(-1F, -2.65F, -4F, 2F, 3F, 8F, CubeDeformation.NONE)
+                .texOffs(230, 220).addBox(-1F, -3.85F, -3.75F, 2F, 2F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -9F, 0F, -0.1571F, 0F, 0F));
         head.addOrReplaceChild("s14_hair", CubeListBuilder.create()
                 .texOffs(210, 42).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s14_bangs", CubeListBuilder.create()
-                .texOffs(0, 230).addBox(-3F, -1.1F, -1.85F, 6F, 3F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(106, 214).addBox(-3F, -1.1F, -1.85F, 6F, 3F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(0.3F, -8.3F, -3.7F, 0F, 0F, 0.0873F));
         head.addOrReplaceChild("s14_temple_right", CubeListBuilder.create()
-                .texOffs(116, 194).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(30, 186).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-4.68F, -8F, -3.8F, 0.0524F, 0F, 0.0349F));
         head.addOrReplaceChild("s14_temple_left", CubeListBuilder.create()
-                .texOffs(0, 195).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(40, 186).addBox(-1F, -0.5F, -1.5F, 2F, 8F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(4.68F, -8F, -3.8F, 0.0524F, 0F, -0.0349F));
         head.addOrReplaceChild("s15_hair", CubeListBuilder.create()
                 .texOffs(0, 56).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.25F))
-                .texOffs(202, 223).addBox(-2F, -10.52F, -4.57F, 4F, 3F, 4F, CubeDeformation.NONE),
+                .texOffs(44, 214).addBox(-2F, -10.52F, -4.57F, 4F, 3F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s15_hair_back", CubeListBuilder.create()
-                .texOffs(130, 157).addBox(-6F, -2F, -1.9F, 12F, 9F, 5F, new CubeDeformation(-1.5F)),
+                .texOffs(20, 172).addBox(-6F, -2F, -1.9F, 12F, 9F, 5F, new CubeDeformation(-1.5F)),
                 PartPose.offsetAndRotation(0F, -5.5F, 4.75F, 0.1571F, 0F, 0F));
         head.addOrReplaceChild("s15_curl_right", CubeListBuilder.create()
-                .texOffs(32, 237).addBox(-1.5F, -1.5F, -2F, 3F, 3F, 3F, CubeDeformation.NONE),
+                .texOffs(242, 220).addBox(-1.5F, -1.5F, -2F, 3F, 3F, 3F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-4.3F, -7.3F, -3.1F, 0F, 0F, -0.3142F));
         head.addOrReplaceChild("s15_curl_left", CubeListBuilder.create()
-                .texOffs(44, 237).addBox(-1.5F, -1.5F, -2F, 3F, 3F, 3F, CubeDeformation.NONE),
+                .texOffs(0, 221).addBox(-1.5F, -1.5F, -2F, 3F, 3F, 3F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(4.3F, -7.3F, -3.1F, 0F, 0F, 0.3142F));
         head.addOrReplaceChild("s16_hair", CubeListBuilder.create()
                 .texOffs(42, 63).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s16_lock0", CubeListBuilder.create()
-                .texOffs(252, 123).addBox(-0.5F, 0F, -0.4F, 1F, 9F, 1F, CubeDeformation.NONE),
+                .texOffs(132, 196).addBox(-0.5F, 0F, -0.4F, 1F, 9F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-4.98F, -6.9F, -0.6F, -0.1222F, 0F, 0.1086F));
         head.addOrReplaceChild("s16_lock1", CubeListBuilder.create()
-                .texOffs(252, 49).addBox(-0.5F, 0F, -0.4F, 1F, 11F, 1F, CubeDeformation.NONE),
+                .texOffs(252, 171).addBox(-0.5F, 0F, -0.4F, 1F, 11F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-4F, -6.9F, 4.29F, 0.2269F, 0F, 0.0873F));
         head.addOrReplaceChild("s16_lock2", CubeListBuilder.create()
-                .texOffs(252, 112).addBox(-0.5F, 0F, -0.4F, 1F, 10F, 1F, CubeDeformation.NONE),
+                .texOffs(252, 183).addBox(-0.5F, 0F, -0.4F, 1F, 10F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-2F, -6.9F, 4.29F, 0.1396F, 0F, 0.0436F));
         head.addOrReplaceChild("s16_lock3", CubeListBuilder.create()
-                .texOffs(252, 36).addBox(-0.5F, 0F, -0.4F, 1F, 12F, 1F, CubeDeformation.NONE),
+                .texOffs(248, 171).addBox(-0.5F, 0F, -0.4F, 1F, 12F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -6.9F, 4.29F, 0.2269F, 0F, 0F));
         head.addOrReplaceChild("s16_lock4", CubeListBuilder.create()
-                .texOffs(248, 123).addBox(-0.5F, 0F, -0.4F, 1F, 10F, 1F, CubeDeformation.NONE),
+                .texOffs(248, 184).addBox(-0.5F, 0F, -0.4F, 1F, 10F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(2F, -6.9F, 4.29F, 0.1396F, 0F, -0.0436F));
         head.addOrReplaceChild("s16_lock5", CubeListBuilder.create()
-                .texOffs(252, 100).addBox(-0.5F, 0F, -0.4F, 1F, 11F, 1F, CubeDeformation.NONE),
+                .texOffs(212, 172).addBox(-0.5F, 0F, -0.4F, 1F, 11F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(4F, -6.9F, 4.29F, 0.2269F, 0F, -0.0873F));
         head.addOrReplaceChild("s16_lock6", CubeListBuilder.create()
-                .texOffs(118, 124).addBox(-0.5F, 0F, -0.4F, 1F, 9F, 1F, CubeDeformation.NONE),
+                .texOffs(136, 196).addBox(-0.5F, 0F, -0.4F, 1F, 9F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(4.98F, -6.9F, -0.6F, -0.1222F, 0F, -0.1086F));
         head.addOrReplaceChild("s17_hair", CubeListBuilder.create()
                 .texOffs(84, 63).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.8F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s17_topknot", CubeListBuilder.create()
-                .texOffs(84, 205).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
-                .texOffs(126, 120).addBox(-2.5F, 0.9F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
+                .texOffs(80, 196).addBox(-2.5F, -2.5F, -2.5F, 5F, 5F, 5F, new CubeDeformation(-1F))
+                .texOffs(152, 226).addBox(-2.5F, 0.9F, -0.5F, 5F, 1F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -10.55F, 1F, -0.4014F, 0F, 0F));
         head.addOrReplaceChild("s17_topknot_end", CubeListBuilder.create()
-                .texOffs(56, 237).addBox(-1F, -0.65F, 0F, 2F, 2F, 4F, CubeDeformation.NONE),
+                .texOffs(12, 221).addBox(-1F, -0.65F, 0F, 2F, 2F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -10.6F, 1.72F, -0.384F, 0F, 0F));
         head.addOrReplaceChild("s18_hair", CubeListBuilder.create()
                 .texOffs(126, 63).addBox(-5.5F, -10F, -5F, 11F, 11F, 10F, new CubeDeformation(-0.57F))
-                .texOffs(176, 236).addBox(-2.35F, -10.32F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
+                .texOffs(166, 220).addBox(-2.35F, -10.32F, -4.23F, 3F, 2F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("s18_bangs", CubeListBuilder.create()
-                .texOffs(26, 224).addBox(-3.5F, -1.1F, -1.85F, 7F, 3F, 3F, new CubeDeformation(-0.5F)),
+                .texOffs(86, 214).addBox(-3.5F, -1.1F, -1.85F, 7F, 3F, 3F, new CubeDeformation(-0.5F)),
                 PartPose.offsetAndRotation(-0.8F, -8.83F, -3.7F, 0F, 0F, -0.2967F));
-        head.addOrReplaceChild("b1_stubble", CubeListBuilder.create()
-                .texOffs(92, 172).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b2_whisker_right", CubeListBuilder.create()
-                .texOffs(18, 230).addBox(-4.92F, -1.58F, -1.9F, 6F, 3F, 3F, new CubeDeformation(-1F))
-                .texOffs(160, 96).addBox(-4.78F, -1.75F, -1.3F, 2F, 3F, 2F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(-0.05F, -2.3F, -4F, 0F, 0F, -0.2094F));
-        head.addOrReplaceChild("b2_whisker_left", CubeListBuilder.create()
-                .texOffs(162, 230).addBox(-1.08F, -1.58F, -1.9F, 6F, 3F, 3F, new CubeDeformation(-1F))
-                .texOffs(160, 96).addBox(2.78F, -1.75F, -1.3F, 2F, 3F, 2F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(0.05F, -2.3F, -4F, 0F, 0F, 0.2094F));
-        head.addOrReplaceChild("b3_goatee", CubeListBuilder.create()
-                .texOffs(218, 223).addBox(-2.5F, -0.5F, -1.58F, 5F, 4F, 3F, new CubeDeformation(-0.5F))
-                .texOffs(68, 237).addBox(-1.5F, 2.31F, -1.45F, 3F, 3F, 3F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1745F, 0F, 0F));
-        head.addOrReplaceChild("b4_whisker_right", CubeListBuilder.create()
-                .texOffs(18, 230).addBox(-4.92F, -1.58F, -1.9F, 6F, 3F, 3F, new CubeDeformation(-1F))
-                .texOffs(160, 96).addBox(-4.78F, -1.75F, -1.3F, 2F, 3F, 2F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(-0.05F, -2.3F, -4F, 0F, 0F, -0.2094F));
-        head.addOrReplaceChild("b4_whisker_left", CubeListBuilder.create()
-                .texOffs(162, 230).addBox(-1.08F, -1.58F, -1.9F, 6F, 3F, 3F, new CubeDeformation(-1F))
-                .texOffs(160, 96).addBox(2.78F, -1.75F, -1.3F, 2F, 3F, 2F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(0.05F, -2.3F, -4F, 0F, 0F, 0.2094F));
-        head.addOrReplaceChild("b4_goatee", CubeListBuilder.create()
-                .texOffs(218, 223).addBox(-2.5F, -0.5F, -1.58F, 5F, 4F, 3F, new CubeDeformation(-0.5F))
-                .texOffs(68, 237).addBox(-1.5F, 2.31F, -1.45F, 3F, 3F, 3F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1745F, 0F, 0F));
-        head.addOrReplaceChild("b5_chop_right", CubeListBuilder.create()
-                .texOffs(136, 205).addBox(-1.5F, -0.5F, -1.5F, 3F, 7F, 3F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(-4.08F, -3.7F, -3.75F, -0.0873F, 0F, -0.0698F));
-        head.addOrReplaceChild("b5_chop_left", CubeListBuilder.create()
-                .texOffs(148, 205).addBox(-1.5F, -0.5F, -1.5F, 3F, 7F, 3F, new CubeDeformation(-0.5F)),
-                PartPose.offsetAndRotation(4.08F, -3.7F, -3.75F, -0.0873F, 0F, 0.0698F));
-        head.addOrReplaceChild("b6_stubble", CubeListBuilder.create()
-                .texOffs(92, 183).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b6_beard", CubeListBuilder.create()
-                .texOffs(56, 195).addBox(-6F, -1.5F, -2.85F, 12F, 5F, 5F, new CubeDeformation(-1.5F))
-                .texOffs(42, 35).addBox(-4.5F, 1F, -2.35F, 9F, 3F, 4F, new CubeDeformation(-1F))
-                .texOffs(162, 223).addBox(-3.5F, 2F, -2.35F, 7F, 3F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1222F, 0F, 0F));
-        head.addOrReplaceChild("b7_stubble", CubeListBuilder.create()
-                .texOffs(92, 183).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b7_whisker_right", CubeListBuilder.create()
-                .texOffs(124, 215).addBox(-4.92F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(-0.85F, -2.35F, -4F, 0F, 0F, -0.3665F));
-        head.addOrReplaceChild("b7_whisker_left", CubeListBuilder.create()
-                .texOffs(144, 215).addBox(-1.08F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0.85F, -2.35F, -4F, 0F, 0F, 0.3665F));
-        head.addOrReplaceChild("b7_beard", CubeListBuilder.create()
-                .texOffs(0, 184).addBox(-6F, -1.5F, -2.85F, 12F, 6F, 5F, new CubeDeformation(-1.5F))
-                .texOffs(50, 215).addBox(-4.5F, 2F, -2.35F, 9F, 4F, 4F, new CubeDeformation(-1F))
-                .texOffs(102, 215).addBox(-3.5F, 4F, -2.35F, 7F, 4F, 4F, new CubeDeformation(-1F))
-                .texOffs(238, 214).addBox(-2.5F, 6F, -2.35F, 5F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1222F, 0F, 0F));
-        head.addOrReplaceChild("b8_stubble", CubeListBuilder.create()
-                .texOffs(92, 183).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b8_whisker_right", CubeListBuilder.create()
-                .texOffs(124, 215).addBox(-4.92F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(-0.85F, -2.35F, -4F, 0F, 0F, -0.3665F));
-        head.addOrReplaceChild("b8_whisker_left", CubeListBuilder.create()
-                .texOffs(144, 215).addBox(-1.08F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0.85F, -2.35F, -4F, 0F, 0F, 0.3665F));
-        PartDefinition b8_beard = head.addOrReplaceChild("b8_beard", CubeListBuilder.create()
-                .texOffs(34, 184).addBox(-6F, -1.5F, -2.85F, 12F, 6F, 5F, new CubeDeformation(-1.5F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1222F, 0F, 0F));
-        b8_beard.addOrReplaceChild("b8_braid_right", CubeListBuilder.create()
-                .texOffs(240, 170).addBox(-2F, -1F, -2F, 4F, 9F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(-2.25F, 2.77F, -0.4F, -0.0698F, 0F, 0.2094F));
-        b8_beard.addOrReplaceChild("b8_braid_left", CubeListBuilder.create()
-                .texOffs(66, 171).addBox(-2F, -1F, -2F, 4F, 9F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(2.25F, 2.77F, -0.4F, -0.0698F, 0F, -0.2094F));
-        head.addOrReplaceChild("b9_stubble", CubeListBuilder.create()
-                .texOffs(92, 183).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b9_whisker_right", CubeListBuilder.create()
-                .texOffs(124, 215).addBox(-4.92F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(-0.85F, -2.35F, -4F, 0F, 0F, -0.3665F));
-        head.addOrReplaceChild("b9_whisker_left", CubeListBuilder.create()
-                .texOffs(144, 215).addBox(-1.08F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0.85F, -2.35F, -4F, 0F, 0F, 0.3665F));
-        PartDefinition b9_beard = head.addOrReplaceChild("b9_beard", CubeListBuilder.create()
-                .texOffs(126, 195).addBox(-6F, -1.5F, -2.85F, 12F, 5F, 5F, new CubeDeformation(-1.5F))
-                .texOffs(76, 215).addBox(-4.5F, 1F, -2.35F, 9F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1222F, 0F, 0F));
-        b9_beard.addOrReplaceChild("b9_braid_centre", CubeListBuilder.create()
-                .texOffs(0, 166).addBox(-2F, -1F, -2F, 4F, 10F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0F, 3.77F, -0.4F, -0.0698F, 0F, 0F));
-        head.addOrReplaceChild("b10_stubble", CubeListBuilder.create()
-                .texOffs(92, 183).addBox(-6F, -4.5F, -5.5F, 12F, 6F, 5F, new CubeDeformation(-1.4F)),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
-        head.addOrReplaceChild("b10_whisker_right", CubeListBuilder.create()
-                .texOffs(124, 215).addBox(-4.92F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(-0.85F, -2.35F, -4F, 0F, 0F, -0.3665F));
-        head.addOrReplaceChild("b10_whisker_left", CubeListBuilder.create()
-                .texOffs(144, 215).addBox(-1.08F, -1.58F, -2.65F, 6F, 4F, 4F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0.85F, -2.35F, -4F, 0F, 0F, 0.3665F));
-        head.addOrReplaceChild("b10_beard", CubeListBuilder.create()
-                .texOffs(130, 171).addBox(-6F, -1.5F, -3.85F, 12F, 7F, 6F, new CubeDeformation(-1.5F))
-                .texOffs(194, 195).addBox(-5.5F, 3F, -3.35F, 11F, 5F, 5F, new CubeDeformation(-1F))
-                .texOffs(226, 195).addBox(-4.5F, 6F, -3.35F, 9F, 5F, 5F, new CubeDeformation(-1F))
-                .texOffs(26, 215).addBox(-3.5F, 9F, -3.35F, 7F, 4F, 5F, new CubeDeformation(-1F))
-                .texOffs(50, 223).addBox(-2.5F, 11F, -3.35F, 5F, 3F, 5F, new CubeDeformation(-1F)),
-                PartPose.offsetAndRotation(0F, -1.17F, -4F, -0.1222F, 0F, 0F));
         head.addOrReplaceChild("n0_nose", CubeListBuilder.create()
-                .texOffs(238, 222).addBox(-2.5F, -1.4F, -2.29F, 5F, 4F, 4F, new CubeDeformation(-1.4F)),
+                .texOffs(66, 206).addBox(-2.5F, -1.4F, -2.29F, 5F, 4F, 4F, new CubeDeformation(-1.4F)),
                 PartPose.offsetAndRotation(0F, -3.74F, -4F, 0F, 0F, 0F));
         head.addOrReplaceChild("n1_nose", CubeListBuilder.create()
-                .texOffs(110, 223).addBox(-2F, -1.25F, -1.97F, 4F, 4F, 4F, new CubeDeformation(-1.25F)),
+                .texOffs(84, 206).addBox(-2F, -1.25F, -1.97F, 4F, 4F, 4F, new CubeDeformation(-1.25F)),
                 PartPose.offsetAndRotation(0F, -4.05F, -4F, 0F, 0F, 0F));
         head.addOrReplaceChild("n2_nose", CubeListBuilder.create()
-                .texOffs(126, 223).addBox(-2F, -1.125F, -2.545F, 4F, 4F, 4F, new CubeDeformation(-1.125F)),
+                .texOffs(100, 206).addBox(-2F, -1.125F, -2.545F, 4F, 4F, 4F, new CubeDeformation(-1.125F)),
                 PartPose.offsetAndRotation(0F, -4.31F, -4F, 0F, 0F, 0F));
         head.addOrReplaceChild("n4_nose", CubeListBuilder.create()
-                .texOffs(80, 237).addBox(-1.5F, -1F, -1.55F, 3F, 3F, 3F, new CubeDeformation(-1F)),
+                .texOffs(24, 221).addBox(-1.5F, -1F, -1.55F, 3F, 3F, 3F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(0F, -3.54F, -4F, 0F, 0F, 0F));
         head.addOrReplaceChild("n5_nose", CubeListBuilder.create()
-                .texOffs(190, 236).addBox(-2F, -1F, -1.67F, 4F, 3F, 3F, new CubeDeformation(-1F)),
+                .texOffs(180, 220).addBox(-2F, -1F, -1.67F, 4F, 3F, 3F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(0F, -3.56F, -4F, 0F, 0F, 0F));
         head.addOrReplaceChild("e1_ear_right", CubeListBuilder.create()
-                .texOffs(242, 205).addBox(-2F, -2F, -1.92F, 3F, 5F, 4F, new CubeDeformation(-1F)),
+                .texOffs(36, 197).addBox(-2F, -2F, -1.92F, 3F, 5F, 4F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(-4.37F, -4.9F, 0.32F, 0.0873F, -0.1396F, 0F));
         head.addOrReplaceChild("e1_ear_left", CubeListBuilder.create()
-                .texOffs(242, 205).addBox(-1F, -2F, -1.92F, 3F, 5F, 4F, new CubeDeformation(-1F)),
+                .texOffs(36, 197).addBox(-1F, -2F, -1.92F, 3F, 5F, 4F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(4.37F, -4.9F, 0.32F, 0.0873F, 0.1396F, 0F));
         head.addOrReplaceChild("e2_ear_right", CubeListBuilder.create()
-                .texOffs(104, 205).addBox(-2F, -2F, -1.85F, 3F, 4F, 6F, new CubeDeformation(-1F)),
+                .texOffs(100, 196).addBox(-2F, -2F, -1.85F, 3F, 4F, 6F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(-4.37F, -4F, 0.32F, 0.5061F, -0.2618F, 0F));
         head.addOrReplaceChild("e2_ear_left", CubeListBuilder.create()
-                .texOffs(104, 205).addBox(-1F, -2F, -1.85F, 3F, 4F, 6F, new CubeDeformation(-1F)),
+                .texOffs(100, 196).addBox(-1F, -2F, -1.85F, 3F, 4F, 6F, new CubeDeformation(-1F)),
                 PartPose.offsetAndRotation(4.37F, -4F, 0.32F, 0.5061F, 0.2618F, 0F));
         body.addOrReplaceChild("o0_belt", CubeListBuilder.create()
-                .texOffs(170, 205).addBox(-5.5F, 0F, -3.5F, 11F, 2F, 7F, new CubeDeformation(0.5F)),
+                .texOffs(0, 197).addBox(-5.5F, 0F, -3.5F, 11F, 2F, 7F, new CubeDeformation(0.5F)),
                 PartPose.offsetAndRotation(0F, 8F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o0_skirt", CubeListBuilder.create()
-                .texOffs(166, 171).addBox(-6.5F, 0F, -4.5F, 13F, 3F, 9F, CubeDeformation.NONE)
-                .texOffs(118, 142).addBox(-7.5F, 3F, -5.5F, 15F, 4F, 11F, CubeDeformation.NONE),
+                .texOffs(124, 172).addBox(-6.5F, 0F, -4.5F, 13F, 3F, 9F, CubeDeformation.NONE)
+                .texOffs(112, 142).addBox(-7.5F, 3F, -5.5F, 15F, 4F, 11F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 10F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o0_guard_right", CubeListBuilder.create()
-                .texOffs(68, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(150, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1.85F, 2F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o0_guard_left", CubeListBuilder.create()
-                .texOffs(68, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(150, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1.85F, 2F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o1_jacket", CubeListBuilder.create()
                 .texOffs(0, 77).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o1_sleeve_right", CubeListBuilder.create()
-                .texOffs(126, 104).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(16, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o1_pants_right", CubeListBuilder.create()
-                .texOffs(0, 151).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(230, 230).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(234, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(174, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o1_sleeve_left", CubeListBuilder.create()
-                .texOffs(126, 104).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(16, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o1_pants_left", CubeListBuilder.create()
-                .texOffs(0, 151).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(230, 230).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(234, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(174, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         PartDefinition o1_pauldron_left = left_arm.addOrReplaceChild("o1_pauldron_left", CubeListBuilder.create()
-                .texOffs(20, 205).addBox(-3F, -2F, -3F, 6F, 4F, 6F, CubeDeformation.NONE),
+                .texOffs(220, 186).addBox(-3F, -2F, -3F, 6F, 4F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1F, -2F, 0F, 0F, 0F, -0.1047F));
         o1_pauldron_left.addOrReplaceChild("o1_spike", CubeListBuilder.create()
-                .texOffs(252, 80).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
+                .texOffs(116, 226).addBox(-0.5F, -2F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0.5F, -2F, 0F, 0F, 0F, -0.2443F));
         body.addOrReplaceChild("o2_jacket", CubeListBuilder.create()
                 .texOffs(168, 83).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o2_sleeve_right", CubeListBuilder.create()
-                .texOffs(70, 124).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(32, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o2_pants_right", CubeListBuilder.create()
-                .texOffs(230, 155).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(36, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(78, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(190, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o2_sleeve_left", CubeListBuilder.create()
-                .texOffs(70, 124).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(32, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o2_pants_left", CubeListBuilder.create()
-                .texOffs(230, 155).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(36, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(78, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(190, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o2_pauldron_right", CubeListBuilder.create()
-                .texOffs(70, 223).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
+                .texOffs(26, 206).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1F, -2F, 0F, 0F, 0F, 0.1047F));
         left_arm.addOrReplaceChild("o2_pauldron_left", CubeListBuilder.create()
-                .texOffs(70, 223).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
+                .texOffs(26, 206).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1F, -2F, 0F, 0F, 0F, -0.1047F));
         body.addOrReplaceChild("o3_jacket", CubeListBuilder.create()
                 .texOffs(204, 83).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o3_sleeve_right", CubeListBuilder.create()
-                .texOffs(86, 124).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(48, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o3_pants_right", CubeListBuilder.create()
-                .texOffs(20, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(52, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(98, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(206, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o3_sleeve_left", CubeListBuilder.create()
-                .texOffs(86, 124).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(48, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o3_pants_left", CubeListBuilder.create()
-                .texOffs(20, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(52, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(98, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(206, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o3_quiver", CubeListBuilder.create()
-                .texOffs(10, 195).addBox(-1.5F, 0F, 0F, 3F, 9F, 2F, CubeDeformation.NONE)
-                .texOffs(36, 77).addBox(-1F, -4F, 0.5F, 2F, 4F, 1F, CubeDeformation.NONE),
+                .texOffs(50, 186).addBox(-1.5F, 0F, 0F, 3F, 9F, 2F, CubeDeformation.NONE)
+                .texOffs(76, 226).addBox(-1F, -4F, 0.5F, 2F, 4F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(3.5F, 1.5F, 4F, 0F, 0F, -0.3491F));
         body.addOrReplaceChild("o4_jacket", CubeListBuilder.create()
                 .texOffs(36, 84).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o4_sleeve_right", CubeListBuilder.create()
-                .texOffs(102, 124).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(64, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o4_pants_right", CubeListBuilder.create()
-                .texOffs(40, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(68, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(118, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(222, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o4_sleeve_left", CubeListBuilder.create()
-                .texOffs(102, 124).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(64, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o4_pants_left", CubeListBuilder.create()
-                .texOffs(40, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(68, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(118, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(222, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("o4_hood", CubeListBuilder.create()
-                .texOffs(0, 117).addBox(-4.5F, -9F, -4F, 9F, 9F, 9F, new CubeDeformation(1F)),
+                .texOffs(214, 123).addBox(-4.5F, -9F, -4F, 9F, 9F, 9F, new CubeDeformation(1F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o4_cloak", CubeListBuilder.create()
                 .texOffs(70, 104).addBox(-6.5F, 0F, 0F, 13F, 19F, 1F, CubeDeformation.NONE),
@@ -5135,220 +5029,220 @@ public final class RaceModelLayers {
                 .texOffs(72, 84).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o5_sleeve_right", CubeListBuilder.create()
-                .texOffs(0, 135).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(80, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o5_pants_right", CubeListBuilder.create()
-                .texOffs(60, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(84, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(138, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(238, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o5_sleeve_left", CubeListBuilder.create()
-                .texOffs(0, 135).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(80, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o5_pants_left", CubeListBuilder.create()
-                .texOffs(60, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(84, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(138, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(238, 214).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("o5_mask", CubeListBuilder.create()
-                .texOffs(214, 123).addBox(-4.5F, -9F, -4F, 9F, 9F, 8F, new CubeDeformation(0.3F)),
+                .texOffs(16, 124).addBox(-4.5F, -9F, -4F, 9F, 9F, 8F, new CubeDeformation(0.3F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o6_jacket", CubeListBuilder.create()
                 .texOffs(108, 84).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o6_sleeve_right", CubeListBuilder.create()
-                .texOffs(16, 135).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(96, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o6_pants_right", CubeListBuilder.create()
-                .texOffs(80, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(100, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(158, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(0, 215).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o6_sleeve_left", CubeListBuilder.create()
-                .texOffs(16, 135).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(96, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o6_pants_left", CubeListBuilder.create()
-                .texOffs(80, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(100, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(158, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(0, 215).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o6_robe", CubeListBuilder.create()
                 .texOffs(168, 63).addBox(-6.5F, 0F, -4.5F, 13F, 11F, 9F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 11F, 0F, 0F, 0F, 0F));
         PartDefinition o6_hat = head.addOrReplaceChild("o6_hat", CubeListBuilder.create()
-                .texOffs(16, 171).addBox(-6.5F, -1F, -6F, 13F, 1F, 12F, CubeDeformation.NONE),
+                .texOffs(64, 172).addBox(-6.5F, -1F, -6F, 13F, 1F, 12F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -9.5F, 0F, 0F, 0F, 0F));
         PartDefinition o6_hat_cone = o6_hat.addOrReplaceChild("o6_hat_cone", CubeListBuilder.create()
-                .texOffs(0, 215).addBox(-3.5F, -3F, -3F, 7F, 3F, 6F, CubeDeformation.NONE)
-                .texOffs(184, 223).addBox(-2.5F, -6F, -1.5F, 5F, 3F, 4F, CubeDeformation.NONE),
+                .texOffs(0, 206).addBox(-3.5F, -3F, -3F, 7F, 3F, 6F, CubeDeformation.NONE)
+                .texOffs(26, 214).addBox(-2.5F, -6F, -1.5F, 5F, 3F, 4F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -1F, 0.5F, -0.1396F, 0F, 0F));
         o6_hat_cone.addOrReplaceChild("o6_hat_tip", CubeListBuilder.create()
-                .texOffs(118, 134).addBox(-1F, -3F, -1F, 2F, 3F, 2F, CubeDeformation.NONE),
+                .texOffs(68, 226).addBox(-1F, -3F, -1F, 2F, 3F, 2F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, -6F, 1F, -0.4887F, 0F, 0F));
         right_arm.addOrReplaceChild("o6_guard_right", CubeListBuilder.create()
-                .texOffs(126, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(174, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1.85F, 2F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o6_guard_left", CubeListBuilder.create()
-                .texOffs(126, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(174, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1.85F, 2F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o7_jacket", CubeListBuilder.create()
                 .texOffs(0, 97).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o7_sleeve_right", CubeListBuilder.create()
-                .texOffs(70, 140).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(170, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o7_pants_right", CubeListBuilder.create()
-                .texOffs(170, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(116, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(178, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(60, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o7_sleeve_left", CubeListBuilder.create()
-                .texOffs(70, 140).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(170, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o7_pants_left", CubeListBuilder.create()
-                .texOffs(170, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(116, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(178, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(60, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o7_robe", CubeListBuilder.create()
                 .texOffs(170, 123).addBox(-6.5F, 0F, -4.5F, 13F, 9F, 9F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 11F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o7_collar", CubeListBuilder.create()
-                .texOffs(0, 224).addBox(-6F, -4F, 3F, 12F, 5F, 1F, CubeDeformation.NONE)
-                .texOffs(122, 205).addBox(-6F, -3F, -3F, 1F, 4F, 6F, CubeDeformation.NONE)
-                .texOffs(122, 205).addBox(5F, -3F, -3F, 1F, 4F, 6F, CubeDeformation.NONE),
+                .texOffs(60, 214).addBox(-6F, -4F, 3F, 12F, 5F, 1F, CubeDeformation.NONE)
+                .texOffs(118, 196).addBox(-6F, -3F, -3F, 1F, 4F, 6F, CubeDeformation.NONE)
+                .texOffs(118, 196).addBox(5F, -3F, -3F, 1F, 4F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o7_guard_right", CubeListBuilder.create()
-                .texOffs(210, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(64, 185).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1.85F, 2F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o7_guard_left", CubeListBuilder.create()
-                .texOffs(210, 184).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(64, 185).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1.85F, 2F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o8_jacket", CubeListBuilder.create()
                 .texOffs(144, 103).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o8_sleeve_right", CubeListBuilder.create()
-                .texOffs(86, 140).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(186, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o8_pants_right", CubeListBuilder.create()
-                .texOffs(190, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(132, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(198, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(76, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o8_sleeve_left", CubeListBuilder.create()
-                .texOffs(86, 140).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(186, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o8_pants_left", CubeListBuilder.create()
-                .texOffs(190, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(132, 231).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(198, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(76, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o8_cape", CubeListBuilder.create()
                 .texOffs(98, 104).addBox(-6.5F, 0F, 0F, 13F, 19F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 3.5F, 0.0524F, 0F, 0F));
         right_arm.addOrReplaceChild("o8_pauldron_right", CubeListBuilder.create()
-                .texOffs(90, 223).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
+                .texOffs(46, 206).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1F, -2F, 0F, 0F, 0F, 0.1047F));
         left_arm.addOrReplaceChild("o8_pauldron_left", CubeListBuilder.create()
-                .texOffs(90, 223).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
+                .texOffs(46, 206).addBox(-2.5F, -1.5F, -2.5F, 5F, 3F, 5F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1F, -2F, 0F, 0F, 0F, -0.1047F));
         body.addOrReplaceChild("o9_jacket", CubeListBuilder.create()
                 .texOffs(180, 103).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o9_sleeve_right", CubeListBuilder.create()
-                .texOffs(102, 140).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(202, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o9_pants_right", CubeListBuilder.create()
-                .texOffs(210, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(0, 236).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(218, 171).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(92, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o9_sleeve_left", CubeListBuilder.create()
-                .texOffs(102, 140).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(202, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o9_pants_left", CubeListBuilder.create()
-                .texOffs(210, 156).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(0, 236).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(218, 171).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(92, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o9_robe", CubeListBuilder.create()
                 .texOffs(126, 123).addBox(-6.5F, 0F, -4.5F, 13F, 10F, 9F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 11F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o9_cowl", CubeListBuilder.create()
-                .texOffs(180, 230).addBox(-3F, -1F, -1F, 6F, 3F, 3F, CubeDeformation.NONE),
+                .texOffs(124, 214).addBox(-3F, -1F, -1F, 6F, 3F, 3F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 3.5F, -0.1745F, 0F, 0F));
         body.addOrReplaceChild("o9_pendant", CubeListBuilder.create()
-                .texOffs(250, 139).addBox(-1F, 0F, -1F, 2F, 3F, 1F, CubeDeformation.NONE),
+                .texOffs(110, 226).addBox(-1F, 0F, -1F, 2F, 3F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 2F, -3.75F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o9_guard_right", CubeListBuilder.create()
-                .texOffs(92, 194).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(88, 185).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-1.85F, 2F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o9_guard_left", CubeListBuilder.create()
-                .texOffs(92, 194).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
+                .texOffs(88, 185).addBox(-3F, 0F, -3F, 6F, 5F, 6F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(1.85F, 2F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o10_jacket", CubeListBuilder.create()
                 .texOffs(216, 103).addBox(-5.5F, 0F, -3.5F, 11F, 13F, 7F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_arm.addOrReplaceChild("o10_sleeve_right", CubeListBuilder.create()
-                .texOffs(214, 140).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(218, 141).addBox(-3F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         right_leg.addOrReplaceChild("o10_pants_right", CubeListBuilder.create()
-                .texOffs(100, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(16, 236).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(0, 172).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(108, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_arm.addOrReplaceChild("o10_sleeve_left", CubeListBuilder.create()
-                .texOffs(214, 140).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
+                .texOffs(218, 141).addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         left_leg.addOrReplaceChild("o10_pants_left", CubeListBuilder.create()
-                .texOffs(100, 157).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
-                .texOffs(16, 236).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
+                .texOffs(0, 172).addBox(-2.5F, 0F, -2.5F, 5F, 10F, 5F, new CubeDeformation(0.25F))
+                .texOffs(108, 220).addBox(-2.5F, 7F, -5.1F, 5F, 3F, 3F, new CubeDeformation(0.22F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o10_robe", CubeListBuilder.create()
-                .texOffs(170, 141).addBox(-6.5F, 0F, -4.5F, 13F, 6F, 9F, CubeDeformation.NONE),
+                .texOffs(0, 157).addBox(-6.5F, 0F, -4.5F, 13F, 6F, 9F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 11F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("o10_mantle", CubeListBuilder.create()
-                .texOffs(166, 183).addBox(-6.5F, -1F, -4.5F, 13F, 3F, 9F, CubeDeformation.NONE),
+                .texOffs(168, 172).addBox(-6.5F, -1F, -4.5F, 13F, 3F, 9F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("o10_leaf_band", CubeListBuilder.create()
-                .texOffs(170, 214).addBox(-4.5F, -8F, -4F, 9F, 1F, 8F, new CubeDeformation(0.7F)),
+                .texOffs(176, 205).addBox(-4.5F, -8F, -4F, 9F, 1F, 8F, new CubeDeformation(0.7F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("o10_antler_right", CubeListBuilder.create()
-                .texOffs(252, 75).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F, CubeDeformation.NONE)
-                .texOffs(252, 61).addBox(-1.5F, -3F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE)
-                .texOffs(144, 100).addBox(-0.5F, -6F, -1.5F, 1F, 2F, 1F, CubeDeformation.NONE),
+                .texOffs(88, 226).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F, CubeDeformation.NONE)
+                .texOffs(164, 226).addBox(-1.5F, -3F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE)
+                .texOffs(120, 226).addBox(-0.5F, -6F, -1.5F, 1F, 2F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-3F, -9.5F, 0F, -0.1396F, 0F, -0.384F));
         head.addOrReplaceChild("o10_antler_left", CubeListBuilder.create()
-                .texOffs(252, 75).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F, CubeDeformation.NONE)
-                .texOffs(252, 61).addBox(0.5F, -3F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE)
-                .texOffs(144, 100).addBox(-0.5F, -6F, -1.5F, 1F, 2F, 1F, CubeDeformation.NONE),
+                .texOffs(88, 226).addBox(-0.5F, -4F, -0.5F, 1F, 4F, 1F, CubeDeformation.NONE)
+                .texOffs(164, 226).addBox(0.5F, -3F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE)
+                .texOffs(120, 226).addBox(-0.5F, -6F, -1.5F, 1F, 2F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(3F, -9.5F, 0F, -0.1396F, 0F, 0.384F));
         head.addOrReplaceChild("a1_earring_right", CubeListBuilder.create()
-                .texOffs(248, 81).addBox(-0.5F, 0F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE),
+                .texOffs(168, 226).addBox(-0.5F, 0F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-5.1F, -3F, 0.5F, 0F, 0F, 0F));
         head.addOrReplaceChild("a1_earring_left", CubeListBuilder.create()
-                .texOffs(248, 81).addBox(-0.5F, 0F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE),
+                .texOffs(168, 226).addBox(-0.5F, 0F, -0.5F, 1F, 1F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(5.1F, -3F, 0.5F, 0F, 0F, 0F));
         head.addOrReplaceChild("a2_nose_ring", CubeListBuilder.create()
-                .texOffs(92, 237).addBox(-1.5F, -0.925F, -1.265F, 3F, 3F, 3F, new CubeDeformation(-1.125F)),
+                .texOffs(36, 221).addBox(-1.5F, -0.925F, -1.265F, 3F, 3F, 3F, new CubeDeformation(-1.125F)),
                 PartPose.offsetAndRotation(0F, -3F, -4.6F, 0F, 0F, 0F));
         head.addOrReplaceChild("a3_headband", CubeListBuilder.create()
-                .texOffs(160, 195).addBox(-4.5F, -8F, -4F, 9F, 2F, 8F, new CubeDeformation(0.75F)),
+                .texOffs(186, 195).addBox(-4.5F, -8F, -4F, 9F, 2F, 8F, new CubeDeformation(0.75F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("a4_eye_patch", CubeListBuilder.create()
-                .texOffs(36, 124).addBox(-4.5F, -9F, -4F, 9F, 9F, 8F, new CubeDeformation(0.3F)),
+                .texOffs(50, 124).addBox(-4.5F, -9F, -4F, 9F, 9F, 8F, new CubeDeformation(0.3F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         head.addOrReplaceChild("a5_feather", CubeListBuilder.create()
-                .texOffs(248, 75).addBox(0F, -5F, 0F, 1F, 5F, 1F, CubeDeformation.NONE),
+                .texOffs(48, 221).addBox(0F, -5F, 0F, 1F, 5F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(4.9F, -7F, 1.5F, -0.3142F, 0F, 0.2443F));
         head.addOrReplaceChild("a6_circlet", CubeListBuilder.create()
-                .texOffs(204, 214).addBox(-4.5F, -8F, -4F, 9F, 1F, 8F, new CubeDeformation(0.65F)),
+                .texOffs(210, 205).addBox(-4.5F, -8F, -4F, 9F, 1F, 8F, new CubeDeformation(0.65F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("a7_necklace", CubeListBuilder.create()
-                .texOffs(20, 195).addBox(-5.5F, 0F, -3.5F, 11F, 3F, 7F, new CubeDeformation(0.35F)),
+                .texOffs(150, 195).addBox(-5.5F, 0F, -3.5F, 11F, 3F, 7F, new CubeDeformation(0.35F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("a8_scarf", CubeListBuilder.create()
-                .texOffs(206, 205).addBox(-5.5F, 0F, -3.5F, 11F, 2F, 7F, new CubeDeformation(0.6F)),
+                .texOffs(140, 205).addBox(-5.5F, 0F, -3.5F, 11F, 2F, 7F, new CubeDeformation(0.6F)),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0F, 0F));
         body.addOrReplaceChild("a8_scarf_end", CubeListBuilder.create()
-                .texOffs(248, 134).addBox(0F, 0F, -1F, 2F, 4F, 1F, CubeDeformation.NONE),
+                .texOffs(82, 226).addBox(0F, 0F, -1F, 2F, 4F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(3F, 1.5F, -4.1F, -0.1047F, 0F, 0.0698F));
         head.addOrReplaceChild("a9_horn_right", CubeListBuilder.create()
-                .texOffs(0, 180).addBox(-1F, -2F, -1F, 2F, 2F, 2F, CubeDeformation.NONE)
-                .texOffs(148, 100).addBox(-0.5F, -4F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
+                .texOffs(102, 226).addBox(-1F, -2F, -1F, 2F, 2F, 2F, CubeDeformation.NONE)
+                .texOffs(124, 226).addBox(-0.5F, -4F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(-3F, -9F, -0.5F, -0.4363F, 0F, -0.4887F));
         head.addOrReplaceChild("a9_horn_left", CubeListBuilder.create()
-                .texOffs(0, 180).addBox(-1F, -2F, -1F, 2F, 2F, 2F, CubeDeformation.NONE)
-                .texOffs(148, 100).addBox(-0.5F, -4F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
+                .texOffs(102, 226).addBox(-1F, -2F, -1F, 2F, 2F, 2F, CubeDeformation.NONE)
+                .texOffs(124, 226).addBox(-0.5F, -4F, -0.5F, 1F, 2F, 1F, CubeDeformation.NONE),
                 PartPose.offsetAndRotation(3F, -9F, -0.5F, -0.4363F, 0F, 0.4887F));
         return LayerDefinition.create(mesh, 256, 256);
     }
