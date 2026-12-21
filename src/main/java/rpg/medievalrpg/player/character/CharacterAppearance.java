@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * How a character looks: the body (man or woman, its build and height within the race), six colours and nine choices.
+ * How a character looks: the body, proportions, six colours and nine choices.
  * <ul>
  *     <li>Colours, 0xRRGGBB: skin, hair, eyes, first and second cloth, and the colour of face marks.</li>
  *     <li>Choices: hair style, beard, nose, ears, accessory, eye shape, brows, mouth and face marks; the numbers index
@@ -20,7 +20,7 @@ import java.util.Random;
  * {@link #RACE_DEFAULT} in a colour or a choice stands for the race's own first look, so characters saved before a
  * choice existed keep a sensible face. The clothes follow the character's class and are not part of the look.
  */
-public record CharacterAppearance(boolean female, int build, int height, int[] colours, int[] choices) {
+public record CharacterAppearance(boolean female, int build, int height, int[] colours, int[] choices, BodyShape shape) {
     public static final int RACE_DEFAULT = -1;
     public static final int SKIN = 0, HAIR = 1, EYES = 2, CLOTH = 3, CLOTH2 = 4, MARK_COLOUR = 5;
     public static final int COLOURS = 6;
@@ -52,7 +52,8 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
             STEP.optionalFieldOf("build", STEPS / 2).forGetter(CharacterAppearance::build),
             STEP.optionalFieldOf("height", STEPS / 2).forGetter(CharacterAppearance::height),
             COLOUR_LIST.optionalFieldOf("colours", filled(COLOURS)).forGetter(CharacterAppearance::colours),
-            CHOICE_LIST.optionalFieldOf("looks", filled(CHOICES)).forGetter(CharacterAppearance::choices)
+            CHOICE_LIST.optionalFieldOf("looks", filled(CHOICES)).forGetter(CharacterAppearance::choices),
+            BodyShape.CODEC.optionalFieldOf("shape", BodyShape.DEFAULT).forGetter(CharacterAppearance::shape)
     ).apply(instance, CharacterAppearance::new));
 
     public static final StreamCodec<ByteBuf, CharacterAppearance> STREAM_CODEC = StreamCodec.of(
@@ -66,6 +67,10 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
                 for (int choice : look.choices) {
                     buffer.writeByte(choice + 1); // RACE_DEFAULT travels as 0
                 }
+                buffer.writeByte(look.shape.shoulders());
+                buffer.writeByte(look.shape.waist());
+                buffer.writeByte(look.shape.hips());
+                buffer.writeByte(look.shape.bust());
             },
             buffer -> {
                 boolean female = buffer.readBoolean();
@@ -79,8 +84,15 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
                 for (int i = 0; i < CHOICES; i++) {
                     choices[i] = buffer.readUnsignedByte() - 1;
                 }
-                return new CharacterAppearance(female, build, height, colours, choices).clamped();
+                var shape = new BodyShape(buffer.readUnsignedByte(), buffer.readUnsignedByte(),
+                        buffer.readUnsignedByte(), buffer.readUnsignedByte());
+                if (!shape.valid()) throw new io.netty.handler.codec.DecoderException("Invalid character proportions");
+                return new CharacterAppearance(female, build, height, colours, choices, shape).clamped();
             });
+
+    public CharacterAppearance(boolean female, int build, int height, int[] colours, int[] choices) {
+        this(female, build, height, colours, choices, BodyShape.DEFAULT);
+    }
 
     public CharacterAppearance {
         colours = colours.clone();
@@ -123,7 +135,7 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
     }
 
     public boolean valid() {
-        if (build < 0 || build > STEPS || height < 0 || height > STEPS) {
+        if (build < 0 || build > STEPS || height < 0 || height > STEPS || !shape.valid()) {
             return false;
         }
         return Arrays.stream(colours).allMatch(CharacterAppearance::validColour)
@@ -140,7 +152,7 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
         for (int i = 0; i < v.length; i++) {
             v[i] = Math.max(RACE_DEFAULT, Math.min(MAX, v[i]));
         }
-        return new CharacterAppearance(female, clampStep(build), clampStep(height), c, v);
+        return new CharacterAppearance(female, clampStep(build), clampStep(height), c, v, shape.clamped());
     }
 
     private static int clampStep(int value) {
@@ -148,27 +160,31 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
     }
 
     public CharacterAppearance withFemale(boolean value) {
-        return new CharacterAppearance(value, build, height, colours, choices);
+        return new CharacterAppearance(value, build, height, colours, choices, shape);
     }
 
     public CharacterAppearance withBuild(int value) {
-        return new CharacterAppearance(female, clampStep(value), height, colours, choices);
+        return new CharacterAppearance(female, clampStep(value), height, colours, choices, shape);
     }
 
     public CharacterAppearance withHeight(int value) {
-        return new CharacterAppearance(female, build, clampStep(value), colours, choices);
+        return new CharacterAppearance(female, build, clampStep(value), colours, choices, shape);
+    }
+
+    public CharacterAppearance withShape(BodyShape value) {
+        return new CharacterAppearance(female, build, height, colours, choices, value.clamped());
     }
 
     public CharacterAppearance withColour(int index, int rgb) {
         int[] c = colours.clone();
         c[index] = rgb;
-        return new CharacterAppearance(female, build, height, c, choices).clamped();
+        return new CharacterAppearance(female, build, height, c, choices, shape).clamped();
     }
 
     public CharacterAppearance withChoice(int index, int value) {
         int[] v = choices.clone();
         v[index] = value;
-        return new CharacterAppearance(female, build, height, colours, v).clamped();
+        return new CharacterAppearance(female, build, height, colours, v, shape).clamped();
     }
 
     /** Random choices, build and height picked from {@code seed}, always the same for the same seed; the colours
@@ -185,18 +201,19 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
     @Override
     public boolean equals(Object other) {
         return other instanceof CharacterAppearance look && look.female == female && look.build == build
-                && look.height == height && Arrays.equals(look.colours, colours) && Arrays.equals(look.choices, choices);
+                && look.height == height && look.shape.equals(shape)
+                && Arrays.equals(look.colours, colours) && Arrays.equals(look.choices, choices);
     }
 
     @Override
     public int hashCode() {
-        return ((Boolean.hashCode(female) * 31 + build) * 31 + height) * 31 * 31 + Arrays.hashCode(colours) * 31
-                + Arrays.hashCode(choices);
+        int body = ((Boolean.hashCode(female) * 31 + build) * 31 + height) * 31 + shape.hashCode();
+        return (body * 31 + Arrays.hashCode(colours)) * 31 + Arrays.hashCode(choices);
     }
 
     @Override
     public String toString() {
-        return "CharacterAppearance[female=" + female + ", build=" + build + ", height=" + height + ", colours="
+        return "CharacterAppearance[female=" + female + ", build=" + build + ", height=" + height + ", shape=" + shape + ", colours="
                 + List.of(Arrays.stream(colours).boxed().toArray()) + ", choices=" + Arrays.toString(choices) + "]";
     }
 }

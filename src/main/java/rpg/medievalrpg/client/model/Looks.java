@@ -67,7 +67,7 @@ public final class Looks {
         choices[CharacterAppearance.NOSE] = preset.nose();
         choices[CharacterAppearance.MOUTH] = preset.mouth();
         choices[CharacterAppearance.MARKS] = preset.marks();
-        return new CharacterAppearance(look.female(), look.build(), look.height(), look.colours(), choices);
+        return new CharacterAppearance(look.female(), look.build(), look.height(), look.colours(), choices, look.shape());
     }
 
     /** Resolve inherited defaults before highlighting the selected face. */

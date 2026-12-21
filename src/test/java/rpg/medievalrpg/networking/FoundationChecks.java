@@ -5,6 +5,8 @@ import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.player.training.TrainingTrack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import rpg.medievalrpg.player.character.BodyShape;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import net.minecraft.nbt.StringTag;
@@ -38,6 +40,7 @@ public final class FoundationChecks {
         checkCharacterCatalog();
         checkSkillCatalog();
         checkCharacterIdentity();
+        rpg.medievalrpg.client.BodyShapeChecks.check();
         checkRebirth();
         checkCurrency();
         checkTraining();
@@ -447,9 +450,19 @@ public final class FoundationChecks {
         var loaded = PlayerProfile.SERIALIZER.read(null, data, null);
         require(loaded.character().orElseThrow().equals(identity), "Identity failed to round-trip");
         require(loaded.progression().orElseThrow().equals(progression), "Saving identity changed progression");
-        var appearance = rpg.medievalrpg.player.character.CharacterAppearance.DEFAULT.withFemale(true).withBuild(4).withHeight(1)
+        var shape = new BodyShape(1, 0, 3, 4);
+        var appearance = CharacterAppearance.DEFAULT.withFemale(true).withShape(shape).withBuild(4).withHeight(1)
                 .withColour(rpg.medievalrpg.player.character.CharacterAppearance.SKIN, 0xC08A60).withColour(rpg.medievalrpg.player.character.CharacterAppearance.CLOTH2, 0x123456)
                 .withChoice(rpg.medievalrpg.player.character.CharacterAppearance.STYLE, 9).withChoice(rpg.medievalrpg.player.character.CharacterAppearance.EYE_SHAPE, 3).withChoice(rpg.medievalrpg.player.character.CharacterAppearance.MARKS, 0);
+        require(appearance.shape().equals(shape) && appearance.withFemale(false).withFemale(true).equals(appearance),
+                "Editing the appearance lost the body proportions");
+        var oldLook = new CompoundTag();
+        oldLook.putBoolean("female", true);
+        oldLook.putInt("height", 3);
+        require(CharacterAppearance.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, oldLook).getOrThrow()
+                .equals(CharacterAppearance.DEFAULT.withFemale(true).withHeight(3)), "Legacy body defaults changed");
+        require(!shape.withBust(5).valid() && !shape.withWaist(-1).valid()
+                && !shape.withHips(5).valid() && !shape.withShoulders(-1).valid(), "Accepted invalid proportions");
         var looked = new CharacterIdentity("Brunilda", dwarf, mage, appearance);
         var lookedData = (CompoundTag) PlayerProfile.SERIALIZER.write(PlayerProfile.create(FIRST_LOGIN).createCharacter(looked).orElseThrow(), null);
         require(PlayerProfile.SERIALIZER.read(null, lookedData, null).character().orElseThrow().equals(looked),
@@ -487,7 +500,18 @@ public final class FoundationChecks {
             var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
+            var view = new RaceLooks.Look(15, java.util.Optional.of(dwarf), java.util.Optional.of(mage), appearance, 3);
+            RaceLooks.Look.CODEC.encode(buffer, view);
+            require(view.equals(RaceLooks.Look.CODEC.decode(buffer)), "Other players lost the character's proportions");
             require(!buffer.isReadable(), "Unexpected bytes after character packets");
+            CharacterAppearance.STREAM_CODEC.encode(buffer, appearance);
+            buffer.setByte(buffer.writerIndex() - 1, 255);
+            try {
+                CharacterAppearance.STREAM_CODEC.decode(buffer);
+                throw new AssertionError("Accepted an invalid body size over the network");
+            } catch (io.netty.handler.codec.DecoderException expected) {
+                // Rejected before the appearance can enter a player profile.
+            }
         } finally {
             buffer.release();
         }

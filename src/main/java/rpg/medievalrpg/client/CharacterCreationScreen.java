@@ -20,6 +20,7 @@ import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.CharacterPackets;
+import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.progression.RpgAttribute;
@@ -30,15 +31,16 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 import static rpg.medievalrpg.player.character.CharacterAppearance.*;
 
 /**
  * The character sheet: race, class and body on the left (the character takes the player's account name), the
- * character turning in the middle (drag it to turn it yourself), and the look on the right, in tabs: every choice is a
+ * character preview in the middle (drag to turn, scroll to zoom), and the look on the right, in tabs: every choice is a
  * grid of small heads to click, and every colour a row of swatches with a free colour picker behind the last one.
- * The clothes follow the class; their colours start as the class's own until the player picks others.
+ * The clothes and initial dyes follow the race and class until the player chooses custom dyes.
  */
 public final class CharacterCreationScreen extends MedievalScreen {
     private static final String KEY = "creation.medievalrpg.";
@@ -54,6 +56,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     /** Highest and lowest model pixel any race reaches (ears and topknots above the head, feet at 24). */
     private static final float MODEL_TOP = -13;
     private static final float MODEL_BOTTOM = 24;
+    private static final float MODEL_HEIGHT = MODEL_BOTTOM - MODEL_TOP;
+    private static final float MAX_ZOOM = 5;
 
     private final List<ResourceLocation> races = CATALOG.races().keySet().stream().sorted().toList();
     private final List<ResourceLocation> classes = CATALOG.classes().keySet().stream().sorted().toList();
@@ -78,10 +82,13 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private final float[] hsv = new float[3];
     private int[] svBox;
     private int[] hueBox;
-    private int dragging; // 0 nothing, 1 saturation and value, 2 hue
+    private enum Drag { NONE, SATURATION_VALUE, HUE, FIGURE }
+    private Drag dragging = Drag.NONE;
     private boolean submitted;
-    private float yaw = 25;
-    private long lastDrag;
+    private float yaw;
+    private float zoom = 1;
+    /** Vertical shift in unzoomed model heights so resizing the screen keeps the same detail in view. */
+    private float panY;
 
     private record Hit(int x0, int y0, int x1, int y1, Runnable action, Component tooltip) {
         boolean contains(double x, double y) {
@@ -97,10 +104,10 @@ public final class CharacterCreationScreen extends MedievalScreen {
     @Override
     protected void init() {
         layout(480, 262);
+        dragging = Drag.NONE;
         controls.clear();
         int x = left + 14;
-        selector(x, top + 28, LEFT_COLUMN, () -> raceIndex = (raceIndex + 1) % races.size(),
-                () -> raceIndex = (raceIndex + races.size() - 1) % races.size(), this::raceName);
+        selector(x, top + 28, LEFT_COLUMN, () -> pickRace(1), () -> pickRace(-1), this::raceName);
         selector(x, top + 62, LEFT_COLUMN, () -> pickClass(1), () -> pickClass(-1), this::className);
         selector(x, top + 96, LEFT_COLUMN, () -> look = look.withFemale(!look.female()),
                 () -> look = look.withFemale(!look.female()),
@@ -152,6 +159,13 @@ public final class CharacterCreationScreen extends MedievalScreen {
         labels.clear();
     }
 
+    private void pickRace(int step) {
+        raceIndex = Math.floorMod(raceIndex + step, races.size());
+        if (!clothPicked) {
+            classColours();
+        }
+    }
+
     private void pickClass(int step) {
         classIndex = Math.floorMod(classIndex + step, classes.size());
         if (!clothPicked) {
@@ -159,9 +173,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
         }
     }
 
-    /** Dresses the character in its class's colours. */
+    /** Preview the race and class dyes until the player chooses their own. */
     private void classColours() {
-        int[] colours = RaceTextures.classColours(classes.get(classIndex));
+        int[] colours = RaceTextures.classColours(races.get(raceIndex), classes.get(classIndex));
         if (colours != null && colours.length >= 2) {
             look = look.withColour(CLOTH, colours[0]).withColour(CLOTH2, colours[1]);
         }
@@ -192,6 +206,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
             look = look.withColour(colour, swatches[random.nextInt(swatches.length)]);
         }
         look = look.withBuild(random.nextInt(STEPS + 1)).withHeight(random.nextInt(STEPS + 1));
+        look = look.withShape(new BodyShape(random.nextInt(STEPS + 1), random.nextInt(STEPS + 1),
+                random.nextInt(STEPS + 1), look.female() ? random.nextInt(STEPS + 1) : look.shape().bust()));
         picker = -1;
         refreshLabels();
     }
@@ -234,19 +250,13 @@ public final class CharacterCreationScreen extends MedievalScreen {
             }
             refreshLabels();
         }
-        DevShots.tick(this, minecraft, value -> {
-            yaw = value;
-            lastDrag = System.currentTimeMillis();
-        });
+        DevShots.tick(this, minecraft, value -> yaw = value);
         if (DevShots.confirmAfter()) {
             submit();
         }
         if (minecraft.player != null || !connection.connection().isConnected()) {
             minecraft.setScreen(null);
             return;
-        }
-        if (System.currentTimeMillis() - lastDrag > 2500) {
-            yaw += 1.5F; // Turns slowly on its own until it is dragged.
         }
         refreshControls();
     }
@@ -279,6 +289,31 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return rightColumn() - 8;
     }
 
+    private boolean overFigure(double x, double y) {
+        return x >= figureLeft() && x < figureRight() && y >= top + 16 && y < contentBottom();
+    }
+
+    private int figureTop() {
+        return top + 36; // Leave room for the two lines of controls.
+    }
+
+    private float figureCentreY() {
+        return (figureTop() + contentBottom()) / 2F;
+    }
+
+    /** Size in GUI units before zoom. Use the same frame for rendering and mouse input. */
+    private float figureHeight() {
+        var race = CATALOG.races().get(races.get(raceIndex));
+        float room = Math.min(contentBottom() - figureTop(), (figureRight() - figureLeft() - 8) * MODEL_HEIGHT / 24F);
+        float height = Looks.height(look) / Looks.height(CharacterAppearance.DEFAULT.withHeight(STEPS));
+        return Math.max(1, room * (float) (0.6 + 0.4 * race.standingHeight() / tallest) * height);
+    }
+
+    private void panFigure(float shift) {
+        float limit = (zoom - 1) / 2;
+        panY = Mth.clamp(shift, -limit, limit);
+    }
+
     // ---- The look column ----
 
     private int tabsTop() {
@@ -300,6 +335,16 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (overFigure(mouseX, mouseY) && (button == 0 || button == 1)) {
+            if (button == 0) {
+                dragging = Drag.FIGURE;
+            } else {
+                yaw = panY = 0;
+                zoom = 1;
+                dragging = Drag.NONE;
+            }
+            return true;
+        }
         if (!submitted && button == 0) {
             int tabWidth = RIGHT_COLUMN / TABS.length;
             if (mouseY >= tabsTop() && mouseY < tabsTop() + 15 && mouseX >= rightColumn() && mouseX < rightColumn() + tabWidth * TABS.length) {
@@ -310,12 +355,12 @@ public final class CharacterCreationScreen extends MedievalScreen {
             }
             if (mouseX >= rightColumn() && mouseX < rightColumn() + RIGHT_COLUMN && mouseY >= contentTop() && mouseY < contentBottom()) {
                 if (svBox != null && inside(svBox, mouseX, mouseY)) {
-                    dragging = 1;
+                    dragging = Drag.SATURATION_VALUE;
                     pick(mouseX, mouseY);
                     return true;
                 }
                 if (hueBox != null && inside(hueBox, mouseX, mouseY)) {
-                    dragging = 2;
+                    dragging = Drag.HUE;
                     pick(mouseX, mouseY);
                     return true;
                 }
@@ -341,10 +386,10 @@ public final class CharacterCreationScreen extends MedievalScreen {
         if (picker < 0) {
             return;
         }
-        if (dragging == 1 && svBox != null) {
+        if (dragging == Drag.SATURATION_VALUE && svBox != null) {
             hsv[1] = Mth.clamp((float) (mouseX - svBox[0]) / (svBox[2] - svBox[0] - 1), 0, 1);
             hsv[2] = 1 - Mth.clamp((float) (mouseY - svBox[1]) / (svBox[3] - svBox[1] - 1), 0, 1);
-        } else if (dragging == 2 && hueBox != null) {
+        } else if (dragging == Drag.HUE && hueBox != null) {
             hsv[0] = Mth.clamp((float) (mouseX - hueBox[0]) / (hueBox[2] - hueBox[0] - 1), 0, 1);
         }
         look = look.withColour(picker, Mth.hsvToRgb(Math.min(hsv[0], 0.999F), hsv[1], hsv[2]) & 0xFFFFFF);
@@ -355,19 +400,22 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        dragging = 0;
+        if (button == 0 && dragging != Drag.NONE) {
+            dragging = Drag.NONE;
+            return true;
+        }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (dragging != 0) {
-            pick(mouseX, mouseY);
-            return true;
-        }
-        if (mouseX >= figureLeft() && mouseX <= figureRight() && mouseY >= top + 16 && mouseY <= top + panelHeight - 40) {
-            yaw += (float) dragX * 2.5F;
-            lastDrag = System.currentTimeMillis();
+        if (button == 0 && dragging != Drag.NONE) {
+            if (dragging == Drag.FIGURE) {
+                yaw = Mth.wrapDegrees(yaw + (float) dragX * 2.5F);
+                if (zoom > 1) panFigure(panY + (float) dragY / figureHeight());
+            } else {
+                pick(mouseX, mouseY);
+            }
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
@@ -375,6 +423,14 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overFigure(mouseX, mouseY) && scrollY != 0) {
+            // Keep the detail under the pointer at the same height. Rotation stays centred horizontally.
+            float oldZoom = zoom;
+            zoom = Mth.clamp((float) (zoom * Math.pow(1.2, scrollY)), 1, MAX_ZOOM);
+            float anchor = (float) (mouseY - figureCentreY()) / figureHeight();
+            panFigure(anchor + (panY - anchor) * (zoom / oldZoom));
+            return true;
+        }
         if (mouseX >= rightColumn() && mouseX < rightColumn() + RIGHT_COLUMN && mouseY >= contentTop() && mouseY < contentBottom()) {
             scroll = Mth.clamp(scroll - (float) scrollY * 18, 0, Math.max(0, contentHeight - (contentBottom() - contentTop())));
             return true;
@@ -391,6 +447,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
         label(graphics, "body", x, top + 86, MedievalGui.INK);
         drawTabs(graphics, mouseX, mouseY);
         drawContent(graphics, mouseX, mouseY);
+        if (dragging == Drag.NONE && overFigure(mouseX, mouseY) && mouseY < figureTop()) {
+            graphics.renderTooltip(font, Component.translatable(KEY + "view_help"), mouseX, mouseY);
+        }
     }
 
     private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -430,8 +489,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         switch (tab) {
             case 0 -> {
                 y = colours(graphics, key, "skin", SKIN, cx, y, mouseX, mouseY);
-                y = steps(graphics, "build", false, cx, y, mouseX, mouseY);
-                y = steps(graphics, "stature", true, cx, y, mouseX, mouseY);
+                y = proportions(graphics, cx, y, mouseX, mouseY);
             }
             case 1 -> {
                 y = facePresets(graphics, key, cx, y, mouseX, mouseY);
@@ -718,39 +776,67 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return y + PICKER;
     }
 
-    /** Five steps of build or height, drawn as figures growing wider or taller. */
-    private int steps(GuiGraphics graphics, String name, boolean height, int x, int y, int mouseX, int mouseY) {
-        y = header(graphics, name, x, y);
-        int chosen = height ? look.height() : look.build();
-        int cell = (usable() - GAP * STEPS) / (STEPS + 1);
-        int cellHeight = 22;
-        for (int i = 0; i <= STEPS; i++) {
-            int sx = x + i * (cell + GAP);
-            boolean hover = mouseX >= sx && mouseX < sx + cell && mouseY >= y && mouseY < y + cellHeight;
-            graphics.fill(sx, y, sx + cell, y + cellHeight, i == chosen ? MedievalGui.CRIMSON : hover ? MedievalGui.GOLD : MedievalGui.INK_SOFT);
-            graphics.fill(sx + 1, y + 1, sx + cell - 1, y + cellHeight - 1, i == chosen ? 0xFFEFD9AE : 0xFFDCC49A);
-            int w = height ? 6 : 4 + i * 2;
-            int h = height ? 10 + i * 2 : 14;
-            int fx = sx + cell / 2 - w / 2;
-            int fy = y + cellHeight - 2 - h;
-            graphics.fill(fx + w / 2 - 2, fy, fx + w / 2 + 2, fy + 4, i == chosen ? MedievalGui.CRIMSON : MedievalGui.INK);
-            graphics.fill(fx, fy + 4, fx + w, fy + h, i == chosen ? MedievalGui.CRIMSON : MedievalGui.INK);
-            int value = i;
-            hits.add(new Hit(sx, y, sx + cell, y + cellHeight,
-                    () -> look = height ? look.withHeight(value) : look.withBuild(value),
-                    Component.translatable(KEY + name + "." + i)));
+    /** Keep all body controls together, with the race's default proportions in the middle column. */
+    private int proportions(GuiGraphics g, int x, int y, int mouseX, int mouseY) {
+        var shape = look.shape();
+        y = steps(g, "build", look.build(), i -> look = look.withBuild(i), x, y, mouseX, mouseY);
+        y = steps(g, "stature", look.height(), i -> look = look.withHeight(i), x, y, mouseX, mouseY);
+        y = steps(g, "shoulders", shape.shoulders(), i -> look = look.withShape(look.shape().withShoulders(i)), x, y, mouseX, mouseY);
+        if (look.female()) {
+            y = steps(g, "bust", shape.bust(), i -> look = look.withShape(look.shape().withBust(i)), x, y, mouseX, mouseY);
         }
-        return y + cellHeight + 6;
+        y = steps(g, "waist", shape.waist(), i -> look = look.withShape(look.shape().withWaist(i)), x, y, mouseX, mouseY);
+        y = steps(g, "hips", shape.hips(), i -> look = look.withShape(look.shape().withHips(i)), x, y, mouseX, mouseY);
+        var reset = Component.translatable(KEY + "reset_shape");
+        boolean hover = mouseX >= x && mouseX < x + usable() && mouseY >= y && mouseY < y + 15;
+        g.fill(x, y, x + usable(), y + 15, hover ? MedievalGui.CRIMSON : MedievalGui.INK_SOFT);
+        g.drawString(font, reset, x + (usable() - font.width(reset)) / 2, y + 4, MedievalGui.CREAM, false);
+        hits.add(new Hit(x, y, x + usable(), y + 15, () -> look = look.withBuild(BodyShape.CENTRE)
+                .withHeight(BodyShape.CENTRE).withShape(BodyShape.DEFAULT), null));
+        return y + 18;
+    }
+
+    private int steps(GuiGraphics g, String name, int chosen, IntConsumer select, int x, int y, int mouseX, int mouseY) {
+        int cell = (usable() - 66 - GAP * STEPS) / (STEPS + 1);
+        int start = x + usable() - cell * (STEPS + 1) - GAP * STEPS;
+        g.drawString(font, Component.translatable(KEY + name), x, y + 5, MedievalGui.INK, false);
+        for (int i = 0; i <= STEPS; i++) {
+            int sx = start + i * (cell + GAP);
+            boolean hover = mouseX >= sx && mouseX < sx + cell && mouseY >= y && mouseY < y + 18;
+            int ink = i == chosen ? MedievalGui.CREAM : MedievalGui.INK;
+            g.fill(sx, y, sx + cell, y + 18, i == chosen ? MedievalGui.CRIMSON : hover ? MedievalGui.GOLD : MedievalGui.INK_SOFT);
+            if (i != chosen) g.fill(sx + 1, y + 1, sx + cell - 1, y + 17, hover ? 0xFFEFD9AE : 0xFFDCC49A);
+            int mid = sx + cell / 2;
+            int head = y + ("stature".equals(name) ? 6 - i : 3);
+            int width = "build".equals(name) ? 2 + i : 4;
+            int shoulders = "shoulders".equals(name) ? 3 + i : width + 1;
+            int waist = "waist".equals(name) ? 1 + i : width - 1;
+            int hips = "hips".equals(name) ? 2 + i : width;
+            if ("bust".equals(name)) {
+                // Side view of the jacket, from a flat front to a deeper cut.
+                mid -= 1;
+                shoulders = waist = hips = 2;
+                g.fill(mid + 2, head + 5, mid + 2 + i, head + 8, ink);
+            }
+            g.fill(mid - 2, head, mid + 2, head + 3, ink);
+            g.fill(mid - shoulders, head + 4, mid + shoulders, head + 7, ink);
+            g.fill(mid - waist, head + 7, mid + waist, y + 13, ink);
+            g.fill(mid - hips, y + 13, mid + hips, y + 16, ink);
+            int value = i;
+            hits.add(new Hit(sx, y, sx + cell, y + 18, () -> select.accept(value),
+                    Component.translatable(KEY + name + "." + value)));
+        }
+        return y + 20;
     }
 
     // ---- Background: stats and figure ----
 
-    /** The stats and the turning figure go under the widgets, so the buttons over them stay visible. */
+    /** The stats and preview go under the widgets. */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.renderBackground(graphics, mouseX, mouseY, delta);
         drawStats(graphics);
-        drawFigure(graphics, delta);
+        drawFigure(graphics);
     }
 
     /** Height, attributes in two columns and the first skill, in small print so they fit under the selectors. */
@@ -799,31 +885,30 @@ public final class CharacterCreationScreen extends MedievalScreen {
         pose.popPose();
     }
 
-    /** The character with the chosen look and its class's clothes, turning, sized to the race's height. */
-    private void drawFigure(GuiGraphics graphics, float delta) {
+    /** The preview camera only affects this panel, never the model or the appearance sent to the server. */
+    private void drawFigure(GuiGraphics graphics) {
         int boxLeft = figureLeft();
         int boxRight = figureRight();
         int boxTop = top + 16;
         int boxBottom = top + panelHeight - 12;
         MedievalGui.inset(graphics, boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop);
+        if (boxRight - boxLeft <= 8 || contentBottom() <= figureTop()) return;
         String key = modelKey();
         var model = model(key);
         model.setLook(look, Looks.outfit(classes.get(classIndex)));
         model.standStill();
         var texture = RaceTextures.texture(key, look);
 
-        var race = CATALOG.races().get(races.get(raceIndex));
-        float room = boxBottom - boxTop - 44;
-        float pixel = Math.min(room / (MODEL_BOTTOM - MODEL_TOP), (boxRight - boxLeft - 16) / 24F);
-        pixel *= (float) (0.6 + 0.4 * race.standingHeight() / tallest) / Looks.height(CharacterAppearance.DEFAULT.withHeight(STEPS));
-        pixel *= Looks.height(look);
-        float feet = boxBottom - 30;
+        float height = figureHeight();
+        float pixel = height * zoom / MODEL_HEIGHT;
+        float centre = figureCentreY() + panY * height;
+        graphics.enableScissor(boxLeft + 3, figureTop(), boxRight - 3, contentBottom());
         var pose = graphics.pose();
         pose.pushPose();
-        pose.translate((boxLeft + boxRight) / 2F, feet - MODEL_BOTTOM * pixel, 150);
+        pose.translate((boxLeft + boxRight) / 2F, centre - (MODEL_TOP + MODEL_BOTTOM) / 2 * pixel, 150);
         pose.scale(pixel * 16, pixel * 16, -pixel * 16);
-        pose.mulPose(Axis.XP.rotationDegrees(-8));
-        pose.mulPose(Axis.YP.rotationDegrees(yaw + (System.currentTimeMillis() - lastDrag > 2500 ? delta * 1.5F : 0)));
+        pose.mulPose(Axis.XP.rotationDegrees(5));
+        pose.mulPose(Axis.YP.rotationDegrees(yaw));
         Lighting.setupForEntityInInventory();
         var buffers = graphics.bufferSource();
         model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(texture)), LightTexture.FULL_BRIGHT,
@@ -831,10 +916,17 @@ public final class CharacterCreationScreen extends MedievalScreen {
         graphics.flush();
         Lighting.setupFor3DItems();
         pose.popPose();
-        var hint = Component.translatable(KEY + "drag").getString();
-        if (font.width(hint) <= boxRight - boxLeft - 8) {
-            graphics.drawString(font, hint, (boxLeft + boxRight - font.width(hint)) / 2, boxTop + 5, MedievalGui.INK_SOFT, false);
-        }
+        graphics.disableScissor();
+
+        var drag = Component.translatable(KEY + "drag");
+        var wheel = Component.translatable(KEY + "zoom");
+        float scale = Math.min(0.8F, (boxRight - boxLeft - 8F) / Math.max(font.width(drag), font.width(wheel)));
+        pose.pushPose();
+        pose.translate((boxLeft + boxRight) / 2F, boxTop + 4, 0);
+        pose.scale(scale, scale, 1);
+        graphics.drawString(font, drag, -font.width(drag) / 2, 0, MedievalGui.INK_SOFT, false);
+        graphics.drawString(font, wheel, -font.width(wheel) / 2, 10, MedievalGui.INK_SOFT, false);
+        pose.popPose();
     }
 
     private void label(GuiGraphics graphics, String key, int x, int y, int color) {

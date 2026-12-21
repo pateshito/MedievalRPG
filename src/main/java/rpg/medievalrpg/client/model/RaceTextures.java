@@ -36,6 +36,7 @@ public final class RaceTextures {
     private static Map<String, int[][]> raceColours;
     private static int[][] shared;
     private static Map<String, int[]> classColours;
+    private static final Map<String, Map<String, int[]>> outfitColours = new HashMap<>();
     private static final Map<String, NativeImage[]> SOURCES = new HashMap<>();
     private static final LinkedHashMap<String, ResourceLocation> MADE = new LinkedHashMap<>(64, 0.75F, true) {
         @Override
@@ -65,10 +66,12 @@ public final class RaceTextures {
         return shared[index - CharacterAppearance.CLOTH];
     }
 
-    /** The two cloth colours a class wears unless the player picks others, or null. */
-    public static int[] classColours(ResourceLocation archetype) {
+    /** Starting dyes for this outfit. A race may inherit the common colours of any class. */
+    public static int[] classColours(ResourceLocation race, ResourceLocation archetype) {
         load();
-        return archetype == null ? null : classColours.get(archetype.getPath());
+        if (archetype == null) return null;
+        String job = archetype.getPath();
+        return outfitColours.getOrDefault(race.getPath(), Map.of()).getOrDefault(job, classColours.get(job));
     }
 
     /** The look of a villager: picked from its UUID, always the same, with colours from the race's swatches. */
@@ -230,14 +233,13 @@ public final class RaceTextures {
             JsonObject root = JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
             shared = new int[][] {hexes(root.getAsJsonArray("cloth")), hexes(root.getAsJsonArray("cloth2")),
                     hexes(root.getAsJsonArray("paint"))};
-            var classes = new HashMap<String, int[]>();
-            for (var entry : root.getAsJsonObject("classes").entrySet()) {
-                classes.put(entry.getKey(), hexes(entry.getValue().getAsJsonArray()));
-            }
-            classColours = classes;
+            classColours = dyes(root.getAsJsonObject("classes"));
             var races = new HashMap<String, int[][]>();
             for (var entry : root.getAsJsonObject("races").entrySet()) {
                 var race = entry.getValue().getAsJsonObject();
+                if (race.has("classes")) {
+                    outfitColours.put(entry.getKey(), dyes(race.getAsJsonObject("classes")));
+                }
                 races.put(entry.getKey(), new int[][] {hexes(race.getAsJsonArray("skin")), hexes(race.getAsJsonArray("hair")),
                         hexes(race.getAsJsonArray("eyes"))});
             }
@@ -245,6 +247,16 @@ public final class RaceTextures {
         } catch (IOException | RuntimeException exception) {
             throw new IllegalStateException("Unable to read " + OPTIONS, exception);
         }
+    }
+
+    private static Map<String, int[]> dyes(JsonObject classes) {
+        var pairs = new HashMap<String, int[]>();
+        for (var entry : classes.entrySet()) {
+            int[] colours = hexes(entry.getValue().getAsJsonArray());
+            if (colours.length != 2) throw new IllegalArgumentException("Expected two dyes for " + entry.getKey());
+            pairs.put(entry.getKey(), colours);
+        }
+        return pairs;
     }
 
     private static int[] hexes(JsonArray array) {

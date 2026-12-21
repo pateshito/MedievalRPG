@@ -5,6 +5,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
 import java.util.ArrayList;
@@ -35,9 +36,41 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Pieces that would poke through a helmet (hats, hoods, horns, tall hair) or clash with a chestplate. */
     private final List<ModelPart> underHelmet = new ArrayList<>();
     private final List<ModelPart> underChest = new ArrayList<>();
+    private final List<ModelPart> underHat = new ArrayList<>();
+    private int hoodOutfit = -1;
+    private int hatOutfit = -1;
     /** Size of the head, body, arm and leg boxes, for fitting armour (see {@link RaceModelLayers#BONE_SIZES}). */
     private final float[] boxes;
     private float width = 1;
+    private float shoulders = 1;
+    private float hips = 1;
+    private float armourWidth = 1;
+    private final Cut[] cuts;
+
+    /** Resolve the tailoring pivots once when baking a model. Everyday NPC clothes have no cut. */
+    private record Cut(ModelPart jacket, ModelPart waist, ModelPart hips, ModelPart bodice, ModelPart robe) {
+        private static final float[] BUST = {0, .55F, 1, 1.21F, 1.4F};
+
+        static Cut of(ModelPart body, int outfit) {
+            String prefix = "o" + outfit + "_";
+            return new Cut(body.getChild(prefix + "jacket"), body.getChild(prefix + "waist"),
+                    body.getChild(prefix + "hips"), body.hasChild(prefix + "bodice") ? body.getChild(prefix + "bodice") : null,
+                    body.hasChild(prefix + "robe") ? body.getChild(prefix + "robe") : null);
+        }
+
+        void apply(float shoulderWidth, float waistWidth, float hipWidth, int bust) {
+            jacket.xScale = shoulderWidth;
+            waist.xScale = waistWidth;
+            waist.zScale = 1 + (waistWidth - 1) * .5F;
+            hips.xScale = hipWidth;
+            if (robe != null) robe.xScale = hipWidth;
+            if (bodice != null) {
+                bodice.visible = bust > 0;
+                bodice.xScale = shoulderWidth;
+                bodice.xRot = bodice.getInitialPose().xRot * BUST[bust];
+            }
+        }
+    }
 
     public RaceModel(ModelPart root, String key) {
         super(root);
@@ -62,16 +95,26 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             groups.get(category).get(choice).add(part);
             part.visible = choice == 0;
             char letter = name.charAt(0);
+            if (path.startsWith("head/")) {
+                if (letter == 'o' && name.endsWith("_hood")) hoodOutfit = choice;
+                if (letter == 'o' && name.endsWith("_hat")) hatOutfit = choice;
+                if ((letter == 's' && name.matches(".*(mohawk|topknot|bun|ponytail).*"))
+                        || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))) {
+                    underHat.add(part);
+                }
+            }
             if (path.startsWith("head/") && (letter == 'o' || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))
                     || (letter == 's' && name.matches(".*(mohawk|topknot|bun|bangs|curl|ponytail).*")))) {
                 underHelmet.add(part);
             }
             if (letter == 'o' && name.matches(
-                    ".*(pauldron|spike|collar|cowl|mantle|shoulder|guard|brooch).*")) {
+                    ".*(pauldron|spike|collar|cowl|mantle|shoulder|guard|brooch|pouch|bodice).*")) {
                 underChest.add(part);
             }
         }
         this.boxes = RaceModelLayers.BONE_SIZES.get(key);
+        this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
+        for (int i = 1; i < cuts.length; i++) cuts[i] = Cut.of(body, i);
     }
 
     /** Hides what would poke through the armour shown: call after {@link #setLook}. */
@@ -95,7 +138,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     public void fit(HumanoidModel<?> other) {
         scale(other.head, boxes[0] / 8, boxes[1] / 8, boxes[2] / 8);
         other.hat.copyFrom(other.head);
-        scale(other.body, boxes[3] / 8, boxes[4] / 12, boxes[5] / 4);
+        scale(other.body, boxes[3] / 8 * armourWidth, boxes[4] / 12, boxes[5] / 4);
         float aw = boxes[6], ah = boxes[7], ad = boxes[8];
         for (var arm : new ModelPart[]{other.rightArm, other.leftArm}) {
             scale(arm, aw / 4, ah / 12, ad / 4);
@@ -138,7 +181,22 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             // wearing() can hide pieces even when the next entity uses the same look.
             for (var part : choices.get(index)) part.visible = true;
         }
+        // Hide only the obstructed parts. Switching outfits restores the same hairstyle.
+        if (chosen[Looks.OUTFIT] == hoodOutfit || chosen[Looks.OUTFIT] == hatOutfit) {
+            underHat.forEach(part -> part.visible = false);
+            if (chosen[Looks.OUTFIT] == hoodOutfit) {
+                for (var part : groups.get(CharacterAppearance.STYLE).get(chosen[CharacterAppearance.STYLE])) {
+                    part.visible = false;
+                }
+            }
+        }
         width = BUILDS[Math.max(0, Math.min(BUILDS.length - 1, look.build()))];
+        BodyShape shape = dressed ? look.shape().clamped() : BodyShape.DEFAULT;
+        shoulders = 1 + (shape.shoulders() - BodyShape.CENTRE) * .055F;
+        hips = 1 + (shape.hips() - BodyShape.CENTRE) * .06F;
+        float waist = 1 + (shape.waist() - BodyShape.CENTRE) * .08F;
+        armourWidth = Math.max(shoulders, Math.max(waist, hips));
+        if (dressed) cuts[chosen[Looks.OUTFIT]].apply(shoulders, waist, hips, shape.bust());
     }
 
     /** Shows only the head and what hangs from it, for the small heads of the character screen. */
@@ -168,20 +226,20 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Widens or narrows the body, arms and legs, moving the arms and legs out with the body's sides. */
     private void applyBuild() {
         float w = width;
-        float limb = 1 + (w - 1) * 0.8F;
+        float limb = (1 + (w - 1) * 0.8F) * (1 + (shoulders - 1) * .65F);
         body.xScale = w;
         body.zScale = 1 + (w - 1) * 0.7F;
         for (var arm : new ModelPart[]{rightArm, leftArm}) {
             arm.xScale = limb;
             arm.zScale = limb;
         }
-        rightArm.x -= (w - 1) * halfBody;
-        leftArm.x += (w - 1) * halfBody;
-        float leg = 1 + (w - 1) * 0.7F;
+        rightArm.x -= (w * shoulders - 1) * halfBody;
+        leftArm.x += (w * shoulders - 1) * halfBody;
+        float leg = (1 + (w - 1) * 0.7F) * hips;
         for (var part : new ModelPart[]{rightLeg, leftLeg}) {
             part.xScale = leg;
             part.zScale = leg;
-            part.x *= w;
+            part.x *= w * hips;
         }
     }
 
