@@ -972,11 +972,12 @@ def beard_library(s, paint, face, race):
 
 def grooming(s, paint, face, race, female):
     hair_library(s, paint, race)
-    if not female or race == 'dwarf':
-        beard_library(s, paint, face, race)
-    else:
+    if female:
+        # One empty choice hides the selector and maps every saved beard index to 'none'.
         s['beard_names'] = ['none']
         group(s, 'beard')
+    else:
+        beard_library(s, paint, face, race)
 
 
 # Ears and noses ---------------------------------------------------------------------------------------------------
@@ -3417,6 +3418,8 @@ def previews(race):
             back.append(render(model, skin, 200, scale=5, hidden=hidden))
         rows += [front, back]
         for category in ('style', 'beard', 'nose', 'ears', 'accessory'):
+            if category == 'beard' and model.count(category) == 1:
+                continue
             if sex == 'female' and category != 'style' and race != 'dwarf':
                 continue
             row = []
