@@ -42,9 +42,10 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
         return RaceTextures.texture(key, look(villager));
     }
 
-    /** Each villager's own look, picked from its UUID. */
+    /** Each villager's own look, picked from its UUID. Children have no beard; it grows when they come of age. */
     private CharacterAppearance look(Villager villager) {
-        return RaceTextures.villager(villager.getUUID(), key);
+        var look = RaceTextures.villager(villager.getUUID(), key);
+        return villager.isBaby() ? look.withChoice(CharacterAppearance.BEARD, 0) : look;
     }
 
     @Override
