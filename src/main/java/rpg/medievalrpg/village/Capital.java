@@ -276,7 +276,8 @@ public final class Capital {
         starts = new HashMap<>();
         var chunks = level.getChunkSource();
         var state = chunks.getGeneratorState();
-        var sets = state.possibleStructureSets().stream().map(net.minecraft.core.Holder::value)
+        // No village generates any more, but a world made before may still hold some.
+        var sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
                 .filter(set -> set.structures().stream().anyMatch(entry -> entry.structure().is(StructureTags.VILLAGE))).toList();
         int reach = (CapitalLayout.LEVEL >> 4) + 2, x = site.x() >> 4, z = site.z() >> 4;
         for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) {

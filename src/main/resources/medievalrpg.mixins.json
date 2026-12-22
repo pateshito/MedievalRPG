@@ -17,7 +17,9 @@
     "VillagerSilenceMixin",
     "NearestBedSensorMixin",
     "MoveToTargetSinkMixin",
-    "VillagerThoughtMixin"
+    "VillagerThoughtMixin",
+    "VillageSetsMixin",
+    "VillageGenerationMixin"
   ],
   "client": [
     "ToastComponentMixin",

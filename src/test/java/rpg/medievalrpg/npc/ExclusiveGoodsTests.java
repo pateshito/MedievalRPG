@@ -8,7 +8,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.inventory.ClickAction;
@@ -167,7 +166,7 @@ public final class ExclusiveGoodsTests {
     private record Worker(Villager villager, NpcPopulation.Resident resident) {}
 
     private static Worker resident(GameTestHelper helper, String role, BlockPos pos) {
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(pos));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Aldous", ResourceLocation.parse("medievalrpg:human"), "patient", false, 50, Optional.empty());
