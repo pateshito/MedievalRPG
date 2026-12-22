@@ -19,7 +19,9 @@
     "MoveToTargetSinkMixin",
     "VillagerThoughtMixin",
     "ReplacedSetsMixin",
-    "ReplacedGenerationMixin"
+    "ReplacedGenerationMixin",
+    "VillageSetsMixin",
+    "VillageGenerationMixin"
   ],
   "client": [
     "ToastComponentMixin",

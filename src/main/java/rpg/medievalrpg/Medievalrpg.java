@@ -159,6 +159,8 @@ public final class Medievalrpg {
         gameBus.addListener(onboarding::onStopping);
         gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);
         gameBus.addListener(villagers::onJoin);
+        gameBus.addListener(villagers::onCure);
+        gameBus.addListener(villagers::onConversion);
         var life = new NpcLife(villagers, catalog);
         gameBus.addListener(EventPriority.LOW, life::onJoin);
         gameBus.addListener(life::onTick);

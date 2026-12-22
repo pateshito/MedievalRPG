@@ -575,3 +575,9 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 **Aviso `Detected setBlock in a far chunk`:** sale igual (179 veces, todas de `towns_and_towers:village_swamp`, semilla 6504) en un servidor con solo Towns and Towers y Cristel Lib, sin código de este mod. Es un problema de esa estructura.
 
 `BakedPartsChecks`, dentro de `foundationChecks`, compara vértice a vértice el dibujo optimizado con el del juego en todos los modelos y atuendos.
+
+## Sin aldeas ni aldeanos de Minecraft
+
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 99 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/NoPlainVillagersTests.java`: ninguna aldea entre las estructuras del mundo, aldeanos sin identidad rechazados y aldeanos zombis sin cura.
+
+Además se comparó un mundo nuevo con la misma semilla (`medievalrpg-trial`) en un servidor dedicado. Antes había aldeas de Towns and Towers en (2960, 544) y (-496, -3136), con 12 y 11 aldeanos. Con el cambio no hay ninguna aldea ni aldeano en esos sitios, `/locate structure #minecraft:village` no encuentra nada y el puesto de saqueadores más cercano sigue en (2272, 1088). `/summon minecraft:villager` responde que lo ha creado, pero el aldeano no llega a entrar en el mundo.

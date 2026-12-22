@@ -8,8 +8,6 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -385,7 +383,7 @@ public final class ErrandTests {
     }
 
     private static Villager resident(GameTestHelper helper, BlockPos pos, String role, BlockPos village) {
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(pos));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Odo", ResourceLocation.parse("medievalrpg:human"), "cheerful", false, 40,

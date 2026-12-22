@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Sin aldeas ni aldeanos de Minecraft
+
+- **Ya no se generan aldeas naturales**, ni las de Minecraft ni las de otros mods. Las que aún salían eran las de Towns and Towers, que trae su propio conjunto. Las únicas aldeas son las de Medieval RPG. Los puestos de saqueadores y las demás estructuras siguen igual.
+- **Ya no aparecen aldeanos normales** por ninguna vía: estructuras (el sótano del iglú), huevo generador, `/summon`, cría o cura. El huevo de aldeano sale del modo creativo.
+- **Los aldeanos zombis siguen apareciendo**, pero no se pueden curar: no aceptan la manzana dorada.
+- **Mundos ya creados:** las aldeas y los aldeanos que ya existían se quedan. Las caravanas solo viajan ya entre aldeas del mod.
+
 ## Las aldeas iniciales aparecen siempre que hay sitio
 
 - **La aldea de los gigantes** podía tardar minutos y no aparecer: solo valían las cimas de más de 150 bloques que cayeran justo en una rejilla de 64. Ahora la búsqueda sube por la ladera hasta la cima y prefiere las anchas.
