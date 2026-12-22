@@ -195,6 +195,27 @@ public final class NpcGuilds {
         return reputation < 0 ? -1 : catalog().rank(reputation);
     }
 
+    /** The best rank index the player holds in any guild, or -1 without one. */
+    public static int bestRank(ServerPlayer player) {
+        var data = Data.get(player.server);
+        int best = -1;
+        var all = new ArrayList<>(data.guilds.values());
+        data.themed.values().forEach(guilds -> all.addAll(guilds.values()));
+        for (var guild : all) {
+            var reputation = guild.members.get(player.getUUID());
+            if (reputation != null) best = Math.max(best, catalog().rank(reputation));
+        }
+        return best;
+    }
+
+    /** Whether {@code villager} leads the adventurers' guild of the capital. */
+    public static boolean capitalMaster(ServerLevel level, net.minecraft.world.entity.npc.Villager villager) {
+        var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        return resident != null && resident.alive && resident.adult() && MASTER_ROLE.equals(resident.role)
+                && rpg.medievalrpg.village.Settlements.get(level).at(resident.village)
+                .filter(rpg.medievalrpg.village.Settlement::capital).isPresent();
+    }
+
     // ---- what the themed guilds give their members
 
     /** Better prices: 2 % per merchant rank in the village, plus 4 % per smith rank at the smithy. */

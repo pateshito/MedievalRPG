@@ -1,6 +1,6 @@
 # Checklist de desarrollo
 
-**Las 14 fases tienen una implementación jugable probada con GameTests** (`./gradlew runGameTestServer`): aldea inicial, creación de personaje, progresión, pergamino, bolsa, oficios, NPC con familias y rutinas, comercio, encargos y gremios, y 200 habilidades (20 por clase). Lo que queda es sobre todo la revisión en el cliente, descrita en [TESTING.md](TESTING.md), el contenido que necesita arte nuevo y el balance con partidas reales.
+**Las 14 fases tienen una implementación jugable probada con GameTests** (`./gradlew runGameTestServer`): aldea inicial, creación de personaje, progresión, pergamino, bolsa, oficios, NPC con familias y rutinas, comercio, encargos y gremios, y 210 habilidades (20 por clase y una definitiva). Lo que queda es sobre todo la revisión en el cliente, descrita en [TESTING.md](TESTING.md), el contenido que necesita arte nuevo y el balance con partidas reales.
 
 ## Fase 1 — Fundamentos · Probada
 
@@ -132,6 +132,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Nombres de pueblo: la aldea inicial y cada aldea vanilla reciben un nombre único y permanente la primera vez que alguien llega, combinando raíces, adjetivos, nombres sueltos y coletillas (`village_names.json`, sustituible en `config/medieval_rpg/`). Cartel de bienvenida al entrar o aparecer en un pueblo, que no se repite hasta alejarse 24 bloques y se puede desactivar. GameTests `namesAreWellFormedAndPlenty` y `eachVillageKeepsItsOwnName`.
 - [x] Lugar de inicio a elegir al crear el personaje: capital, pueblo de la raza o lugar al azar (`StartPlace`, `RandomStart`). GameTests `StartPlaceTests`.
 - [x] Capital del mundo: fortaleza con barrios de las ocho razas, estilo propio y una torre cerrada a los jugadores (`Capital`, `CapitalLayout`, `CapitalTower`). GameTests `CapitalTests`.
+- [x] Rey de la Torre: salvoconducto, sala en la cima, duelo, misiones con confianza y una habilidad definitiva por clase (`king`, `RoyalHall`, `ultimates.json`). GameTests `RoyalTests`.
+- [ ] Arte del rey: corona y manto propios (lleva casco y peto de oro) e iconos de las diez habilidades definitivas (usan objetos vanilla).
+- [ ] Ajustar jugando la dificultad del duelo, las recompensas del rey y la potencia de las habilidades definitivas.
 - [x] Aldeas propias de cada raza (`village/cultures.json`): pueblos humanos de Towns and Towers, arboledas élficas, campamentos orcos con empalizada, chozas de los hombres bestia, salones de los gigantes en la cumbre de montañas grandes, fortalezas enanas excavadas en la ladera de una montaña, madrigueras goblin bajo prados y colinas y cavernas de los elfos oscuros con escalera en espiral. Construcción procedural según el terreno y registro de varias aldeas por mundo.
 - [x] Aldea inicial según la raza elegida: una por raza, compartida por sus jugadores y buscada junto al spawn mientras el jugador espera.
 - [x] Aldeas medianas repartidas por el mundo (una cada 500–800 bloques, raza según el bioma, sobre todo humanos y elfos). Caravanas entre aldeas del mod y comandos `/rpg settlements list|build <raza>`. Probadas las ocho culturas en un servidor dedicado.

@@ -239,10 +239,39 @@ public final class RpgCommands {
                                             amount, village.toShortString()), true);
                                     return 1;
                                 }))))
+                .then(literal("king").requires(source -> source.hasPermission(2))
+                        .then(literal("status").executes(context -> {
+                            var source = context.getSource();
+                            source.sendSuccess(() -> rpg.medievalrpg.king.King.describe(source.getServer().overworld()), false);
+                            return 1;
+                        }).then(argument("player", EntityArgument.player()).executes(context -> royal(context, state -> state))))
+                        .then(literal("pass").then(argument("player", EntityArgument.player())
+                                .executes(context -> royal(context, state -> state.withPass(true)))))
+                        .then(literal("approve").then(argument("player", EntityArgument.player())
+                                .executes(context -> royal(context, state -> state.withPass(true).withApproval(true)))))
+                        .then(literal("reset").then(argument("player", EntityArgument.player())
+                                .executes(context -> royal(context, state -> rpg.medievalrpg.king.RoyalState.EMPTY))))
+                        .then(literal("trust").then(argument("player", EntityArgument.player())
+                                .then(argument("amount", IntegerArgumentType.integer(0, rpg.medievalrpg.king.KingCatalog.MAX_TRUST))
+                                        .executes(context -> {
+                                            int amount = IntegerArgumentType.getInteger(context, "amount");
+                                            return royal(context, state -> state.withTrust(amount));
+                                        })))))
                 .then(literal("debug").requires(source -> source.hasPermission(2))
                         .executes(context -> debug(context.getSource())))
                 .then(literal("reload").requires(source -> source.hasPermission(2))
                         .executes(context -> reload(context.getSource()))));
+    }
+
+    /** Changes how a player stands with the king and shows it. */
+    private static int royal(CommandContext<CommandSourceStack> context,
+                             java.util.function.UnaryOperator<rpg.medievalrpg.king.RoyalState> change) throws CommandSyntaxException {
+        var player = EntityArgument.getPlayer(context, "player");
+        var state = change.apply(rpg.medievalrpg.king.RoyalQuests.state(player));
+        rpg.medievalrpg.king.RoyalQuests.change(player, state);
+        context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.king.player", player.getDisplayName(),
+                state.pass(), state.approved(), state.trust(), state.quest().map(rpg.medievalrpg.king.RoyalState.Active::id).orElse("–")), true);
+        return 1;
     }
 
     private int listErrands(CommandSourceStack source) {

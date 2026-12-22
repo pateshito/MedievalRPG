@@ -138,6 +138,10 @@ final class DialogueScreen extends MedievalScreen {
                 buttons.add(Component.translatable("dialogue.medievalrpg.errands"));
                 presses.add(() -> request(DialoguePackets.ERRANDS));
             }
+            if (open.offers(DialoguePackets.ROYAL_PASS)) {
+                buttons.add(Component.translatable("king.medievalrpg.pass_button"));
+                presses.add(() -> request(DialoguePackets.ROYAL_PASS));
+            }
             if (open.offers(DialoguePackets.FAMILY)) {
                 buttons.add(Component.translatable("dialogue.medievalrpg.family"));
                 presses.add(() -> request(DialoguePackets.FAMILY));
@@ -147,7 +151,7 @@ final class DialogueScreen extends MedievalScreen {
         }
         int count = buttons.size();
         boolean list = social && topics != null;
-        int perRow = list ? 1 : social ? BUTTONS_PER_ROW : count;
+        int perRow = list ? 1 : social || count > 5 ? BUTTONS_PER_ROW : count;
         int rows = (count + perRow - 1) / perRow;
         panelWidth = Math.min(width - 8, 340);
         panelHeight = infoTop() + 14 + rows * 22 + 6;

@@ -1,0 +1,485 @@
+{
+  "skills": [
+    {
+      "id": "medievalrpg:titans_wrath",
+      "class": "medievalrpg:warrior",
+      "kind": "active",
+      "icon": "minecraft:netherite_axe",
+      "cost": {
+        "resource": "stamina",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "cleave",
+        "stat": "strength",
+        "values": {
+          "radius": 8,
+          "damage": 20,
+          "per_point": 0.8,
+          "weapon": 1,
+          "knockback": 1.5
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:strength",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 15,
+            "effect_level": 3
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:ravager",
+          "count": 3
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:aegis_of_the_realm",
+      "class": "medievalrpg:knight",
+      "kind": "active",
+      "icon": "minecraft:shield",
+      "cost": {
+        "resource": "stamina",
+        "amount": 16
+      },
+      "cooldown": 210,
+      "effect": {
+        "type": "buff",
+        "target": "minecraft:resistance",
+        "values": {
+          "radius": 12,
+          "effect_seconds": 12,
+          "effect_level": 4
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:absorption",
+          "values": {
+            "radius": 12,
+            "effect_seconds": 30,
+            "effect_level": 5
+          }
+        },
+        {
+          "type": "cleave",
+          "stat": "strength",
+          "values": {
+            "radius": 6,
+            "damage": 12,
+            "per_point": 0.5,
+            "weapon": 1,
+            "knockback": 2
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:vindicator",
+          "count": 12
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:skyfall",
+      "class": "medievalrpg:archer",
+      "kind": "active",
+      "icon": "minecraft:spectral_arrow",
+      "cost": {
+        "resource": "stamina",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "cleave",
+        "stat": "dexterity",
+        "target": "minecraft:slowness",
+        "values": {
+          "radius": 16,
+          "damage": 18,
+          "per_point": 0.8,
+          "weapon": 0.5,
+          "effect_seconds": 8,
+          "effect_level": 3
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:speed",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 12,
+            "effect_level": 2
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:ghast",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:spirit_of_the_wild",
+      "class": "medievalrpg:ranger",
+      "kind": "active",
+      "icon": "minecraft:wolf_armor",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "cleave",
+        "stat": "dexterity",
+        "target": "minecraft:weakness",
+        "values": {
+          "radius": 10,
+          "damage": 14,
+          "per_point": 0.6,
+          "weapon": 0.5,
+          "knockback": 0.8,
+          "effect_seconds": 10,
+          "effect_level": 2
+        }
+      },
+      "extra": [
+        {
+          "type": "heal",
+          "stat": "wisdom",
+          "values": {
+            "heal": 16,
+            "per_point": 0.6
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:regeneration",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 12,
+            "effect_level": 2
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:speed",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 20,
+            "effect_level": 2
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:breeze",
+          "count": 6
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:death_sentence",
+      "class": "medievalrpg:assassin",
+      "kind": "active",
+      "icon": "minecraft:netherite_sword",
+      "cost": {
+        "resource": "stamina",
+        "amount": 16
+      },
+      "cooldown": 150,
+      "effect": {
+        "type": "strike",
+        "stat": "dexterity",
+        "target": "minecraft:wither",
+        "values": {
+          "range": 8,
+          "damage": 40,
+          "per_point": 1.4,
+          "weapon": 2,
+          "effect_seconds": 8,
+          "effect_level": 2
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:invisibility",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 10,
+            "effect_level": 1
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:speed",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 10,
+            "effect_level": 3
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:evoker",
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:falling_star",
+      "class": "medievalrpg:mage",
+      "kind": "active",
+      "icon": "minecraft:fire_charge",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "nova",
+        "stat": "intelligence",
+        "values": {
+          "radius": 12,
+          "damage": 24,
+          "per_point": 1.0,
+          "fire_seconds": 8,
+          "knockback": 1.2
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:fire_resistance",
+          "values": {
+            "radius": 0,
+            "effect_seconds": 12,
+            "effect_level": 1
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:blaze",
+          "count": 25
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:cataclysm",
+      "class": "medievalrpg:sorcerer",
+      "kind": "active",
+      "icon": "minecraft:end_crystal",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "nova",
+        "stat": "intelligence",
+        "target": "minecraft:wither",
+        "values": {
+          "radius": 9,
+          "damage": 30,
+          "per_point": 1.1,
+          "knockback": 0.6,
+          "effect_seconds": 8,
+          "effect_level": 2
+        }
+      },
+      "extra": [
+        {
+          "type": "nova",
+          "stat": "intelligence",
+          "values": {
+            "radius": 16,
+            "damage": 8,
+            "per_point": 0.3,
+            "knockback": 1
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:wither_skeleton",
+          "count": 30
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:divine_judgement",
+      "class": "medievalrpg:paladin",
+      "kind": "active",
+      "icon": "minecraft:beacon",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "nova",
+        "stat": "wisdom",
+        "values": {
+          "radius": 10,
+          "damage": 18,
+          "per_point": 0.7,
+          "undead_damage": 20,
+          "knockback": 0.6
+        }
+      },
+      "extra": [
+        {
+          "type": "heal",
+          "stat": "wisdom",
+          "values": {
+            "radius": 10,
+            "heal": 12,
+            "per_point": 0.5
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:wither_skeleton",
+          "count": 30
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:miracle",
+      "class": "medievalrpg:cleric",
+      "kind": "active",
+      "icon": "minecraft:totem_of_undying",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 210,
+      "effect": {
+        "type": "heal",
+        "stat": "wisdom",
+        "values": {
+          "radius": 16,
+          "heal": 30,
+          "per_point": 1.0
+        }
+      },
+      "extra": [
+        {
+          "type": "buff",
+          "target": "minecraft:regeneration",
+          "values": {
+            "radius": 16,
+            "effect_seconds": 12,
+            "effect_level": 3
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:absorption",
+          "values": {
+            "radius": 16,
+            "effect_seconds": 30,
+            "effect_level": 4
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:resistance",
+          "values": {
+            "radius": 16,
+            "effect_seconds": 10,
+            "effect_level": 2
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "gather",
+          "target": "minecraft:totem_of_undying",
+          "count": 2
+        }
+      }
+    },
+    {
+      "id": "medievalrpg:wrath_of_the_ancients",
+      "class": "medievalrpg:druid",
+      "kind": "active",
+      "icon": "minecraft:flowering_azalea",
+      "cost": {
+        "resource": "mana",
+        "amount": 16
+      },
+      "cooldown": 180,
+      "effect": {
+        "type": "nova",
+        "stat": "wisdom",
+        "target": "minecraft:slowness",
+        "values": {
+          "radius": 12,
+          "damage": 18,
+          "per_point": 0.8,
+          "effect_seconds": 8,
+          "effect_level": 5
+        }
+      },
+      "extra": [
+        {
+          "type": "heal",
+          "stat": "wisdom",
+          "values": {
+            "radius": 12,
+            "heal": 10,
+            "per_point": 0.4
+          }
+        },
+        {
+          "type": "buff",
+          "target": "minecraft:regeneration",
+          "values": {
+            "radius": 12,
+            "effect_seconds": 10,
+            "effect_level": 2
+          }
+        }
+      ],
+      "quest": {
+        "min_level": 30,
+        "objective": {
+          "type": "kill",
+          "target": "minecraft:elder_guardian",
+          "count": 1
+        }
+      }
+    }
+  ]
+}

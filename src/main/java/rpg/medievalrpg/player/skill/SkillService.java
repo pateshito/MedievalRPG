@@ -82,7 +82,7 @@ public final class SkillService {
 
     public void equip(ServerPlayer player, int slot, Optional<ResourceLocation> skill) {
         if (slot < 0 || slot >= SkillState.SLOTS) return;
-        if (skill.isPresent() && owned(player, skill.get()).filter(SkillCatalog.Skill::active).isEmpty()) {
+        if (skill.isPresent() && owned(player, skill.get()).filter(found -> found.active() && !found.ultimate()).isEmpty()) {
             synchronize(player);
             return;
         }
@@ -99,10 +99,16 @@ public final class SkillService {
 
     // ---- using
 
-    /** Uses the skill in {@code slot}; returns true if it took effect. */
+    /** The ultimate skill of the player's class, if the king has taught it. */
+    public static Optional<ResourceLocation> ultimate(ServerPlayer player) {
+        return archetype(player).flatMap(catalog()::ultimate).map(SkillCatalog.Skill::id).filter(state(player)::knows);
+    }
+
+    /** Uses the skill in {@code slot}, or the ultimate for {@link SkillState#ULTIMATE}; returns true if it took effect. */
     public boolean use(ServerPlayer player, int slot) {
         if (!player.isAlive() || player.isSpectator()) return false;
-        var skill = state(player).slot(slot).flatMap(id -> owned(player, id)).filter(SkillCatalog.Skill::active).orElse(null);
+        var chosen = slot == SkillState.ULTIMATE ? ultimate(player) : state(player).slot(slot);
+        var skill = chosen.flatMap(id -> owned(player, id)).filter(SkillCatalog.Skill::active).orElse(null);
         if (skill == null) return false;
         long now = player.serverLevel().getGameTime();
         var cooldowns = player.getData(ModAttachments.SKILL_COOLDOWNS);
@@ -136,25 +142,53 @@ public final class SkillService {
 
     /** Damage or healing before bonuses: base + per point × effective points, plus weapon damage if asked. */
     public double power(ServerPlayer player, SkillCatalog.Skill skill, String baseKey) {
-        var effect = skill.effect();
+        return power(player, skill.effect(), baseKey);
+    }
+
+    private double power(ServerPlayer player, SkillCatalog.Effect effect, String baseKey) {
         double points = effect.stat().map(stat -> progression.effectivePoints(player, stat)).orElse(0.0);
         return effect.power(baseKey, points, effect.value("weapon") > 0 ? player.getAttributeValue(Attributes.ATTACK_DAMAGE) : 0);
     }
 
-    private double damage(ServerPlayer player, SkillCatalog.Skill skill, LivingEntity target) {
-        double value = power(player, skill, "damage");
-        if (target.getType().is(EntityTypeTags.UNDEAD)) value += skill.effect().value("undead_damage");
-        return value * (1 + bonus(player, skill.effect().magical() ? "spell_damage" : "technique_damage"));
+    private double damage(ServerPlayer player, SkillCatalog.Effect effect, LivingEntity target) {
+        double value = power(player, effect, "damage");
+        if (target.getType().is(EntityTypeTags.UNDEAD)) value += effect.value("undead_damage");
+        return value * (1 + bonus(player, effect.magical() ? "spell_damage" : "technique_damage"));
     }
 
     private boolean perform(ServerPlayer player, SkillCatalog.Skill skill) {
-        var level = player.serverLevel();
         var effect = skill.effect();
+        // An ultimate takes minutes to come back: it is not wasted on an empty field.
+        if (skill.ultimate() && (effect.type().equals("cleave") || effect.type().equals("nova"))
+                && enemiesAround(player, effect.value("radius")).isEmpty()) return false;
+        if (!perform(player, effect)) return false;
+        for (var next : skill.extra()) perform(player, next);
+        if (skill.ultimate()) flourish(player, Math.max(4, effect.value("radius")));
+        return true;
+    }
+
+    /** Rings of light that spread from whoever uses an ultimate skill. */
+    private static void flourish(ServerPlayer player, double radius) {
+        var level = player.serverLevel();
+        for (double r = 2; r <= radius; r += 2) {
+            int points = (int) Math.min(48, r * 6);
+            for (int i = 0; i < points; i++) {
+                double angle = i * Math.PI * 2 / points;
+                level.sendParticles(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, player.getX() + Math.cos(angle) * r,
+                        player.getY() + 0.3, player.getZ() + Math.sin(angle) * r, 1, 0, 0.1, 0, 0.02);
+            }
+        }
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 60, 0.5, 0.8, 0.5, 0.4);
+        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
+    }
+
+    private boolean perform(ServerPlayer player, SkillCatalog.Effect effect) {
+        var level = player.serverLevel();
         switch (effect.type()) {
             case "strike" -> {
                 var target = lookTarget(player, effect.value("range"));
                 if (target == null) return false;
-                hit(player, skill, target, effect.value("knockback"));
+                hit(player, effect, target, effect.value("knockback"));
                 sound(player, SoundEvents.PLAYER_ATTACK_STRONG);
                 particles(level, ParticleTypes.CRIT, target.position().add(0, target.getBbHeight() / 2, 0), 12, 0.3);
             }
@@ -168,11 +202,11 @@ public final class SkillService {
                 if (target != null) end = target.position().add(0, target.getBbHeight() / 2, 0);
                 trail(level, effect.magical() ? ParticleTypes.ENCHANT : ParticleTypes.CRIT, eye, end);
                 sound(player, effect.magical() ? SoundEvents.EVOKER_CAST_SPELL : SoundEvents.ARROW_SHOOT);
-                if (target != null) hit(player, skill, target, effect.value("knockback"));
+                if (target != null) hit(player, effect, target, effect.value("knockback"));
             }
             case "cleave", "nova" -> {
                 for (var target : enemiesAround(player, effect.value("radius"))) {
-                    hit(player, skill, target, effect.value("knockback"));
+                    hit(player, effect, target, effect.value("knockback"));
                 }
                 sound(player, effect.type().equals("cleave") ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.EVOKER_CAST_SPELL);
                 particles(level, effect.type().equals("cleave") ? ParticleTypes.SWEEP_ATTACK : ParticleTypes.WITCH,
@@ -180,11 +214,11 @@ public final class SkillService {
             }
             case "dash" -> {
                 dash(player, effect.value("distance"));
-                applyEffect(skill, player);
+                applyEffect(effect, player);
                 sound(player, SoundEvents.ENDERMAN_TELEPORT);
             }
             case "heal" -> {
-                double amount = power(player, skill, "heal") * (1 + bonus(player, "healing"));
+                double amount = power(player, effect, "heal") * (1 + bonus(player, "healing"));
                 for (var ally : allies(player, effect.value("radius"))) {
                     ally.heal((float) amount);
                     particles(level, ParticleTypes.HEART, ally.position().add(0, ally.getBbHeight(), 0), 4, 0.4);
@@ -192,7 +226,7 @@ public final class SkillService {
                 sound(player, SoundEvents.AMETHYST_BLOCK_CHIME);
             }
             case "buff" -> {
-                for (var ally : allies(player, effect.value("radius"))) applyEffect(skill, ally);
+                for (var ally : allies(player, effect.value("radius"))) applyEffect(effect, ally);
                 sound(player, SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value());
                 particles(level, ParticleTypes.HAPPY_VILLAGER, player.position().add(0, 1, 0), 16, effect.value("radius") / 2);
             }
@@ -203,22 +237,20 @@ public final class SkillService {
         return true;
     }
 
-    private void hit(ServerPlayer player, SkillCatalog.Skill skill, LivingEntity target, double knockback) {
-        var effect = skill.effect();
+    private void hit(ServerPlayer player, SkillCatalog.Effect effect, LivingEntity target, double knockback) {
         DamageSource source = effect.magical() ? player.damageSources().indirectMagic(player, player)
                 : player.damageSources().playerAttack(player);
-        target.hurt(source, (float) damage(player, skill, target));
+        target.hurt(source, (float) damage(player, effect, target));
         if (knockback > 0) {
             var away = target.position().subtract(player.position()).multiply(1, 0, 1).normalize();
             target.knockback(knockback, -away.x, -away.z);
         }
         if (effect.value("fire_seconds") > 0) target.igniteForSeconds((float) effect.value("fire_seconds"));
-        applyEffect(skill, target);
+        applyEffect(effect, target);
         player.setLastHurtMob(target);
     }
 
-    private static void applyEffect(SkillCatalog.Skill skill, LivingEntity entity) {
-        var effect = skill.effect();
+    private static void applyEffect(SkillCatalog.Effect effect, LivingEntity entity) {
         if (effect.target().isEmpty() || effect.value("effect_seconds") <= 0) return;
         mobEffect(effect.target().get()).ifPresent(holder -> entity.addEffect(new MobEffectInstance(holder,
                 (int) Math.round(effect.value("effect_seconds") * TICKS_PER_SECOND),

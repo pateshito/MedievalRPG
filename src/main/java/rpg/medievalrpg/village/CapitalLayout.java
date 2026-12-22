@@ -34,7 +34,7 @@ import java.util.List;
 final class CapitalLayout {
     /** Outer face of the outer wall, edge of the levelled ground, and how far the slopes back to the terrain reach. */
     static final int WALL = 125, LEVEL = 137, REACH = 172;
-    /** Nobody but the guards comes closer to the tower than this. */
+    /** Nobody but the guards, and those with the king's pass, comes closer to the tower than this. */
     static final double TOWER_ZONE = 17.4;
     static final int TOWER_TOP = 160;
     private static final int SIZE = REACH * 2 + 1;
@@ -645,7 +645,7 @@ final class CapitalLayout {
         }
     }
 
-    /** Floors, a winding stair around a pillar, and what each floor is for. */
+    /** Floors, a winding stair around a pillar, and what each floor is for. {@link RoyalHall} makes one room of the top ones. */
     private void towerInside(int base) {
         int[] floors = {15, 26, 38, 49, 60, 72, 83, 94, 101};
         for (int f = 0; f < floors.length; f++) {

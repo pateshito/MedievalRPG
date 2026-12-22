@@ -48,6 +48,8 @@ public final class Medievalrpg {
     private static rpg.medievalrpg.player.progression.VitalsService vitals;
     private static rpg.medievalrpg.player.skill.SkillService skills;
     private static rpg.medievalrpg.player.skill.ClassQuests quests;
+    private static rpg.medievalrpg.king.RoyalQuests royal;
+    private static rpg.medievalrpg.king.King king;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public Medievalrpg(IEventBus modBus, ModContainer container) {
@@ -71,6 +73,7 @@ public final class Medievalrpg {
         vitals = new rpg.medievalrpg.player.progression.VitalsService(progression);
         skills = new rpg.medievalrpg.player.skill.SkillService(progression, vitals);
         quests = new rpg.medievalrpg.player.skill.ClassQuests(progression, skills);
+        royal = new rpg.medievalrpg.king.RoyalQuests(progression, skills);
         var profiles = new PlayerProfiles(settings, progression);
 
         var onboarding = new CharacterOnboarding(catalog, progression);
@@ -96,6 +99,7 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
         modBus.addListener(FamilySnapshot::register);
         modBus.addListener(rpg.medievalrpg.networking.DialoguePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.ErrandPackets::register);
@@ -130,6 +134,16 @@ public final class Medievalrpg {
         gameBus.addListener(tower::onBreak);
         gameBus.addListener(tower::onPlace);
         gameBus.addListener(tower::onExplosion);
+        gameBus.addListener(tower::onUse);
+        king = new rpg.medievalrpg.king.King(villagers);
+        gameBus.addListener(king::onServerTick);
+        gameBus.addListener(king::onJoin);
+        gameBus.addListener(king::onTick);
+        gameBus.addListener(king::onMount);
+        gameBus.addListener(EventPriority.HIGHEST, king::onIncomingDamage);
+        gameBus.addListener(EventPriority.LOWEST, king::onDamage);
+        gameBus.addListener(king::onLogout);
+        gameBus.addListener(king::onStopping);
         var welcome = new rpg.medievalrpg.village.VillageWelcome();
         gameBus.addListener(welcome::onPlayerTick);
         gameBus.addListener(welcome::onLogin);
@@ -164,6 +178,7 @@ public final class Medievalrpg {
         gameBus.addListener(skills::onIncomingDamage);
         gameBus.addListener(quests::onPlayerTick);
         gameBus.addListener(EventPriority.LOWEST, quests::onKill);
+        gameBus.addListener(EventPriority.LOWEST, royal::onKill);
         gameBus.addListener(rpg.medievalrpg.npc.NpcErrands::onServerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcLogistics::onServerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcCaravans::onServerTick);
@@ -173,6 +188,7 @@ public final class Medievalrpg {
                 vitals.synchronize(player, true);
                 skills.applyPassives(player);
                 skills.synchronize(player);
+                rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
             }
@@ -182,6 +198,7 @@ public final class Medievalrpg {
                 vitals.synchronize(player, true);
                 skills.applyPassives(player);
                 skills.synchronize(player);
+                rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
             }
         });
@@ -190,6 +207,7 @@ public final class Medievalrpg {
                 vitals.synchronize(player, true);
                 skills.applyPassives(player);
                 skills.synchronize(player);
+                rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
             }
         });
@@ -226,6 +244,14 @@ public final class Medievalrpg {
 
     public static rpg.medievalrpg.player.skill.ClassQuests quests() {
         return quests;
+    }
+
+    public static rpg.medievalrpg.king.King king() {
+        return king;
+    }
+
+    public static rpg.medievalrpg.king.RoyalQuests royal() {
+        return royal;
     }
 
     public static rpg.medievalrpg.player.progression.XpRewards xpRewards() {

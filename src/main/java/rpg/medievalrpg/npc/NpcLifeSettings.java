@@ -10,6 +10,12 @@ public final class NpcLifeSettings {
     static final ModConfigSpec.BooleanValue NATURAL_DEATH;
     static final ModConfigSpec.BooleanValue BIRTHS;
 
+    /** The king of the capital (rpg.medievalrpg.king). */
+    public static final ModConfigSpec.IntValue KING_PASS_RANK;
+    public static final ModConfigSpec.IntValue KING_LEVEL;
+    public static final ModConfigSpec.IntValue KING_DUEL_SECONDS;
+    public static final ModConfigSpec.IntValue KING_DUEL_DAMAGE;
+
     static {
         var builder = new ModConfigSpec.Builder();
         DAYS_PER_YEAR = builder.comment("Minecraft days for one year of NPC life.")
@@ -20,6 +26,13 @@ public final class NpcLifeSettings {
                 .defineInRange("birthCooldownDays", 14, 1, 365);
         NATURAL_DEATH = builder.define("naturalDeath", true);
         BIRTHS = builder.define("births", true);
+        builder.push("king");
+        KING_PASS_RANK = builder.comment("Guild rank needed for the pass to the tower: 0 = E, 1 = D, 2 = C, 3 = B, 4 = A, 5 = S, 6 = SS.")
+                .defineInRange("passRank", 3, 0, 6);
+        KING_LEVEL = builder.comment("RPG level from which the king accepts a duel.").defineInRange("duelLevel", 30, 0, 500);
+        KING_DUEL_SECONDS = builder.comment("Seconds a player has to last against the king.").defineInRange("duelSeconds", 60, 10, 600);
+        KING_DUEL_DAMAGE = builder.comment("Damage dealt to the king that ends the duel at once.").defineInRange("duelDamage", 100, 1, 900);
+        builder.pop();
         SPEC = builder.build();
     }
 

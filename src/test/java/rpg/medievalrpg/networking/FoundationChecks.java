@@ -358,7 +358,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 200, "The four batches have twenty skills per class");
+        require(skills.list().size() == 210, "The four batches have twenty skills per class, and the king teaches one more");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -372,7 +372,9 @@ public final class FoundationChecks {
                 var identity = new rpg.medievalrpg.player.character.CharacterIdentity("Check", race, archetype);
                 var pools = rpg.medievalrpg.player.progression.DerivedAttributes.calculate(attribute ->
                         RpgAttribute.BASE * characters.multiplier(identity, attribute) - RpgAttribute.BASE);
-                for (var skill : skills.of(archetype)) {
+                var payable = new java.util.ArrayList<>(skills.of(archetype));
+                payable.add(skills.ultimate(archetype).orElseThrow(() -> new IllegalStateException(archetype + " has no ultimate skill")));
+                for (var skill : payable) {
                     if (!skill.active()) continue;
                     var cost = skill.cost().orElseThrow();
                     double pool = cost.resource() == rpg.medievalrpg.player.progression.Vitals.Resource.MANA
@@ -395,6 +397,26 @@ public final class FoundationChecks {
                 require(skill.archetype().equals(entry.getKey()) && skill.active() == listed.kind().equals("active")
                         && skill.quest().minLevel() == listed.unlockLevel(), signature + " disagrees with the class catalog");
             }
+        }
+        var king = rpg.medievalrpg.king.KingCatalog.get();
+        var royal = new java.util.ArrayList<>(king.quests());
+        royal.add(king.pass());
+        royal.add(king.last());
+        for (var language : languages) {
+            for (var quest : royal) {
+                require(language.has(quest.translationKey()) && language.has(quest.translationKey() + ".description"),
+                        "Missing translation " + quest.translationKey());
+            }
+            for (int level = 1; level <= rpg.medievalrpg.king.KingCatalog.MAX_LEVEL; level++) {
+                require(language.has("king.medievalrpg.trust." + level), "Missing name of trust level " + level);
+            }
+        }
+        // Without repeating any, the quests open at each level are enough to reach the next one.
+        int trust = 0;
+        for (int level = 1; level < king.last().level(); level++) {
+            int at = level;
+            trust += king.quests().stream().filter(quest -> quest.level() == at).mapToInt(rpg.medievalrpg.king.KingCatalog.Quest::trust).sum();
+            require(king.level(trust) > level, "The king's quests of level " + level + " do not reach the next level");
         }
         for (var skill : skills.list()) {
             var path = skill.id().getPath();

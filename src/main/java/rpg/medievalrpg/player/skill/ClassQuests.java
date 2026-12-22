@@ -89,6 +89,7 @@ public final class ClassQuests {
     /** Why the player cannot take this quest now, or null if it can. */
     public String acceptProblem(ServerPlayer player, SkillCatalog.Skill skill) {
         var state = SkillService.state(player);
+        if (skill.ultimate()) return "royal";
         if (SkillService.archetype(player).filter(skill.archetype()::equals).isEmpty()) return "other_class";
         if (state.knows(skill.id())) return "known";
         if (state.quests().containsKey(skill.id())) return "active";

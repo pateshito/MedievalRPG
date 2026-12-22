@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * «Habilidades» tab of the character menu, design A «Libro»: a grid with every skill of the class (actives above,
- * passives below), a page with the details of the selected one, and the Z, X and C slots. Unlocked active skills are
+ * passives below), the ultimate skill beside the key slots, a page with the details of the selected one, and the Z, X and C slots. Unlocked active skills are
  * dragged onto a slot to equip them; dragging a skill off a slot or right-clicking the slot empties it. Unlocked
  * passives are turned on and off from their page. The server checks every change.
  */
@@ -89,7 +89,11 @@ final class SkillsPage {
     }
 
     private int keyX(int index) {
-        return x() + 40 + index * PITCH;
+        return x() + 36 + index * PITCH + (index == SkillState.ULTIMATE ? 4 : 0);
+    }
+
+    private static SkillCatalog.Skill ultimate() {
+        return SkillClient.ultimate(snapshot()).orElse(null);
     }
 
     // ---- data
@@ -113,6 +117,7 @@ final class SkillsPage {
     private SkillCatalog.Skill selectedSkill() {
         var all = new ArrayList<>(skills(true));
         all.addAll(skills(false));
+        if (ultimate() != null) all.add(ultimate());
         if (all.isEmpty()) return null;
         return all.stream().filter(skill -> skill.id().equals(selected)).findFirst().orElse(all.getFirst());
     }
@@ -125,6 +130,7 @@ final class SkillsPage {
                 if (inside(mouseX, mouseY, cellX(i), cellY(active, i), CELL)) return list.get(i);
             }
         }
+        if (inside(mouseX, mouseY, keyX(SkillState.ULTIMATE), keysY(), CELL)) return ultimate();
         return null;
     }
 
@@ -181,7 +187,7 @@ final class SkillsPage {
                 pageScroll = 0;
                 screen.refresh();
             }
-            if (skill.active() && learned(skill)) press(skill.id(), -1, mouseX, mouseY);
+            if (skill.active() && !skill.ultimate() && learned(skill)) press(skill.id(), -1, mouseX, mouseY);
             return true;
         }
         return false;
@@ -253,7 +259,17 @@ final class SkillsPage {
             SkillClient.drawSlot(graphics, snapshot, i, keyX(i), ky);
             if (dragging && keyAt(mouseX, mouseY) == i) outline(graphics, keyX(i) - 1, ky - 1, CELL + 2, MedievalGui.GOLD);
         }
-        int hintX = keyX(SkillState.SLOTS) + 4;
+        var ultimate = ultimate();
+        if (ultimate != null) {
+            int ux = keyX(SkillState.ULTIMATE);
+            SkillClient.drawSlot(graphics, snapshot, SkillState.ULTIMATE, ux, ky);
+            if (!learned(ultimate)) {
+                graphics.renderItem(SkillClient.icon(ultimate), ux + 2, ky + 2);
+                locked(graphics, ux, ky);
+            }
+            outline(graphics, ux - 1, ky - 1, CELL + 2, current == ultimate ? MedievalGui.GOLD : MedievalGui.CRIMSON);
+        }
+        int hintX = keyX(SkillState.ULTIMATE) + PITCH + 1;
         MedievalGui.hint(graphics, font, Component.translatable(KEY + "drag_hint"), hintX, ky + 2, x() + width() - hintX);
         MedievalGui.hint(graphics, font, Component.translatable(KEY + "clear_hint"), hintX, ky + 13, x() + width() - hintX);
 
@@ -291,15 +307,11 @@ final class SkillsPage {
             graphics.renderItem(SkillClient.icon(skill), cx + 2, cy + 2);
             boolean learned = learned(skill);
             boolean off = learned && !skill.active() && snapshot().disabled().contains(skill.id());
-            if (!learned || off) {
+            if (!learned) locked(graphics, cx, cy);
+            if (off) {
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);
-                graphics.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, learned ? 0x5A140C08 : 0x96140C08);
-                if (!learned) {
-                    // a small padlock in the corner
-                    graphics.fill(cx + CELL - 7, cy + CELL - 8, cx + CELL - 2, cy + CELL - 4, 0xFFC8AA5A);
-                    graphics.fill(cx + CELL - 6, cy + CELL - 10, cx + CELL - 3, cy + CELL - 8, 0xFFC8AA5A);
-                }
+                graphics.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x5A140C08);
                 graphics.pose().popPose();
             }
             if (current != null && current.id().equals(skill.id())) {
@@ -309,6 +321,16 @@ final class SkillsPage {
                 graphics.pose().popPose();
             }
         }
+    }
+
+    /** Darkens the cell of a skill not learned yet and puts a small padlock in its corner. */
+    private static void locked(GuiGraphics graphics, int cx, int cy) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 200);
+        graphics.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x96140C08);
+        graphics.fill(cx + CELL - 7, cy + CELL - 8, cx + CELL - 2, cy + CELL - 4, 0xFFC8AA5A);
+        graphics.fill(cx + CELL - 6, cy + CELL - 10, cx + CELL - 3, cy + CELL - 8, 0xFFC8AA5A);
+        graphics.pose().popPose();
     }
 
     private static void outline(GuiGraphics graphics, int x, int y, int size, int color) {
@@ -348,7 +370,16 @@ final class SkillsPage {
             add(lines, font, Component.translatable("skill.medievalrpg.weapon",
                     SkillText.number(skill.effect().value("weapon") * 100)), pw - 16, MedievalGui.INK_SOFT);
         }
-        if (!learned(skill)) {
+        for (var extra : skill.extra()) add(lines, font, SkillText.effectLine(extra, player), pw - 16, MedievalGui.INK);
+        if (!learned(skill) && skill.ultimate()) {
+            add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
+            var royal = KingScreen.snapshot();
+            var catalog = rpg.medievalrpg.king.KingCatalog.get();
+            String step = royal == null || !royal.pass() ? "pass" : !royal.approved() ? "duel"
+                    : catalog.level(royal.trust()) < catalog.last().level() ? "trust" : "oath";
+            add(lines, font, Component.translatable("king.medievalrpg.road." + step, royal == null ? 0 : royal.trust(),
+                    catalog.threshold(catalog.last().level())), pw - 16, MedievalGui.INK);
+        } else if (!learned(skill)) {
             var quest = skill.quest();
             add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
             add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id()))),
@@ -398,8 +429,8 @@ final class SkillsPage {
             return on ? Component.translatable(KEY + "status_on").withColor(GREEN & 0xFFFFFF)
                     : Component.translatable(KEY + "status_off");
         }
-        for (int i = 0; i < SkillState.SLOTS; i++) {
-            if (snapshot.slot(i).filter(skill.id()::equals).isPresent()) {
+        for (int i = 0; i <= SkillState.ULTIMATE; i++) {
+            if (SkillClient.skillOn(snapshot, i).filter(skill.id()::equals).isPresent()) {
                 return Component.translatable(KEY + "status_key", SkillClient.KEYS[i].getTranslatedKeyMessage())
                         .withColor(GREEN & 0xFFFFFF);
             }

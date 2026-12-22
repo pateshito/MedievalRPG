@@ -33,7 +33,7 @@ public final class Settlement {
     int inhabitants;
     List<VillageLandmark> landmarks = List.of();
     List<BlockPos> patrol = List.of();
-    /** The capital of the world: residents of every race, and a tower no player may enter. */
+    /** The capital of the world: residents of every race, and a tower only those with the king's pass may enter. */
     boolean capital;
     /** Posts whose guards stand there day and night. */
     java.util.Set<BlockPos> sentries = java.util.Set.of();
