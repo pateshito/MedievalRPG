@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -31,39 +30,27 @@ public final class RaceTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String OPTIONS = "/assets/medievalrpg/race_appearance.json";
     private static final int CREAM = 0xF2E6CC;
-    private static final int CACHE = 160;
-    /** A skin drawn this recently is never dropped: a crowd larger than the cache would repaint them all every frame. */
-    private static final long KEEP_NANOS = 10_000_000_000L;
 
     private static Map<String, int[][]> raceColours;
     private static int[][] shared;
     private static Map<String, int[]> classColours;
     private static final Map<String, Map<String, int[]>> outfitColours = new HashMap<>();
     private static final Map<String, Sheet[]> SOURCES = new HashMap<>();
-    private static final LinkedHashMap<String, Made> MADE = new LinkedHashMap<>(64, 0.75F, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Made> eldest) {
-            if (size() > CACHE && System.nanoTime() - eldest.getValue().used > KEEP_NANOS) {
-                Minecraft.getInstance().getTextureManager().release(eldest.getValue().texture);
-                return true;
-            }
-            return false;
-        }
-    };
+    private static final RaceTextureCache MADE = new RaceTextureCache(
+            texture -> Minecraft.getInstance().getTextureManager().release(texture));
 
     /** The pixels (ABGR) of a texture the skins are painted from. */
     private record Sheet(int width, int height, int[] pixels) {}
 
-    private static final class Made {
-        final ResourceLocation texture;
-        long used = System.nanoTime();
+    private RaceTextures() {}
 
-        Made(ResourceLocation texture) {
-            this.texture = texture;
-        }
+    public static void trimCache() {
+        MADE.trim(System.nanoTime());
     }
 
-    private RaceTextures() {}
+    public static void clearCache() {
+        MADE.clear();
+    }
 
     /** The race path of a model key such as {@code dark_elf_female}. */
     public static String race(String key) {
@@ -131,10 +118,9 @@ public final class RaceTextures {
 
     /** As {@link #texture(String, CharacterAppearance)}, for who already has the {@link #id} of the look. */
     public static ResourceLocation texture(String key, CharacterAppearance look, String id) {
-        var made = MADE.get(id);
+        var made = MADE.get(id, System.nanoTime());
         if (made != null) {
-            made.used = System.nanoTime();
-            return made.texture;
+            return made;
         }
         var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dynamic/race/" + id);
         var image = paint(key, channels(key, look), Looks.stamps(key, look));
@@ -142,7 +128,7 @@ public final class RaceTextures {
             return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
         }
         Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(image));
-        MADE.put(id, new Made(location));
+        MADE.put(id, location, System.nanoTime());
         return location;
     }
 

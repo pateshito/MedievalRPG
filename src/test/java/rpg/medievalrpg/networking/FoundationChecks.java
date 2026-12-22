@@ -42,6 +42,7 @@ public final class FoundationChecks {
         checkCharacterIdentity();
         rpg.medievalrpg.client.BodyShapeChecks.check();
         rpg.medievalrpg.client.model.LimbChecks.check();
+        rpg.medievalrpg.client.model.RaceTextureCacheChecks.check();
         checkRebirth();
         checkCurrency();
         checkTraining();

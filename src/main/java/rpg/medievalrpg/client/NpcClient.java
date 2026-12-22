@@ -6,12 +6,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
+import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.RaceLooks;
 import rpg.medievalrpg.npc.NpcIdentity;
 
@@ -46,8 +48,14 @@ public final class NpcClient {
     }
 
     @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        RaceTextures.trimCache();
+    }
+
+    @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         RaceLooks.clearClient();
+        RaceTextures.clearCache();
     }
 
     public static NpcRenderer renderer(NpcIdentity identity) {
