@@ -544,4 +544,32 @@ MEDIEVALRPG_BENCH=etiqueta ./gradlew runClient -PgameDir=run-shots -PquickPlay=s
 
 Con `MEDIEVALRPG_BENCH_STAY=1` el personaje se queda donde estaba guardado, y con `MEDIEVALRPG_BENCH_ARRIVE=1` además mide desde el primer instante. Para leer el perfil usa `jfr print` en flujo: volcarlo entero a JSON agota la memoria. Una GPU en ahorro de energía aparece al 100 % sin estar cargada: compara la columna `cpu`.
 
+`MEDIEVALRPG_BENCH_JFR=0` mide sin perfil, que frena los primeros segundos. Si el juego no encuentra el contador de la GPU, el informe dice que no hay datos en vez de 0 %. `bench_{etiqueta}_ticks.csv` guarda la duración de cada tick.
+
+Hay tres medidores más, también de prueba:
+
+- `MEDIEVALRPG_BENCH_EDITOR=etiqueta` (cliente): arrastra colores en el editor y cuenta texturas y claves de dibujo en `editor_{etiqueta}.txt`.
+- `MEDIEVALRPG_DEVSIDES=1` (cliente, en un mundo con capital): compara píxel a píxel la imagen con y sin los lados ocultos en 16 vistas y cronometra el dibujo de entidades alternando un fotograma de cada.
+- `MEDIEVALRPG_BENCH_VILLAGES=etiqueta` (`runTrialServer`): construye una aldea por raza y la capital y escribe en `villages_{etiqueta}.txt` una huella de sus bloques y la duración de los ticks. El terreno natural no se decora igual dos veces: para comparar huellas, genera antes el mundo con `MEDIEVALRPG_BENCH_LAND=x,z;x,z…` y usa una copia en cada versión.
+
+### Resultados del informe del commit 7c6700a
+
+En un Ryzen 7 5700G con una RX 580, no en el equipo del informe. Había otros programas abiertos y los fps variaron hasta el doble entre ejecuciones iguales, así que solo valen las comparaciones alternadas o hechas en la misma partida.
+
+| Medida | Antes | Después |
+|---|---|---|
+| Texturas tras cinco arrastres en el editor | 3240 (810 MiB) | 20 (5 MiB) |
+| CPU del dibujo de entidades (misma escena, dos partidas) | 1,057 y 1,483 ms | 0,970 y 1,399 ms |
+| Tick medio en la capital (tres parejas alternadas) | 12,98 / 12,84 / 16,93 ms | 12,48 / 11,17 / 15,23 ms |
+| Peor tick al buscar y construir: orcos | 841 ms | 64 ms |
+| Peor tick: elfos | 821 ms | 106 ms |
+| Peor tick: humanos | 1204 ms | 60 ms |
+| Peor tick: enanos | 628 ms | 106 ms |
+| Peor tick: gigantes | 413 ms | 265 ms |
+| Peor tick en un mundo nuevo antes de la capital | 528 ms | 138 ms |
+
+Los fps de la ruta por la capital no cambian de forma medible en este equipo. La entrada a un mundo nuevo tarda lo mismo: casi todo es generar los chunks de la capital (11–14 s).
+
+**Aviso `Detected setBlock in a far chunk`:** sale igual (179 veces, todas de `towns_and_towers:village_swamp`, semilla 6504) en un servidor con solo Towns and Towers y Cristel Lib, sin código de este mod. Es un problema de esa estructura.
+
 `BakedPartsChecks`, dentro de `foundationChecks`, compara vértice a vértice el dibujo optimizado con el del juego en todos los modelos y atuendos.

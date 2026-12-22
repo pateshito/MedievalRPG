@@ -21,14 +21,20 @@ import java.util.Locale;
 /**
  * Development aid, in dev runs only: with MEDIEVALRPG_DEVSIDES set and a world with a capital, freezes time at several
  * places among its people and compares the picture with and without the sides {@code BakedParts} leaves out, pixel by
- * pixel, with the frames right before and after. Logs how many differ and closes the game.
+ * pixel, with the frames right before and after. Then draws the same frozen place for a while with and without them, one
+ * frame each, and times the entities alone, so nothing else the computer does favours either. Logs both, closes the game.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class DevSides {
     private static final boolean ENABLED = System.getenv("MEDIEVALRPG_DEVSIDES") != null;
-    private static final int VIEWS = 16, WAIT = 50;
+    private static final int VIEWS = 16, WAIT = 75;
+    private static final java.lang.management.ThreadMXBean THREADS = java.lang.management.ManagementFactory.getThreadMXBean();
+    /** Processor time and frames of the entities, without and with the hidden sides: of this view, and of all. */
+    private static final long[] spent = new long[2], frames = new long[2], allSpent = new long[2], allFrames = new long[2];
+    private static long entities;
+    private static boolean timing;
     private static volatile BlockPos capital;
-    private static int ticks, frame = -1;
+    private static int ticks, tries, frame = -1;
     private static boolean everything;
     private static NativeImage first, again;
 
@@ -37,6 +43,13 @@ final class DevSides {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void stage(RenderLevelStageEvent event) {
         if (ENABLED && everything && event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) RaceModel.fromCamera(false);
+        if (!timing) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) entities = THREADS.getCurrentThreadCpuTime();
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            spent[everything ? 1 : 0] += THREADS.getCurrentThreadCpuTime() - entities;
+            frames[everything ? 1 : 0]++;
+            everything = !everything;
+        }
     }
 
     @SubscribeEvent
@@ -56,6 +69,7 @@ final class DevSides {
         if (ticks < 100 || capital == null) return;
         int view = (ticks - 100) / WAIT, phase = (ticks - 100) % WAIT;
         if (view >= VIEWS) {
+            LogUtils.getLogger().info("DevSides entities, all views: {}", times(allSpent, allFrames));
             game.stop();
             return;
         }
@@ -67,6 +81,16 @@ final class DevSides {
         }
         if (phase == 35) send.sendCommand("tick freeze");
         if (phase == 45) frame = 0;
+        if (phase == 52) timing = true;
+        if (phase == WAIT - 1) {
+            timing = everything = false;
+            LogUtils.getLogger().info("DevSides view {} entities: {}", view, times(spent, frames));
+            for (int i = 0; i < 2; i++) {
+                allSpent[i] += spent[i];
+                allFrames[i] += frames[i];
+                spent[i] = frames[i] = 0;
+            }
+        }
     }
 
     @SubscribeEvent
@@ -84,18 +108,30 @@ final class DevSides {
             }
             case 3 -> {
                 try (var after = Screenshot.takeScreenshot(target); var before = first; var all = again) {
-                    // Lava, fire and water move on at every tick: only one of the two neighbours can be from another one.
+                    // Lava, fire and water move on at every tick: again until a neighbour is from the same one. A side
+                    // missing where it should show would never match.
+                    int differing = Math.min(differ(before, all), differ(after, all));
+                    if (differing > 0 && ++tries < 8) {
+                        frame = 0;
+                        return;
+                    }
                     int people = 0;
                     for (var entity : Minecraft.getInstance().level.entitiesForRendering()) {
                         if (entity instanceof net.minecraft.world.entity.npc.Villager && entity.distanceTo(Minecraft.getInstance().player) < 40) people++;
                     }
-                    LogUtils.getLogger().info("DevSides view {}: {} pixels differ with the hidden sides drawn ({} from the frame before, {} from the one after), {} villagers near",
-                            (ticks - 100) / WAIT, Math.min(differ(before, all), differ(after, all)), differ(before, all), differ(after, all), people);
+                    LogUtils.getLogger().info("DevSides view {}: {} pixels differ with the hidden sides drawn (attempt {}), {} villagers near",
+                            (ticks - 100) / WAIT, differing, tries + 1, people);
+                    tries = 0;
                 }
                 frame = -1;
             }
             default -> {}
         }
+    }
+
+    private static String times(long[] spent, long[] frames) {
+        return String.format(Locale.ROOT, "%.3f ms a frame without the hidden sides, %.3f ms with them (%d frames)",
+                spent[0] / 1e6 / Math.max(1, frames[0]), spent[1] / 1e6 / Math.max(1, frames[1]), frames[0] + frames[1]);
     }
 
     private static int differ(NativeImage a, NativeImage b) {
