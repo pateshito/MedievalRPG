@@ -24,9 +24,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The tower of the capital is closed to players without the king's pass ({@link RoyalQuests#mayEnter}). Anyone else who sets foot in it, by the door, over the walls, from the air or
- * by a tunnel, is thrown out by its guards to where they last stood outside; those who keep trying are fined like any
- * other offender ({@link NpcLaw}). Its stones cannot be broken nor built upon. Creative and spectator players pass.
+ * The tower of the capital is closed to players without the king's pass ({@link RoyalQuests#mayEnter}). Anyone else who
+ * sets foot in it, by the door, over the walls, from the air or by a tunnel, is thrown out by its guards to where they
+ * last stood outside; those who keep trying are fined like any other offender ({@link NpcLaw}). Its stones cannot be
+ * broken nor built upon. Creative and spectator players pass.
  */
 public final class CapitalTower {
     /** How far under the tower the ban reaches. */

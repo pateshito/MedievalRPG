@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -74,7 +75,10 @@ public final class RoyalHall {
                 if (Math.sqrt(dx * dx + dz * dz) > open) continue;
                 var pos = at(center, dx, base + h, dz);
                 if (level.getBlockState(pos).isAir()) continue;
-                Clearable.tryClear(level.getBlockEntity(pos));
+                var container = level.getBlockEntity(pos);
+                // A chest nobody opened would roll its loot on being removed, and spill it over the floor.
+                if (container instanceof RandomizableContainer chest) chest.setLootTable(null);
+                Clearable.tryClear(container);
                 set(level, pos, Blocks.AIR);
             }
         }

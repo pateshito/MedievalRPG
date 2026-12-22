@@ -89,7 +89,7 @@ final class SkillsPage {
     }
 
     private int keyX(int index) {
-        return x() + 40 + index * PITCH + (index == SkillState.ULTIMATE ? 5 : 0);
+        return x() + 36 + index * PITCH + (index == SkillState.ULTIMATE ? 4 : 0);
     }
 
     private static SkillCatalog.Skill ultimate() {
@@ -269,7 +269,7 @@ final class SkillsPage {
             }
             outline(graphics, ux - 1, ky - 1, CELL + 2, current == ultimate ? MedievalGui.GOLD : MedievalGui.CRIMSON);
         }
-        int hintX = keyX(SkillState.ULTIMATE) + PITCH + 4;
+        int hintX = keyX(SkillState.ULTIMATE) + PITCH + 1;
         MedievalGui.hint(graphics, font, Component.translatable(KEY + "drag_hint"), hintX, ky + 2, x() + width() - hintX);
         MedievalGui.hint(graphics, font, Component.translatable(KEY + "clear_hint"), hintX, ky + 13, x() + width() - hintX);
 

@@ -145,14 +145,15 @@ final class KingScreen extends MedievalScreen {
         return skills == null || skills.archetype().isEmpty() ? null : ResourceLocation.tryParse(skills.archetype());
     }
 
-    /** Every quest of the king: the one in progress first, then what can be taken, what has to wait and what is locked. */
+    /** Every quest of the king: the one in progress first, then what can be taken (the last one before the rest), what has to wait and what is locked. */
     private List<KingCatalog.Quest> quests() {
         var catalog = KingCatalog.get();
         var all = new ArrayList<>(catalog.quests());
         all.add(archetype() == null ? catalog.last() : catalog.lastFor(archetype()));
         int trust = catalog.level(shown.trust());
-        all.sort(Comparator.comparingInt(quest -> active(quest) != null ? 0 : quest.level() > trust ? 3
-                : shown.waiting().getOrDefault(quest.id(), 0) > 0 || learned(quest) ? 2 : 1));
+        all.sort(Comparator.comparingInt(quest -> active(quest) != null ? 0 : quest.level() > trust ? 4
+                : learned(quest) || !quest.id().equals(catalog.last().id()) && shown.waiting().getOrDefault(quest.id(), 0) > 0 ? 3
+                : quest.id().equals(catalog.last().id()) ? 1 : 2));
         return all;
     }
 
@@ -175,7 +176,8 @@ final class KingScreen extends MedievalScreen {
                 return Component.translatable(KEY + "needs_trust", Component.translatable(KEY + "trust." + quest.level()));
             }
             if (learned(quest)) return Component.translatable("quest.medievalrpg.learned");
-            int days = shown.waiting().getOrDefault(quest.id(), 0);
+            boolean last = quest.id().equals(KingCatalog.get().last().id());
+            int days = last ? 0 : shown.waiting().getOrDefault(quest.id(), 0);
             if (days > 0) return Component.translatable(KEY + (days == 1 ? "again_tomorrow" : "again"), days);
         }
         return shown.quest().isPresent() ? Component.translatable(KEY + "one_at_a_time") : null;
@@ -257,10 +259,10 @@ final class KingScreen extends MedievalScreen {
         int level = catalog.level(shown.trust());
         MedievalGui.ink(graphics, font, Component.translatable(KEY + "trust", Component.translatable(KEY + "trust." + level)), x() + 2, top + 19, MedievalGui.CRIMSON);
         boolean top = level >= KingCatalog.MAX_LEVEL;
-        int from = catalog.threshold(level), to = top ? KingCatalog.MAX_TRUST : catalog.threshold(level + 1);
-        String points = shown.trust() + " / " + to;
+        int from = catalog.threshold(level), to = top ? from : catalog.threshold(level + 1);
+        String points = top ? String.valueOf(shown.trust()) : shown.trust() + " / " + to;
         graphics.drawString(font, points, x() + innerWidth() - font.width(points) - 2, this.top + 19, MedievalGui.INK_SOFT, false);
-        MedievalGui.bar(graphics, x(), this.top + 31, innerWidth(), 7, (shown.trust() - from) / (double) (to - from));
+        MedievalGui.bar(graphics, x(), this.top + 31, innerWidth(), 7, top ? 1 : (shown.trust() - from) / (double) (to - from));
         var quests = quests();
         int rows = Math.min(visibleRows(), quests.size() - scroll);
         List<Component> tooltip = null;

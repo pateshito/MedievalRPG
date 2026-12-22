@@ -147,7 +147,12 @@ public final class RoyalTests {
                     .setValue(SlabBlock.TYPE, k % 2 == 0 ? SlabType.BOTTOM : SlabType.TOP));
         }
         for (int h = 70; h < 104; h++) level.setBlockAndUpdate(new BlockPos(center.getX(), base + h, center.getZ()), Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        // One of the chests the old floors had, never opened.
+        var chest = center.offset(4, 90, 4);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        ((net.minecraft.world.RandomizableContainer) level.getBlockEntity(chest)).setLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.SIMPLE_DUNGEON);
         RoyalHall.build(level, center);
+        check(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(chest).inflate(8)).isEmpty(), "the old chests spilt their loot");
         var post = RoyalHall.post(center);
         check(level.getBlockState(post).isAir() && level.getBlockState(post.above(3)).isAir(), "the king has no room to stand");
         check(level.getBlockState(post.below()).isSolid(), "the king has no floor under him");
