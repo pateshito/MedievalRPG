@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " s ",
+    "clc",
+    " G "
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "l": {
+      "item": "minecraft:lantern"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:helmet_lamp",
+    "count": 1
+  }
+}

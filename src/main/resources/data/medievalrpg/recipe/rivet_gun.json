@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "ssc",
+    " gc",
+    "  p"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "p": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:rivet_gun",
+    "count": 1
+  }
+}

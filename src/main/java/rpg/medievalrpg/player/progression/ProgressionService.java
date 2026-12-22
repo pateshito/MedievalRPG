@@ -27,6 +27,7 @@ import rpg.medievalrpg.player.character.RacialScale;
 public final class ProgressionService {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final ResourceLocation HEALTH = modifierId("vitality");
+    private static final ResourceLocation RACE_HEALTH = modifierId("race_health");
     private static final ResourceLocation DAMAGE = modifierId("strength");
     private static final ResourceLocation ARMOR = modifierId("resistance");
     private static final ResourceLocation SPEED = modifierId("agility");
@@ -168,6 +169,7 @@ public final class ProgressionService {
         var stats = stats(player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null), state);
         float previousHealth = player.getHealth();
         apply(player, Attributes.MAX_HEALTH, HEALTH, stats.healthBonus());
+        apply(player, Attributes.MAX_HEALTH, RACE_HEALTH, raceHealth(player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null)));
         apply(player, Attributes.ATTACK_DAMAGE, DAMAGE, stats.meleeDamage());
         apply(player, Attributes.ATTACK_KNOCKBACK, KNOCKBACK, stats.knockback());
         apply(player, Attributes.ARMOR, ARMOR, stats.armor());
@@ -179,6 +181,13 @@ public final class ProgressionService {
         if (previousHealth > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }
+    }
+
+    /** What takes a new character of a race with a starting health of its own to it; the points invested add from there. */
+    private double raceHealth(CharacterIdentity identity) {
+        var race = identity == null ? null : catalog.races().get(identity.race());
+        if (race == null || race.startingHealth().isEmpty()) return 0;
+        return race.startingHealth().get() - Attributes.MAX_HEALTH.value().getDefaultValue() - stats(identity, ProgressionState.INITIAL).healthBonus();
     }
 
     private static void apply(ServerPlayer player, Holder<Attribute> attribute, ResourceLocation id, double amount) {

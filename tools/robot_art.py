@@ -449,9 +449,6 @@ ITEMS = {
     'wrench': ("..........kk....", ".........kSk....", "........kSsk..k.", "........kSsk.kSk", "........kSsskSsk", ".........kSSSssk", "........kSSssskk",
                ".......kSSskkk..", "......kSSsk.....", ".....kSSsk......", "....kRRsk.......", "...kRRRk........", "..kRRRk.........", ".kRRRk..........",
                ".kRRk...........", "..kk............"),
-    'robot_frame': ("..........kkk...", "..........kck...", "..kkkkkkk.kok...", ".kmllllmdkkrk...", ".kyyknyykdkok...", "kkywkBywkkkrkk..", "klkkkBkkknkmlmk.",
-                    "kmkdkdkdkBkmdmk.", "krkeedeekBkkkkk.", ".kkddddddkkorok.", "..kkkkkkkk.kkk..", "...krk.krk......", "...kok.kok......", "..kkmkkkmkk.....",
-                    ".kmmlkmmmlk.....", ".kkkkkkkkkk....."),
     'iron_fist': ("................", "...kkk.kkk.kk...", "..kwwlkwwlkwlk..", "..kwlmkwlmklmk..", "..kwlmkwlmklmkk.", "..klmdklmdkmdklk", ".kkkkkkkkkkkkwlk", ".kwlllllllmmklmk",
                   ".klykmmmmkymkmdk", ".klmmmmmmmmdkdk.", ".klmmrrmmmmdkk..", ".klykrommkydk...", "..kkddddddkk....", "...kcoooork.....", "...kyggggbk.....", "....kkkkkk......"),
     'spring_legs': (".kkkkk...kkkkk..", ".kyggk...kyggk..", ".kkkkk...kkkkk..", ".kSSsk...kSSsk..", "..kkk.....kkk...", ".kSSsk...kSSsk..", "..kkk.....kkk...", ".kSSsk...kSSsk..",
@@ -462,7 +459,10 @@ ITEMS = {
 # How far each module drawn from its boxes is turned, to show the side that says most of it.
 SHOWN = {'saw': -62, 'drill': 30, 'steam_cannon': 35, 'steam_jet': 30,
          'iron_plating': 28, 'spiked_plating': 28, 'large_boiler': 205, 'economizer': 200,
-         'stride_legs': 75, 'floats': 40, 'cargo_chest': 205, 'headlamp': 25, 'repair_arm': 60}
+         'stride_legs': 75, 'floats': 40, 'cargo_chest': 205, 'headlamp': 25, 'repair_arm': 60,
+         'robot_frame': 28, 'robot_arm': 50, 'robot_leg': 50}
+# The pieces the robot is put together from: their first bone.
+PIECES = {'robot_frame': 'body', 'robot_arm': 'right_arm', 'robot_leg': 'right_leg'}
 
 
 def picture(model, skin, module):
@@ -471,12 +471,18 @@ def picture(model, skin, module):
     names = [n for n in roots(module) if not n.startswith('left_')] if module in ARM_TOOLS or module.endswith('legs') or module == 'floats' else roots(module)
     if module in ('iron_plating', 'spiked_plating'):
         names = [module]
+    if module in PIECES:
+        names = [PIECES[module]]
     by = {b.name: b for b in model.bones}
 
     def of(b):
         return b.name in names or bool(b.parent) and of(by[b.parent])
 
     hidden = {b.name for b in model.bones if not of(b)}
+    if module in PIECES:  # Without modules, and the frame without its boiler either.
+        hidden |= model.hidden({('right', 'claw')})
+        if module == 'robot_frame':
+            hidden |= {b.name for b in model.bones if boiler(b, by)}
     turned = {'right_forearm': (150 if module != 'saw' else 128, 0, 0), 'right_arm': (0, 0, 32 if module != 'saw' else 0)} if module in ARM_TOOLS else {}
     big = render(model, skin, yaw, hidden, scale=8, pitch=20, wide=80, tall=80, turned=turned)
     pixels = big.load()
@@ -506,6 +512,10 @@ def picture(model, skin, module):
     return edged
 
 
+def boiler(bone, by):
+    return bone.name == 'boiler' or bool(bone.parent) and boiler(by[bone.parent], by)
+
+
 def item(name, image):
     image.save(os.path.join(ASSETS, 'textures/item', name + '.png'))
     parent = 'minecraft:item/handheld' if name == 'wrench' else 'minecraft:item/generated'
@@ -524,10 +534,10 @@ def items(model, skins):
                 if ink != '.':
                     made[name].putpixel((x, y), INKS[ink] + (255,))
     for module in SHOWN:
-        made[module] = picture(model, skins['iron' if 'plating' not in module else 'steel'], module)
+        made[module] = picture(model, skins['copper' if module in PIECES else 'iron' if 'plating' not in module else 'steel'], module)
     for name, image in made.items():
         item(name, image)
-    page = Image.new('RGBA', (7 * 72, 3 * 72), (139, 139, 139, 255))
+    page = Image.new('RGBA', (7 * 72, 4 * 72), (139, 139, 139, 255))
     for i, image in enumerate(made.values()):
         big = image.resize((64, 64), Image.NEAREST)
         page.paste(big, (i % 7 * 72 + 4, i // 7 * 72 + 4), big)

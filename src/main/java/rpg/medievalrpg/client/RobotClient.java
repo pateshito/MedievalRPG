@@ -3,9 +3,7 @@ package rpg.medievalrpg.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -29,7 +27,8 @@ import rpg.medievalrpg.robot.SteamRobot;
 
 /**
  * While riding a robot the buttons of the mouse move its arms: left the right one, right the left one, as they look from
- * the cockpit. Eating, placing blocks, doors, chests and talking still work with the right button.
+ * the cockpit, whatever the rider carries. Doors, chests and talking still work with the right button, and what is in the
+ * hands is used with the sprint key held down.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class RobotClient {
@@ -79,9 +78,7 @@ final class RobotClient {
 
     /** Whether the right button should do what it does on foot. */
     private static boolean forTheHands(Minecraft game) {
-        for (var stack : new ItemStack[] {game.player.getMainHandItem(), game.player.getOffhandItem()}) {
-            if (stack.getItem() instanceof BlockItem || stack.getUseAnimation() == UseAnim.EAT || stack.getUseAnimation() == UseAnim.DRINK) return true;
-        }
+        if (game.options.keySprint.isDown()) return true;
         if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager;
         if (game.hitResult instanceof BlockHitResult hit && hit.getType() == BlockHitResult.Type.BLOCK) {
             var state = game.level.getBlockState(hit.getBlockPos());
@@ -131,7 +128,7 @@ final class RobotClient {
         graphics.pose().popPose();
     }
 
-    private static void bar(GuiGraphics graphics, ResourceLocation fill, ResourceLocation icon, int value, int max, int x, int y) {
+    static void bar(GuiGraphics graphics, ResourceLocation fill, ResourceLocation icon, int value, int max, int x, int y) {
         var font = Minecraft.getInstance().font;
         graphics.blitSprite(MedievalGui.STATUS_SPRITES.get(0), x + 10, y, 71, 9);
         int width = Math.round(69F * Math.min(value, max) / Math.max(1, max));

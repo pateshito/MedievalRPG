@@ -46,12 +46,12 @@ import java.util.List;
  * use the strength of the machine: its chassis, the rider's Intelligence and the skills of the engineer.
  */
 public final class RobotArms {
-    static final int CLAW_COST = 4;
+    static final int CLAW_COST = 6;
     private static final int CLAW_INTERVAL = 16;
     private static final double REACH = 4;
     private static final double DIG_REACH = 5.5;
     /** Most logs one cut brings down. */
-    private static final int TREE = 96;
+    private static final int TREE = 48;
 
     private RobotArms() {}
 
@@ -59,13 +59,13 @@ public final class RobotArms {
     static int use(ServerLevel level, SteamRobot robot, ServerPlayer rider, @Nullable RobotModule module) {
         if (module == null) {
             robot.spend(CLAW_COST);
-            blow(level, robot, rider, 4, 0.4, 0);
+            blow(level, robot, rider, 3, 0.4, 0);
             return CLAW_INTERVAL;
         }
         return switch (module) {
             case IRON_FIST -> {
                 robot.spend(module.cost());
-                blow(level, robot, rider, 9, 1.4, 1.8);
+                blow(level, robot, rider, 7, 1.1, 1.5);
                 robot.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 1.3F);
                 yield module.interval();
             }
@@ -83,7 +83,7 @@ public final class RobotArms {
             }
             case STEAM_CANNON -> {
                 robot.spend(module.cost());
-                var shot = new ScrapShot(level, rider, (float) damage(rider, robot, 9));
+                var shot = new ScrapShot(level, rider, (float) damage(rider, robot, 7));
                 var from = rider.getEyePosition().add(rider.getLookAngle().scale(1.1)).subtract(0, 0.25, 0);
                 shot.setPos(from);
                 shot.shootFromRotation(rider, rider.getXRot(), rider.getYRot(), 0, 2.2F, 0.6F);
@@ -106,7 +106,7 @@ public final class RobotArms {
 
     public static double damage(ServerPlayer rider, SteamRobot robot, double base) {
         double intelligence = Math.max(0, Medievalrpg.progression().effectivePoints(rider, RpgAttribute.INTELLIGENCE));
-        return (base + robot.chassis().damage + intelligence * 0.3) * (1 + SkillService.bonus(rider, "robot_damage"))
+        return (base + robot.chassis().damage + intelligence * 0.2) * (1 + SkillService.bonus(rider, "robot_damage"))
                 * (1 + robot.boost(SteamRobot.Boost.DAMAGE));
     }
 
@@ -138,7 +138,7 @@ public final class RobotArms {
         strike(rider, robot, target, damage, knockback);
         if (sweep > 0) {
             for (var other : enemies(level, rider, target.getBoundingBox().inflate(sweep, 0.5, sweep))) {
-                if (other != target) strike(rider, robot, other, damage * 0.6, knockback * 0.7);
+                if (other != target) strike(rider, robot, other, damage * 0.5, knockback * 0.7);
             }
         }
         puff(level, ParticleTypes.CRIT, target.getBoundingBox().getCenter(), 10, 0.3);
@@ -166,7 +166,7 @@ public final class RobotArms {
     private static void jet(ServerLevel level, SteamRobot robot, ServerPlayer rider) {
         var eye = rider.getEyePosition();
         var look = rider.getLookAngle();
-        double damage = damage(rider, robot, 2.5) * 0.7;
+        double damage = damage(rider, robot, 2) * 0.5;
         for (var target : enemies(level, rider, robot.getBoundingBox().inflate(5.5))) {
             var to = target.getBoundingBox().getCenter().subtract(eye);
             if (to.length() > 6 || to.normalize().dot(look) < 0.75 || !rider.hasLineOfSight(target)) continue;
@@ -210,7 +210,7 @@ public final class RobotArms {
     private static void drill(ServerLevel level, SteamRobot robot, ServerPlayer rider, RobotModule module) {
         var hit = block(level, rider);
         if (hit == null) {
-            if (lookedAt(level, robot, rider, REACH) != null) blow(level, robot, rider, 6, 0.2, 0);
+            if (lookedAt(level, robot, rider, REACH) != null) blow(level, robot, rider, 4, 0.2, 0);
             robot.spend(module.cost());
             return;
         }
@@ -250,7 +250,7 @@ public final class RobotArms {
         var target = lookedAt(level, robot, rider, REACH);
         if (target != null) {
             robot.spend(module.cost());
-            blow(level, robot, rider, 6, 0.1, 0);
+            blow(level, robot, rider, 5, 0.1, 0);
             return;
         }
         var hit = block(level, rider);

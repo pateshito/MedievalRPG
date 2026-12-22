@@ -35,6 +35,7 @@ public final class RobotSkills {
         if (effect.type().equals("robot_call")) return RobotCalls.call(player);
         var robot = robot(player);
         if (robot == null) return refuse(player, "skill_no_robot");
+        if (!robot.complete()) return refuse(player, "skill_incomplete");
         boolean mends = effect.type().equals("robot_repair");
         if (robot.wrecked() && !mends) return refuse(player, "skill_wreck");
         var level = player.serverLevel();

@@ -85,9 +85,10 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
 
     /**
      * {@code heightStep}: blocks each step of the chosen height adds to or takes from the body itself, collisions
-     * included. At 0 the chosen height is only a small change of the drawing.
+     * included. At 0 the chosen height is only a small change of the drawing. {@code startingHealth}: health of a new
+     * character of the race, whatever its class; without it, the usual 20 changed by its vitality.
      */
-    public record Race(double standingScale, double heightStep, int lifeExpectancy, double spawnWeight,
+    public record Race(double standingScale, double heightStep, int lifeExpectancy, double spawnWeight, Optional<Double> startingHealth,
                        Map<RpgAttribute, Double> multipliers,
                        Map<ResourceLocation, Double> professionAffinities,
                        Map<ResourceLocation, Double> masteryAffinities) {
@@ -96,6 +97,7 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
                 Codec.doubleRange(0, 0.2).optionalFieldOf("height_step", 0.0).forGetter(Race::heightStep),
                 Codec.intRange(1, 1000).fieldOf("life_expectancy").forGetter(Race::lifeExpectancy),
                 Codec.doubleRange(0, 100).fieldOf("spawn_weight").forGetter(Race::spawnWeight),
+                Codec.doubleRange(1, 100).optionalFieldOf("starting_health").forGetter(Race::startingHealth),
                 MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Race::multipliers),
                 AFFINITIES.optionalFieldOf("profession_xp_multipliers", Map.of()).forGetter(Race::professionAffinities),
                 AFFINITIES.optionalFieldOf("mastery_xp_multipliers", Map.of()).forGetter(Race::masteryAffinities)

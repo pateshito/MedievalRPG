@@ -33,6 +33,7 @@ import rpg.medievalrpg.robot.RobotChassis;
 import rpg.medievalrpg.robot.RobotLedger;
 import rpg.medievalrpg.robot.RobotMenu;
 import rpg.medievalrpg.robot.RobotModule;
+import rpg.medievalrpg.robot.RobotPart;
 import rpg.medievalrpg.robot.RobotSlot;
 import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.robot.SteamRobot;
@@ -59,15 +60,14 @@ public final class RobotTests {
         if (!condition) throw new GameTestAssertException(message);
     }
 
-    private static ServerPlayer gnome(GameTestHelper helper, String name) {
+    static ServerPlayer gnome(GameTestHelper helper, String name) {
         var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), name));
         TestPlayers.moveTo(helper, player, 3, 2, 3);
         become(player, Gnomes.RACE, ENGINEER);
-        player.setData(ModAttachments.ROBOT_KIT, true);
         return player;
     }
 
-    private static void become(ServerPlayer player, ResourceLocation race, ResourceLocation archetype) {
+    static void become(ServerPlayer player, ResourceLocation race, ResourceLocation archetype) {
         var profile = player.getData(ModAttachments.PLAYER_PROFILE);
         player.setData(ModAttachments.PLAYER_PROFILE,
                 profile.createCharacter(new CharacterIdentity(player.getGameProfile().getName(), race, archetype)).orElseThrow());
@@ -77,6 +77,7 @@ public final class RobotTests {
     private static SteamRobot robot(GameTestHelper helper, ServerPlayer owner, RobotModule... modules) {
         var robot = SteamRobot.place(helper.getLevel(), helper.absoluteVec(new Vec3(4.5, 2, 4.5)), 0, owner.getUUID());
         check(robot != null, "there was no room for the robot");
+        robot.assemble();
         robot.repair(1000);
         for (var module : modules) fit(robot, module);
         robot.addPressure(5000);
@@ -88,6 +89,7 @@ public final class RobotTests {
     public static SteamRobot beside(GameTestHelper helper, ServerPlayer owner) {
         var robot = SteamRobot.place(helper.getLevel(), helper.absoluteVec(new Vec3(2, 2, 2)), 0, owner.getUUID());
         check(robot != null, "there was no room for the robot");
+        robot.assemble();
         return robot;
     }
 
@@ -112,7 +114,7 @@ public final class RobotTests {
         throw new GameTestAssertException("no place for " + module);
     }
 
-    private static LivingEntity zombie(GameTestHelper helper, double x, double z) {
+    static LivingEntity zombie(GameTestHelper helper, double x, double z) {
         var zombie = EntityType.ZOMBIE.create(helper.getLevel());
         var at = helper.absoluteVec(new Vec3(x, 2, z));
         zombie.moveTo(at.x, at.y, at.z, 0, 0);
@@ -136,22 +138,98 @@ public final class RobotTests {
         helper.succeed();
     }
 
+    /** Like everybody else, a gnome has to make its first robot. */
     @GameTest(template = PLATFORM)
-    public static void gnomeSetsOutWithTheParts(GameTestHelper helper) {
-        var gnome = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-kit"));
-        TestPlayers.moveTo(helper, gnome, 3, 2, 3);
-        become(gnome, Gnomes.RACE, ENGINEER);
-        gnome.tickCount = 6;
-        helper.runAfterDelay(3, () -> gnome.tickCount = 27);
-        gnome.tickCount = 7;
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(gnome));
-        for (var stack : Gnomes.kit()) {
-            check(gnome.getInventory().countItem(stack.getItem()) == stack.getCount(), "the kit has no " + stack);
+    public static void gnomeStartsWithNothing(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-newcomer");
+        for (int tick = 1; tick <= 40; tick++) {
+            gnome.tickCount = tick;
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(gnome));
         }
-        gnome.tickCount = 27;
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(gnome));
-        check(gnome.getInventory().countItem(Robots.FRAME.get()) == 1, "the kit was given twice");
+        check(gnome.getInventory().isEmpty(), "a new gnome was given something");
         end(helper, gnome);
+    }
+
+    /** The headlamp lights the world around the robot, follows it, and leaves nothing behind. */
+    @GameTest(template = PLATFORM, timeoutTicks = 140)
+    public static void headlampLightsTheSurroundings(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-lamplighter");
+        var robot = robot(helper, gnome, RobotModule.HEADLAMP);
+        gnome.stopRiding();
+        var level = helper.getLevel();
+        var first = robot.blockPosition().above();
+        var orphan = helper.absolutePos(new BlockPos(1, 3, 1));
+        level.setBlockAndUpdate(orphan, Robots.LIGHT.get().defaultBlockState());
+        helper.runAfterDelay(10, () -> {
+            check(level.getBlockState(first).is(Robots.LIGHT.get()), "the robot gives no light");
+            check(level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, first) == 15, "it is dark by the robot");
+            check(!gnome.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION), "the headlamp still gives night vision");
+            robot.teleportTo(robot.getX() + 2, robot.getY(), robot.getZ());
+        });
+        helper.runAfterDelay(50, () -> {
+            check(level.getBlockState(first).isAir(), "the light stayed behind");
+            check(level.getBlockState(robot.blockPosition().above()).is(Robots.LIGHT.get()), "the light did not follow the robot");
+            check(level.getBlockState(orphan).isAir(), "a light without a robot did not go out");
+            robot.modules().setItem(RobotSlot.BACK.ordinal(), ItemStack.EMPTY);
+        });
+        helper.runAfterDelay(55, () -> {
+            check(level.getBlockState(robot.blockPosition().above()).isAir(), "it gives light without a headlamp");
+            fit(robot, RobotModule.HEADLAMP);
+        });
+        helper.runAfterDelay(60, () -> {
+            var last = robot.blockPosition().above();
+            check(level.getBlockState(last).is(Robots.LIGHT.get()), "the lamp did not light again");
+            robot.discard();
+            check(level.getBlockState(last).isAir(), "a robot that is gone left its light");
+            end(helper, gnome);
+        });
+    }
+
+    /** A frame takes its pieces one by one, says what is missing, and comes apart again without losing any. */
+    @GameTest(template = PLATFORM)
+    public static void robotIsBuiltPieceByPiece(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-assembler");
+        var robot = SteamRobot.place(helper.getLevel(), helper.absoluteVec(new Vec3(4.5, 2, 4.5)), 0, gnome.getUUID());
+        check(robot != null && !robot.complete(), "a bare frame passes for a whole robot");
+        robot.repair(1000);
+        check(robot.wrecked(), "a frame without its pieces works");
+        give(gnome, robot, Robots.ARM.get(), 3);
+        check(gnome.getMainHandItem().getCount() == 1, "it should take two arms");
+        give(gnome, robot, Robots.LEG.get(), 1);
+        robot.openCustomInventoryScreen(gnome);
+        check(!(gnome.containerMenu instanceof RobotMenu), "a frame has a panel");
+
+        var tag = robot.saveWithoutId(new CompoundTag());
+        var copy = Robots.ROBOT.get().create(helper.getLevel());
+        copy.load(tag);
+        check(!copy.complete() && copy.has(RobotPart.LEFT_ARM) && copy.has(RobotPart.RIGHT_LEG) && !copy.has(RobotPart.LEFT_LEG), "the pieces were not saved");
+        tag.remove("Parts");
+        copy.load(tag);
+        check(copy.complete(), "the robots of before the pieces came apart");
+
+        give(gnome, robot, Robots.LEG.get(), 1);
+        give(gnome, robot, Robots.BOILER.get(), 1);
+        check(robot.complete() && gnome.getMainHandItem().isEmpty(), "it is not whole with all its pieces");
+        robot.repair(1000);
+        check(!robot.wrecked(), "a whole and mended robot does not work");
+        robot.discard();
+
+        var other = SteamRobot.place(helper.getLevel(), helper.absoluteVec(new Vec3(4.5, 2, 4.5)), 0, gnome.getUUID());
+        give(gnome, other, Robots.ARM.get(), 1);
+        gnome.getInventory().clearContent();
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Robots.WRENCH.get()));
+        gnome.setShiftKeyDown(true);
+        other.interact(gnome, InteractionHand.MAIN_HAND);
+        gnome.setShiftKeyDown(false);
+        check(other.isRemoved() && gnome.getInventory().countItem(Robots.FRAME.get()) == 1 && gnome.getInventory().countItem(Robots.ARM.get()) == 1,
+                "taking a frame apart lost its pieces");
+        end(helper, gnome);
+    }
+
+    /** Offers {@code robot} the same piece {@code count} times. */
+    private static void give(ServerPlayer gnome, SteamRobot robot, net.minecraft.world.item.Item piece, int count) {
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(piece, count));
+        for (int i = 0; i < count; i++) robot.interact(gnome, InteractionHand.MAIN_HAND);
     }
 
     @GameTest(template = PLATFORM)
@@ -159,6 +237,7 @@ public final class RobotTests {
         var gnome = gnome(helper, "rpg-builder");
         var robot = SteamRobot.place(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 2, 5.5)), 0, gnome.getUUID());
         check(robot != null && robot.wrecked(), "a new frame should need mending");
+        robot.assemble();
         check(!gnome.startRiding(robot), "a frame was ridden before mending it");
         gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Robots.WRENCH.get()));
         robot.interact(gnome, InteractionHand.MAIN_HAND);
@@ -213,7 +292,7 @@ public final class RobotTests {
         });
         helper.runAfterDelay(75, () -> {
             check(robot.fuel().getItem(0).getCount() == 3 && robot.fire() > 0, "no coal was put in the fire");
-            check(robot.pressure() > 60 && robot.pressure() < 130, "50 ticks of fire should make about 100 of pressure, not " + robot.pressure());
+            check(robot.pressure() > 50 && robot.pressure() < 95, "50 ticks of fire should make about 75 of pressure, not " + robot.pressure());
             check(robot.fuelLeft() == 4, "the gauge counts " + robot.fuelLeft() + " pieces of fuel");
             end(helper, gnome, robot);
         });
@@ -268,7 +347,7 @@ public final class RobotTests {
         lookAt(gnome, other.getBoundingBox().getCenter());
         robot.hold(RobotSlot.RIGHT_ARM, true);
         helper.runAfterDelay(3, () -> {
-            check(other.getMaxHealth() - other.getHealth() >= 8, "the iron fist did " + (other.getMaxHealth() - other.getHealth()));
+            check(other.getMaxHealth() - other.getHealth() >= 6, "the iron fist did " + (other.getMaxHealth() - other.getHealth()));
             check(robot.pressure() < robot.capacity(), "the fist spent no pressure");
             check(other.getLastHurtByMob() == gnome, "the blow is not the rider's");
             other.discard();
@@ -350,13 +429,13 @@ public final class RobotTests {
         robot.addPressure(5000);
         robot.fuel().setItem(4, new ItemStack(Items.CHARCOAL, 9));
         robot.cargo().setItem(26, new ItemStack(Items.GOLD_INGOT, 2));
-        robot.setHealth(101);
+        robot.setHealth(71);
         var tag = robot.saveWithoutId(new CompoundTag());
         var copy = Robots.ROBOT.get().create(helper.getLevel());
         copy.load(tag);
-        check(copy.chassis() == RobotChassis.STEEL && copy.getHealth() == 101 && copy.getMaxHealth() == RobotChassis.STEEL.health, "the body changed: " + copy.getHealth());
+        check(copy.chassis() == RobotChassis.STEEL && copy.getHealth() == 71 && copy.getMaxHealth() == RobotChassis.STEEL.health, "the body changed: " + copy.getHealth());
         check(copy.module(RobotSlot.RIGHT_ARM) == RobotModule.SAW && copy.has(RobotModule.LARGE_BOILER), "the modules changed");
-        check(copy.pressure() == 1600 && copy.capacity() == 1600, "the pressure changed: " + copy.pressure());
+        check(copy.pressure() == 1400 && copy.capacity() == 1400, "the pressure changed: " + copy.pressure());
         check(copy.fuel().getItem(4).getCount() == 9 && copy.cargo().getItem(26).getCount() == 2, "the stores changed");
         check(gnome.getUUID().equals(copy.getOwnerUUID()) && !copy.wrecked(), "the owner changed");
         end(helper, gnome, robot);
@@ -375,7 +454,7 @@ public final class RobotTests {
         robot.setHealth(10);
         check(use(gnome, "quick_fix") && robot.getHealth() > 15, "quick fix mended nothing");
         robot.spend(100_000);
-        check(use(gnome, "stoke") && robot.pressure() >= 440, "stoking gave " + robot.pressure());
+        check(use(gnome, "stoke") && robot.pressure() >= 290, "stoking gave " + robot.pressure());
         check(use(gnome, "overpressure") && robot.boost(SteamRobot.Boost.DAMAGE) > 0 && robot.boost(SteamRobot.Boost.SPEED) > 0, "no overpressure");
         check(use(gnome, "brace_plates") && use(gnome, "field_workshop"), "a boost was refused");
         check(!use(gnome, "steam_vent"), "the vent was wasted with nobody around");
@@ -425,7 +504,9 @@ public final class RobotTests {
             check(recipe.value().getIngredients().stream().noneMatch(ingredient -> !ingredient.isEmpty() && ingredient.getItems().length == 0),
                     recipe.id() + " asks for something that does not exist");
         }
-        for (var item : Robots.items()) check(made.contains(item), "there is no recipe for " + item);
+        var all = new java.util.ArrayList<>(Robots.items());
+        all.addAll(rpg.medievalrpg.gadget.Gadgets.items());
+        for (var item : all) check(made.contains(item), "there is no recipe for " + item);
         helper.succeed();
     }
 
@@ -435,7 +516,8 @@ public final class RobotTests {
         var catalog = rpg.medievalrpg.economy.TradeCatalog.DEFAULT;
         var shop = catalog.shop("smithy", Gnomes.RACE);
         var sold = shop.sells().stream().map(offer -> BuiltInRegistries.ITEM.get(offer.item())).collect(java.util.stream.Collectors.toSet());
-        for (var item : List.of(Robots.SCRAP.get(), Robots.GEAR.get(), Robots.BOILER.get(), Robots.WRENCH.get(), Robots.FRAME.get())) {
+        for (var item : List.of(Robots.SCRAP.get(), Robots.GEAR.get(), Robots.BOILER.get(), Robots.WRENCH.get(), Robots.FRAME.get(),
+                Robots.ARM.get(), Robots.LEG.get())) {
             check(sold.contains(item), "the gnome smithy does not sell " + item);
         }
         var human = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "human");

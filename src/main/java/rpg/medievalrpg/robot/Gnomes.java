@@ -1,6 +1,5 @@
 package rpg.medievalrpg.robot;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -9,18 +8,14 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.registry.ModAttachments;
 
-import java.util.List;
-
-/** What sets gnomes apart: weapons are of no use to them, and they build and ride steam robots. */
+/** What sets gnomes apart: weapons are of no use to them, but they build and ride steam robots and make gadgets of their own. */
 public final class Gnomes {
     public static final ResourceLocation RACE = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "gnome");
     /** What is left of the damage of a weapon in the hands of a gnome. */
@@ -57,6 +52,11 @@ public final class Gnomes {
         if (melee || source.getDirectEntity() instanceof AbstractArrow) event.setAmount(event.getAmount() * WEAPON_DAMAGE);
     }
 
+    /** What a blow of {@code base} from a gadget of their own does in the hands of {@code gnome}: their Intelligence adds to it. */
+    public static double craft(ServerPlayer gnome, double base) {
+        return base + Math.max(0, Medievalrpg.progression().effectivePoints(gnome, rpg.medievalrpg.player.progression.RpgAttribute.INTELLIGENCE)) * 0.2;
+    }
+
     /** Engineers find scrap on what they defeat. */
     static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer
@@ -64,19 +64,5 @@ public final class Gnomes {
         if (player.getRandom().nextDouble() < SCRAP_CHANCE + SkillService.bonus(player, "scrap_find")) {
             event.getEntity().spawnAtLocation(new ItemStack(Robots.SCRAP.get(), 1 + player.getRandom().nextInt(2)));
         }
-    }
-
-    /** What a gnome sets out with, once: enough to put its first robot together and light it. */
-    public static List<ItemStack> kit() {
-        return List.of(new ItemStack(Robots.FRAME.get()), new ItemStack(Robots.WRENCH.get()), new ItemStack(Robots.SCRAP.get(), 16),
-                new ItemStack(Items.COAL, 12), new ItemStack(Robots.item(RobotModule.IRON_FIST)));
-    }
-
-    static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % 20 != 7 || player instanceof FakePlayer
-                || player.isSpectator() || !player.isAlive() || player.getData(ModAttachments.ROBOT_KIT) || !is(player)) return;
-        player.setData(ModAttachments.ROBOT_KIT, true);
-        for (var stack : kit()) player.getInventory().placeItemBackInInventory(stack);
-        player.sendSystemMessage(Component.translatable("robot.medievalrpg.kit"));
     }
 }

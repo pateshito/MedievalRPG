@@ -317,12 +317,24 @@ El paquete `robot` contiene todo lo demás:
 
 - `SteamRobot` es un `Mob` sin IA que lleva a su dueño y que mueve el cliente de quien lo conduce. Sincroniza dueño, avería, chasis, módulos, presión, fuego, combustible y brazos en marcha. Los módulos de `FITTED` van empaquetados, cinco bits por hueco (`RobotSlot`). `refit` calcula los atributos a partir del chasis (`RobotChassis`) y los módulos (`RobotModule`). Si se mueve al robot desde el servidor con alguien dentro, hay que mandar `ClientboundMoveVehiclePacket` a su cliente.
 - `breakDown` sustituye a la muerte: expulsa al conductor y deja el robot averiado e invulnerable, sin tocar su contenido. `RobotLedger` (datos guardados) recuerda dónde está el robot de cada jugador, y `RobotCalls` lo trae al silbar cargando su chunk un momento.
+- `RobotPart` son las piezas que se cuelgan del armazón. `SteamRobot` guarda un bit por pieza (`Parts`); los robots guardados sin ese dato están enteros. Mientras falte una no hay panel, ni habilidades, ni sale de la avería.
 - `RobotArms` hace el trabajo de cada herramienta en el servidor. El cliente solo manda qué brazos mantiene pulsados (`RobotPackets.Arm`); la presión se comprueba y se gasta en el servidor. Romper y plantar respetan la protección de las aldeas porque pasan por los eventos de bloque del jugador.
 - `RobotMenu` es el panel: módulos, 9 huecos de combustible, los 27 del baúl si está puesto, y los botones de reparar y mejorar. El baúl no se puede quitar con cosas dentro.
 - `RobotSkills` aplica los efectos `robot_*` de `skills.json`. Las pasivas son bonificaciones que el robot lee de su dueño.
-- `Gnomes` reduce el daño de las armas, desvía al robot los golpes que recibe quien lo conduce, reparte la chatarra de los enemigos y entrega las piezas iniciales una sola vez (attachment `ROBOT_KIT`).
+- `Gnomes` reduce el daño de las armas, desvía al robot los golpes que recibe quien lo conduce y reparte la chatarra de los enemigos.
+- `HeadlampLightBlock` es la luz de los faroles: un bloque invisible y sin cuerpo que acompaña al robot (`SteamRobot.shine`) o al gnomo con farol en el casco (`HelmetLamps`), sin avisar a los bloques vecinos. Cada segundo comprueba que su portador sigue ahí y, si no, se apaga solo.
 
-En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos, aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
+En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos (con la tecla de correr, el derecho usa lo que hay en la mano), aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
+
+El paquete `gadget` contiene lo que los gnomos usan sin el robot:
+
+- `Gadgets` registra la armadura, los gadgets, la mesa y las herramientas, y cada tick aplica lo que hace cada gadget con modificadores que no se guardan. El gadget montado es un componente (`FITTED`) de la propia pieza de armadura. `Gadgets.works` exige que la lleve un gnomo.
+- `GadgetMenu` es la mesa: los huecos de gadget no guardan nada, leen y escriben ese componente.
+- `Jetpack` lleva el calor y el carbón en el servidor y dice al cliente si puede empujar (`JetpackPackets`). El empuje lo hace `GadgetClient`, porque el movimiento de un jugador es de su cliente. `FlyingTicksAccess` evita que un servidor sin vuelo expulse a quien lo usa.
+- `GogglesMixin` marca a los enemigos solo en la pantalla de quien lleva las gafas.
+- `GadgetLayer` dibuja los gadgets sobre la armadura. Sus cajas y las de `tools/gadget_art.py`, que pinta la armadura, los gadgets, los iconos y la mesa, tienen que coincidir.
+
+`starting_health` en `catalog.json` fija la vida de un personaje nuevo de esa raza, sea cual sea su clase; los puntos de vitalidad suman a partir de ahí.
 
 El modelo del gnomo solo tiene dos atuendos, el de diario y el del Ingeniero. `RaceModelLayers.OUTFITS` lista todos los del juego y `Looks.wardrobe` los traduce por nombre a los de cada modelo; el que falta se cambia por la ropa de diario. Las tiendas de `TradeCatalog` admiten una versión por raza con el nombre `<raza>_<oficio>` (`gnome_smithy`).
 

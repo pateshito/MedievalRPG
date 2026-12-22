@@ -9,10 +9,10 @@ import java.util.function.Supplier;
 
 /** The body of the robot. It starts as scrap and is rebuilt with better metal, keeping everything it carries. */
 public enum RobotChassis {
-    SCRAP(40, 4, 0, 0.115, Items.STONE_PICKAXE, 20, List.of()),
-    COPPER(60, 7, 2, 0.122, Items.IRON_PICKAXE, 16, List.of(cost(Robots.SCRAP, 12), cost(() -> Items.COPPER_INGOT, 16), cost(Robots.GEAR, 2))),
-    IRON(85, 10, 4, 0.13, Items.DIAMOND_PICKAXE, 12, List.of(cost(Robots.SCRAP, 20), cost(() -> Items.IRON_INGOT, 20), cost(Robots.GEAR, 4))),
-    STEEL(120, 14, 7, 0.138, Items.NETHERITE_PICKAXE, 9,
+    SCRAP(30, 3, 0, 0.105, Items.STONE_PICKAXE, 28, List.of()),
+    COPPER(42, 5, 1, 0.112, Items.IRON_PICKAXE, 24, List.of(cost(Robots.SCRAP, 12), cost(() -> Items.COPPER_INGOT, 16), cost(Robots.GEAR, 2))),
+    IRON(58, 8, 3, 0.119, Items.IRON_PICKAXE, 20, List.of(cost(Robots.SCRAP, 20), cost(() -> Items.IRON_INGOT, 20), cost(Robots.GEAR, 4))),
+    STEEL(80, 11, 5, 0.126, Items.DIAMOND_PICKAXE, 16,
             List.of(cost(Robots.SCRAP, 32), cost(() -> Items.IRON_INGOT, 36), cost(() -> Items.DIAMOND, 4), cost(Robots.GEAR, 8)));
 
     public record Cost(Supplier<? extends Item> item, int count) {}

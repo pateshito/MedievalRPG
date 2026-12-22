@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "cbc",
+    "gbg",
+    "cfc"
+  ],
+  "key": {
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "f": {
+      "item": "minecraft:flint_and_steel"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:jetpack",
+    "count": 1
+  }
+}

@@ -614,16 +614,16 @@ No probado: un combate entero contra el caudillo o un capitán jugando, ni un re
 
 ## Gnomos y robot de vapor
 
-`./gradlew --offline runGameTestServer` pasa los 121 casos obligatorios y `foundationChecks` también pasa. Los nuevos están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: las piezas iniciales, montar y reparar el robot, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, las recetas y la herrería. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
+`./gradlew --offline runGameTestServer` pasa los 130 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
 
 `run/mods` necesita CTOV y Lithostitched: sin ellos fallan dos pruebas de la aldea humana que no tienen que ver con esto.
 
 Capturas en el cliente:
 
-- `MEDIEVALRPG_DEVROBOT=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` crea una plataforma con un robot de cada chasis, uno averiado y seis vecinos, y guarda `robot_0.png` a `robot_7.png`. **Cambia el personaje del mundo por un gnomo**: usar una copia.
+- `MEDIEVALRPG_DEVROBOT=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` crea una plataforma con un robot de cada chasis, uno a medio montar, seis vecinos, la armadura de chatarra con gadgets y la mesa de trabajo, vuela con el jetpack hasta que se sobrecalienta (la altura y el calor salen en el registro) y guarda `robot_0.png` a `robot_10.png`. **Cambia el personaje del mundo por un gnomo**: usar una copia.
 - `MEDIEVALRPG_DEVVILLAGE=gnome` hace lo mismo con una aldea.
 - `MEDIEVALRPG_DEVSHOTS=gnome` abre la pantalla de creación con la raza elegida.
 
-Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación.
+Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación, y después la armadura con gafas y jetpack, la mesa de trabajo, el robot a medio montar y el vuelo.
 
-No probado: una partida seguida con el robot (ritmo de gasto del combustible, dificultad de conseguir los módulos, uso del ratón con las herramientas) ni con varios jugadores a la vez.
+No probado: una partida seguida con el robot (ritmo de gasto del combustible, dificultad de conseguir los módulos, uso del ratón con las herramientas), cómo se ven las gafas con enemigos detrás de una pared, el equilibrio de los gadgets y las herramientas nuevas, ni con varios jugadores a la vez.

@@ -1,5 +1,31 @@
 # Historial de cambios
 
+## El robot por piezas, la armadura de chatarra y los gadgets
+
+- **El robot se arma por piezas.** El armazón es ahora solo el tronco. En el suelo se le ponen con clic derecho una caldera, dos brazos y dos piernas, en cualquier orden, y se ve crecer. Después se repara con la llave y chatarra, como antes. Agachado con la llave, un robot a medio montar se desmonta y devuelve las piezas.
+- **Las piezas se fabrican con cobre o se compran.** La herrería de los gnomos vende el armazón, los brazos, las piernas y la caldera por separado; deja de vender el kit de reparación. La llave, la cosechadora, el cañón y el brazo reparador también piden cobre en vez de hierro.
+- **Armadura de chatarra,** de cobre y chatarra, para todas las clases. Protege 10 puntos, entre el cuero y la cota de malla, y se repara con chatarra.
+- **Mesa de trabajo:** un bloque nuevo donde los gnomos montan un gadget en cada pieza de la armadura de chatarra que llevan puesta. Se cambian sin perderlos. Los gadgets solo funcionan si los lleva un gnomo.
+    - Casco: farol que ilumina alrededor, o gafas que muestran a los enemigos a 20 bloques a través de las paredes.
+    - Pechera: jetpack, placas (+3 de armadura y +2 de dureza) o brazo que repara la armadura con chatarra.
+    - Pantalones: pistones, para andar un 20 % más rápido y subir bloques enteros sin saltar.
+    - Botas: muelles, para saltar más alto y caer mejor, o imán, que atrae los objetos a 5 bloques.
+- **Jetpack:** en el aire, vuelve a pulsar saltar y mantén. Quema carbón del inventario, uno cada 5 segundos de vuelo. A los 4 segundos se sobrecalienta y no funciona hasta enfriarse del todo, 8 segundos después. Una barra enseña el calor.
+- **Herramientas de gnomo:** pistola de remaches, que dispara chatarra del inventario; taladro de mano, que pica piedra y tierra más rápido que un pico de hierro con un carbón cada 40 bloques; y bomba de vapor, que quema a los enemigos cercanos sin romper bloques. La Inteligencia aumenta el daño de la pistola y de la bomba.
+- **Los gnomos empiezan con 6 corazones** y su vitalidad se multiplica por 0,6, la más baja de todas las razas. Los que ya existen cambian al entrar.
+- Los robots ya construidos siguen enteros. Un armazón sin colocar pasa a ser solo el tronco: le faltan la caldera, los brazos y las piernas.
+
+## El robot de vapor se fabrica, gasta más y pega menos
+
+- **Los gnomos ya no empiezan con las piezas del robot.** Como las demás clases, empiezan sin nada: hay que fabricar la llave inglesa y el armazón con hierro, cobre, un horno y chatarra. La chatarra se fabrica con 1 de hierro y 2 de cobre. La herrería de los gnomos sigue vendiendo las piezas.
+- **Gasta mucho más combustible:** un carbón dura 20 segundos de fuego en vez de 80 y da para unos 100 bloques andando, antes 640. Todas las herramientas piden más presión, y el cañón y el chorro la agotan si se usan sin parar.
+- **Menos resistente:** los chasis tienen 30, 42, 58 y 80 de vida (antes 40, 60, 85 y 120) y menos armadura. Los blindajes dan +4 y +2. Cada chatarra repara 4 en vez de 6 y el brazo reparador, la mitad.
+- **Menos daño:** bajan los golpes, los disparos y lo que suma la Inteligencia. También bajan «Avivar la caldera», «Sobrepresión», «Andanada de chatarra», las habilidades de defensa y reparación, y «Coloso de hierro».
+- **Más lento al trabajar:** el taladro tarda más y llega como mucho a lo que pica un pico de diamante, la sierra tala hasta 48 troncos y el robot anda algo más despacio.
+- **El farol de aceite ilumina de verdad.** Ya no da visión nocturna: el robot emite luz a su alrededor mientras funciona, también sin nadie dentro.
+- **Clic derecho con algo en la mano:** mueve siempre el brazo izquierdo del robot. Antes no hacía nada si llevabas un bloque o comida en cualquiera de las manos. Para colocar o comer sin bajarte, mantén pulsada la tecla de correr.
+- Los robots ya construidos cambian solos al cargar el mundo.
+
 ## Los enanos miden entre 1,2 y 1,5 bloques
 
 - Antes medían 0,9. Ahora la estatura elegida al crear el personaje decide la altura real, colisiones incluidas: 1,20, 1,28, 1,35, 1,43 o 1,50. Los aldeanos enanos se reparten entre las mismas cinco.

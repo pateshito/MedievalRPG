@@ -2,9 +2,9 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
+    "csc",
     "sgs",
-    "sbs",
-    "p p"
+    "csc"
   ],
   "key": {
     "s": {
@@ -13,11 +13,8 @@
     "g": {
       "item": "medievalrpg:gear"
     },
-    "b": {
-      "item": "medievalrpg:boiler"
-    },
-    "p": {
-      "item": "minecraft:iron_ingot"
+    "c": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

@@ -4,14 +4,14 @@
   "pattern": [
     "s s",
     " s ",
-    " i "
+    " c "
   ],
   "key": {
     "s": {
       "item": "medievalrpg:scrap"
     },
-    "i": {
-      "item": "minecraft:iron_ingot"
+    "c": {
+      "item": "minecraft:copper_ingot"
     }
   },
   "result": {

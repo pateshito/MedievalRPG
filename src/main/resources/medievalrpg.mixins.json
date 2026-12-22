@@ -21,13 +21,15 @@
     "ReplacedSetsMixin",
     "ReplacedGenerationMixin",
     "VillageSetsMixin",
-    "VillageGenerationMixin"
+    "VillageGenerationMixin",
+    "FlyingTicksAccess"
   ],
   "client": [
     "ToastComponentMixin",
     "LegacySkinAccess",
     "NpcRendererMixin",
-    "FirstPersonBlowMixin"
+    "FirstPersonBlowMixin",
+    "GogglesMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -68,11 +68,13 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     public static final int CARGO_SLOTS = 27;
     private static final double BASE_PRESSURE = 1000;
     /** Pressure a lit boiler makes each tick. */
-    private static final double STEAM = 2;
+    private static final double STEAM = 1.5;
+    /** Furnace ticks of fuel each tick of fire burns: a piece of coal lasts twenty seconds. */
+    private static final double BURN = 4;
     /** Pressure each block walked costs. */
-    private static final double WALK_COST = 5;
+    private static final double WALK_COST = 6;
     /** Health a piece of scrap gives back before bonuses. */
-    static final double SCRAP_REPAIR = 6;
+    static final double SCRAP_REPAIR = 4;
     /** What is left of the speed with no pressure. */
     private static final float COLD_SPEED = 0.18F;
     private static final byte ARM_EVENT = 100;
@@ -81,6 +83,8 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> WRECK = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BOOLEAN);
+    /** The pieces already hung on the frame, a bit for each {@link RobotPart}. */
+    private static final EntityDataAccessor<Integer> PARTS = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> CHASSIS = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
     /** Five bits a slot: the ordinal of its module plus one, or zero. */
     private static final EntityDataAccessor<Integer> FITTED = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
@@ -129,6 +133,9 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     private double pressureBonus;
     @Nullable
     private BlockPos safe;
+    /** Where the light of the headlamp is now, on the server. */
+    @Nullable
+    private BlockPos light;
     @Nullable
     private Vec3 lastPosition;
     private boolean loading;
@@ -162,7 +169,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.JUMP_STRENGTH, 0.95).add(Attributes.SAFE_FALL_DISTANCE, 5);
     }
 
-    /** Puts a robot of {@code owner} still to be mended at {@code at}; null if there is no room for it. */
+    /** Puts the bare frame of a robot of {@code owner} at {@code at}; null if there is no room for it. */
     @Nullable
     public static SteamRobot place(ServerLevel level, Vec3 at, float yaw, UUID owner) {
         var robot = Robots.ROBOT.get().create(level);
@@ -171,6 +178,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         if (!level.noCollision(robot)) return null;
         robot.yBodyRot = robot.yHeadRot = yaw;
         robot.entityData.set(OWNER, Optional.of(owner));
+        robot.entityData.set(PARTS, 0);
         robot.entityData.set(WRECK, true);
         robot.setHealth(1);
         level.addFreshEntity(robot);
@@ -183,6 +191,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         super.defineSynchedData(builder);
         builder.define(OWNER, Optional.empty());
         builder.define(WRECK, false);
+        builder.define(PARTS, RobotPart.ALL);
         builder.define(CHASSIS, 0);
         builder.define(FITTED, 0);
         builder.define(PRESSURE, 0);
@@ -202,6 +211,20 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     public boolean wrecked() {
         return entityData.get(WRECK);
+    }
+
+    public boolean has(RobotPart part) {
+        return (entityData.get(PARTS) & part.bit()) != 0;
+    }
+
+    /** Whether it has every piece. Until then it is a frame: nothing works in it, and mending it is no use. */
+    public boolean complete() {
+        return entityData.get(PARTS) == RobotPart.ALL;
+    }
+
+    /** Hangs every piece that is missing. */
+    public void assemble() {
+        entityData.set(PARTS, RobotPart.ALL);
     }
 
     public RobotChassis chassis() {
@@ -275,10 +298,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         entityData.set(FITTED, fitted);
         var chassis = chassis();
         base(Attributes.MAX_HEALTH, chassis.health);
-        base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 6 : has(RobotModule.SPIKED_PLATING) ? 3 : 0));
+        base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 4 : has(RobotModule.SPIKED_PLATING) ? 2 : 0));
         base(Attributes.MOVEMENT_SPEED, chassis.speed);
         base(Attributes.SAFE_FALL_DISTANCE, has(RobotModule.SPRING_LEGS) ? 1000 : 5);
-        modifier(MODULE_ID, has(RobotModule.STRIDE_LEGS) ? 0.35 : 0);
+        modifier(MODULE_ID, has(RobotModule.STRIDE_LEGS) ? 0.25 : 0);
         if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
         measure();
     }
@@ -295,7 +318,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     /** How much steam fits, from the boiler and the skills of the owner. */
     private void measure() {
-        double capacity = BASE_PRESSURE * (1 + (has(RobotModule.LARGE_BOILER) ? 0.6 : 0) + pressureBonus);
+        double capacity = BASE_PRESSURE * (1 + (has(RobotModule.LARGE_BOILER) ? 0.4 : 0) + pressureBonus);
         entityData.set(CAPACITY, (int) Math.round(capacity));
         pressure = Math.min(pressure, capacity);
         show();
@@ -386,7 +409,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     @Override
     public void handleStartJump(int power) {
         playSound(SoundEvents.PISTON_EXTEND, 1, 0.8F);
-        spend(30 + power * 0.4);
+        spend(45 + power * 0.6);
         if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.2, getZ(), 12, 0.4, 0.1, 0.4, 0.05);
     }
 
@@ -395,7 +418,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     @Override
     public void openCustomInventoryScreen(Player player) {
-        if (player instanceof ServerPlayer owner && reachableBy(owner)) RobotMenu.open(owner, this);
+        if (player instanceof ServerPlayer owner && complete() && reachableBy(owner)) RobotMenu.open(owner, this);
     }
 
     @Override
@@ -442,6 +465,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             user.displayClientMessage(Component.translatable("robot.medievalrpg.not_yours"), true);
             return InteractionResult.CONSUME;
         }
+        if (!complete()) {
+            build(user, stack);
+            return InteractionResult.CONSUME;
+        }
         if (stack.getItem() instanceof WrenchItem wrench && !user.isSecondaryUseActive()
                 && (wrecked() || getHealth() < getMaxHealth())) {
             if (!user.getCooldowns().isOnCooldown(wrench)) mend(user);
@@ -469,6 +496,44 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return InteractionResult.CONSUME;
     }
 
+    // ---- putting it together
+
+    /** Hangs the piece in the hand of {@code user}, or tells what is missing. Crouching with the wrench takes all apart. */
+    private void build(ServerPlayer user, ItemStack stack) {
+        if (user.isSecondaryUseActive() && stack.getItem() instanceof WrenchItem) {
+            takeApart(user);
+            return;
+        }
+        for (var part : RobotPart.values()) {
+            if (has(part) || !stack.is(part.item())) continue;
+            stack.consume(1, user);
+            entityData.set(PARTS, entityData.get(PARTS) | part.bit());
+            playSound(SoundEvents.ANVIL_USE, 0.6F, 1.1F + random.nextFloat() * 0.2F);
+            if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.9, getZ(), 12, 0.6, 0.5, 0.6, 0.1);
+            break;
+        }
+        user.displayClientMessage(complete() ? Component.translatable("robot.medievalrpg.assembled") : missing(), true);
+    }
+
+    /** What the frame still needs, as "2 × Arm, 1 × Boiler". */
+    private Component missing() {
+        var counts = new java.util.LinkedHashMap<net.minecraft.world.item.Item, Integer>();
+        for (var part : RobotPart.values()) if (!has(part)) counts.merge(part.item(), 1, Integer::sum);
+        var list = Component.empty();
+        counts.forEach((item, count) -> {
+            if (!list.getSiblings().isEmpty()) list.append(", ");
+            list.append(count + " × ").append(item.getDescription());
+        });
+        return Component.translatable("robot.medievalrpg.missing", list);
+    }
+
+    private void takeApart(ServerPlayer user) {
+        user.getInventory().placeItemBackInInventory(new ItemStack(Robots.FRAME.get()));
+        for (var part : RobotPart.values()) if (has(part)) user.getInventory().placeItemBackInInventory(new ItemStack(part.item()));
+        playSound(SoundEvents.CHAIN_BREAK, 1, 0.8F);
+        discard();
+    }
+
     // ---- mending
 
     /** Spends one piece of scrap of {@code user} on the robot. */
@@ -488,7 +553,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return true;
     }
 
-    private static boolean takeScrap(Inventory inventory) {
+    public static boolean takeScrap(Inventory inventory) {
         int slot = inventory.findSlotMatchingItem(new ItemStack(Robots.SCRAP.get()));
         if (slot < 0) return false;
         inventory.removeItem(slot, 1);
@@ -498,7 +563,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     /** Gives health back; a wreck works again once half of it is mended. */
     public void repair(double amount) {
         setHealth((float) Math.min(getMaxHealth(), getHealth() + amount));
-        if (wrecked() && getHealth() >= getMaxHealth() / 2) {
+        if (wrecked() && complete() && getHealth() >= getMaxHealth() / 2) {
             entityData.set(WRECK, false);
             playSound(SoundEvents.PISTON_EXTEND, 1, 0.6F);
             if (level() instanceof ServerLevel level) {
@@ -555,7 +620,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         boolean hurt = super.hurt(source, amount);
         if (hurt && has(RobotModule.SPIKED_PLATING) && source.getDirectEntity() instanceof LivingEntity attacker && attacker == source.getEntity()
                 && !source.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)) {
-            attacker.hurt(damageSources().thorns(rider() == null ? this : rider()), 4);
+            attacker.hurt(damageSources().thorns(rider() == null ? this : rider()), 3);
         }
         return hurt;
     }
@@ -629,6 +694,9 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         if (reason.shouldDestroy() && level() instanceof ServerLevel level && getOwnerUUID() != null) {
             RobotLedger.get(level.getServer()).forget(getOwnerUUID(), getUUID());
         }
+        if (light != null && (reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION) && level() instanceof ServerLevel level) {
+            light = HeadlampLightBlock.carry(level, light, null);
+        }
         super.remove(reason);
     }
 
@@ -684,12 +752,13 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         if (rider() == null || !room || isEyeInFluid(FluidTags.WATER)) return; // The fire is banked: nothing is wasted.
         if (burning <= 0) light();
         if (burning > 0) {
-            economy += has(RobotModule.ECONOMIZER) ? 0.6 : 1;
-            if (economy >= 1) {
-                economy--;
-                burning--;
-            }
-            pressure = Math.min(capacity(), pressure + STEAM * (has(RobotModule.LARGE_BOILER) ? 1.35 : 1));
+            // A larger boiler makes more steam out of a larger fire: it is faster, not cheaper.
+            double draught = has(RobotModule.LARGE_BOILER) ? 1.25 : 1;
+            economy += BURN * draught * (has(RobotModule.ECONOMIZER) ? 0.75 : 1);
+            int burned = (int) economy;
+            economy -= burned;
+            burning = Math.max(0, burning - burned);
+            pressure = Math.min(capacity(), pressure + STEAM * draught);
             show();
         }
         entityData.set(FIRE, burning <= 0 ? 0 : Math.max(1, burning * 1000 / Math.max(1, burnTotal)));
@@ -738,6 +807,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             if (onGround() && !isInWater() && !isInLava()) safe = blockPosition();
             report();
         }
+        shine(level);
         if (wrecked()) {
             if (tickCount % 30 == 0) level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.4, getZ(), 3, 0.3, 0.1, 0.3, 0.01);
             return;
@@ -756,13 +826,22 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         fade();
         work(level, rider);
         if (has(RobotModule.REPAIR_ARM) && tickCount % 40 == 0 && getHealth() < getMaxHealth() && spareScrap(rider)) {
-            repair(4);
+            repair(2);
             playSound(SoundEvents.ANVIL_USE, 0.25F, 1.8F);
             level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(), 6, 0.5, 0.4, 0.5, 0.1);
         }
-        if (rider != null && has(RobotModule.HEADLAMP) && tickCount % 40 == 0) {
-            rider.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 280, 0, true, false, false));
-        }
+    }
+
+    // ---- headlamp
+
+    /** Whether the light at {@code pos} is the one of this robot. */
+    boolean lights(BlockPos pos) {
+        return pos.equals(light);
+    }
+
+    /** Carries the light of the headlamp along: it is on while the robot works, with or without a rider. */
+    private void shine(ServerLevel level) {
+        light = HeadlampLightBlock.carry(level, light, has(RobotModule.HEADLAMP) && !wrecked() ? blockPosition().above() : null);
     }
 
     private boolean spareScrap(@Nullable ServerPlayer rider) {
@@ -919,6 +998,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         super.addAdditionalSaveData(tag);
         if (getOwnerUUID() != null) tag.putUUID("Owner", getOwnerUUID());
         tag.putBoolean("Wreck", wrecked());
+        tag.putInt("Parts", entityData.get(PARTS));
         tag.putString("Chassis", chassis().name());
         tag.putDouble("Pressure", pressure);
         tag.putInt("Burning", burning);
@@ -944,6 +1024,8 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         loading = true;
         entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         entityData.set(WRECK, tag.getBoolean("Wreck"));
+        // Robots from before the pieces were whole.
+        entityData.set(PARTS, tag.contains("Parts", Tag.TAG_ANY_NUMERIC) ? tag.getInt("Parts") & RobotPart.ALL : RobotPart.ALL);
         for (var chassis : RobotChassis.values()) {
             if (chassis.name().equals(tag.getString("Chassis"))) entityData.set(CHASSIS, chassis.ordinal());
         }

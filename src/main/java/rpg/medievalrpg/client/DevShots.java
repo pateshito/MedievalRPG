@@ -197,7 +197,8 @@ final class DevShots {
         /**
          * With MEDIEVALRPG_DEVROBOT set: makes the player a gnome engineer on a platform high in the air, with a robot of
          * each frame and a wreck, and saves robot_{n}.png of the gnome, of the rider from all sides, of what the rider
-         * sees, of the panel of the robot, of the robots and of six gnome neighbours. Closes the game at the end.
+         * sees, of the panel of the robot, of the robots and of six gnome neighbours, of the gadget bench, of its block and of
+         * a flight with the jetpack, which it also logs. Closes the game at the end.
          */
         private static void robot(Minecraft minecraft) {
             var player = minecraft.player;
@@ -252,8 +253,33 @@ final class DevShots {
                 case 345 -> grab(minecraft, "robot_6.png");
                 case 350 -> player.connection.sendCommand("tp @s 5025.5 219.6 5012.5 180 10");
                 case 375 -> grab(minecraft, "robot_7.png");
-                case 380 -> minecraft.stop();
+                case 380 -> {
+                    minecraft.options.hideGui = false;
+                    minecraft.options.setCameraType(front);
+                    for (String command : new String[]{"gamemode survival", "tp @s 5003.5 220 5003.5 0 0", "give @s coal 8",
+                            "setblock 5004 220 5005 medievalrpg:gadget_bench"}) player.connection.sendCommand(command);
+                }
+                case 400 -> minecraft.gameMode.useItemOn(player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                        new net.minecraft.world.phys.Vec3(5004.5, 220.8, 5005.5), net.minecraft.core.Direction.UP, new net.minecraft.core.BlockPos(5004, 220, 5005), false));
+                case 420 -> grab(minecraft, "robot_8.png");
+                case 425 -> {
+                    player.closeContainer();
+                    minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                }
+                case 430 -> grab(minecraft, "robot_9.png");
+                case 435 -> minecraft.options.setCameraType(back);
                 default -> {}
+            }
+            if (worldTicks >= 440 && worldTicks < 560) {
+                // Jumps, lets go, and holds the key until the jetpack stops by itself.
+                minecraft.options.keyJump.setDown(worldTicks < 443 || worldTicks > 445);
+                if (worldTicks % 10 == 0) com.mojang.logging.LogUtils.getLogger().info("DevShots jetpack {}: {} blocks up, {}, health {}", worldTicks,
+                        String.format("%.1f", player.getY() - 220), player.getData(rpg.medievalrpg.registry.ModAttachments.CLIENT_JETPACK), player.getHealth());
+                if (worldTicks == 475) grab(minecraft, "robot_10.png");
+            }
+            if (worldTicks == 560) {
+                minecraft.options.keyJump.setDown(false);
+                minecraft.stop();
             }
         }
 
@@ -270,6 +296,12 @@ final class DevShots {
                     .orElseThrow());
             rpg.medievalrpg.player.character.RacialScale.applyAtSpawn(player, 0.5);
             rpg.medievalrpg.networking.RaceLooks.broadcast(player);
+            for (var gadget : new rpg.medievalrpg.gadget.Gadget[]{rpg.medievalrpg.gadget.Gadget.SPY_GOGGLES, rpg.medievalrpg.gadget.Gadget.JETPACK,
+                    rpg.medievalrpg.gadget.Gadget.LEG_PISTONS, rpg.medievalrpg.gadget.Gadget.BOOT_SPRINGS}) {
+                var piece = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(gadget.slot()));
+                piece.set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), gadget);
+                player.setItemSlot(gadget.slot(), piece);
+            }
             for (int i = 0; i < 6; i++) {
                 var neighbour = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
                 if (neighbour == null) continue;
@@ -286,7 +318,13 @@ final class DevShots {
                 var at = new net.minecraft.world.phys.Vec3(own ? 5018 : 5009.5 + i * 4, 220, own ? 5015.5 : 5020.5);
                 var robot = rpg.medievalrpg.robot.SteamRobot.place(level, at, 0, own ? player.getUUID() : java.util.UUID.randomUUID());
                 if (robot == null) continue;
-                if (i == 0) continue; // The first one stays a wreck.
+                if (i == 0) { // The first one is still a frame with some of its pieces.
+                    var tag = robot.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+                    tag.putInt("Parts", 0b01011);
+                    robot.load(tag);
+                    continue;
+                }
+                robot.assemble();
                 robot.setChassis(chassis[own ? 1 : i]);
                 robot.repair(1000);
                 // The own one carries a saw and a cannon; the others, whatever comes next in the list.

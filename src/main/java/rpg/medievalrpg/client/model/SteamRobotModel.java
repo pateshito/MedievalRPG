@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.robot.RobotModule;
+import rpg.medievalrpg.robot.RobotPart;
 import rpg.medievalrpg.robot.RobotSlot;
 import rpg.medievalrpg.robot.SteamRobot;
 
@@ -23,6 +24,7 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
             ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "steam_robot"), "main");
     private final ModelPart root;
     private final ModelPart body;
+    private final ModelPart boiler;
     private final Arm[] arms;
     private final Leg[] legs;
     private final ModelPart repairArm;
@@ -59,7 +61,7 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
             var shin = thigh.getChild(side + "_shin");
             legs[i] = new Leg(thigh, shin, shin.getChild(side + "_foot"));
         }
-        var boiler = body.getChild("boiler");
+        boiler = body.getChild("boiler");
         repairArm = body.getChild("repair_arm");
         repairHand = repairArm.getChild("repair_hand");
         fitted.put(RobotModule.LARGE_BOILER, List.of(boiler.getChild("large_boiler")));
@@ -90,6 +92,15 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
             var module = robot.module(side == 0 ? RobotSlot.RIGHT_ARM : RobotSlot.LEFT_ARM);
             arm.claw.visible = module == null;
             arm.tools.forEach((tool, part) -> part.visible = tool == module);
+        }
+        boiler.visible = robot.has(RobotPart.BOILER);
+        for (int side = 0; side < 2; side++) {
+            arms[side].upper.visible = robot.has(side == 0 ? RobotPart.RIGHT_ARM : RobotPart.LEFT_ARM);
+            legs[side].thigh.visible = robot.has(side == 0 ? RobotPart.RIGHT_LEG : RobotPart.LEFT_LEG);
+        }
+        if (!legs[0].thigh.visible || !legs[1].thigh.visible) {
+            sit();
+            return;
         }
         if (robot.wrecked()) {
             slump();
@@ -140,6 +151,20 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
         if (module == RobotModule.SAW) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_saw_wheel").xRot += turned * 1.6F;
         if (module == RobotModule.DRILL) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_drill_bit").yRot += turned * 1.4F;
         if (module == RobotModule.HARVESTER) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_harvester_reel").xRot += turned;
+    }
+
+    /** Still without its legs: the barrel on the ground, the arms resting and a single leg stretched out. */
+    private void sit() {
+        body.y += 12;
+        for (int side = 0; side < 2; side++) {
+            arms[side].upper.y += 11;
+            arms[side].upper.xRot = 0.15F;
+            arms[side].fore.xRot = -1.6F;
+            legs[side].thigh.y += 10;
+            legs[side].thigh.xRot = -1.5F;
+            legs[side].shin.xRot = 0.1F;
+            legs[side].foot.xRot = 0;
+        }
     }
 
     /** A wreck: fallen on its knees, leaning to a side with the arms hanging. */

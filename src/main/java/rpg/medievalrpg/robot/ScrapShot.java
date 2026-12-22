@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
-/** A lump of scrap fired by the steam cannon. */
+/** A lump of scrap fired by the steam cannon or by a rivet gun. */
 public final class ScrapShot extends ThrowableItemProjectile {
     private static final int LIFE = 80;
     private float damage;
@@ -22,7 +22,7 @@ public final class ScrapShot extends ThrowableItemProjectile {
         super(type, level);
     }
 
-    ScrapShot(Level level, LivingEntity shooter, float damage) {
+    public ScrapShot(Level level, LivingEntity shooter, float damage) {
         super(Robots.SHOT.get(), shooter, level);
         this.damage = damage;
     }

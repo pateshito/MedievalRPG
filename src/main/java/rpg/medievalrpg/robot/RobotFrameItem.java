@@ -14,7 +14,7 @@ import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.List;
 
-/** The pieces of a robot. Put on the ground they are a robot still to be put together: it needs scrap like a wreck. */
+/** The trunk of a robot. On the ground it takes the other pieces ({@link RobotPart}), and then scrap, like a wreck. */
 public final class RobotFrameItem extends Item {
     public RobotFrameItem(Properties properties) {
         super(properties);

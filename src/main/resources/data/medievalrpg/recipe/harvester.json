@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "iii",
-    "wgw",
+    "ccc",
+    "pgp",
     "s s"
   ],
   "key": {
@@ -13,10 +13,10 @@
     "g": {
       "item": "medievalrpg:gear"
     },
-    "i": {
-      "item": "minecraft:iron_ingot"
+    "c": {
+      "item": "minecraft:copper_ingot"
     },
-    "w": {
+    "p": {
       "tag": "minecraft:planks"
     }
   },

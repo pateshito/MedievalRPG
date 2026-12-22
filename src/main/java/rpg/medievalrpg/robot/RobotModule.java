@@ -8,21 +8,21 @@ import java.util.Locale;
  */
 public enum RobotModule {
     /** Hits hard and throws enemies back. */
-    IRON_FIST("arm", 11, 14),
+    IRON_FIST("arm", 16, 16),
     /** Fells whole trees and cuts enemies. */
-    SAW("arm", 5, 9),
+    SAW("arm", 8, 10),
     /** Digs a square of three by three blocks. */
-    DRILL("arm", 5, 10),
+    DRILL("arm", 8, 10),
     /** Gathers the ripe crops around and sows them again. */
-    HARVESTER("arm", 30, 16),
+    HARVESTER("arm", 45, 20),
     /** Shoots scrap a long way. */
-    STEAM_CANNON("arm", 45, 24),
+    STEAM_CANNON("arm", 70, 30),
     /** A cone of boiling steam that burns. */
-    STEAM_JET("arm", 14, 5),
+    STEAM_JET("arm", 20, 6),
     IRON_PLATING("plating"),
     /** Whoever hits the robot gets hurt. */
     SPIKED_PLATING("plating"),
-    /** Holds more pressure and makes it faster. */
+    /** Holds more pressure and makes it faster, with more fuel. */
     LARGE_BOILER("boiler"),
     /** Burns the fuel more slowly. */
     ECONOMIZER("boiler"),
@@ -32,7 +32,7 @@ public enum RobotModule {
     /** Walks on water. */
     FLOATS("legs"),
     CARGO_CHEST("back"),
-    /** Lets the rider see in the dark. */
+    /** Lights the surroundings of the robot. */
     HEADLAMP("back"),
     /** Mends the robot with scrap from its stores or the rider's inventory. */
     REPAIR_ARM("back");
