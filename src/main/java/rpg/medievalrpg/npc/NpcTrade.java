@@ -2,6 +2,7 @@ package rpg.medievalrpg.npc;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
@@ -49,6 +50,9 @@ public final class NpcTrade {
 
         String name();
 
+        /** Null for one whose shop does not depend on its race. */
+        default ResourceLocation race() { return null; }
+
         long capital();
 
         void capital(long copper);
@@ -62,6 +66,7 @@ public final class NpcTrade {
     private record ResidentCounter(ServerPlayer player, NpcPopulation.Resident resident) implements Counter {
         public String role() { return resident.role; }
         public String name() { return resident.identity.name(); }
+        public ResourceLocation race() { return resident.identity.race(); }
         public long capital() { return resident.capital; }
         public void capital(long copper) { resident.capital = copper; }
         public boolean teaches() { return true; }
@@ -126,7 +131,7 @@ public final class NpcTrade {
 
     private static TradeCatalog.Shop shopOf(Counter counter) {
         if (counter == null) return null;
-        var shop = catalog.get().shops().get(counter.role());
+        var shop = catalog.get().shop(counter.role(), counter.race());
         if (shop != null) return shop;
         var training = Medievalrpg.training();
         return counter.teaches() && training != null && !training.professions().taughtBy(counter.role()).isEmpty()

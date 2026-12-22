@@ -116,6 +116,21 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                     List.of(recipe(List.of(stock("iron_ingot", 1), stock("flint", 2)), stock("medievalrpg:whetstone", 2), 600, 8),
                             recipe(List.of(stock("iron_ingot", 2), stock("coal", 1)), stock("medievalrpg:repair_kit", 1), 900, 4)),
                     List.of(new Service("repair", 4))),
+            // The gnomes' smiths deal in what a steam robot is made of.
+            "gnome_smithy", new Shop(600,
+                    List.of(offer("medievalrpg:scrap", 6, 0), offer("medievalrpg:gear", 28, 0), offer("medievalrpg:boiler", 130, 0),
+                            offer("medievalrpg:wrench", 60, 0), offer("medievalrpg:robot_frame", 400, 0), offer("medievalrpg:repair_kit", 60, 0)),
+                    List.of(offer("iron_ingot", 20, 32), offer("copper_ingot", 5, 48), offer("coal", 5, 32), offer("medievalrpg:scrap", 3, 48)),
+                    List.of(stock("medievalrpg:scrap", 24), stock("medievalrpg:gear", 4), stock("medievalrpg:boiler", 1), stock("medievalrpg:wrench", 1),
+                            stock("medievalrpg:robot_frame", 1), stock("medievalrpg:repair_kit", 1), stock("iron_ingot", 4), stock("copper_ingot", 8), stock("coal", 4)),
+                    List.of(recipe(List.of(stock("iron_ingot", 1), stock("copper_ingot", 2)), stock("medievalrpg:scrap", 8), 600, 48),
+                            recipe(List.of(stock("iron_ingot", 1), stock("copper_ingot", 4)), stock("medievalrpg:gear", 2), 900, 8),
+                            recipe(List.of(stock("copper_ingot", 6), stock("medievalrpg:scrap", 2), stock("coal", 1)), stock("medievalrpg:boiler", 1), 1_600, 2),
+                            recipe(List.of(stock("iron_ingot", 1), stock("medievalrpg:scrap", 3)), stock("medievalrpg:wrench", 1), 1_200, 2),
+                            recipe(List.of(stock("iron_ingot", 2), stock("medievalrpg:scrap", 5), stock("medievalrpg:gear", 1), stock("medievalrpg:boiler", 1)),
+                                    stock("medievalrpg:robot_frame", 1), 2_400, 1),
+                            recipe(List.of(stock("iron_ingot", 2), stock("coal", 1)), stock("medievalrpg:repair_kit", 1), 900, 4)),
+                    List.of(new Service("repair", 4))),
             "farm", new Shop(150,
                     List.of(offer("medievalrpg:improved_wheat_seeds", 15, 0), offer("medievalrpg:field_ration", 25, 0)),
                     List.of(offer("wheat_seeds", 1, 32), offer("bone_meal", 2, 16)),
@@ -219,6 +234,12 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
             }
         }
         return DataResult.success(catalog);
+    }
+
+    /** The shop of a role; a race may keep one of its own for it, as {@code <race>_<role>}. */
+    public Shop shop(String role, ResourceLocation race) {
+        var own = race == null ? null : shops.get(race.getPath() + "_" + role);
+        return own == null ? shops.get(role) : own;
     }
 
     /** Adds the built-in shops of roles a configuration file written by an older version does not mention. */

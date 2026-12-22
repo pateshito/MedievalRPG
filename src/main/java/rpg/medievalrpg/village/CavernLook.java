@@ -108,6 +108,20 @@ record CavernLook(Block[] rock, Block[] speck, Block[] soil, Block[] road, Block
                         a(Blocks.MOSSY_COBBLESTONE, Blocks.PACKED_MUD, Blocks.MOSSY_STONE_BRICKS, Blocks.COBBLESTONE), Blocks.MOSSY_STONE_BRICKS, Blocks.CHISELED_STONE_BRICKS, Blocks.CYAN_TERRACOTTA,
                         Blocks.STRIPPED_ACACIA_LOG, Blocks.ACACIA_FENCE, Blocks.ACACIA_PLANKS, Blocks.OCHRE_FROGLIGHT, Blocks.LANTERN, true);
             };
+            case WORKSHOP -> switch (kind) {
+                case 0 -> new CavernLook(a(Blocks.COBBLESTONE, Blocks.STONE),
+                        a(Blocks.COPPER_ORE, Blocks.COAL_ORE, Blocks.IRON_ORE), a(Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT),
+                        a(Blocks.GRAVEL, Blocks.BRICKS, Blocks.COBBLESTONE, Blocks.GRAVEL), Blocks.BRICKS, Blocks.POLISHED_TUFF, Blocks.WAXED_CUT_COPPER,
+                        Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_FENCE, Blocks.WAXED_CUT_COPPER, Blocks.OCHRE_FROGLIGHT, Blocks.LANTERN, true);
+                case 1 -> new CavernLook(a(Blocks.TUFF, Blocks.COBBLESTONE),
+                        a(Blocks.RAW_COPPER_BLOCK, Blocks.COPPER_ORE), a(Blocks.GRASS_BLOCK, Blocks.GRAVEL),
+                        a(Blocks.TUFF_BRICKS, Blocks.GRAVEL, Blocks.POLISHED_TUFF, Blocks.TUFF), Blocks.TUFF_BRICKS, Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.CHISELED_TUFF_BRICKS,
+                        Blocks.WAXED_EXPOSED_CHISELED_COPPER, Blocks.TUFF_BRICK_WALL, Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.OCHRE_FROGLIGHT, Blocks.LANTERN, true);
+                default -> new CavernLook(a(Blocks.GRANITE, Blocks.STONE),
+                        a(Blocks.IRON_ORE, Blocks.RAW_IRON_BLOCK), a(Blocks.GRASS_BLOCK, Blocks.COARSE_DIRT),
+                        a(Blocks.COBBLESTONE, Blocks.SPRUCE_PLANKS, Blocks.GRAVEL, Blocks.POLISHED_GRANITE), Blocks.POLISHED_GRANITE, Blocks.BRICKS, Blocks.WAXED_WEATHERED_CUT_COPPER,
+                        Blocks.WAXED_WEATHERED_CHISELED_COPPER, Blocks.BRICK_WALL, Blocks.WAXED_WEATHERED_CUT_COPPER, Blocks.OCHRE_FROGLIGHT, Blocks.LANTERN, true);
+            };
             default -> switch (kind) {
                 case 0 -> new CavernLook(a(Blocks.STONE, Blocks.ANDESITE),
                         a(Blocks.IRON_ORE, Blocks.EMERALD_ORE), a(Blocks.STONE, Blocks.GRAVEL),

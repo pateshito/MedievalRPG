@@ -14,7 +14,7 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
                     Block door, Block bed, BlockState lining) {
 
     /**
-     * How tall the people are, and so their rooms: dwarves and goblins (under a block) live in low rooms with ordinary
+     * How tall the people are, and so their rooms: dwarves, gnomes and goblins (under a block) live in low rooms with ordinary
      * doors a visitor still fits through; orcs and beastfolk (over two blocks) need doorways three high; giants (almost
      * three) doorways four high and five wide... {@code room} widens rooms by that many blocks.
      */
@@ -32,7 +32,7 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
 
         static Stature of(Culture.Habitat habitat) {
             return switch (habitat) {
-                case HOLD, WARREN -> SMALL;
+                case HOLD, WARREN, WORKSHOP -> SMALL;
                 case CAMP, LODGE -> TALL;
                 case PEAK -> GIANT;
                 default -> NORMAL;
@@ -57,7 +57,7 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
     BlockState ceiling() {
         return (switch (habitat) {
             case GROVE -> Blocks.BIRCH_PLANKS;
-            case CAMP, HOLD, PEAK, TOWNS -> Blocks.SPRUCE_PLANKS;
+            case CAMP, HOLD, PEAK, TOWNS, WORKSHOP -> Blocks.SPRUCE_PLANKS;
             case LODGE -> Blocks.JUNGLE_PLANKS;
             case WARREN -> Blocks.OAK_PLANKS;
             case CAVERN -> Blocks.CRIMSON_PLANKS;
@@ -132,6 +132,13 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
                     Blocks.SOUL_LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
                     Blocks.POLISHED_BLACKSTONE.defaultBlockState(), Blocks.BLACKSTONE.defaultBlockState(),
                     Blocks.DARK_OAK_DOOR, Blocks.PURPLE_BED, Blocks.POLISHED_BLACKSTONE.defaultBlockState());
+            case WORKSHOP -> new VillageStyle(habitat, 1, Stature.of(habitat), Blocks.SPRUCE_PLANKS.defaultBlockState(),
+                    Blocks.BRICKS.defaultBlockState(), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
+                    Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState(), Blocks.WAXED_CUT_COPPER.defaultBlockState(),
+                    Blocks.ORANGE_STAINED_GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                    Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                    Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
+                    Blocks.SPRUCE_DOOR, Blocks.ORANGE_BED, Blocks.BRICKS.defaultBlockState());
             case TOWNS -> new VillageStyle(habitat, 1, Stature.of(habitat), Blocks.SPRUCE_PLANKS.defaultBlockState(),
                     Blocks.STONE_BRICKS.defaultBlockState(), Blocks.SPRUCE_LOG.defaultBlockState(),
                     Blocks.SPRUCE_PLANKS.defaultBlockState(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(),
