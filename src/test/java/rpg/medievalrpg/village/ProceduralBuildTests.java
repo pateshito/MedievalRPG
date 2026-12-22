@@ -37,7 +37,7 @@ public final class ProceduralBuildTests {
         var level = helper.getLevel();
         var style = VillageStyle.of(Culture.Habitat.GROVE);
         var room = room(helper);
-        ProceduralRooms.house(level, style, room, room.y() - 1);
+        RaceHouses.house(level, style, RaceHouses.designs(style.habitat()).getFirst(), room, room.y() - 1, false, level.random);
         ProceduralRooms.doorway(level, style, room, true);
         var home = ProceduralRooms.furnish(level, style, Role.HOME, room, false);
         check(level.getBlockState(room.door()).getBlock() instanceof DoorBlock, "the house must have a door");
@@ -60,7 +60,7 @@ public final class ProceduralBuildTests {
         var level = helper.getLevel();
         var style = VillageStyle.of(Culture.Habitat.CAMP);
         var room = room(helper);
-        ProceduralRooms.house(level, style, room, room.y() - 1);
+        RaceHouses.house(level, style, RaceHouses.designs(style.habitat()).getFirst(), room, room.y() - 1, false, level.random);
         ProceduralRooms.doorway(level, style, room, true);
         var smithy = ProceduralRooms.furnish(level, style, Role.SMITHY, room, false);
         check(level.getBlockState(smithy.station()).is(Blocks.SMITHING_TABLE), "a smithy works at a smithing table");
@@ -69,6 +69,152 @@ public final class ProceduralBuildTests {
             check(ProceduralRooms.stationBlock(role) != null, "no station block for " + role);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "rpg_platform")
+    public static void everyKindOfChestHasLootInEveryCulture(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var kinds = new HashSet<String>();
+        for (var role : Role.values()) kinds.add(ProceduralRooms.lootKind(role));
+        kinds.add("treasure");
+        var pos = helper.absolutePos(new BlockPos(2, 1, 2));
+        for (var habitat : Culture.Habitat.values()) {
+            for (var kind : kinds) {
+                var table = level.getServer().reloadableRegistries().getLootTable(ProceduralRooms.lootTable(habitat, kind));
+                check(table != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "no loot table for " + habitat + " " + kind);
+                level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+                ProceduralRooms.loot(level, pos, habitat, kind, level.random);
+                var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(pos);
+                chest.unpackLootTable(null);
+                check(!chest.isEmpty(), "an empty chest of " + habitat + " " + kind);
+                chest.clearContent();
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Walks a planned cavern from its middle, a block up or down per step, and returns the columns it reaches. */
+    private static int walk(CavernPlan plan) {
+        var seen = new boolean[plan.open.length];
+        var queue = new java.util.ArrayDeque<Integer>();
+        int start = plan.at(plan.cx, plan.cz), count = 0;
+        seen[start] = true;
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            count++;
+            for (int next : plan.around(i)) {
+                if (next < 0 || seen[next] || !plan.open[next] || Math.abs(plan.floor[next] - plan.floor[i]) > 1) continue;
+                seen[next] = true;
+                queue.add(next);
+            }
+        }
+        return count;
+    }
+
+    @GameTest(template = "rpg_platform")
+    public static void everyCornerOfACavernCanBeWalkedToAndNoTwoAreAlike(GameTestHelper helper) {
+        var shapes = new HashSet<Integer>();
+        for (int seed = 0; seed < 12; seed++) {
+            var random = net.minecraft.util.RandomSource.create(seed);
+            var plan = new CavernPlan(0, 0, 20, 50, 18, (x, z) -> 90, random);
+            plan.carve(java.util.List.of(new double[]{0, 0, 24}, new double[]{18, 6, 16}, new double[]{-12, -20, 15}));
+            // A plaza and two terraces, as the layouts pin them.
+            plan.pin(java.util.List.of(plan.at(0, 0), plan.at(1, 0), plan.at(0, 1)), 20);
+            int far = plan.at(18, 8);
+            plan.pin(java.util.List.of(far), Math.min(plan.highest(far), 26));
+            plan.settle();
+            check(plan.openCells() > 1000, "a cavern of only " + plan.openCells() + " columns");
+            check(walk(plan) == plan.openCells(), "seed " + seed + ": only " + walk(plan) + " of " + plan.openCells() + " columns can be reached");
+            for (int i = 0; i < plan.open.length; i++) {
+                if (!plan.open[i]) continue;
+                check(plan.ceiling[i] - plan.floor[i] >= CavernPlan.LOW, "a ceiling too low to stand under");
+                check(plan.ceiling[i] <= 90 - CavernPlan.COVER, "the ceiling breaks through the ground");
+            }
+            shapes.add(java.util.Arrays.hashCode(plan.open));
+        }
+        check(shapes.size() == 12, "two seeds gave the same cavern");
+        helper.succeed();
+    }
+
+    @GameTest(template = "rpg_platform", timeoutTicks = 100)
+    public static void everyDesignOfHouseCanBeEntered(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var habitat : Culture.Habitat.values()) {
+            if (habitat == Culture.Habitat.TOWNS || habitat == Culture.Habitat.PEAK) continue;
+            var style = VillageStyle.of(habitat);
+            for (var design : RaceHouses.designs(habitat)) {
+                var room = room(helper);
+                RaceHouses.house(level, style, design, room, room.y() - 1, false, level.random);
+                ProceduralRooms.doorway(level, style, room, true);
+                ProceduralRooms.furnish(level, style, Role.HOME, room, false);
+                RaceHouses.decorate(level, habitat, Role.HOME, room, level.random);
+                for (int step = 1; step <= 3; step++) {
+                    for (int up = 0; up < 2; up++) {
+                        var pos = room.door().relative(Direction.SOUTH, step).above(up);
+                        check(level.getBlockState(pos).getCollisionShape(level, pos).max(Direction.Axis.Y) < 0.6,
+                                habitat + " " + design.shape() + ": " + level.getBlockState(pos) + " blocks the way in");
+                    }
+                }
+                var step = room.step();
+                check(!level.getBlockState(step.above()).isSolid(), habitat + " " + design.shape() + ": the porch blocks the door");
+                for (var pos : BlockPos.betweenClosed(room.x0() - 4, room.y(), room.z0() - 4, room.x1() + 4, room.y() + 24, room.z1() + 4)) {
+                    if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), ProceduralRooms.FLAGS);
+                }
+            }
+        }
+        ProceduralRooms.settle(level);
+        helper.succeed();
+    }
+
+    /** Every place, in every culture and with each of its looks: they are picked at random, so a broken one shows up late. */
+    @GameTest(template = "rpg_platform", timeoutTicks = 200)
+    public static void everyPlaceCanBeBuiltAndHoldsSomething(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var c = helper.absolutePos(new BlockPos(4, 1, 4)).above(90);
+        for (var habitat : Culture.Habitat.values()) {
+            if (habitat == Culture.Habitat.TOWNS) continue;
+            boolean under = habitat == Culture.Habitat.HOLD || habitat == Culture.Habitat.WARREN || habitat == Culture.Habitat.CAVERN;
+            for (int seed = 0; seed < 12; seed++) {
+                var random = net.minecraft.util.RandomSource.create(seed * 7919L);
+                var look = CavernLook.of(habitat, random);
+                var road = Direction.from2DDataValue(seed);
+                for (int kind = 0; kind < (under ? CavernPlaces.KINDS : SurfacePlaces.KINDS); kind++) {
+                    if (under) CavernPlaces.decorate(level, VillageStyle.of(habitat), look, habitat, kind, c, 5, 12, road, random);
+                    else SurfacePlaces.decorate(level, look, habitat, kind, c, 5, road, random);
+                    check(clear(level, c) > 0, habitat + " place " + kind + " has nothing in a chest");
+                }
+                if (under) {
+                    CavernPlaces.centrepiece(level, look, habitat, c, 12, random);
+                    CavernPlaces.outcrop(level, look, c.offset(6, 0, 6), random);
+                } else {
+                    SurfacePlaces.centrepiece(level, look, habitat, c, random);
+                    SurfacePlaces.arch(level, look, habitat, c.offset(6, 0, 6), road, 2, random);
+                    SurfacePlaces.tree(level, c.offset(-6, 0, 6), habitat, 7, seed % 2 == 0, random);
+                    for (int roll = 0; roll < 6; roll++) {
+                        SurfacePlaces.lamp(level, look, habitat, c.offset(-7, 0, roll * 2 - 6), road, roll);
+                        SurfacePlaces.prop(level, habitat, c.offset(7, 0, roll * 2 - 8), random);
+                    }
+                }
+                clear(level, c);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** Empties the air around a spot and says how many containers with loot it had. */
+    private static int clear(net.minecraft.server.level.ServerLevel level, BlockPos c) {
+        int loot = 0;
+        for (var pos : BlockPos.betweenClosed(c.offset(-13, -6, -13), c.offset(13, 26, 13))) {
+            if (level.getBlockState(pos).isAir()) continue;
+            if (level.getBlockEntity(pos) instanceof net.minecraft.world.RandomizableContainer container) {
+                if (container.getLootTable() != null) loot++;
+                container.setLootTable(null);
+            }
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), ProceduralRooms.FLAGS);
+        }
+        return loot;
     }
 
     @GameTest(template = "rpg_platform")

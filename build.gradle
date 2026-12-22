@@ -57,6 +57,11 @@ neoForge {
                 programArguments.addAll('--width', size[0], '--height', size[1])
             }
 
+            // ./gradlew runClient -PgameDir=run-shots uses another game folder, so tests never touch run/saves.
+            if (project.hasProperty('gameDir')) {
+                gameDirectory = project.file(project.property('gameDir').toString())
+            }
+
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
