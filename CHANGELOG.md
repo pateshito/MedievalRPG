@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## El rey de la Torre
+
+- **La Torre ya se puede pisar, con permiso.** El maestro del gremio de la capital (botón «La Torre») ofrece el salvoconducto a quien tenga rango B en cualquier gremio y no sea buscado en la capital: 40 monstruos y 16 lingotes de oro. Es personal y permanente, y queda suspendido mientras se es buscado, hasta pagar la multa. A los demás los siguen echando como antes. Ni con permiso se pueden romper o poner bloques ni usar cubos.
+- **Sala del rey en la cima:** la escalera acaba en una sala alta con trono, pilares y estandartes. También se hace en las capitales ya construidas, la primera vez que alguien se acerca; por fuera la torre no cambia.
+- **El rey:** de una raza al azar, un 35 % más alto que cualquiera de su pueblo, con 500 de vida e inmortal. Atacarlo fuera del duelo no lo hiere: devuelve un golpe muy fuerte, quita 20 de confianza y cuenta como agresión en la capital.
+- **Prueba de fortaleza:** desde el nivel 30, un duelo al día. Se gana quitándole 100 de vida o aguantando 60 segundos en la sala. Nadie muere: con la vida casi agotada, el duelo se acaba.
+- **Misiones y confianza:** doce misiones en cuatro niveles de confianza, con mucha XP, dinero y objetos raros. Se pueden repetir a los tres días, ya sin los objetos. La confianza es de cada jugador.
+- **Habilidad definitiva:** con la confianza al máximo, el rey encarga «El juramento de la corona», que enseña la habilidad definitiva de la clase. Hay diez, una por clase, se usan con **V** y tardan entre 2 minutos y medio y 3 y medio en volver. Su recarga se guarda al salir.
+- **Comandos (nivel 2):** `/rpg king status [jugador]`, `pass`, `approve`, `reset <jugador>` y `trust <jugador> <puntos>`.
+- **Ajustes:** el rango del salvoconducto y las condiciones del duelo están en `medievalrpg-server.toml`, sección `king`.
+- El protocolo de red pasa a la versión 23: cliente y servidor necesitan la misma versión del mod.
+
 ## Rendimiento con muchos aldeanos
 
 - **Dibujo de los modelos de raza:** cada caja transforma sus 8 esquinas en vez de 24 vértices, y las normales se calculan una vez por pieza. Una comprobación exige que los vértices sean idénticos a los del juego, así que la imagen no cambia.

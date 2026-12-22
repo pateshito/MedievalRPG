@@ -128,6 +128,17 @@ NeoForge crea `config/medievalrpg-server.toml` en la instancia del servidor o de
 | `naturalDeath` | `true` | Fallecimiento al alcanzar la longevidad de la raza. |
 | `births` | `true` | Nacimientos de residentes gestionados por el mod. |
 
+La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capital:
+
+| Opción | Predeterminado | Efecto |
+|---|---:|---|
+| `passRank` | 3 | Rango de gremio que pide el salvoconducto de la Torre: 0 = E, 1 = D, 2 = C, 3 = B, 4 = A, 5 = S, 6 = SS. |
+| `duelLevel` | 30 | Nivel RPG desde el que el rey acepta el duelo. |
+| `duelSeconds` | 60 | Segundos que hay que aguantar para ganar el duelo. |
+| `duelDamage` | 100 | Daño al rey que gana el duelo en el acto. |
+
+Las misiones del rey y las habilidades definitivas van dentro del mod (`data/medievalrpg/king/quests.json` y `data/medievalrpg/skills/ultimates.json`) y no son configurables.
+
 ## Comercio
 
 En el arranque del servidor se lee `config/medieval_rpg/trade.json` y se genera con los valores predeterminados si falta. Cada clave de `shops` es el oficio de un residente: `smithy`, `farm`, `market`, `inn`, `guild`, `barracks`, `town_hall` o `storehouse`. Los precios están en cobres: 100 cobres son una plata y 100 platas, un oro.

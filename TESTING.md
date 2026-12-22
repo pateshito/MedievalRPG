@@ -511,6 +511,23 @@ No probado en el cliente:
 - Paseo en supervivencia hacia la puerta de la Torre: el jugador no pasó de 17 bloques del centro, recibió los tres avisos, sumó notoriedad y los guardias lo atacaron.
 - Pendiente: probar en partida la entrada con élitros, perlas y túneles (solo comprobada como límite geométrico) y con varios jugadores.
 
+## El rey de la Torre
+
+- GameTests: 95 superadas, con las diez de `RoyalTests`: salvoconducto (rango, ley, entrega, dos jugadores sin mezclarse, salir y volver a entrar), guardado del estado y del rey, estatura frente a cada raza, sala construida dos veces sin cambios y camino desde la escalera hasta el rey, duelo ganado por daño y por tiempo, duelo perdido sin muertes y por abandono, castigo por atacar al rey, misiones con confianza hasta la habilidad definitiva y las diez definitivas en uso. `./gradlew foundationChecks` pasó.
+- Las GameTests de aldeas necesitan en `run/mods` los jars de ChoiceTheorem's Overhauled Village y Lithostitched; sin ellos fallan `buildingssitattheirstreetjigsaw` y `servicebuildingsarefurnished`.
+- Cliente integrado: `DevKing` (código de prueba, no va en el JAR) recorre a pie y en supervivencia el camino entero, guarda capturas `king_*.png` y cierra el juego:
+
+```sh
+MEDIEVALRPG_DEVKING=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0 -PwindowSize=1280x720
+```
+
+  - En una capital recién construida, la sala se hizo sola y apareció el rey (un gigante). Al volver a abrir el mundo seguía siendo el mismo y solo había uno.
+  - Sin salvoconducto, el jugador no pasó de 18 bloques del centro. Con él subió a pie los 83 bloques de escalera en 44 s, saltando algún peldaño, y llegó andando al trono.
+  - Duelo ganado por daño, una entrega cumplida, «El juramento de la corona» entregado, la habilidad definitiva usada y su recarga a la vista junto a la barra rápida. Para abreviar, el nivel, la confianza y los enemigos del juramento se dieron con comandos y código de prueba, y el jugador llevaba Resistencia en el duelo.
+  - Revisadas en español la pantalla del rey, la del salvoconducto, el diálogo del maestro del gremio y la pestaña Habilidades.
+- Con `MEDIEVALRPG_DEVKING=audience` se salta la subida y empieza en la sala.
+- Pendiente: la dificultad real del duelo sin Resistencia y con cada clase, dos jugadores a la vez, una capital construida con una versión anterior del mod (sigue el mismo camino que una nueva, pero no se ha abierto un mundo así) y las pantallas en inglés.
+
 ## Lugar de inicio
 
 - GameTests: 85 superadas, con las dos de `StartPlaceTests` (suelo firme para un gigante y distancia al punto de aparición del mundo).

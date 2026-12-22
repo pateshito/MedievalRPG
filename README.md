@@ -46,6 +46,10 @@ Un personaje empieza en nivel RPG 0, XP 0 y con todos los atributos base en 10. 
 
 La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CONFIGURATION.md). El checklist de las 14 fases está en [PROGRESS.md](PROGRESS.md). Consulta el orden y los hitos en [ROADMAP.md](ROADMAP.md) y los resultados de las pruebas en [TESTING.md](TESTING.md).
 
+## El rey de la capital
+
+En lo alto de la Torre de la capital vive el rey. Para subir, pide el salvoconducto al maestro del gremio de la capital: necesitas rango B en cualquier gremio y no ser buscado allí. Desde el nivel 30 puedes aceptar su duelo; si lo superas te dará misiones con grandes recompensas, y cuando confíe del todo en ti, la que enseña la **habilidad definitiva** de tu clase, que se usa con **V**.
+
 ## Habilidades de clase
 
 Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, un gran panel de 3 bloques de ancho y 2 de alto junto a su puerta. Habla con el instructor, o usa el tablero y pulsa **Misiones de clase**, para ver las misiones de tu clase. Cada clase tiene veinte habilidades, diez activas y diez pasivas, que se desbloquean de los niveles 2 a 49. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.
