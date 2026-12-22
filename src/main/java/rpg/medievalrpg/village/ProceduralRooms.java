@@ -69,7 +69,18 @@ final class ProceduralRooms {
     record Building(StarterVillagePlan.Role role, Room room, BlockPos station, List<BlockPos> beds, List<BlockPos> crops) {}
 
     /** Blocks placed since the last {@link #settle} whose shape depends on their neighbours. */
-    private static final List<BlockPos> JOINED = new ArrayList<>();
+    private static List<BlockPos> joined = new ArrayList<>();
+
+    /** Runs {@code job} keeping the blocks it leaves unjoined in {@code list}, so villages built at once do not mix. */
+    static void joining(List<BlockPos> list, Runnable job) {
+        var others = joined;
+        joined = list;
+        try {
+            job.run();
+        } finally {
+            joined = others;
+        }
+    }
 
     static void set(ServerLevel level, int x, int y, int z, BlockState state) {
         set(level, new BlockPos(x, y, z), state);
@@ -79,7 +90,7 @@ final class ProceduralRooms {
         level.setBlock(pos, state, FLAGS);
         var block = state.getBlock();
         if (block instanceof StairBlock || block instanceof CrossCollisionBlock || block instanceof WallBlock) {
-            JOINED.add(pos.immutable());
+            joined.add(pos.immutable());
         }
     }
 
@@ -88,12 +99,12 @@ final class ProceduralRooms {
      * unjoined until this is called, once, when a village is finished.
      */
     static void settle(ServerLevel level) {
-        for (var pos : JOINED) {
+        for (var pos : joined) {
             var state = level.getBlockState(pos);
-            var joined = Block.updateFromNeighbourShapes(state, level, pos);
-            if (joined != state && !joined.isAir()) level.setBlock(pos, joined, FLAGS);
+            var shaped = Block.updateFromNeighbourShapes(state, level, pos);
+            if (shaped != state && !shaped.isAir()) level.setBlock(pos, shaped, FLAGS);
         }
-        JOINED.clear();
+        joined.clear();
     }
 
     /** Fills the chest or barrel at {@code pos} the first time someone opens it, from a table of the culture. */

@@ -115,6 +115,21 @@ public final class WorkerHomeTests {
         check(!NpcWork.confine(level, resident, villager), "a walk inside the building was cancelled");
 
         brain.eraseMemory(MemoryModuleType.WALK_TARGET);
+        // The same rule stops the walk before its path is worked out, but only for a resident free of other duties.
+        var population = NpcPopulation.get(level);
+        population.add(resident);
+        villager.getPersistentData().putString(NpcLife.ROLE, "smithy");
+        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(yard, 0.5F, 1));
+        check(!NpcLife.strays(level, villager), "a worker sent out by another duty was stopped");
+        resident.leashed = true;
+        check(NpcLife.strays(level, villager), "the path of a walk out of the building would be worked out");
+        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(room, 0.5F, 1));
+        check(!NpcLife.strays(level, villager), "a walk inside the building was stopped");
+        population.residents.remove(villager.getUUID());
+        population.living.remove(resident);
+        check(ManagedBrains.rest(0) == 200 && ManagedBrains.rest(1) == 400 && ManagedBrains.rest(60) == 1_600,
+                "searches that find nothing must rest longer each time, up to a limit");
+        brain.eraseMemory(MemoryModuleType.WALK_TARGET);
         villager.teleportTo(yard.getX() + 0.5, yard.getY(), yard.getZ() + 0.5);
         NpcWork.confine(level, resident, villager);
         check(brain.getMemory(MemoryModuleType.WALK_TARGET)

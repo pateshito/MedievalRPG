@@ -4,13 +4,16 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.RaceTextures;
@@ -28,6 +31,8 @@ public final class NpcClient {
     private static final Map<ResourceLocation, NpcRenderer> WOMEN = new HashMap<>(), MEN = new HashMap<>();
     private static final Map<String, RacePlayerRenderer> PLAYERS = new HashMap<>();
 
+    private static final boolean SHADERS = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
+
     private NpcClient() {}
 
     @SubscribeEvent
@@ -41,10 +46,21 @@ public final class NpcClient {
         WOMEN.clear();
         MEN.clear();
         PLAYERS.clear();
+        RaceTextures.reload();
         for (var key : RaceModelLayers.PIVOTS.keySet()) {
             VILLAGERS.put(key, new NpcRenderer(event.getContext(), key));
             PLAYERS.put(key, new RacePlayerRenderer(event.getContext(), key));
         }
+    }
+
+    /**
+     * Between these two stages the game draws the world's entities, seen from the origin. Shader mods draw them once more
+     * from the sun for the shadows, so with one of them nothing is left out.
+     */
+    @SubscribeEvent
+    public static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS) RaceModel.fromCamera(!SHADERS);
+        else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) RaceModel.fromCamera(false);
     }
 
     @SubscribeEvent

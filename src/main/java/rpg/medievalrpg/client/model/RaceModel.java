@@ -49,7 +49,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private float hips = 1;
     private float armourWidth = 1;
     private final Cut[] cuts;
-    private final BakedParts baked;
+    private BakedParts baked;
 
     /** Resolve the tailoring pivots once when baking a model. Everyday NPC clothes have no cut. */
     private record Cut(ModelPart jacket, ModelPart waist, ModelPart hips, ModelPart bodice, ModelPart robe) {
@@ -124,7 +124,22 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.motion = new RaceMotion(this, boxes);
         this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
         for (int i = 1; i < cuts.length; i++) cuts[i] = Cut.of(body, i);
-        this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat));
+        this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), null);
+    }
+
+    /** From now on, drawn in the world without the sides nobody can see. For models that wear their race's skins. */
+    public RaceModel<T> forWorld() {
+        return withSolid(RaceTextures.solid(key));
+    }
+
+    RaceModel<T> withSolid(BakedParts.Solid solid) {
+        baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), solid);
+        return this;
+    }
+
+    /** Whether the models drawn next are seen from the origin of their poses: see {@link BakedParts}. */
+    public static void fromCamera(boolean value) {
+        BakedParts.fromCamera(value);
     }
 
     /** The same picture as the vanilla method, in the same order, with less work: see {@link BakedParts}. */

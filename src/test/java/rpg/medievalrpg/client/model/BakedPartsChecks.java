@@ -39,6 +39,48 @@ final class BakedPartsChecks {
         }
     }
 
+    /** Seen from the origin, only sides that face away from it may be missing, and close to half of them are. */
+    static void checkFarSides(RaceModel<LivingEntity> model) {
+        int all = 0, kept = 0;
+        for (int i = 0; i < 2 * RaceModelLayers.OUTFITS.length; i++) {
+            model.setLook(CharacterAppearance.random(i * 7919L, model.key().endsWith("_female")), i % RaceModelLayers.OUTFITS.length);
+            model.standStill();
+            model.finishPose(i * .7F, .8F, i * 3, false, false, HumanoidArm.RIGHT);
+            var pose = new PoseStack();
+            pose.mulPose(new Quaternionf().rotationY(i * 1.3F));
+            pose.translate(0, i % 5 - 2, 2 + i);
+            pose.mulPose(new Quaternionf().rotationYXZ(i, .1F, 0));
+            pose.scale(-1, -1, 1);
+            var whole = new Drawn();
+            model.renderToBuffer(pose, whole, 15728640, 655360, -1);
+            var seen = new Drawn();
+            var clear = new Drawn();
+            RaceModel.fromCamera(true);
+            try {
+                model.renderToBuffer(pose, seen, 15728640, 655360, -1);
+                model.renderToBuffer(pose, clear, 15728640, 655360, 0x26FFFFFF);
+            } finally {
+                RaceModel.fromCamera(false);
+            }
+            if (clear.size != whole.size) throw new AssertionError(model.key() + ": a see-through figure lost sides");
+            int at = 0;
+            for (int quad = 0; quad < whole.size; quad += 44) {
+                if (at < seen.size && Arrays.equals(whole.values, quad, quad + 44, seen.values, at, at + 44)) {
+                    at += 44;
+                    continue;
+                }
+                float[] v = whole.values;
+                if (v[quad] * v[quad + 8] + v[quad + 1] * v[quad + 9] + v[quad + 2] * v[quad + 10] <= .5F) {
+                    throw new AssertionError(model.key() + ": a side in view is missing, look " + i);
+                }
+            }
+            if (at != seen.size) throw new AssertionError(model.key() + ": sides out of order, look " + i);
+            all += whole.size;
+            kept += seen.size;
+        }
+        if (kept > all * .7) throw new AssertionError(model.key() + ": " + 100 * kept / all + "% of the sides are still drawn");
+    }
+
     private static final class Drawn implements VertexConsumer {
         float[] values = new float[1 << 16];
         int size;

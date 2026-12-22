@@ -74,12 +74,11 @@ final class CavernLayout {
     private static final double[] GROWTH = {1, 1.1, 1.22, 1.34};
 
     /**
-     * Builds a village whose plaza is around {@code x, z} with its floor at {@code base}. For a hold {@code gate} is where
+     * Plans a village whose plaza is around {@code x, z} with its floor at {@code base}. For a hold {@code gate} is where
      * the way in leaves the mountain and {@code out} the way it looks; others look for their own. Null, with nothing
      * changed, if the rock, the way in or the buildings do not fit.
      */
-    ProceduralSettlement.Layout build(int x, int z, int base, int radius, Direction out, BlockPos gate, List<Role> roles) {
-        long started = System.nanoTime();
+    Works<ProceduralSettlement.Layout> build(int x, int z, int base, int radius, Direction out, BlockPos gate, List<Role> roles) {
         String reason = "";
         boolean planned = false;
         for (double growth : GROWTH) {
@@ -101,23 +100,19 @@ final class CavernLayout {
             LogUtils.getLogger().debug("{} village rejected at {}, {}: {}", habitat.getSerializedName(), x, z, reason);
             return null;
         }
-        plan.settle();
-        terrain();
-        river();
-        roads();
-        plaza();
-        nature();
+        var jobs = new ArrayList<Runnable>(List.of(plan::settle, this::terrain, this::river, this::roads, this::plaza, this::nature));
         var buildings = new ArrayList<Building>();
-        for (var plot : plots) buildings.add(raise(plot));
+        for (var plot : plots) jobs.add(() -> buildings.add(raise(plot)));
         for (var place : places) {
-            CavernPlaces.decorate(level, style, look, habitat, place.kind, place.centre, place.radius,
-                    headroom(place.centre), place.road, random);
+            jobs.add(() -> CavernPlaces.decorate(level, style, look, habitat, place.kind, place.centre, place.radius,
+                    headroom(place.centre), place.road, random));
         }
-        lamps();
-        if (shaft != null) spiral();
-        else if (habitat == Culture.Habitat.HOLD) gatehouse();
-        else mound();
-        ProceduralRooms.settle(level);
+        jobs.add(this::lamps);
+        jobs.add(shaft != null ? this::spiral : habitat == Culture.Habitat.HOLD ? this::gatehouse : this::mound);
+        return new Works<>(level, jobs, () -> built(base, buildings));
+    }
+
+    private ProceduralSettlement.Layout built(int base, List<Building> buildings) {
         var centre = new BlockPos(plan.cx, base, plan.cz);
         int reach = 0;
         for (int i = 0; i < plan.open.length; i++) {
@@ -131,8 +126,8 @@ final class CavernLayout {
         for (var direction : Direction.Plane.HORIZONTAL) patrol.add(centre.relative(direction, plazaRadius - 1));
         var opening = shaft != null ? shaft.relative(Direction.NORTH, 4) : mouth;
         views(centre, opening);
-        LogUtils.getLogger().debug("{} village carved in {} ms: {} open columns, {} lobes, {} dug houses, {} places, {}",
-                habitat.getSerializedName(), (System.nanoTime() - started) / 1_000_000, plan.openCells(), plan.lobes.size(),
+        LogUtils.getLogger().debug("{} village carved: {} open columns, {} lobes, {} dug houses, {} places, {}",
+                habitat.getSerializedName(), plan.openCells(), plan.lobes.size(),
                 plots.stream().filter(Plot::dug).count(), places.size(), lava ? "lava" : "water");
         return new ProceduralSettlement.Layout(centre, centre.relative(Direction.SOUTH, plazaRadius - 2), opening, reach + 6, 10,
                 Math.max(34, opening.getY() - base + 14), List.copyOf(buildings), patrol);

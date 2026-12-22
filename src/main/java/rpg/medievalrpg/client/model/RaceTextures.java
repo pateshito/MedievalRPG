@@ -15,6 +15,7 @@ import rpg.medievalrpg.player.character.CharacterAppearance;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -36,8 +37,17 @@ public final class RaceTextures {
     private static Map<String, int[]> classColours;
     private static final Map<String, Map<String, int[]>> outfitColours = new HashMap<>();
     private static final Map<String, Sheet[]> SOURCES = new HashMap<>();
-    private static final RaceTextureCache MADE = new RaceTextureCache(
-            texture -> Minecraft.getInstance().getTextureManager().release(texture));
+    static final ResourceLocation MISSING = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
+    /**
+     * Names of released skins, to be used again: the game remembers a way of drawing for every texture name it has ever
+     * seen, and never forgets one.
+     */
+    private static final ArrayDeque<ResourceLocation> FREE = new ArrayDeque<>();
+    private static int named;
+    private static final RaceTextureCache MADE = new RaceTextureCache(texture -> {
+        Minecraft.getInstance().getTextureManager().release(texture);
+        FREE.add(texture);
+    });
 
     /** The pixels (ABGR) of a texture the skins are painted from. */
     private record Sheet(int width, int height, int[] pixels) {}
@@ -50,6 +60,29 @@ public final class RaceTextures {
 
     public static void clearCache() {
         MADE.clear();
+    }
+
+    /** The resource packs changed: the skins are painted again from their sheets. */
+    public static void reload() {
+        MADE.clear();
+        SOURCES.clear();
+    }
+
+    /** Whether every pixel of a rectangle of the skins of model {@code key} is solid, whatever the look. */
+    static BakedParts.Solid solid(String key) {
+        var sources = SOURCES.computeIfAbsent(key, RaceTextures::read);
+        if (sources == null) return null;
+        // Looks only repaint solid pixels and the face stamps only add solid ones.
+        var base = sources[0];
+        return (u0, v0, u1, v1) -> {
+            int x0 = (int) Math.floor(u0 * base.width() + 1e-3), x1 = (int) Math.ceil(u1 * base.width() - 1e-3);
+            int y0 = (int) Math.floor(v0 * base.height() + 1e-3), y1 = (int) Math.ceil(v1 * base.height() - 1e-3);
+            if (x0 < 0 || y0 < 0 || x1 > base.width() || y1 > base.height()) return false;
+            for (int y = y0; y < y1; y++) {
+                for (int x = x0; x < x1; x++) if (base.pixels()[y * base.width() + x] >>> 24 != 0xFF) return false;
+            }
+            return true;
+        };
     }
 
     /** The race path of a model key such as {@code dark_elf_female}. */
@@ -122,21 +155,38 @@ public final class RaceTextures {
         if (made != null) {
             return made;
         }
-        var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dynamic/race/" + id);
-        var image = paint(key, channels(key, look), Looks.stamps(key, look));
+        var image = paint(key, look);
         if (image == null) {
-            return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
+            return MISSING;
         }
+        var location = FREE.isEmpty() ? ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dynamic/race/" + named++) : FREE.poll();
         Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(image));
         MADE.put(id, location, System.nanoTime());
         return location;
     }
 
-    private static NativeImage paint(String key, int[] channels, int[] stamps) {
+    /** A new image with the skin of {@code look}, or null without the model's textures. */
+    static NativeImage paint(String key, CharacterAppearance look) {
         var sources = SOURCES.computeIfAbsent(key, RaceTextures::read);
         if (sources == null) {
             return null;
         }
+        var out = new NativeImage(sources[0].width(), sources[0].height(), true);
+        repaint(key, look, out);
+        return out;
+    }
+
+    /**
+     * Paints the skin of {@code look} over {@code out}. Returns the rectangle that changed (left, top, right and bottom,
+     * the last two outside it), empty when nothing did, or null when the image cannot hold this model's skin.
+     */
+    static int[] repaint(String key, CharacterAppearance look, NativeImage out) {
+        var sources = SOURCES.computeIfAbsent(key, RaceTextures::read);
+        if (sources == null || out == null || out.getWidth() != sources[0].width() || out.getHeight() != sources[0].height()) {
+            return null;
+        }
+        int[] channels = channels(key, look);
+        int[] stamps = Looks.stamps(key, look);
         int w = sources[0].width();
         int h = sources[0].height();
         int[] texels = sources[0].pixels().clone();
@@ -158,7 +208,7 @@ public final class RaceTextures {
                 }
             }
         }
-        var out = new NativeImage(w, h, false);
+        int left = w, top = h, right = 0, bottom = 0;
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int texel = texels[y * w + x]; // ABGR
@@ -167,10 +217,15 @@ public final class RaceTextures {
                 if ((m >>> 24) != 0 && channel > 0 && channel < channels.length) {
                     texel = shade(channels[channel], ((m >>> 8) & 0xFF) / 128F);
                 }
+                if (out.getPixelRGBA(x, y) == texel) continue;
                 out.setPixelRGBA(x, y, texel);
+                left = Math.min(left, x);
+                right = Math.max(right, x + 1);
+                top = Math.min(top, y);
+                bottom = y + 1;
             }
         }
-        return out;
+        return right == 0 ? new int[0] : new int[] {left, top, right, bottom};
     }
 
     /** The colour of each mask channel; the same arithmetic as channel_colours in tools/race_models.py. */

@@ -16,7 +16,21 @@ public final class RaceTextureCacheChecks {
         return RaceTextures.id("human_male", CharacterAppearance.DEFAULT.withColour(CharacterAppearance.HAIR, hair));
     }
 
+    /** However many skins go by, the places are only as many as a frame shows, and none is taken twice in one. */
+    private static void checkPreviews() {
+        var pool = new PreviewPool();
+        for (int frame = 0; frame < 500; frame++) {
+            pool.frame();
+            pool.use(0);
+            var taken = new HashSet<Integer>();
+            taken.add(0);
+            for (int i = 0; i < 20; i++) if (!taken.add(pool.take())) throw new AssertionError("A preview was painted over in its own frame");
+        }
+        if (pool.size() != 21) throw new AssertionError("Dragging a colour left " + pool.size() + " previews");
+    }
+
     public static void check() {
+        checkPreviews();
         var released = new ArrayList<ResourceLocation>();
         var cache = new RaceTextureCache(released::add);
         var skins = new ArrayList<ResourceLocation>();

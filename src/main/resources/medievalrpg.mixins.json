@@ -15,7 +15,9 @@
     "VanillaTradingMixin",
     "WanderingTraderTradingMixin",
     "VillagerSilenceMixin",
-    "NearestBedSensorMixin"
+    "NearestBedSensorMixin",
+    "MoveToTargetSinkMixin",
+    "VillagerThoughtMixin"
   ],
   "client": [
     "ToastComponentMixin",

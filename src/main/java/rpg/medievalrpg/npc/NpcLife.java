@@ -48,6 +48,8 @@ public final class NpcLife {
     private static final long DAY = 24_000;
     private static final int FAMILY_BREAD_RESERVE = 3;
     private static final int CHILD_BEDTIME = 10_500;
+    /** Residents farther than this from every player think half as often. */
+    private static final double WATCHED = 48;
     private static final Schedule CHILD_SCHEDULE = new ScheduleBuilder(new Schedule())
             .changeActivityAt(0, Activity.IDLE)
             .changeActivityAt(6_000, Activity.PLAY)
@@ -265,6 +267,7 @@ public final class NpcLife {
             return;
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (resident != null) resident.leashed = false;
         if (resident != null && resident.alive && takeShelter(level, resident, villager)) return;
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
             if (NpcLogistics.carry(level, resident, villager)) return;
@@ -274,10 +277,34 @@ public final class NpcLife {
                 return;
             }
             NpcRoutine.applySchedule(level, resident, villager);
+            resident.leashed = true;
             if (!NpcWork.confine(level, resident, villager)) {
                 NpcRoutine.keepNearHome(resident, villager, level.getDayTime());
             }
         }
+    }
+
+    /**
+     * Cancels a walk out of the building of a worker or away from the home of a neighbour before its path is worked out.
+     * It is the same rule {@link #onVillagerTick} keeps every few ticks: by then the path, often the longest there is
+     * in the village, had been paid for and was thrown away.
+     */
+    public static boolean strays(ServerLevel level, Villager villager) {
+        if (!villager.getPersistentData().contains(ROLE)) return false;
+        var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+        if (resident == null || !resident.alive || !resident.leashed || !resident.adult() || NpcSocial.talking(villager)) return false;
+        return NpcWork.strays(level, resident, villager) || NpcRoutine.strays(resident, villager, level.getDayTime());
+    }
+
+    /** Whether a resident is far enough from every player, and calm enough, to think every other tick. */
+    public static boolean drowsy(ServerLevel level, Villager villager) {
+        if (!villager.getPersistentData().contains(ROLE) || villager.getPersistentData().getString(ROLE).equals("barracks")
+                || level.hasNearbyAlivePlayer(villager.getX(), villager.getY(), villager.getZ(), WATCHED)) {
+            return false;
+        }
+        var brain = villager.getBrain();
+        return !brain.isActive(Activity.PANIC) && !brain.isActive(Activity.HIDE) && !brain.isActive(Activity.RAID)
+                && !brain.isActive(Activity.PRE_RAID) && !brain.hasMemoryValue(MemoryModuleType.NEAREST_HOSTILE);
     }
 
     public void onTick(LevelTickEvent.Post event) {

@@ -20,6 +20,9 @@ import java.util.List;
 @GameTestHolder(Medievalrpg.MODID)
 @PrefixGameTestTemplate(false)
 public final class TemplateFurnishingTests {
+    /** Without its entities, as the game places a template: an item frame may have nothing to hang on here. */
+    private static final StructurePlaceSettings SETTINGS = new StructurePlaceSettings().setIgnoreEntities(true);
+
     private TemplateFurnishingTests() {}
 
     @GameTest(template = "rpg_platform", timeoutTicks = 400)
@@ -38,7 +41,7 @@ public final class TemplateFurnishingTests {
             var origin = base.above(index * 22);
             var template = level.getStructureManager().get(definition.id());
             check(template.isPresent(), "missing template " + definition.id());
-            template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), 2);
+            template.get().placeInWorld(level, origin, origin, SETTINGS, level.getRandom(), 2);
             int replaced = TemplateFurnishing.replaceMissingBlocks(level, definition.id(), origin::offset);
             var plot = new StarterVillagePlan.Plot(role, origin.getX(), origin.getZ(), definition.width(), definition.depth(),
                     Rotation.NONE, definition);
@@ -142,7 +145,7 @@ public final class TemplateFurnishingTests {
                         net.minecraft.core.registries.Registries.PROCESSOR_LIST).getOptional(definition.processors()).isEmpty()) {
                     report.append("missing processors ").append(definition.processors()).append("; ");
                 }
-                template.get().placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), 2);
+                template.get().placeInWorld(level, origin, origin, SETTINGS, level.getRandom(), 2);
                 var entrance = level.getBlockState(origin.offset(definition.entrance()));
                 if (!entrance.is(net.minecraft.world.level.block.Blocks.JIGSAW)
                         || entrance.getValue(net.minecraft.world.level.block.JigsawBlock.ORIENTATION).front() != definition.front()) {

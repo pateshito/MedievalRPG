@@ -149,6 +149,8 @@ final class NpcPopulation extends SavedData {
         /** Cells inside the worker's building, not saved: worked out again from the world now and then. */
         java.util.Set<BlockPos> interior;
         long interiorUntil;
+        /** Whether the last look at it left it free of any duty that lets it leave its building or its home; not saved. */
+        boolean leashed;
         /** Lessons attended as a child (NpcDaily). */
         int schooling;
         UUID partner;

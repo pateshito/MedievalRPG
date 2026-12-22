@@ -1,5 +1,4 @@
 {
-  "itemGroup.medievalrpg": "Pestaña de ejemplo del mod",
   "block.medievalrpg.example_block": "Bloque de ejemplo",
   "item.medievalrpg.example_item": "Objeto de ejemplo",
   "command.medievalrpg.profile.info": "Perfil de Medieval RPG. Primer ingreso (UTC): %s",

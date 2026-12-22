@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## Las aldeas iniciales aparecen siempre que hay sitio
+
+- **La aldea de los gigantes** podía tardar minutos y no aparecer: solo valían las cimas de más de 150 bloques que cayeran justo en una rejilla de 64. Ahora la búsqueda sube por la ladera hasta la cima y prefiere las anchas.
+- **Búsqueda más rápida:** los sitios se juzgan en varios hilos, sin frenar el servidor.
+- **Segunda opción:** si no hay un sitio ideal para la raza en todo el radio, la aldea inicial y la del comando usan el mejor de los demás (una montaña más baja, otro bioma) en vez de rendirse.
+- **Aldeas separadas:** una aldea nueva no se construye a menos de 240 bloques del centro de otra.
+
+## Rendimiento: informe del commit 7c6700a
+
+- **Editor de personajes:** al arrastrar un color ya no se crea una textura por cada paso. Las vistas previas repintan las mismas, y solo la parte que cambia. Tras cinco arrastres hay 20 texturas (5 MiB) en vez de 3240 (810 MiB). Las imágenes son idénticas.
+- **Dibujo de los modelos de raza:** no se envían los lados opacos que quedan de espaldas a la cámara. Ahorra entre un 6 y un 8 % de la CPU que gasta el dibujo de entidades, sin cambiar un píxel. Se desactiva con Iris u Oculus.
+- **IA de los residentes:** un paseo fuera del edificio o de la casa se cancela antes de calcular su camino, no después. Quien no encuentra cama o campana espera cada vez más antes de volver a buscar (de 10 a 80 segundos). Los que están a más de 48 bloques de cualquier jugador deciden en ticks alternos, salvo los guardias y quien esté en peligro; se mueven igual que antes. En la capital el tick medio baja cerca de un 9 %.
+- **Aldeas sin tirones:** al explorar, una aldea nueva podía parar el servidor entre 0,15 y 1,2 segundos. La búsqueda de sitio y la construcción se reparten ahora entre varios ticks, y los pueblos humanos se planean en otro hilo. Las aldeas son las mismas, bloque a bloque. Si el servidor se apaga con una a medias, la termina antes de cerrar.
+- **La capital respeta su distancia:** podía quedar a 932 bloques del punto de aparición, menos de los 1000 previstos. Ahora se mide la distancia real del sitio. Las capitales ya construidas no se mueven.
+- **`/rpg settlements capital build` durante la búsqueda automática:** la búsqueda empieza de nuevo junto a quien lo pide. Antes seguía con los sitios de la automática y se saltaba la protección de las tierras habitadas.
+- **Contenido de la plantilla:** `example_block` y `example_item` tienen modelo y ya no salen en el modo creativo. Sus identificadores se conservan para no romper mundos.
+
 ## El rey de la Torre
 
 - **La Torre ya se puede pisar, con permiso.** El maestro del gremio de la capital (botón «La Torre») ofrece el salvoconducto a quien tenga rango B en cualquier gremio y no sea buscado en la capital: 40 monstruos y 16 lingotes de oro. Es personal y permanente, y queda suspendido mientras se es buscado, hasta pagar la multa. A los demás los siguen echando como antes. Ni con permiso se pueden romper o poner bloques ni usar cubos.

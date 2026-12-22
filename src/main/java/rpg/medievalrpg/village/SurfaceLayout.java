@@ -64,9 +64,8 @@ final class SurfaceLayout {
         this.s = style.scale();
     }
 
-    /** Builds around {@code x, z}; null, with nothing changed, when the village does not fit there. */
-    ProceduralSettlement.Layout build(int x, int z, List<Role> roles) {
-        long started = System.nanoTime();
+    /** Plans a village around {@code x, z}; null, with nothing changed, when it does not fit there. */
+    Works<ProceduralSettlement.Layout> build(int x, int z, List<Role> roles) {
         boolean big = roles.size() > 20 || s > 1 && roles.size() > 14;
         int radius = s > 1 ? big ? 84 : 60 : big ? 66 : 46;
         plazaRadius = s > 1 ? 9 + random.nextInt(4) : 7 + random.nextInt(3);
@@ -85,25 +84,24 @@ final class SurfaceLayout {
         if (reason != null) return reject(x, z, reason);
 
         measure();
-        cutSummit(summit);
-        fell();
-        prune();
-        grade();
-        streets();
-        plaza();
+        var jobs = new ArrayList<Runnable>(List.of(() -> cutSummit(summit), this::fell, this::prune, this::grade, this::streets, this::plaza));
         var buildings = new ArrayList<Building>();
-        for (var plot : plots) buildings.add(raise(plot));
-        for (var place : places) SurfacePlaces.decorate(level, look, habitat, place.kind, place.centre, place.radius, place.road, random);
-        details();
-        if (habitat == Culture.Habitat.CAMP) palisade();
-        for (var end : ends) arch(end);
-        ProceduralRooms.settle(level);
+        for (var plot : plots) jobs.add(() -> buildings.add(raise(plot)));
+        for (var place : places) {
+            jobs.add(() -> SurfacePlaces.decorate(level, look, habitat, place.kind, place.centre, place.radius, place.road, random));
+        }
+        jobs.add(this::details);
+        if (habitat == Culture.Habitat.CAMP) jobs.add(this::palisade);
+        for (var end : ends) jobs.add(() -> arch(end));
+        return new Works<>(level, jobs, () -> built(x, y0, z, buildings));
+    }
 
+    private ProceduralSettlement.Layout built(int x, int y0, int z, List<Building> buildings) {
         var centre = new BlockPos(x, y0, z);
         var patrol = new ArrayList<BlockPos>();
         for (var direction : Direction.Plane.HORIZONTAL) patrol.add(centre.relative(direction, plazaRadius - 1));
-        LogUtils.getLogger().debug("{} village raised in {} ms: {} buildings, {} places, {} streets", habitat.getSerializedName(),
-                (System.nanoTime() - started) / 1_000_000, buildings.size(), places.size(), ends.size());
+        LogUtils.getLogger().debug("{} village raised: {} buildings, {} places, {} streets", habitat.getSerializedName(),
+                buildings.size(), places.size(), ends.size());
         if (DevViews.ENABLED) for (var place : places) DevViews.around(level, place.centre.above(2), 12, 6);
         return new ProceduralSettlement.Layout(centre, centre.relative(Direction.SOUTH, plazaRadius - 2),
                 ends.isEmpty() ? centre : ends.getFirst(), reach + 6, 14, 24 + 12 * s, List.copyOf(buildings), patrol);
@@ -752,7 +750,7 @@ final class SurfaceLayout {
         }
     }
 
-    private ProceduralSettlement.Layout reject(int x, int z, String reason) {
+    private Works<ProceduralSettlement.Layout> reject(int x, int z, String reason) {
         LogUtils.getLogger().debug("{} village rejected at {}, {}: {}", habitat.getSerializedName(), x, z, reason);
         return null;
     }
