@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.level.block.state.properties.RailShape;
 
 import static rpg.medievalrpg.village.ProceduralRooms.set;
 
@@ -57,6 +58,7 @@ final class CavernPlaces {
         ring(level, c, 0, radius + 0.3, pos -> set(level, pos.below(), s(habitat == Culture.Habitat.HOLD
                 ? look.road()[random.nextInt(look.road().length)] : look.soil()[random.nextInt(2)])));
         switch (habitat) {
+            case WORKSHOP -> workshop(level, look, habitat, kind, c, radius, headroom, road, random);
             case HOLD -> {
                 switch (kind) {
                     case 0 -> forge(level, look, habitat, c, headroom, road, random);
@@ -70,27 +72,8 @@ final class CavernPlaces {
                         }
                         chest(level, c.relative(road, 2), road, habitat, "treasure", random);
                     }
-                    case 2 -> {
-                        // The diggings: a face of ore, rails, a crane and crates.
-                        Block[] ores = {Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.COPPER_ORE, Blocks.COAL_ORE, Blocks.STONE, Blocks.TUFF, Blocks.IRON_ORE};
-                        ring(level, c.relative(back, 3), 0, 2.6, pos -> {
-                            int up = 1 + random.nextInt(3);
-                            for (int k = 0; k < up; k++) set(level, pos.above(k), s(ores[random.nextInt(ores.length)]));
-                        });
-                        for (int k = -1; k <= 4; k++) set(level, c.relative(road, k), s(Blocks.RAIL).setValue(BlockStateProperties.RAIL_SHAPE,
-                                road.getAxis() == Direction.Axis.X ? net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST
-                                        : net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH));
-                        var mast = c.relative(side, 3);
-                        int high = Math.min(6, headroom - 2);
-                        for (int k = 0; k < high; k++) set(level, mast.above(k), s(Blocks.STRIPPED_SPRUCE_LOG));
-                        for (int k = 1; k <= 3; k++) set(level, mast.above(high - 1).relative(side.getOpposite(), k),
-                                s(Blocks.STRIPPED_SPRUCE_LOG).setValue(RotatedPillarBlock.AXIS, side.getAxis()));
-                        var hook = mast.relative(side.getOpposite(), 2).above(high - 2);
-                        for (int k = 0; k < 2; k++) if (hook.getY() - k > c.getY() + 1) set(level, hook.below(k), s(Blocks.CHAIN));
-                        chest(level, c.relative(side.getOpposite(), 3), side, habitat, "smithy", random);
-                        barrel(level, c.relative(side.getOpposite(), 3).relative(road), habitat, "store", random);
-                        set(level, c.relative(side.getOpposite(), 4), s(Blocks.SCAFFOLDING));
-                    }
+                    case 2 -> diggings(level, habitat, c, headroom, road, random, Blocks.IRON_ORE, Blocks.GOLD_ORE, Blocks.COPPER_ORE, Blocks.COAL_ORE,
+                            Blocks.STONE, Blocks.TUFF, Blocks.IRON_ORE);
                     case 3 -> {
                         // The hoard, behind bars.
                         ring(level, c, 2.6, 3.5, pos -> {
@@ -295,9 +278,166 @@ final class CavernPlaces {
         }
     }
 
+    /**
+     * A robot of tuff and brick as high as a house, on its two legs: a boiler with a lit furnace in its belly, the empty
+     * seat on top, an anvil for a fist and a stack on its back. An unfinished one has no left arm and no fire.
+     */
+    static void colossus(ServerLevel level, BlockPos foot, Direction facing, boolean finished, RandomSource random) {
+        var side = facing.getClockWise();
+        var back = facing.getOpposite();
+        Block[] plates = finished ? new Block[]{Blocks.POLISHED_TUFF, Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.CHISELED_TUFF}
+                : new Block[]{Blocks.TUFF, Blocks.POLISHED_TUFF, Blocks.COBBLED_DEEPSLATE};
+        for (int sign : new int[]{-1, 1}) {
+            for (int h = 0; h < 3; h++) set(level, foot.relative(side, sign).above(h), s(h == 1 ? Blocks.CHISELED_TUFF_BRICKS : Blocks.POLISHED_DEEPSLATE));
+            set(level, foot.relative(side, sign).relative(facing), s(Blocks.POLISHED_DEEPSLATE_STAIRS).setValue(StairBlock.FACING, back));
+        }
+        for (int h = 3; h < 7; h++) for (int w = -2; w <= 2; w++) for (int d = -2; d <= 1; d++) {
+            boolean corner = Math.abs(w) == 2 && (d == -2 || d == 1);
+            boolean seat = h == 6 && Math.abs(w) < 2 && d > -2 && d < 1;
+            if (corner || seat) continue;
+            set(level, foot.relative(side, w).relative(facing, d).above(h), s(h == 3 ? Blocks.BRICKS : plates[random.nextInt(plates.length)]));
+        }
+        set(level, foot.relative(facing).above(4), s(Blocks.BLAST_FURNACE).setValue(HorizontalDirectionalBlock.FACING, facing).setValue(BlockStateProperties.LIT, finished));
+        for (int sign : new int[]{-1, 1}) set(level, foot.relative(facing).relative(side, sign).above(5), s(Blocks.WAXED_COPPER_BULB).setValue(BlockStateProperties.LIT, true));
+        set(level, foot.above(6), s(Blocks.DARK_OAK_STAIRS).setValue(StairBlock.FACING, back));
+        for (int sign : new int[]{-1, 1}) {
+            if (!finished && sign < 0) continue;
+            var arm = foot.relative(side, sign * 3);
+            for (int h = 3; h < 6; h++) set(level, arm.above(h), s(h == 5 ? Blocks.CHISELED_TUFF_BRICKS : Blocks.POLISHED_TUFF_WALL));
+            if (sign > 0) set(level, arm.above(2), s(Blocks.DAMAGED_ANVIL).setValue(HorizontalDirectionalBlock.FACING, side));
+            else set(level, arm.above(2), s(Blocks.LIGHTNING_ROD).setValue(BlockStateProperties.FACING, Direction.DOWN));
+        }
+        if (finished) RaceHouses.stack(level, foot.relative(back, 3), foot.getY() + 4, foot.getY() + 8);
+        else set(level, foot.relative(back, 3).above(4), s(Blocks.WAXED_EXPOSED_COPPER_GRATE));
+    }
+
+    /** A crack that lets out the steam of the deep: a cone of basalt that smokes. */
+    static void vent(ServerLevel level, BlockPos foot, RandomSource random) {
+        ring(level, foot, 0, 1.5, pos -> {
+            if (!level.getBlockState(pos).isAir() || !level.getBlockState(pos.below()).isSolid()) return;
+            set(level, pos, s(pos.equals(foot) || random.nextInt(3) > 0 ? Blocks.SMOOTH_BASALT : Blocks.BASALT));
+        });
+        set(level, foot.above(), s(Blocks.CAMPFIRE));
+        for (var d : Direction.Plane.HORIZONTAL) {
+            if (random.nextInt(3) > 0 && level.getBlockState(foot.relative(d)).isSolid() && level.getBlockState(foot.relative(d).above()).isAir()) {
+                set(level, foot.relative(d).above(), s(Blocks.COBBLED_DEEPSLATE_WALL));
+            }
+        }
+    }
+
+    /** The diggings: a face of ore, rails, a crane and crates. */
+    private static void diggings(ServerLevel level, Culture.Habitat habitat, BlockPos c, int headroom, Direction road, RandomSource random, Block... ores) {
+        var back = road.getOpposite();
+        var side = road.getClockWise();
+        ring(level, c.relative(back, 3), 0, 2.6, pos -> {
+            int up = 1 + random.nextInt(3);
+            for (int k = 0; k < up; k++) set(level, pos.above(k), s(ores[random.nextInt(ores.length)]));
+        });
+        for (int k = -1; k <= 4; k++) set(level, c.relative(road, k), s(Blocks.RAIL).setValue(BlockStateProperties.RAIL_SHAPE,
+                road.getAxis() == Direction.Axis.X ? RailShape.EAST_WEST
+                        : RailShape.NORTH_SOUTH));
+        var mast = c.relative(side, 3);
+        int high = Math.min(6, headroom - 2);
+        for (int k = 0; k < high; k++) set(level, mast.above(k), s(Blocks.STRIPPED_SPRUCE_LOG));
+        for (int k = 1; k <= 3; k++) set(level, mast.above(high - 1).relative(side.getOpposite(), k),
+                s(Blocks.STRIPPED_SPRUCE_LOG).setValue(RotatedPillarBlock.AXIS, side.getAxis()));
+        var hook = mast.relative(side.getOpposite(), 2).above(high - 2);
+        for (int k = 0; k < 2; k++) if (hook.getY() - k > c.getY() + 1) set(level, hook.below(k), s(Blocks.CHAIN));
+        chest(level, c.relative(side.getOpposite(), 3), side, habitat, "smithy", random);
+        barrel(level, c.relative(side.getOpposite(), 3).relative(road), habitat, "store", random);
+        set(level, c.relative(side.getOpposite(), 4), s(Blocks.SCAFFOLDING));
+    }
+
+    /** The places of the gnomes. */
+    private static void workshop(ServerLevel level, CavernLook look, Culture.Habitat habitat, int kind, BlockPos c, int radius, int headroom,
+                                 Direction road, RandomSource random) {
+        var back = road.getOpposite();
+        var side = road.getClockWise();
+        switch (kind) {
+            case 0 -> {
+                // A robot far too big, that nobody has finished: its frame, its ladder and its tools.
+                ring(level, c, 0, radius, pos -> set(level, pos.below(), s(random.nextInt(3) == 0 ? Blocks.COBBLESTONE : Blocks.GRAVEL)));
+                colossus(level, c.relative(back), road, false, random);
+                int high = Math.min(8, headroom - 2);
+                for (int sign : new int[]{-1, 1}) {
+                    for (int h = 0; h < high; h++) set(level, c.relative(side, sign * 4).above(h), s(Blocks.DARK_OAK_FENCE));
+                    set(level, c.relative(side, sign * 4).above(high), s(Blocks.LANTERN));
+                }
+                for (int k = -3; k <= 3; k++) set(level, c.relative(side, k).relative(back, 3).above(3), s(Blocks.DARK_OAK_PLANKS));
+                for (int k : new int[]{-3, 3}) for (int h = 0; h < 3; h++) set(level, c.relative(side, k).relative(back, 3).above(h), s(Blocks.DARK_OAK_FENCE));
+                chest(level, c.relative(road, 3).relative(side, 2), road, habitat, "smithy", random);
+                set(level, c.relative(road, 3).relative(side, -2), s(Blocks.SMITHING_TABLE));
+                barrel(level, c.relative(road, 3).relative(side, -3), habitat, "store", random);
+            }
+            case 1 -> {
+                // The great boiler that drives the village, its stack going up through the roof of the cave.
+                ring(level, c, 0, 3.4, pos -> set(level, pos.below(), s(Blocks.BRICKS)));
+                ring(level, c, 0, 2.4, pos -> set(level, pos, s(Blocks.BRICKS)));
+                for (var d : Direction.Plane.HORIZONTAL) {
+                    set(level, c.relative(d, 2), s(Blocks.BLAST_FURNACE).setValue(HorizontalDirectionalBlock.FACING, d).setValue(BlockStateProperties.LIT, true));
+                }
+                for (int h = 1; h < 6; h++) {
+                    int up = h;
+                    ring(level, c, 0, 2.4, pos -> set(level, pos.above(up), s(up == 1 || up == 5 ? Blocks.POLISHED_DEEPSLATE : Blocks.BRICKS)));
+                }
+                ring(level, c, 0, 1.5, pos -> set(level, pos.above(6), s(Blocks.DEEPSLATE_TILES)));
+                for (int h = 7; h < headroom; h++) set(level, c.above(h), s(h % 4 == 3 ? Blocks.POLISHED_DEEPSLATE : Blocks.BRICKS));
+                // Pipes that go down into the ground, towards the houses.
+                for (int sign : new int[]{-1, 1}) {
+                    set(level, c.relative(side, sign * 3).above(3), s(Blocks.LIGHTNING_ROD).setValue(BlockStateProperties.FACING, side));
+                    set(level, c.relative(side, sign * 4).above(3), s(Blocks.WAXED_COPPER_BULB).setValue(BlockStateProperties.LIT, true));
+                    for (int h = 0; h < 3; h++) set(level, c.relative(side, sign * 4).above(h), s(Blocks.LIGHTNING_ROD));
+                }
+                chest(level, c.relative(back, 4), back, habitat, "treasure", random);
+            }
+            case 2 -> {
+                // The heap where every robot begins, picked clean long ago, and the crane that sorts it.
+                Block[] junk = {Blocks.COBBLED_DEEPSLATE, Blocks.GRAVEL, Blocks.TUFF, Blocks.COBBLESTONE, Blocks.SMOOTH_BASALT, Blocks.COBBLED_DEEPSLATE, Blocks.TUFF};
+                Block[] loose = {Blocks.DAMAGED_ANVIL, Blocks.IRON_BARS, Blocks.LIGHTNING_ROD, Blocks.WAXED_OXIDIZED_COPPER_GRATE, Blocks.CHAIN};
+                ring(level, c.relative(back), 0, 3.4, pos -> {
+                    double far = Math.sqrt(pos.distSqr(c.relative(back)));
+                    int high = Math.max(1, (int) Math.round(4 - far * 1.05 + random.nextDouble() * 0.8));
+                    for (int h = 0; h < high; h++) set(level, pos.above(h), s(junk[random.nextInt(junk.length)]));
+                    if (random.nextInt(4) == 0) set(level, pos.above(high), s(loose[random.nextInt(loose.length)]));
+                });
+                var mast = c.relative(side, 4);
+                int top = Math.min(8, headroom - 2);
+                for (int h = 0; h < top; h++) set(level, mast.above(h), s(h == 0 ? Blocks.COBBLESTONE : Blocks.STRIPPED_DARK_OAK_LOG));
+                for (int k = -1; k <= 3; k++) {
+                    set(level, mast.relative(side.getOpposite(), k).above(top), s(Blocks.STRIPPED_DARK_OAK_LOG).setValue(RotatedPillarBlock.AXIS, side.getAxis()));
+                }
+                set(level, mast.relative(side.getOpposite(), 3).above(top - 1), s(Blocks.CHAIN));
+                set(level, mast.relative(side.getOpposite(), 3).above(top - 2), s(Blocks.WAXED_COPPER_GRATE));
+                barrel(level, c.relative(road, 3), habitat, "store", random);
+                chest(level, c.relative(road, 3).relative(side.getOpposite()), road, habitat, "smithy", random);
+            }
+            case 3 -> {
+                // A little railway around the tank that feeds its engines.
+                ring(level, c, 0, radius, pos -> set(level, pos.below(), s(Blocks.GRAVEL)));
+                for (int dx = -4; dx <= 4; dx++) for (int dz = -3; dz <= 3; dz++) {
+                    boolean onX = Math.abs(dz) == 3, onZ = Math.abs(dx) == 4;
+                    if (!onX && !onZ) continue;
+                    var shape = onX && onZ ? dz < 0 ? dx < 0 ? RailShape.SOUTH_EAST : RailShape.SOUTH_WEST : dx < 0 ? RailShape.NORTH_EAST : RailShape.NORTH_WEST
+                            : onX ? RailShape.EAST_WEST : RailShape.NORTH_SOUTH;
+                    set(level, c.offset(dx, 0, dz), s(Blocks.RAIL).setValue(BlockStateProperties.RAIL_SHAPE, shape));
+                }
+                for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-1, 1}) for (int h = 0; h < 4; h++) set(level, c.offset(dx, h, dz), s(Blocks.DARK_OAK_FENCE));
+                for (int h = 4; h < 8; h++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                    boolean shell = h == 4 || h == 7 || dx != 0 || dz != 0;
+                    set(level, c.offset(dx, h, dz), s(shell ? h == 6 ? Blocks.POLISHED_TUFF : Blocks.BRICKS : Blocks.WATER));
+                }
+                for (int h = 1; h < 4; h++) set(level, c.above(h), s(Blocks.LIGHTNING_ROD));
+                chest(level, c, road, habitat, "store", random);
+            }
+            case 4 -> diggings(level, habitat, c, headroom, road, random, Blocks.COAL_ORE, Blocks.COPPER_ORE, look.rock()[0], Blocks.COAL_ORE, look.rock()[1], look.rock()[0]);
+            default -> forge(level, look, habitat, c, headroom, road, random);
+        }
+    }
+
     private static void forge(ServerLevel level, CavernLook look, Culture.Habitat habitat, BlockPos c, int headroom, Direction road, RandomSource random) {
         var back = road.getOpposite();
         var side = road.getClockWise();
+        var trim = habitat == Culture.Habitat.WORKSHOP ? Blocks.BRICKS : Blocks.WAXED_CUT_COPPER;
         // A basin of lava under a hood that goes up into the ceiling; anvils and tanks around it.
         var fire = c.relative(back);
         ring(level, fire, 0, 1.5, pos -> {
@@ -308,10 +448,10 @@ final class CavernPlaces {
         ring(level, fire, 2.7, 2.9, pos -> {
             for (int h = 1; h < 4; h++) set(level, pos.above(h), s(Blocks.POLISHED_DEEPSLATE_WALL));
         });
-        ring(level, fire, 0, 2.9, pos -> set(level, pos.above(4), s(Math.sqrt(pos.distSqr(fire)) < 1.1 ? Blocks.AIR : Blocks.WAXED_CUT_COPPER)));
+        ring(level, fire, 0, 2.9, pos -> set(level, pos.above(4), s(Math.sqrt(pos.distSqr(fire)) < 1.1 ? Blocks.AIR : trim)));
         for (int h = 5; h < headroom; h++) {
             int up = h;
-            ring(level, fire, 0.9, 1.5, pos -> set(level, pos.above(up), s(up % 4 == 1 ? Blocks.WAXED_CUT_COPPER : Blocks.DEEPSLATE_BRICKS)));
+            ring(level, fire, 0.9, 1.5, pos -> set(level, pos.above(up), s(up % 4 == 1 ? trim : Blocks.DEEPSLATE_BRICKS)));
         }
         for (int sign : new int[]{-1, 1}) {
             set(level, c.relative(road, 3).relative(side, sign * 2), s(Blocks.ANVIL).setValue(HorizontalDirectionalBlock.FACING, side));
@@ -494,6 +634,28 @@ final class CavernPlaces {
                     for (int k = -2; k <= 2; k++) for (int w = -1; w <= 1; w++) set(level, c.offset(k, 3, w), s(Blocks.SMOOTH_STONE));
                     set(level, c.offset(3, 3, 0), s(Blocks.POLISHED_DEEPSLATE_STAIRS).setValue(StairBlock.FACING, Direction.WEST).setValue(StairBlock.HALF, Half.TOP));
                     set(level, c.offset(-2, 4, 0), s(Blocks.LANTERN));
+                } else {
+                    brazier(level, look, c, Blocks.CAMPFIRE);
+                }
+            }
+            case WORKSHOP -> {
+                if (kind == 1) {
+                    ring(level, c, 0, 3.4, pos -> set(level, pos, s(look.plazaRing())));
+                    colossus(level, c.above(), Direction.from2DDataValue(random.nextInt(4)), true, random);
+                } else if (kind == 2) {
+                    // The steam clock.
+                    ring(level, c, 0, 2.4, pos -> set(level, pos, s(look.plazaRing())));
+                    for (int h = 1; h < 9; h++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                        boolean corner = dx != 0 && dz != 0;
+                        if (h == 8 && corner) continue;
+                        set(level, c.offset(dx, h, dz), s(corner ? Blocks.POLISHED_DEEPSLATE : h == 6 ? Blocks.OCHRE_FROGLIGHT : h % 3 == 0 ? Blocks.CHISELED_TUFF_BRICKS : Blocks.BRICKS));
+                    }
+                    for (var d : Direction.Plane.HORIZONTAL) {
+                        // Hands over each face, and the lamps that light them.
+                        set(level, c.relative(d, 2).above(6), s(Blocks.LIGHTNING_ROD));
+                        set(level, c.relative(d, 2).above(1), s(Blocks.WAXED_COPPER_BULB).setValue(BlockStateProperties.LIT, true));
+                    }
+                    RaceHouses.stack(level, c, c.getY() + 8, c.getY() + 11);
                 } else {
                     brazier(level, look, c, Blocks.CAMPFIRE);
                 }

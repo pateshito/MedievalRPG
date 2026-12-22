@@ -207,23 +207,24 @@ final class RaceHouses {
                             of(Blocks.PURPUR_BLOCK, Blocks.PURPUR_STAIRS), of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS),
                             Blocks.MAGENTA_STAINED_GLASS_PANE, Blocks.CRIMSON_TRAPDOOR, Feature.CRYSTALS));
             case WORKSHOP -> List.of(
-                    // Gnomes: low houses of brick and patched copper, each with its steam stacks and pipes.
+                    // Gnomes: low houses of brick, tuff and slate, each with its steam stacks and pipes. Copper only in what
+                    // cannot be melted down again (shutters, pipes, lamps), or people would mine the houses for robot parts.
                     new Design(Roof.VAULT, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE), Blocks.POLISHED_TUFF,
-                            Blocks.POLISHED_TUFF_STAIRS, Blocks.WAXED_EXPOSED_CHISELED_COPPER, Blocks.STRIPPED_DARK_OAK_LOG,
-                            of(Blocks.WAXED_CUT_COPPER, Blocks.WAXED_CUT_COPPER_STAIRS), of(Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.WAXED_EXPOSED_CUT_COPPER_STAIRS),
+                            Blocks.POLISHED_TUFF_STAIRS, Blocks.POLISHED_BASALT, Blocks.STRIPPED_DARK_OAK_LOG,
+                            of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS), of(Blocks.TUFF_BRICKS, Blocks.TUFF_BRICK_STAIRS),
                             Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.WAXED_COPPER_TRAPDOOR, Feature.STACKS, Feature.PIPES),
-                    new Design(Roof.GABLE, of(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.OAK_PLANKS), Blocks.COBBLESTONE,
-                            Blocks.COBBLESTONE_STAIRS, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_LOG,
-                            of(Blocks.WAXED_WEATHERED_CUT_COPPER, Blocks.WAXED_WEATHERED_CUT_COPPER_STAIRS), of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS),
-                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR, Feature.STACKS, Feature.FLOWERS),
+                    new Design(Roof.GABLE, of(Blocks.MUD_BRICKS, Blocks.MUD_BRICKS, Blocks.PACKED_MUD), Blocks.COBBLED_DEEPSLATE,
+                            Blocks.COBBLED_DEEPSLATE_STAIRS, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_LOG,
+                            of(Blocks.BRICKS, Blocks.BRICK_STAIRS), of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS),
+                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR, Feature.STACKS, Feature.BANNERS),
                     new Design(Roof.CONE, of(Blocks.TUFF_BRICKS, Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF), Blocks.BRICKS,
-                            Blocks.BRICK_STAIRS, Blocks.WAXED_CHISELED_COPPER, Blocks.WAXED_CUT_COPPER,
-                            of(Blocks.WAXED_EXPOSED_CUT_COPPER), of(Blocks.WAXED_CUT_COPPER),
-                            Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.SPRUCE_TRAPDOOR, Feature.STACKS, Feature.PIPES, Feature.FLOWERS),
-                    new Design(Roof.HIP, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.WAXED_WEATHERED_CUT_COPPER), Blocks.COBBLESTONE,
-                            Blocks.COBBLESTONE_STAIRS, Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_DARK_OAK_LOG,
-                            of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS), of(Blocks.WAXED_CUT_COPPER, Blocks.WAXED_CUT_COPPER_STAIRS),
-                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.WAXED_EXPOSED_COPPER_TRAPDOOR, Feature.STACKS, Feature.PIPES, Feature.BANNERS));
+                            Blocks.BRICK_STAIRS, Blocks.CHISELED_TUFF_BRICKS, Blocks.POLISHED_TUFF,
+                            of(Blocks.BRICKS), of(Blocks.POLISHED_GRANITE),
+                            Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.DARK_OAK_TRAPDOOR, Feature.STACKS, Feature.PIPES),
+                    new Design(Roof.HIP, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.POLISHED_GRANITE), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.POLISHED_DEEPSLATE, Blocks.STRIPPED_DARK_OAK_LOG,
+                            of(Blocks.TUFF_BRICKS, Blocks.TUFF_BRICK_STAIRS), of(Blocks.POLISHED_GRANITE, Blocks.POLISHED_GRANITE_STAIRS),
+                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.DARK_OAK_TRAPDOOR, Feature.STACKS, Feature.PIPES, Feature.BANNERS));
             case TOWNS -> List.of(
                     // Humans: timber frames with plaster, brick and stone, under tiled roofs.
                     new Design(Roof.GABLE, of(Blocks.WHITE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CALCITE), Blocks.COBBLESTONE,
@@ -794,7 +795,7 @@ final class RaceHouses {
             }
         }
         if (design.has(Feature.STACKS)) {
-            // Copper stacks up the back wall, of different heights, all smoking.
+            // Brick stacks up the back wall, of different heights, all smoking.
             for (int sign : new int[]{-1, 1}) {
                 if (sign > 0 && (width(room) < 8 || random.nextBoolean())) continue;
                 int up = peak + 1 + random.nextInt(3);
@@ -887,10 +888,10 @@ final class RaceHouses {
         }
     }
 
-    /** A copper stack with a fire in its mouth, from {@code from} to {@code top}. */
+    /** A brick stack with a fire in its mouth, from {@code from} to {@code top}. */
     static void stack(ServerLevel level, BlockPos foot, int from, int top) {
         for (int y = from; y <= top; y++) {
-            set(level, foot.atY(y), b(y <= from + 1 ? Blocks.BRICKS : (y - from) % 4 == 0 ? Blocks.WAXED_CHISELED_COPPER : Blocks.WAXED_EXPOSED_CUT_COPPER));
+            set(level, foot.atY(y), b((y - from) % 4 == 3 ? Blocks.POLISHED_TUFF : Blocks.BRICKS));
         }
         set(level, foot.atY(top + 1), Blocks.CAMPFIRE.defaultBlockState());
         for (var d : Direction.Plane.HORIZONTAL) {

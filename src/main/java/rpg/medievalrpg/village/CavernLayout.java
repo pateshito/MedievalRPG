@@ -29,7 +29,7 @@ import static rpg.medievalrpg.village.StarterVillagePlan.Role;
  *
  * <p>Everything is planned on a {@link CavernPlan} first, so a site that does not fit is given up with nothing changed.
  * The way in depends on the culture: a gate and a great stair in a mountain side for dwarves, a tunnel from a mound for
- * goblins, and for dark elves a stair winding down a shaft and around a pillar into the open cave.
+ * goblins, a mine head for gnomes, and for dark elves a stair winding down a shaft and around a pillar into the open cave.
  */
 final class CavernLayout {
     private final ServerLevel level;
@@ -108,7 +108,11 @@ final class CavernLayout {
                     headroom(place.centre), place.road, random));
         }
         jobs.add(this::lamps);
-        jobs.add(shaft != null ? this::spiral : habitat == Culture.Habitat.HOLD ? this::gatehouse : this::mound);
+        jobs.add(shaft != null ? this::spiral : switch (habitat) {
+            case HOLD -> this::gatehouse;
+            case WORKSHOP -> this::mineHead;
+            default -> this::mound;
+        });
         return new Works<>(level, jobs, () -> built(base, buildings));
     }
 
@@ -140,9 +144,10 @@ final class CavernLayout {
         int tallest = switch (habitat) {
             case HOLD -> 21 + random.nextInt(7);
             case WARREN -> 13 + random.nextInt(5);
+            case WORKSHOP -> 18 + random.nextInt(7);
             default -> 24 + random.nextInt(8);
         };
-        int climb = habitat == Culture.Habitat.CAVERN ? 6 : 44;
+        int climb = habitat == Culture.Habitat.CAVERN ? 6 : habitat == Culture.Habitat.WORKSHOP ? 54 : 44;
         plan = new CavernPlan(cx, cz, base, (int) (r * 1.25) + climb, tallest, ground::bed, random);
         plots = new ArrayList<>();
         places = new ArrayList<>();
@@ -231,7 +236,8 @@ final class CavernLayout {
      * hold, to the height of its gate and then level). Other cultures try every side.
      */
     private boolean planTunnel(Direction out, BlockPos gate) {
-        tunnelHalf = habitat == Culture.Habitat.HOLD ? 2 : 1;
+        // Wide enough for the robots of the gnomes.
+        tunnelHalf = habitat == Culture.Habitat.HOLD || habitat == Culture.Habitat.WORKSHOP ? 2 : 1;
         var sides = new ArrayList<Direction>();
         if (out != null) sides.add(out);
         else Direction.Plane.HORIZONTAL.forEach(sides::add);
@@ -336,14 +342,16 @@ final class CavernLayout {
 
     /** A river across the cavern beside the plaza, and maybe a pond in one of the lobes. */
     private void planRiver(double r) {
-        lava = habitat == Culture.Habitat.HOLD && random.nextInt(5) < 3;
+        // The gnomes settle where there is lava to heat their boilers.
+        boolean furnace = habitat == Culture.Habitat.WORKSHOP;
+        lava = furnace || habitat == Culture.Habitat.HOLD && random.nextInt(5) < 3;
         double angle = random.nextDouble() * Math.PI, nx = Math.cos(angle), nz = Math.sin(angle);
         double offset = (plazaRadius + 7 + random.nextInt(6)) * (random.nextBoolean() ? 1 : -1);
         double breadth = 1.8 + random.nextDouble() * 1.6;
-        boolean river = random.nextInt(6) > 0;
+        boolean river = furnace || random.nextInt(6) > 0;
         var ponds = new ArrayList<double[]>();
         for (var lobe : plan.lobes) {
-            if (ponds.size() < 2 && Math.hypot(lobe[0] - plan.cx, lobe[1] - plan.cz) > plazaRadius + 12 && random.nextInt(4) == 0) {
+            if (ponds.size() < 2 && Math.hypot(lobe[0] - plan.cx, lobe[1] - plan.cz) > plazaRadius + 12 && random.nextInt(furnace ? 2 : 4) == 0) {
                 ponds.add(new double[]{lobe[0], lobe[1], 4 + random.nextDouble() * 3});
             }
         }
@@ -443,7 +451,7 @@ final class CavernLayout {
         order.sort(Comparator.comparingInt(role -> role == Role.HOME ? 2 : role == Role.FARM ? 1 : 0));
         int digging = switch (habitat) {
             case HOLD -> 45;
-            case WARREN -> 30;
+            case WARREN, WORKSHOP -> 30;
             default -> 18;
         };
         long civic = roles.stream().filter(role -> role != Role.HOME).count(), homes = roles.size() - civic;
@@ -500,6 +508,8 @@ final class CavernLayout {
             for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
                 int i = plan.at(x, z);
                 if (i < 0 || plan.busy[i] || plan.road[i] || plan.fluid[i] > 0) return false;
+                // Lava sets fire to the wood near it.
+                if (habitat == Culture.Habitat.WORKSHOP && nearFluid(x, z, 3)) return false;
                 boolean before = switch (room.front()) {
                     case NORTH -> z < room.z0();
                     case SOUTH -> z > room.z1();
@@ -636,7 +646,18 @@ final class CavernLayout {
 
     // ---- building it
 
+    /** How far from the middle the noise has to be for a vein: the higher, the fewer. */
+    private static final double VEIN = 0.72;
+
     private Block rockAt(int x, int y, int z) {
+        if (habitat == Culture.Habitat.WORKSHOP) {
+            // Whole veins, not loose stones: they are the reason to live here.
+            double vein = plan.patch(x + y * 2 + 700, z - y * 2, 7);
+            if (Math.abs(vein) > VEIN && random.nextInt(4) > 0) {
+                if (vein > 0) return y < 0 ? Blocks.DEEPSLATE_COAL_ORE : Blocks.COAL_ORE;
+                return y < 0 ? Blocks.DEEPSLATE_COPPER_ORE : Blocks.COPPER_ORE;
+            }
+        }
         if (random.nextInt(60) == 0) return look.speck()[random.nextInt(look.speck().length)];
         double v = plan.patch(x + y * 3, z - y * 2, 11) + (random.nextDouble() - 0.5) * 0.35;
         return pick(look.rock(), v);
@@ -723,6 +744,8 @@ final class CavernLayout {
         if (first == Blocks.POLISHED_TUFF) return Blocks.TUFF_BRICK_STAIRS;
         if (first == Blocks.DEEPSLATE_BRICKS) return Blocks.DEEPSLATE_BRICK_STAIRS;
         if (first == Blocks.STONE_BRICKS) return Blocks.STONE_BRICK_STAIRS;
+        if (first == Blocks.BRICKS) return Blocks.BRICK_STAIRS;
+        if (first == Blocks.TUFF_BRICKS) return Blocks.TUFF_BRICK_STAIRS;
         if (first == Blocks.DIRT_PATH || first == Blocks.OAK_PLANKS) return Blocks.OAK_STAIRS;
         if (first == Blocks.MUD_BRICKS) return Blocks.MUD_BRICK_STAIRS;
         if (first == Blocks.DEEPSLATE_TILES) return Blocks.DEEPSLATE_TILE_STAIRS;
@@ -758,16 +781,16 @@ final class CavernLayout {
                 set(level, x, y - 1, z, look.deck().defaultBlockState());
                 set(level, x, y, z, look.rail().defaultBlockState());
                 if (Math.floorMod(x * 3 + z, 4) == 0) set(level, x, y + 1, z, look.lantern().defaultBlockState());
-            } else if (lava && plan.fluid[i] == 0 && !plan.busy[i] && nearFluid(x, z)) {
+            } else if (lava && plan.fluid[i] == 0 && !plan.busy[i] && nearFluid(x, z, 1)) {
                 // A curb, so nobody walks into the lava.
                 set(level, x, y, z, look.rail().defaultBlockState());
             }
         }
     }
 
-    private boolean nearFluid(int x, int z) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
+    private boolean nearFluid(int x, int z, int reach) {
+        for (int dx = -reach; dx <= reach; dx++) {
+            for (int dz = -reach; dz <= reach; dz++) {
                 int near = plan.at(x + dx, z + dz);
                 if (near >= 0 && plan.open[near] && plan.fluid[near] > 0) return true;
             }
@@ -997,7 +1020,8 @@ final class CavernLayout {
                 }
             }
             default -> {
-                if (big) CavernPlaces.outcrop(level, look, pos, random);
+                if (big && habitat == Culture.Habitat.WORKSHOP && random.nextInt(3) == 0) CavernPlaces.vent(level, pos, random);
+                else if (big) CavernPlaces.outcrop(level, look, pos, random);
                 else if (random.nextInt(lush > 0 ? 9 : 24) == 0) {
                     int kind = random.nextInt(5);
                     if (kind == 0) set(level, pos, look.rock()[random.nextInt(look.rock().length)].defaultBlockState());
@@ -1183,30 +1207,136 @@ final class CavernLayout {
         return plan.ceiling[i] - plan.floor[i];
     }
 
-    /** The goblins' door: a grassy mound with a round doorway, a crooked chimney and toadstools. */
-    private void mound() {
-        forecourt(1, 3);
+    /** A mound {@code tall} blocks high over the end of the tunnel; {@code skin} covers it, told whether the tunnel runs below. */
+    private void hump(double tall, double breadth, Block fill, java.util.function.BiFunction<BlockPos, Boolean, Block> skin, Block... plants) {
         var middle = fromMouth(-5, 0);
         for (int dx = -11; dx <= 11; dx++) {
             for (int dz = -11; dz <= 11; dz++) {
                 int ahead = dx * outward.getStepX() + dz * outward.getStepZ();
                 if (ahead > 5) continue;
                 double d = Math.hypot(dx, dz);
-                int top = mouth.getY() + (int) Math.round(8.5 - d * d / 13.0 + plan.patch(dx, dz, 5) * 0.7);
+                int top = mouth.getY() + (int) Math.round(tall - d * d / breadth + plan.patch(dx, dz, 5) * 0.7);
                 int x = middle.getX() + dx, z = middle.getZ() + dz, g = ground.bed(x, z), cell = plan.at(x, z);
                 if (g == GroundMap.WET) continue;
                 boolean way = cell >= 0 && plan.open[cell];
+                var cover = skin.apply(new BlockPos(x, g - 1, z), way);
                 RaceHouses.clearColumn(level, x, z, Math.max(g, mouth.getY()));
                 for (int y = g; y < top; y++) {
                     if (way && y < plan.ceiling[cell]) continue;
-                    set(level, x, y, z, (y == top - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState());
+                    set(level, x, y, z, (y == top - 1 ? cover : fill).defaultBlockState());
                 }
-                if (top > g && random.nextInt(6) == 0 && level.getBlockState(new BlockPos(x, top, z)).isAir()) {
-                    Block[] plants = {Blocks.SHORT_GRASS, Blocks.RED_MUSHROOM, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY};
+                if (plants.length > 0 && top > g && random.nextInt(6) == 0 && level.getBlockState(new BlockPos(x, top, z)).isAir()) {
                     set(level, x, top, z, plants[random.nextInt(plants.length)].defaultBlockState());
                 }
             }
         }
+    }
+
+    /**
+     * The gnomes' door: a mine. A brick portal in a rise of the ground, wide enough for a robot, with the winding tower on
+     * top, rails coming out and the waste of the diggings beside them. Over the town, the chimneys of its boilers.
+     */
+    private void mineHead() {
+        forecourt(3, 5);
+        hump(9.5, 13, look.rock()[0], (at, way) -> {
+            // The same ground as around it, but sand would fall into the tunnel.
+            var block = level.getBlockState(at).getBlock();
+            if (way && block == Blocks.RED_SAND) return Blocks.RED_SANDSTONE;
+            if (way && block == Blocks.SAND) return Blocks.SANDSTONE;
+            return level.getBlockState(at).isSolid() && !(way && block instanceof net.minecraft.world.level.block.FallingBlock) ? block : look.rock()[0];
+        });
+        int half = tunnelHalf + 3;
+        for (int back = 0; back <= 1; back++) {
+            for (int s = -half; s <= half; s++) {
+                int top = 8 - Math.max(0, Math.abs(s) - 3);
+                for (int up = -2; up < top; up++) {
+                    var pos = fromMouth(-back, s).above(up);
+                    if (Math.abs(s) <= tunnelHalf && up >= 0 && up < 5) {
+                        set(level, pos, Blocks.AIR.defaultBlockState());
+                        continue;
+                    }
+                    boolean frame = Math.abs(s) == tunnelHalf + 1 && up < 6 || up == 5 && Math.abs(s) <= tunnelHalf;
+                    var state = (frame ? Blocks.STRIPPED_DARK_OAK_LOG : up == top - 1 ? look.plazaRing() : Blocks.BRICKS).defaultBlockState();
+                    if (frame && up == 5) state = state.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, outward.getClockWise().getAxis());
+                    set(level, pos, state);
+                }
+            }
+        }
+        for (int s : new int[]{-2, 2}) set(level, fromMouth(1, s).above(4), RaceHouses.hangingLantern(look.lantern()));
+        for (int s : new int[]{-2, 2}) set(level, fromMouth(1, s).above(5), Blocks.DARK_OAK_SLAB.defaultBlockState());
+        for (int s : new int[]{-4, 4}) {
+            set(level, fromMouth(1, s).above(4), RaceHouses.banner(habitat, random)
+                    .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, outward));
+        }
+        windingTower(fromMouth(-4, 0));
+        for (int out = 1; out <= 5; out++) {
+            set(level, fromMouth(out, 0), Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.RAIL_SHAPE,
+                    outward.getAxis() == Direction.Axis.X ? net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST
+                            : net.minecraft.world.level.block.state.properties.RailShape.NORTH_SOUTH));
+        }
+        // What came out of the ground.
+        var heap = stand(fromMouth(5, 8));
+        Block[] waste = {Blocks.GRAVEL, look.rock()[0], Blocks.COBBLED_DEEPSLATE, look.rock()[1]};
+        CavernPlaces.ring(level, heap, 0, 3.2, pos -> {
+            var foot = stand(pos);
+            int high = Math.max(1, (int) Math.round(3.4 - Math.sqrt(pos.distSqr(heap)) + random.nextDouble() * 0.7));
+            for (int up = 0; up < high; up++) set(level, foot.above(up), waste[random.nextInt(waste.length)].defaultBlockState());
+        });
+        CavernPlaces.barrel(level, stand(fromMouth(4, -6)), habitat, "store", random);
+        chimneys();
+        hallOfTheStair();
+    }
+
+    /** Four legs leaning in over the portal and the wheel that hauls the cage. */
+    private void windingTower(BlockPos middle) {
+        int foot = mouth.getY() + 7, high = 7;
+        var side = outward.getClockWise();
+        for (int up = 0; up <= high; up++) {
+            int spread = up < 3 ? 2 : 1;
+            for (int a : new int[]{-spread, spread}) for (int b : new int[]{-spread, spread}) {
+                set(level, middle.relative(outward, a).relative(side, b).atY(foot + up), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState());
+            }
+            if (up != 3 && up != high) continue;
+            CavernPlaces.ring(level, middle.atY(foot + up), 0.5, 1.1, pos -> set(level, pos, Blocks.DARK_OAK_PLANKS.defaultBlockState()));
+        }
+        var hub = middle.atY(foot + high + 3);
+        for (int a = -2; a <= 2; a++) for (int up = -2; up <= 2; up++) {
+            double d = Math.hypot(a, up);
+            if (d > 2.4 || d > 0.5 && d < 1.7 && a != 0 && up != 0) continue;
+            set(level, hub.relative(outward, a).above(up), (d > 1.7 ? Blocks.POLISHED_DEEPSLATE : d < 0.5 ? look.glow() : Blocks.DARK_OAK_FENCE).defaultBlockState());
+        }
+        for (int up = 1; up < high; up++) {
+            var pos = middle.atY(foot + up);
+            if (level.getBlockState(pos).isAir()) set(level, pos, Blocks.CHAIN.defaultBlockState());
+        }
+    }
+
+    /** Smoking stacks on the ground above the cavern: with the mine head, all that shows of the town from outside. */
+    private void chimneys() {
+        var built = new ArrayList<BlockPos>();
+        for (int tries = 0; tries < 400 && built.size() < 6; tries++) {
+            int i = random.nextInt(plan.open.length);
+            if (!plan.open[i] || plan.wall[i] < 4) continue;
+            int x = plan.x(i), z = plan.z(i), g = ground.at(x, z);
+            if (g == GroundMap.WET || g != ground.bed(x, z) || g < plan.ceiling[i] + 2) continue;
+            var foot = new BlockPos(x, g, z);
+            if (foot.closerThan(mouth.atY(g), 20) || built.stream().anyMatch(other -> other.atY(g).closerThan(foot, 16))) continue;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                RaceHouses.clearColumn(level, x + dx, z + dz, g);
+                for (int y = g - 2; y < g + 2; y++) {
+                    set(level, x + dx, y, z + dz, (y == g + 1 && dx != 0 && dz != 0 ? look.rail() : look.plazaRing()).defaultBlockState());
+                }
+            }
+            RaceHouses.stack(level, foot, plan.ceiling[i], g + 6 + random.nextInt(4));
+            built.add(foot);
+        }
+    }
+
+    /** The goblins' door: a grassy mound with a round doorway, a crooked chimney and toadstools. */
+    private void mound() {
+        forecourt(1, 3);
+        var middle = fromMouth(-5, 0);
+        hump(8.5, 13, Blocks.DIRT, (at, way) -> Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.RED_MUSHROOM, Blocks.FERN, Blocks.DANDELION, Blocks.POPPY);
         // A round frame of logs set in a stone face.
         for (int s = -4; s <= 4; s++) {
             for (int up = -1; up <= 7; up++) {
@@ -1341,7 +1471,15 @@ final class CavernLayout {
         DevViews.look(centre.offset(plazaRadius - 1, 3, plazaRadius - 2), centre.above(3));
         var away = shaft != null ? opening.offset(-14, 9, -14)
                 : opening.relative(outward, 19).relative(outward.getClockWise(), 9).above(8);
-        DevViews.look(away, opening.above(3));
+        if (habitat == Culture.Habitat.WORKSHOP) {
+            // Hot lands have trees too: from wherever the mine head is best seen.
+            var spots = new ArrayList<BlockPos>();
+            for (int out = 14; out <= 26; out += 4) for (int s = -14; s <= 14; s += 7) for (int up = 6; up <= 22; up += 4) spots.add(fromMouth(out, s).above(up));
+            DevViews.best(level, spots, opening.above(6));
+            spots.clear();
+            for (int out = 20; out <= 40; out += 5) for (int s = -20; s <= 20; s += 10) spots.add(fromMouth(out, s).above(38));
+            DevViews.best(level, spots, new BlockPos((centre.getX() + opening.getX()) / 2, opening.getY(), (centre.getZ() + opening.getZ()) / 2));
+        } else DevViews.look(away, opening.above(3));
         for (int k = 0; k < plots.size(); k += Math.max(1, plots.size() / 5)) {
             var room = plots.get(k).room;
             DevViews.front(level, room);

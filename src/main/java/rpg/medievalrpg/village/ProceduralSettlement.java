@@ -69,9 +69,13 @@ public final class ProceduralSettlement {
         /** Blocks around a candidate that must be loaded to build there. */
         int loadRadius(Culture.Habitat habitat) {
             if (habitat == Culture.Habitat.TOWNS) return OrganicVillagePlan.RADIUS + 2;
-            // A cavern may grow by a third to fit its village; a warren also needs room for its tunnel.
+            // A cavern may grow by a third to fit its village; a tunnel to the surface also needs room.
             if (habitat.underground()) {
-                return (int) (CavernLayout.radius(this) * 1.4) + (habitat == Culture.Habitat.WARREN ? 34 : 10);
+                return (int) (CavernLayout.radius(this) * 1.4) + switch (habitat) {
+                    case WARREN -> 34;
+                    case WORKSHOP -> 46;
+                    default -> 10;
+                };
             }
             int base = this == STARTER ? 96 : 64;
             return habitat == Culture.Habitat.PEAK ? base + 40 : base;
@@ -392,10 +396,14 @@ public final class ProceduralSettlement {
                 yield new CavernLayout(level, culture.habitat(), ground, random).build(gate.getX(), gate.getZ(),
                         Math.max(gy - HOLD_DEPTH, level.getMinBuildHeight() + 12), CavernLayout.radius(size), inward.getOpposite(), gate, roles);
             }
-            case WARREN, CAVERN -> {
+            case WARREN, CAVERN, WORKSHOP -> {
                 int g0 = ground.at(candidate.x(), candidate.z());
                 if (g0 == GroundMap.WET) yield null;
-                int depth = culture.habitat() == Culture.Habitat.CAVERN ? 52 + random.nextInt(10) : 28;
+                int depth = switch (culture.habitat()) {
+                    case CAVERN -> 52 + random.nextInt(10);
+                    case WORKSHOP -> 34;
+                    default -> 28;
+                };
                 yield new CavernLayout(level, culture.habitat(), ground, random).build(candidate.x(), candidate.z(),
                         Math.max(level.getMinBuildHeight() + 12, g0 - depth), CavernLayout.radius(size), null, null, roles);
             }

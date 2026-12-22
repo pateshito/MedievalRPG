@@ -41,7 +41,7 @@ public final class SettlementTests {
         check(Culture.of(race("dwarf")).habitat() == Culture.Habitat.HOLD, "dwarves live inside mountains");
         check(Culture.of(race("goblin")).habitat() == Culture.Habitat.WARREN, "goblins live under the meadows");
         check(Culture.of(race("giant")).habitat() == Culture.Habitat.PEAK, "giants live on mountain tops");
-        check(Culture.of(race("gnome")).habitat() == Culture.Habitat.WORKSHOP, "gnomes live among their workshops");
+        check(Culture.of(race("gnome")).habitat() == Culture.Habitat.WORKSHOP && Culture.Habitat.WORKSHOP.underground(), "gnomes live in warm caverns");
         int human = Culture.of(race("human")).worldWeight(), elf = Culture.of(race("elf")).worldWeight();
         for (var culture : Culture.all().values()) {
             if (culture.race().equals(race("human")) || culture.race().equals(race("elf"))) continue;

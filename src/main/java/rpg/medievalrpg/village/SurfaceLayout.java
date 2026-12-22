@@ -26,7 +26,7 @@ import static rpg.medievalrpg.village.ProceduralRooms.set;
 import static rpg.medievalrpg.village.StarterVillagePlan.Role;
 
 /**
- * A village in the open: the elves' grove, the gnomes' workshops, the orcs' palisaded camp, the beastfolk lodges and, on a mountain top cut
+ * A village in the open: the elves' grove, the orcs' palisaded camp, the beastfolk lodges and, on a mountain top cut
  * flat, the giants' halls. A few winding streets leave a round plaza; houses line them, facing them, with places of the
  * culture in between. The ground is planned with the same map of heights as a cavern ({@link CavernPlan}): around the
  * plaza, the streets and the houses it is graded so that it never steps more than a block. Nothing is touched until the
@@ -583,7 +583,6 @@ final class SurfaceLayout {
             case GROVE -> look.road()[0] == Blocks.MOSSY_COBBLESTONE ? Blocks.MOSSY_COBBLESTONE_STAIRS : Blocks.POLISHED_DIORITE_STAIRS;
             case CAMP -> Blocks.SPRUCE_STAIRS;
             case LODGE -> Blocks.JUNGLE_STAIRS;
-            case WORKSHOP -> look.road()[0] == Blocks.TUFF_BRICKS ? Blocks.TUFF_BRICK_STAIRS : Blocks.BRICK_STAIRS;
             default -> Blocks.COBBLESTONE_STAIRS;
         };
     }
@@ -667,7 +666,6 @@ final class SurfaceLayout {
             case GROVE -> new Block[]{Blocks.ALLIUM, Blocks.LILY_OF_THE_VALLEY, Blocks.PINK_PETALS, Blocks.WHITE_TULIP, Blocks.CORNFLOWER, Blocks.FERN};
             case CAMP -> new Block[]{Blocks.DEAD_BUSH, Blocks.SHORT_GRASS, Blocks.FERN};
             case LODGE -> new Block[]{Blocks.FERN, Blocks.ORANGE_TULIP, Blocks.MOSS_CARPET, Blocks.DANDELION, Blocks.POPPY};
-            case WORKSHOP -> new Block[]{Blocks.SHORT_GRASS, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.SHORT_GRASS, Blocks.OXEYE_DAISY};
             default -> new Block[]{Blocks.FERN, Blocks.SHORT_GRASS, Blocks.AZURE_BLUET};
         };
         return plants[random.nextInt(plants.length)].defaultBlockState();

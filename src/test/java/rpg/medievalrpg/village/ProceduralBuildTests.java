@@ -175,7 +175,7 @@ public final class ProceduralBuildTests {
         var c = helper.absolutePos(new BlockPos(4, 1, 4)).above(90);
         for (var habitat : Culture.Habitat.values()) {
             if (habitat == Culture.Habitat.TOWNS) continue;
-            boolean under = habitat == Culture.Habitat.HOLD || habitat == Culture.Habitat.WARREN || habitat == Culture.Habitat.CAVERN;
+            boolean under = habitat.underground();
             for (int seed = 0; seed < 12; seed++) {
                 var random = net.minecraft.util.RandomSource.create(seed * 7919L);
                 var look = CavernLook.of(habitat, random);
@@ -201,6 +201,46 @@ public final class ProceduralBuildTests {
             }
         }
         helper.succeed();
+    }
+
+    /** Nobody should take a gnome village apart for its metal: nothing in it goes back to ingots, fuel or parts of a robot. */
+    @GameTest(template = "rpg_platform", timeoutTicks = 200)
+    public static void gnomeBuildingsAreNoMine(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var habitat = Culture.Habitat.WORKSHOP;
+        var style = VillageStyle.of(habitat);
+        var c = helper.absolutePos(new BlockPos(4, 1, 4)).above(130);
+        for (int seed = 0; seed < 12; seed++) {
+            var random = net.minecraft.util.RandomSource.create(seed * 104729L);
+            var look = CavernLook.of(habitat, random);
+            for (int kind = 0; kind <= CavernPlaces.KINDS; kind++) {
+                if (kind == CavernPlaces.KINDS) CavernPlaces.centrepiece(level, look, habitat, c, 14, random);
+                else CavernPlaces.decorate(level, style, look, habitat, kind, c, 5, 12, Direction.NORTH, random);
+                noMetal(level, c, "place " + kind);
+                clear(level, c);
+            }
+            for (var design : RaceHouses.designs(habitat)) {
+                var room = ProceduralRooms.Room.facing(c, Direction.NORTH, 7, 7);
+                RaceHouses.house(level, style, design, room, room.y() - 1, false, random);
+                noMetal(level, c, "house " + design.shape());
+                clear(level, c);
+            }
+        }
+        ProceduralRooms.settle(level);
+        helper.succeed();
+    }
+
+    private static void noMetal(net.minecraft.server.level.ServerLevel level, BlockPos c, String where) {
+        int trim = 0;
+        for (var pos : BlockPos.betweenClosed(c.offset(-13, -6, -13), c.offset(13, 26, 13))) {
+            var state = level.getBlockState(pos);
+            if (state.isAir()) continue;
+            var name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+            boolean solid = name.matches("(waxed_)?((exposed|weathered|oxidized)_copper|copper_block)|raw_.*_block|(iron|coal|gold|redstone)_block|.*piston|cauldron");
+            check(!solid, where + " has a " + name);
+            if (name.contains("cut_copper") || name.contains("chiseled_copper")) trim++;
+        }
+        check(trim == 0, where + " is built of " + trim + " blocks of cut copper");
     }
 
     /** Empties the air around a spot and says how many containers with loot it had. */

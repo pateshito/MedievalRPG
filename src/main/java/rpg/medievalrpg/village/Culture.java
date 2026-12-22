@@ -46,7 +46,7 @@ public record Culture(ResourceLocation race, Habitat habitat, int worldWeight, L
         CAVERN,
         /** Giants: big stone halls on the top of a high mountain. */
         PEAK,
-        /** Gnomes: low houses of brick, copper and scrap among steam stacks, on the hills. */
+        /** Gnomes: a cavern under hot land, warmed by lava, with houses of brick and tuff among veins of coal and copper. */
         WORKSHOP;
 
         static final Codec<Habitat> CODEC = StringRepresentable.fromEnum(Habitat::values);
@@ -58,7 +58,7 @@ public record Culture(ResourceLocation race, Habitat habitat, int worldWeight, L
 
         /** Built below the surface: the district reaches down, not up. */
         public boolean underground() {
-            return this == HOLD || this == WARREN || this == CAVERN;
+            return this == HOLD || this == WARREN || this == CAVERN || this == WORKSHOP;
         }
     }
 

@@ -27,7 +27,7 @@
   "medievalrpg:gnome": {
     "habitat": "workshop",
     "world_weight": 9,
-    "biomes": ["c:is_hill", "minecraft:is_hill", "c:is_windswept", "c:is_mountain/slope"]
+    "biomes": ["c:is_desert", "c:is_badlands", "minecraft:is_badlands"]
   },
   "medievalrpg:orc": {
     "habitat": "camp",

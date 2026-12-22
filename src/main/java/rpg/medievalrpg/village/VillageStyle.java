@@ -134,7 +134,7 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
                     Blocks.DARK_OAK_DOOR, Blocks.PURPLE_BED, Blocks.POLISHED_BLACKSTONE.defaultBlockState());
             case WORKSHOP -> new VillageStyle(habitat, 1, Stature.of(habitat), Blocks.SPRUCE_PLANKS.defaultBlockState(),
                     Blocks.BRICKS.defaultBlockState(), Blocks.STRIPPED_DARK_OAK_LOG.defaultBlockState(),
-                    Blocks.WAXED_EXPOSED_CUT_COPPER.defaultBlockState(), Blocks.WAXED_CUT_COPPER.defaultBlockState(),
+                    Blocks.DEEPSLATE_TILES.defaultBlockState(), Blocks.POLISHED_TUFF.defaultBlockState(),
                     Blocks.ORANGE_STAINED_GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
                     Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
                     Blocks.GRAVEL.defaultBlockState(), Blocks.COBBLESTONE.defaultBlockState(),
