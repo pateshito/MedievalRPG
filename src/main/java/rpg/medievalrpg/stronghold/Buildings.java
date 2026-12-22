@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import rpg.medievalrpg.stronghold.Blueprint.Brush;
 import rpg.medievalrpg.stronghold.Faction.Role;
 
-/** What the evil peoples build, in the forts and in their quarters of the great fortress. */
+/** What the evil peoples build, mostly in the forts: the city of the great fortress is of a make of its own. */
 final class Buildings {
     final Blueprint b;
     final Brush logs, hide, darkStone, scrap, boulder, elfStone, bone;
@@ -120,49 +120,6 @@ final class Buildings {
         b.barrel(cx + (alongX ? 1 : half - 2), 1, cz + (alongX ? half - 2 : 1), "barracks");
     }
 
-    /** A hall of logs on a stone base with a great roof of hides or tiles and horns at both ends. */
-    void longhouse(int cx, int cz, int hx, int hz, Direction door, Role inside, String loot) {
-        boolean ridgeX = hx >= hz;
-        int x0 = cx - hx, x1 = cx + hx, z0 = cz - hz, z1 = cz + hz;
-        b.fill(x0, 0, z0, x1, 0, z1, b.mix(Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS));
-        b.walls(x0, 1, z0, x1, 2, z1, darkStone);
-        b.walls(x0, 3, z0, x1, 5, z1, Blueprint.of(Blocks.SPRUCE_PLANKS));
-        for (int x = x0; x <= x1; x += Math.max(1, Math.min(4, x1 - x))) for (int z : new int[] {z0, z1}) {
-            b.fill(x, 1, z, x, 5, z, logs);
-            if (x == x1) break;
-            if (x + 2 < x1) b.put(x + 2, 4, z, Blocks.IRON_BARS);
-        }
-        for (int z = z0; z <= z1; z += Math.max(1, Math.min(4, z1 - z))) for (int x : new int[] {x0, x1}) {
-            b.fill(x, 1, z, x, 5, z, logs);
-            if (z == z1) break;
-            if (z + 2 < z1) b.put(x, 4, z + 2, Blocks.IRON_BARS);
-        }
-        for (int x : new int[] {x0, x1}) for (int z : new int[] {z0, z1}) b.fill(x, 1, z, x, 6, z, logs);
-        b.gable(x0, z0, x1, z1, 6, ridgeX, Blocks.DARK_OAK_STAIRS, Blueprint.of(Blocks.DARK_OAK_PLANKS), Blueprint.of(Blocks.SPRUCE_PLANKS));
-        int peak = 7 + (ridgeX ? hz : hx);
-        for (int end : new int[] {-1, 1}) for (int side : new int[] {-1, 1}) {
-            if (ridgeX) b.horn(cx + end * (hx + 1), peak - 1, cz, 0, side, 5, 0.9, bone);
-            else b.horn(cx, peak - 1, cz + end * (hz + 1), side, 0, 5, 0.9, bone);
-        }
-        int out = door.getAxis() == Direction.Axis.X ? hx : hz;
-        door(cx, 1, cz, door, out, 4, 1);
-        b.put(cx, 1, cz, Blocks.CAMPFIRE);
-        var back = door.getOpposite();
-        int in = out - 1;
-        b.chest(cx + back.getStepX() * in, 1, cz + back.getStepZ() * in, door, loot);
-        var side = door.getClockWise();
-        b.barrel(cx + back.getStepX() * in + side.getStepX() * 2, 1, cz + back.getStepZ() * in + side.getStepZ() * 2, "pantry");
-        b.put(cx + side.getStepX() * 2, 5, cz + side.getStepZ() * 2, lantern(false, false));
-        b.put(cx + side.getStepX() * 2, 4, cz + side.getStepZ() * 2, Blocks.SPRUCE_FENCE);
-        b.put(cx + side.getStepX() * 2, 3, cz + side.getStepZ() * 2, Blocks.SPRUCE_FENCE);
-        b.put(cx + side.getStepX() * 2, 2, cz + side.getStepZ() * 2, Blocks.SPRUCE_FENCE);
-        b.put(cx + side.getStepX() * 2, 1, cz + side.getStepZ() * 2, Blocks.SPRUCE_FENCE);
-        b.flag(cx + door.getStepX() * (out + 1) + side.getStepX() * 2, 4, cz + door.getStepZ() * (out + 1) + side.getStepZ() * 2, door, Faction.ORC);
-        b.flag(cx + door.getStepX() * (out + 1) - side.getStepX() * 2, 4, cz + door.getStepZ() * (out + 1) - side.getStepZ() * 2, door, Faction.ORC);
-        b.post(cx + back.getStepX() * 2, 1, cz + back.getStepZ() * 2, Faction.ORC, inside, 12);
-        b.post(cx - side.getStepX() * 2, 1, cz - side.getStepZ() * 2, Faction.ORC, Role.SOLDIER, 14);
-    }
-
     void forge(int cx, int cz) {
         b.fill(cx - 4, 0, cz - 3, cx + 4, 0, cz + 3, b.mix(Blocks.POLISHED_BLACKSTONE, Blocks.DEEPSLATE_TILES));
         for (int x : new int[] {-4, 4}) for (int z : new int[] {-3, 3}) b.fill(cx + x, 1, cz + z, cx + x, 4, cz + z, logs);
@@ -188,21 +145,6 @@ final class Buildings {
         ladder(cx, 1, height, cz, Direction.SOUTH);
         b.put(cx + 1, height + 3, cz + 1, lantern(false, true));
         b.post(cx + 1, height + 1, cz + 1, faction, Role.ARCHER, 3);
-    }
-
-    /** A ring of posts where they fight each other for the pleasure of it. */
-    void arena(int cx, int cz, int radius) {
-        b.disc(cx, cz, radius, 0, 0, b.mix(Blocks.SOUL_SOIL, Blocks.GRAVEL, Blocks.NETHERRACK));
-        b.tube(cx, cz, radius + 1, 1, 1, 1, logs);
-        b.tube(cx, cz, radius + 1, 1, 2, 2, Blueprint.of(Blocks.DARK_OAK_FENCE));
-        for (var side : Direction.Plane.HORIZONTAL) {
-            for (int k = -1; k <= 1; k++) for (int out = radius; out <= radius + 2; out++) for (int y = 1; y <= 2; y++) {
-                b.put(cx + side.getStepX() * out + side.getClockWise().getStepX() * k, y, cz + side.getStepZ() * out + side.getClockWise().getStepZ() * k, Blocks.AIR);
-            }
-        }
-        for (int k = 0; k < 4; k++) pike(cx + (k % 2 == 0 ? 1 : -1) * (radius - 1), 1, cz + (k < 2 ? 1 : -1) * (radius - 1) / 2 * 2, 3);
-        b.post(cx - 2, 1, cz, Faction.ORC, Role.SOLDIER, 10);
-        b.post(cx + 2, 1, cz, Faction.TROLL, Role.SOLDIER, 10);
     }
 
     // ---- goblins
@@ -289,38 +231,6 @@ final class Buildings {
     }
 
     // ---- dark elves
-
-    /** A slender tower with a needle for a roof. */
-    void spire(int cx, int cz, int radius, int height, Direction door, String loot, Role role) {
-        b.disc(cx, cz, radius, 0, 0, Blueprint.of(Blocks.POLISHED_DEEPSLATE));
-        b.tube(cx, cz, radius, 1, 1, height, elfStone);
-        b.disc(cx, cz, radius - 1, 1, height, Blueprint.AIR);
-        b.tube(cx, cz, radius + 1, 1, 1, 2, elfStone);
-        for (int y = 7; y < height - 3; y += 7) {
-            b.disc(cx, cz, radius - 1, y, y, Blueprint.of(Blocks.DEEPSLATE_TILES));
-            b.put(cx, y + 5, cz, lantern(true, true));
-        }
-        for (int y = 3; y < height - 2; y += 7) for (var side : Direction.Plane.HORIZONTAL) for (int k = 0; k < 3; k++) {
-            b.put(cx + side.getStepX() * radius, y + k, cz + side.getStepZ() * radius, Blocks.PURPLE_STAINED_GLASS_PANE);
-        }
-        b.tube(cx, cz, radius + 1, 1, height, height, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-        b.disc(cx, cz, radius, height, height, Blueprint.of(Blocks.DEEPSLATE_TILES));
-        b.cone(cx, cz, radius + 0.6, height + 1, radius * 4 + 2, needle());
-        b.put(cx, height + radius * 4 + 4, cz, Blocks.END_ROD);
-        door(cx, 1, cz, door, radius, 3, 0);
-        door(cx, 1, cz, door, radius + 1, 3, 0);
-        var back = door.getOpposite();
-        // The way up runs along the back wall.
-        int top = (height - 4) / 7 * 7;
-        for (int y = 1; y <= top; y++) {
-            b.put(cx + back.getStepX() * (radius - 1), y, cz + back.getStepZ() * (radius - 1), Blocks.LADDER.defaultBlockState().setValue(LadderBlock.FACING, door));
-            b.put(cx + back.getStepX() * radius, y, cz + back.getStepZ() * radius, elfStone);
-        }
-        var side = door.getClockWise();
-        if (loot != null) b.chest(cx + side.getStepX() * (radius - 1), 1, cz + side.getStepZ() * (radius - 1), side.getOpposite(), loot);
-        if (role != null) b.post(cx, 1, cz, Faction.DARK_ELF, role, 12);
-        if (top > 0) b.post(cx, top + 1, cz, Faction.DARK_ELF, Role.ARCHER, 3);
-    }
 
     Brush needle() {
         return b.mix(Blocks.PURPLE_TERRACOTTA, Blocks.DEEPSLATE_TILES, Blocks.PURPLE_CONCRETE, Blocks.CRACKED_DEEPSLATE_TILES);

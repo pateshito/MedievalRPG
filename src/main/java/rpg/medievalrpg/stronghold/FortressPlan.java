@@ -1,14 +1,17 @@
 package rpg.medievalrpg.stronghold;
 
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.RandomSupport;
 import rpg.medievalrpg.stronghold.Blueprint.Brush;
+import rpg.medievalrpg.stronghold.DarkCity.Crown;
 import rpg.medievalrpg.stronghold.Faction.Role;
 
 /**
- * The great fortress, almost as wide as the capital: a moat of lava, a wall, a quarter for each of the four peoples, a
- * second wall and, in the middle, the black keep. Its lord waits in the hall of the ground floor and the best of what they
- * have stolen is under it.
+ * The great fortress, almost as wide as the capital: a moat of lava, a wall, a city of four quarters, a second wall and, in
+ * the middle, the black keep. Its lord waits in the hall of the ground floor and the best of what they have stolen is
+ * under it. The seed decides the city, how the towers end and how tall they are, and what crowns the keep.
  */
 final class FortressPlan {
     static final int PAD = 115, SLOPE = 20;
@@ -21,11 +24,22 @@ final class FortressPlan {
     private final Blueprint b;
     private final Buildings works;
     private final Brush stone, trim;
+    /** What makes this fortress unlike the others: drawn once, before anything else. */
+    private final RandomSource random;
+    private final DarkCity city;
+    private final Crown bastions, inner, gate, keepStairs, keepOthers;
 
     private FortressPlan(long seed) {
         b = new Blueprint(PAD, SLOPE, seed);
         works = new Buildings(b);
-        stone = works.darkStone;
+        random = RandomSource.create(RandomSupport.mixStafford13(seed));
+        city = new DarkCity(b, works, random);
+        stone = city.stone;
+        bastions = city.any(Crown.values());
+        inner = city.any(Crown.values());
+        gate = city.any(Crown.values());
+        keepStairs = city.any(Crown.values());
+        keepOthers = city.any(Crown.values());
         trim = Blueprint.of(Blocks.POLISHED_BLACKSTONE);
     }
 
@@ -33,7 +47,7 @@ final class FortressPlan {
         var plan = new FortressPlan(seed);
         plan.ground();
         plan.outerWall();
-        plan.quarters();
+        plan.city.build();
         plan.innerWall();
         plan.keep();
         plan.vault();
@@ -43,8 +57,9 @@ final class FortressPlan {
     // ---- the ground
 
     private void ground() {
-        b.band(0, PAD + 0.01, 0, 0, b.mix(Blocks.BLACKSTONE, Blocks.GRAVEL, Blocks.COBBLED_DEEPSLATE, Blocks.SOUL_SOIL));
-        FortPlans.approach(b, 4, b.mix(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.BLACKSTONE, Blocks.GRAVEL), Blocks.SOUL_SOIL);
+        b.band(0, PAD + 0.01, 0, 0, b.mix(Blocks.BLACKSTONE, Blocks.COBBLED_DEEPSLATE, Blocks.SOUL_SOIL, Blocks.DEEPSLATE_TILES));
+        // Nothing grows on that soil, so no tree hides the gate.
+        FortPlans.approach(b, 4, 18, b.mix(Blocks.POLISHED_BLACKSTONE_BRICKS, Blocks.BLACKSTONE, Blocks.GRAVEL), Blocks.SOUL_SOIL);
         // The moat, with a bed and sides of its own so that it leaks nowhere.
         b.band(OUTER_END + 2, PAD - 2, -6, 0, Blueprint.of(Blocks.BLACKSTONE));
         b.band(OUTER_END + 3, PAD - 3, -4, -2, Blueprint.of(Blocks.LAVA));
@@ -59,9 +74,9 @@ final class FortressPlan {
         b.band(0, INNER, 0, 0, paving);
         for (int k = INNER_END + 8; k < OUTER - 4; k += 9) for (int side : new int[] {-6, 6}) {
             works.brazier(k, 1, side, false);
-            works.brazier(-k, 1, side, true);
+            works.brazier(-k, 1, side, false);
             works.brazier(side, 1, k, false);
-            works.brazier(side, 1, -k, true);
+            works.brazier(side, 1, -k, false);
         }
     }
 
@@ -71,18 +86,19 @@ final class FortressPlan {
         b.band(OUTER, OUTER_END, 0, OUTER_HEIGHT, stone);
         b.band(OUTER_END - 1, OUTER_END + 1, 0, 3, stone);
         b.band(OUTER, OUTER_END + 1, OUTER_HEIGHT, OUTER_HEIGHT, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-        int r = OUTER_END + 2;
+        int r = OUTER_END + 2, period = 4 + random.nextInt(4), tooth = period / 2, spikes = 7 + random.nextInt(5);
+        boolean bones = random.nextInt(3) > 0;
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             double far = Blueprint.octagon(x, z);
             // Teeth along the edge, and every so often a long one of bone.
             if (far >= OUTER_END && far < OUTER_END + 1) {
-                int along = Math.floorMod(Math.abs(x) > Math.abs(z) ? z : x, 6);
-                if (along < 3) b.fill(x, OUTER_HEIGHT + 1, z, x, OUTER_HEIGHT + (along == 1 ? 3 : 2), z, stone);
+                int along = Math.floorMod(Math.abs(x) > Math.abs(z) ? z : x, period);
+                if (along < tooth) b.fill(x, OUTER_HEIGHT + 1, z, x, OUTER_HEIGHT + (along == tooth / 2 ? 3 : 2), z, stone);
             }
             if (far >= OUTER && far < OUTER + 1) b.put(x, OUTER_HEIGHT + 1, z, Blocks.POLISHED_BLACKSTONE_BRICK_WALL);
-            if (far >= OUTER_END && far < OUTER_END + 1 && Math.floorMod(Math.abs(x) > Math.abs(z) ? z : x, 9) == 4) {
+            if (far >= OUTER_END && far < OUTER_END + 1 && Math.floorMod(Math.abs(x) > Math.abs(z) ? z : x, spikes) == 4) {
                 double out = Math.hypot(x, z);
-                b.beam(x, 13, z, x + x / out * 4, 15.5, z + z / out * 4, 0.3, works.bone);
+                b.beam(x, 13, z, x + x / out * 4, 15.5, z + z / out * 4, 0.3, bones ? works.bone : Blueprint.of(Blocks.POLISHED_BASALT));
             }
         }
         // Buttresses.
@@ -93,7 +109,7 @@ final class FortressPlan {
         }
         for (int k = 0; k < 8; k++) {
             double angle = (k + 0.5) * Math.PI / 4, far = 98 / Math.cos(Math.PI / 8);
-            bastion((int) Math.round(Math.sin(angle) * far), (int) Math.round(Math.cos(angle) * far), 8, 30, Faction.values()[k / 2 % 4]);
+            bastion((int) Math.round(Math.sin(angle) * far), (int) Math.round(Math.cos(angle) * far), 8, 26 + random.nextInt(11), city.archer(Math.sin(angle), Math.cos(angle)));
         }
         // Ways up to the wall, one in each quarter's stretch.
         for (int side = 0; side < 4; side++) for (int k = 0; k < OUTER_HEIGHT; k++) for (int wide = 0; wide < 3; wide++) {
@@ -112,24 +128,17 @@ final class FortressPlan {
         for (int side = 0; side < 8; side++) for (int k : new int[] {-22, 22}) {
             double angle = side * Math.PI / 4;
             int x = (int) Math.round(Math.sin(angle) * 98 + Math.cos(angle) * k), z = (int) Math.round(Math.cos(angle) * 98 - Math.sin(angle) * k);
-            var faction = x * z < 0 ? x > 0 ? Faction.DARK_ELF : Faction.GOBLIN : Faction.ORC;
-            b.post(x, OUTER_HEIGHT + 1, z, faction, Role.ARCHER, 12);
+            b.post(x, OUTER_HEIGHT + 1, z, city.archer(x, z), Role.ARCHER, 12);
         }
     }
 
-    /** A round tower at a corner of the outer wall, with a crown of horns. */
+    /** A round tower at a corner of the outer wall, which ends as all of its kind do. */
     private void bastion(int cx, int cz, int radius, int height, Faction faction) {
         b.disc(cx, cz, radius, 0, height, stone);
         b.tube(cx, cz, radius + 1, 1.2, 0, 4, stone);
         for (int y : new int[] {10, height - 4}) b.tube(cx, cz, radius + 1, 1.2, y, y, trim);
-        b.tube(cx, cz, radius + 1, 1.2, height - 1, height + 1, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-        b.disc(cx, cz, radius, height, height, Blueprint.of(Blocks.DEEPSLATE_TILES));
         double out = Math.hypot(cx, cz);
-        for (int k = 0; k < 6; k++) {
-            double angle = k * Math.PI / 3 + Math.atan2(cx, cz) + Math.PI / 6;
-            b.horn(cx + Math.sin(angle) * radius, height + 1, cz + Math.cos(angle) * radius, Math.sin(angle), Math.cos(angle), 9, 1.3, Blueprint.of(Blocks.BLACKSTONE));
-        }
-        works.brazier(cx, height + 1, cz, faction == Faction.DARK_ELF);
+        city.crown(cx, cz, radius, height, bastions, true);
         // The way along the wall goes through it, and a ladder leads from there to the top.
         for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
             double wall = Blueprint.octagon(cx + x, cz + z);
@@ -139,20 +148,19 @@ final class FortressPlan {
         b.fill(lx, OUTER_HEIGHT + 1, lz, lx, height, lz, Blueprint.AIR);
         b.fill(lx, OUTER_HEIGHT + 1, lz - 1, lx, height, lz - 1, stone);
         works.ladder(lx, OUTER_HEIGHT + 1, height, lz, Direction.SOUTH);
-        b.post(cx + 2, height + 1, cz, faction == Faction.TROLL ? Faction.ORC : faction, Role.ARCHER, 5);
-        b.post(cx - 2, height + 1, cz, faction == Faction.TROLL ? Faction.ORC : faction, Role.ARCHER, 5);
+        b.post(cx + 2, height + 1, cz, faction, Role.ARCHER, 5);
+        b.post(cx - 2, height + 1, cz, faction, Role.ARCHER, 5);
     }
 
     private void gate() {
+        int high = 30 + random.nextInt(11);
         for (int side : new int[] {-1, 1}) {
             int x = side * 16;
-            b.disc(x, 99, 8, 0, 34, stone);
+            b.disc(x, 99, 8, 0, high, stone);
             b.tube(x, 99, 9, 1.2, 0, 4, stone);
             b.tube(x, 99, 9, 1.2, 24, 24, trim);
-            b.tube(x, 99, 9, 1.2, 33, 35, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-            b.disc(x, 99, 8, 34, 34, Blueprint.of(Blocks.DEEPSLATE_TILES));
-            b.cone(x, 99, 7, 35, 20, b.mix(Blocks.RED_NETHER_BRICKS, Blocks.NETHER_BRICKS, Blocks.CRACKED_NETHER_BRICKS));
-            b.horn(x + side * 8, 30, 99, side, 0, 16, 1.8, works.bone);
+            city.crown(x, 99, 8, high, gate, false);
+            b.horn(x + side * 8, high - 6, 99, side, 0, 16, 1.8, works.bone);
             for (int z = 96; z <= 98; z++) b.fill(x - 9, OUTER_HEIGHT + 1, z, x + 9, OUTER_HEIGHT + 4, z, Blueprint.AIR);
             b.flag(x, 20, 108, Direction.SOUTH, Faction.ORC);
             b.fill(x, 19, 107, x, 21, 107, stone);
@@ -191,12 +199,13 @@ final class FortressPlan {
             int along = Math.floorMod(Math.abs(x) > Math.abs(z) ? z : x, 4);
             if (far >= INNER_END && far < INNER_END + 1 && along < 2) b.fill(x, INNER_HEIGHT + 1, z, x, INNER_HEIGHT + 2, z, stone);
         }
+        int even = 30 + random.nextInt(9), odd = 30 + random.nextInt(9);
         for (int k = 0; k < 8; k++) {
+            int high = k % 2 == 0 ? even : odd;
             double angle = (k + 0.5) * Math.PI / 4, far = 43 / Math.cos(Math.PI / 8);
             int x = (int) Math.round(Math.sin(angle) * far), z = (int) Math.round(Math.cos(angle) * far);
-            b.disc(x, z, 5, 0, 34, stone);
-            b.tube(x, z, 6, 1.2, 33, 35, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-            b.cone(x, z, 5.5, 35, 17, b.mix(Blocks.RED_NETHER_BRICKS, Blocks.NETHER_BRICKS, Blocks.CRACKED_NETHER_BRICKS));
+            b.disc(x, z, 5, 0, high, stone);
+            city.crown(x, z, 5, high, inner, false);
             for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) {
                 double wall = Blueprint.octagon(x + dx, z + dz);
                 if (wall >= INNER + 1 && wall < INNER_END - 1) b.fill(x + dx, INNER_HEIGHT + 1, z + dz, x + dx, INNER_HEIGHT + 4, z + dz, Blueprint.AIR);
@@ -216,7 +225,7 @@ final class FortressPlan {
         works.skullGate(0, 1, 47, 8, 3, 7);
         b.fill(-3, 1, 36, 3, 7, 53, Blueprint.AIR);
         for (int side : new int[] {-1, 1}) {
-            b.flag(side * 9, 13, 47, Direction.SOUTH, side > 0 ? Faction.TROLL : Faction.DARK_ELF);
+            b.flag(side * 9, 13, 47, Direction.SOUTH, Faction.ORC);
             b.fill(side * 9, 0, 45, side * 9, 15, 46, stone);
             b.post(side * 2, 1, 50, Faction.ORC, Role.GUARD, 12);
             b.post(side * 5, 1, 33, Faction.TROLL, Role.GUARD, 14);
@@ -224,122 +233,6 @@ final class FortressPlan {
             b.post(side * 42, INNER_HEIGHT + 1, 5, Faction.ORC, Role.ARCHER, 10);
             b.post(side * 12, INNER_HEIGHT + 1, -42, Faction.GOBLIN, Role.ARCHER, 10);
         }
-    }
-
-    // ---- the quarters
-
-    private void quarters() {
-        orcQuarter();
-        goblinQuarter();
-        elfQuarter();
-        trollQuarter();
-    }
-
-    /** South-east. */
-    private void orcQuarter() {
-        works.longhouse(56, 19, 8, 5, Direction.NORTH, Role.GUARD, "armory");
-        works.longhouse(77, 19, 7, 5, Direction.NORTH, Role.SOLDIER, "barracks");
-        works.longhouse(19, 56, 5, 8, Direction.WEST, Role.SOLDIER, "barracks");
-        works.longhouse(19, 77, 5, 7, Direction.WEST, Role.SHAMAN, "shaman");
-        works.arena(53, 50, 9);
-        works.forge(73, 40);
-        works.tent(38, 66, 3, 4, true);
-        works.tent(38, 76, 3, 4, true);
-        works.tent(49, 71, 3, 4, false);
-        works.tent(84, 32, 3, 3, false);
-        works.bonfire(29, 69);
-        works.lookout(67, 57, 13, Faction.ORC);
-        works.cage(36, 41, 38);
-        works.cage(41, 0, 40);
-        soldiers(Faction.ORC, 1, 1, 9);
-    }
-
-    /** South-west. */
-    private void goblinQuarter() {
-        works.crooked(-53, 48, new int[] {6, 5, 5, 4, 4, 3}, 6, new String[] {"barracks", "pantry", null, "smithy", "shaman", "goblin_treasure"},
-                new Role[] {Role.SOLDIER, Role.ARCHER, Role.SOLDIER, Role.SHAMAN, null, Role.GUARD});
-        works.door(-53, 1, 48, Direction.SOUTH, 6, 3, 1);
-        works.crooked(-20, 57, new int[] {5, 5, 4, 3}, 6, new String[] {"pantry", "barracks", null, "armory"}, new Role[] {Role.SOLDIER, null, Role.ARCHER, Role.SOLDIER});
-        works.door(-20, 1, 57, Direction.EAST, 5, 3, 1);
-        works.crooked(-57, 19, new int[] {5, 4, 4}, 6, new String[] {"barracks", null, "pantry"}, new Role[] {Role.SOLDIER, Role.ARCHER, Role.SOLDIER});
-        works.door(-57, 1, 19, Direction.NORTH, 5, 3, 1);
-        int[][] huts = {{-19, 75, 5}, {-33, 68, 7}, {-37, 81, 4}, {-47, 68, 6}, {-70, 24, 5}, {-83, 22, 4}, {-71, 38, 7}, {-68, 53, 5}, {-84, 34, 6}, {-36, 53, 4}, {-59, 65, 4}};
-        String[] loot = {"pantry", "barracks", null, "pantry", null, "barracks", "shaman", "pantry", null, "smithy", "barracks"};
-        for (int k = 0; k < huts.length; k++) {
-            works.shack(huts[k][0], huts[k][1], 3, huts[k][2], Math.abs(huts[k][0]) > huts[k][1] ? Direction.NORTH : Direction.EAST, loot[k]);
-        }
-        works.junk(-44, 58, 4);
-        works.junk(-27, 80, 3);
-        works.junk(-78, 46, 3);
-        works.junk(-46, 32, 3);
-        works.junk(-62, 35, 2);
-        works.bonfire(-28, 45);
-        soldiers(Faction.GOBLIN, -1, 1, 14);
-    }
-
-    /** North-west. */
-    private void elfQuarter() {
-        works.spire(-54, -18, 6, 38, Direction.SOUTH, "armory", Role.GUARD);
-        works.spire(-76, -18, 5, 28, Direction.SOUTH, "barracks", Role.SOLDIER);
-        works.spire(-18, -54, 6, 34, Direction.EAST, "shaman", Role.SHAMAN);
-        works.spire(-18, -77, 5, 28, Direction.EAST, "barracks", Role.SOLDIER);
-        works.spire(-70, -44, 6, 46, Direction.EAST, "dark_elf_treasure", Role.GUARD);
-        works.spire(-42, -71, 5, 32, Direction.EAST, "pantry", Role.SOLDIER);
-        works.altar(-49, -49);
-        int[][] trees = {{-35, -47, 7}, {-47, -34, 8}, {-61, -31, 6}, {-31, -62, 7}, {-58, -61, 9}, {-84, -31, 6}, {-31, -84, 6}, {-66, -30, 5}};
-        for (var tree : trees) works.crystalTree(tree[0], tree[1], tree[2]);
-        for (int k = 0; k < 5; k++) {
-            works.brazier(-58 - k * 3, 1, -50 - k, true);
-            works.brazier(-52 + k * 2, 1, -62 - k * 2, true);
-        }
-        soldiers(Faction.DARK_ELF, -1, -1, 9);
-    }
-
-    /** North-east. */
-    private void trollQuarter() {
-        works.den(56, -21, 10, 11, Direction.NORTH);
-        b.chest(56, 1, -15, Direction.NORTH, "barracks");
-        works.den(79, -21, 9, 9, Direction.SOUTH);
-        b.barrel(79, 1, -26, "pantry");
-        works.den(21, -57, 10, 11, Direction.WEST);
-        b.chest(27, 1, -57, Direction.WEST, "armory");
-        works.den(22, -79, 9, 9, Direction.WEST);
-        b.barrel(27, 1, -79, "pantry");
-        works.den(54, -54, 13, 15, Direction.SOUTH);
-        b.chest(54, 1, -63, Direction.SOUTH, "troll_treasure");
-        b.post(52, 1, -57, Faction.TROLL, Role.GUARD, 14);
-        b.post(56, 1, -57, Faction.TROLL, Role.SHAMAN, 14);
-        b.post(56, 1, -24, Faction.TROLL, Role.SOLDIER, 16);
-        b.post(79, 1, -18, Faction.TROLL, Role.SOLDIER, 16);
-        b.post(18, 1, -57, Faction.TROLL, Role.SOLDIER, 16);
-        b.post(19, 1, -79, Faction.TROLL, Role.SOLDIER, 16);
-        works.boulderPile(40, -40, 3);
-        works.boulderPile(76, -40, 4);
-        works.boulderPile(40, -74, 4);
-        works.boulderPile(68, -36, 2.5);
-        works.bones(38, -51, 4);
-        works.bones(66, -40, 3);
-        works.bones(36, -66, 3);
-        works.bonfire(43, -31);
-        works.cage(31, 0, -45);
-        works.cage(35, 0, -43);
-        soldiers(Faction.TROLL, 1, -1, 5);
-    }
-
-    /** Those who walk about a quarter, wherever there is room for them. */
-    private void soldiers(Faction faction, int sideX, int sideZ, int count) {
-        for (int k = 0, tries = 0; k < count && tries < 400; tries++) {
-            int x = sideX * (10 + (int) (b.noise(tries, 11, faction.ordinal()) * 75)), z = sideZ * (10 + (int) (b.noise(tries, 12, faction.ordinal()) * 75));
-            double far = Blueprint.octagon(x, z);
-            if (far < INNER_END + 4 || far > OUTER - 5 || !room(x, z)) continue;
-            b.post(x, 1, z, faction, k % 5 == 4 ? Role.SHAMAN : k % 3 == 1 && faction.archers() ? Role.ARCHER : Role.SOLDIER, 24);
-            k++;
-        }
-    }
-
-    private boolean room(int x, int z) {
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = 1; y <= 4; y++) if (!b.open(x + dx, y, z + dz)) return false;
-        return true;
     }
 
     // ---- the black keep
@@ -362,20 +255,22 @@ final class FortressPlan {
         // Tall windows that burn from inside.
         for (int at : new int[] {-9, -8, -7, 0, 7, 8, 9}) for (int side : new int[] {-1, 1}) for (int[] rows : new int[][] {{6, 12}, {HALL + 3, HALL + 6}, {BARRACKS + 3, BARRACKS + 6}, {SANCTUM + 3, SANCTUM + 8}}) {
             for (int y = rows[0]; y <= rows[1]; y++) for (int deep = k - 2; deep <= k; deep++) {
-                var glass = deep == k - 1 ? Blocks.RED_STAINED_GLASS : Blocks.AIR;
+                var glass = deep == k - 1 ? city.glass : Blocks.AIR;
                 b.put(at, y, side * deep, glass);
                 b.put(side * deep, y, at, glass);
             }
         }
-        for (int x : new int[] {-1, 1}) for (int z : new int[] {-1, 1}) keepTower(x * (k + 1), z * (k + 1), x == z);
+        int tall = random.nextInt(12), low = random.nextInt(12);
+        for (int x : new int[] {-1, 1}) for (int z : new int[] {-1, 1}) keepTower(x * (k + 1), z * (k + 1), x == z, ROOF + 10 + (x == z ? tall : low));
         crown();
+        int first = random.nextInt(7), second = random.nextInt(7);
         hall(in);
         barracks(in);
         sanctum(in);
         chambers(in);
         for (int side : new int[] {-1, 1}) {
-            works.cage(side * 30, 0, 12);
-            works.cage(side * 30, 0, -14);
+            city.ornament(side * 30, 12, first);
+            city.ornament(side * 30, -14, second);
             works.brazier(side * 7, 1, 30, false);
             works.brazier(side * 28, 1, 24, false);
             works.bones(side * 31, 0, 2);
@@ -387,17 +282,12 @@ final class FortressPlan {
     }
 
     /** The stairs of the keep go up in two of its corner towers; the others are for show and for archers. */
-    private void keepTower(int cx, int cz, boolean stairs) {
-        int radius = 6, height = ROOF + 14;
+    private void keepTower(int cx, int cz, boolean stairs, int height) {
+        int radius = 6;
         b.disc(cx, cz, radius, 0, height, stone);
         b.tube(cx, cz, radius + 1, 1.2, 0, 5, stone);
         for (int y : new int[] {HALL, BARRACKS, SANCTUM, ROOF}) b.tube(cx, cz, radius + 1, 1.2, y, y, trim);
-        b.tube(cx, cz, radius + 1, 1.2, height - 1, height + 1, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
-        b.cone(cx, cz, radius + 0.6, height + 1, 24, b.mix(Blocks.DEEPSLATE_TILES, Blocks.CRACKED_DEEPSLATE_TILES, Blocks.POLISHED_BLACKSTONE));
-        for (int k = 0; k < 4; k++) {
-            double angle = k * Math.PI / 2 + Math.PI / 4;
-            b.horn(cx + Math.sin(angle) * radius, height, cz + Math.cos(angle) * radius, Math.sin(angle), Math.cos(angle), 10, 1.2, Blueprint.of(Blocks.BLACKSTONE));
-        }
+        city.crown(cx, cz, radius, height, stairs ? keepStairs : keepOthers, false);
         if (!stairs) return;
         b.disc(cx, cz, 4, 1, ROOF + 6, Blueprint.AIR);
         b.disc(cx, cz, 1, 0, ROOF + 6, stone);
@@ -425,29 +315,48 @@ final class FortressPlan {
         for (int y = 5; y < ROOF; y += 7) b.put(cx + 1, y, cz - 2, Blocks.SHROOMLIGHT);
     }
 
-    /** Over the roof, a narrower tower that ends in two horns with an eye of fire between them. */
+    /** Over the roof, a narrower tower with something on top that can be seen from afar. */
     private void crown() {
         int k = KEEP;
         for (int at = -k - 1; at <= k + 1; at++) for (int side : new int[] {-k - 1, k + 1}) if (Math.floorMod(at, 4) < 2) {
             b.fill(at, ROOF + 1, side, at, ROOF + 3, side, stone);
             b.fill(side, ROOF + 1, at, side, ROOF + 3, at, stone);
         }
-        for (int y = ROOF + 1; y <= ROOF + 30; y++) {
+        int high = 24 + random.nextInt(11);
+        for (int y = ROOF + 1; y <= ROOF + high; y++) {
             double half = 11 - (y - ROOF) * 0.16;
             int r = (int) Math.round(half);
-            b.fill(-r, y, -r, r, y, r, y < ROOF + 14 && y > ROOF + 1 ? stone : y == ROOF + 1 ? stone : stone);
+            b.fill(-r, y, -r, r, y, r, stone);
         }
         for (int side : new int[] {-1, 1}) {
-            for (int y = ROOF + 5; y <= ROOF + 22; y++) for (int at : new int[] {-3, 0, 3}) {
+            for (int y = ROOF + 5; y <= ROOF + high - 6; y++) for (int at : new int[] {-3, 0, 3}) {
                 int r = (int) Math.round(11 - (y - ROOF) * 0.16);
-                b.put(at, y, side * r, y % 6 == 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.RED_STAINED_GLASS);
+                b.put(at, y, side * r, y % 6 == 0 ? Blocks.POLISHED_BLACKSTONE : city.glass);
                 b.put(at, y, side * (r - 1), Blocks.SHROOMLIGHT);
-                b.put(side * r, y, at, y % 6 == 0 ? Blocks.POLISHED_BLACKSTONE : Blocks.RED_STAINED_GLASS);
+                b.put(side * r, y, at, y % 6 == 0 ? Blocks.POLISHED_BLACKSTONE : city.glass);
                 b.put(side * (r - 1), y, at, Blocks.SHROOMLIGHT);
             }
         }
-        int top = ROOF + 30;
+        int top = ROOF + high;
         b.fill(-8, top, -8, 8, top + 1, 8, Blueprint.of(Blocks.POLISHED_BLACKSTONE_BRICKS));
+        switch (random.nextInt(4)) {
+            case 0 -> eye(top);
+            case 1 -> flame(top);
+            case 2 -> {
+                b.ball(0, top + 12, -2, 8.2, works.bone);
+                b.disc(0, -1, 6, top + 2, top + 9, works.bone);
+                works.skullGate(0, top + 2, 4, 9, 0, 0);
+            }
+            default -> spires(top);
+        }
+        for (int side : new int[] {-1, 1}) {
+            b.post(side * 15, ROOF + 1, 15, Faction.DARK_ELF, Role.ARCHER, 8);
+            b.post(side * 15, ROOF + 1, 0, Faction.ORC, Role.ARCHER, 8);
+        }
+    }
+
+    /** Two horns with an eye of fire between them. */
+    private void eye(int top) {
         for (int side : new int[] {-1, 1}) {
             // Two great prongs, bent towards each other at the tip.
             for (double t = 0; t <= 1; t += 0.01) {
@@ -463,9 +372,35 @@ final class FortressPlan {
             boolean pupil = Math.abs(x) <= (y == 0 ? 1 : 0) || Math.abs(x) <= 1 && Math.abs(y) <= 2;
             b.put(x, top + 13 + y, z, pupil ? Blocks.BLACK_CONCRETE : lid < 0.55 ? Blocks.SHROOMLIGHT : lid < 0.8 ? Blocks.ORANGE_STAINED_GLASS : Blocks.RED_STAINED_GLASS);
         }
-        for (int side : new int[] {-1, 1}) {
-            b.post(side * 15, ROOF + 1, 15, Faction.DARK_ELF, Role.ARCHER, 8);
-            b.post(side * 15, ROOF + 1, 0, Faction.ORC, Role.ARCHER, 8);
+    }
+
+    /** A claw that holds a fire as tall as a house. */
+    private void flame(int top) {
+        for (int k = 0; k < 6; k++) {
+            double angle = k * Math.PI / 3;
+            b.horn(Math.sin(angle) * 6, top + 1, Math.cos(angle) * 6, Math.sin(angle), Math.cos(angle), 17, 1.5, Blueprint.of(Blocks.BLACKSTONE));
+        }
+        for (int y = 0; y <= 20; y++) {
+            double t = y / 20.0, r = 4.6 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)), 0.8), x = Math.sin(y * 0.6) * t * 1.6, z = Math.cos(y * 0.5) * t * 1.6;
+            b.disc((int) Math.round(x), (int) Math.round(z), r, top + 2 + y, top + 2 + y, (bx, by, bz) -> {
+                double far = Math.hypot(bx - x, bz - z);
+                return (far < r - 1.6 ? Blocks.SHROOMLIGHT : b.noise(bx, by, bz) < 0.45 + t * 0.4 ? Blocks.RED_STAINED_GLASS : Blocks.ORANGE_STAINED_GLASS).defaultBlockState();
+            });
+        }
+    }
+
+    /** A needle among four smaller ones. */
+    private void spires(int top) {
+        b.disc(0, 0, 5, top + 2, top + 12, stone);
+        for (int y = top + 4; y <= top + 9; y++) for (var way : Direction.Plane.HORIZONTAL) for (int s = -1; s <= 1; s++) {
+            b.put(way.getStepX() * 5 + way.getClockWise().getStepX() * s, y, way.getStepZ() * 5 + way.getClockWise().getStepZ() * s, city.glass);
+            b.put(way.getStepX() * 4 + way.getClockWise().getStepX() * s, y, way.getStepZ() * 4 + way.getClockWise().getStepZ() * s, Blocks.SHROOMLIGHT);
+        }
+        b.tube(0, 0, 6, 1.2, top + 12, top + 13, trim);
+        b.cone(0, 0, 5.6, top + 13, 26, city.roof);
+        for (int x : new int[] {-6, 6}) for (int z : new int[] {-6, 6}) {
+            b.disc(x, z, 2, top + 1, top + 8, stone);
+            b.cone(x, z, 2.6, top + 9, 13, city.roof);
         }
     }
 
@@ -498,7 +433,7 @@ final class FortressPlan {
                     b.put(x + way.getStepX(), 1, z + way.getStepZ(), Blueprint.stairs(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, way.getOpposite()));
                     b.put(x + way.getStepX(), HALL - 1, z + way.getStepZ(), Blueprint.hanging(Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS, way.getOpposite()));
                 }
-                b.flag(x - side, 9, z, side > 0 ? Direction.WEST : Direction.EAST, Faction.values()[Math.floorMod((z + 8) / 6, 4)]);
+                b.flag(x - side, 9, z, side > 0 ? Direction.WEST : Direction.EAST, Faction.ORC);
             }
         }
         for (int z = -4; z <= 12; z += 8) {
@@ -610,7 +545,7 @@ final class FortressPlan {
             b.horn(side * 3, y + 3, -in + 1, side, 0, 5, 0.7, works.bone);
             b.chest(side * 5, y, -in, Direction.SOUTH, "orc_treasure");
             b.chest(side * in, y, 0, side > 0 ? Direction.WEST : Direction.EAST, side > 0 ? "troll_treasure" : "goblin_treasure");
-            b.flag(side * 7, y + 5, -in, Direction.SOUTH, side > 0 ? Faction.TROLL : Faction.GOBLIN);
+            b.flag(side * 7, y + 5, -in, Direction.SOUTH, Faction.ORC);
             b.post(side * 5, y, 3, Faction.TROLL, Role.GUARD, 14);
             b.post(side * 6, y, -8, Faction.ORC, Role.GUARD, 14);
         }

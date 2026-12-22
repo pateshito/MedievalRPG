@@ -31,6 +31,11 @@ final class FortPlans {
 
     /** The way to the gate and what lies on the slopes: dead land, and heads on pikes. */
     static void approach(Blueprint b, int half, Brush road, Block dead) {
+        approach(b, half, 0, road, dead);
+    }
+
+    /** The land around the walls: a road to the gate, with nothing alive for {@code bare} blocks at each side of its middle. */
+    static void approach(Blueprint b, int half, int bare, Brush road, Block dead) {
         int from = b.pad + 1, to = b.reach();
         for (int x = -to; x <= to; x++) for (int z = -to; z <= to; z++) {
             double far = Blueprint.octagon(x, z);
@@ -38,7 +43,8 @@ final class FortPlans {
             double fade = (far - b.pad) / b.slope, n = b.noise(x, 3, z);
             if (z > 0 && Math.abs(x) <= half) {
                 if (n > fade * 0.6) b.ground(x, z, road.at(x, 0, z));
-            } else if (n < 0.45 * (1 - fade)) b.ground(x, z, dead.defaultBlockState());
+                else if (bare > 0) b.ground(x, z, dead.defaultBlockState());
+            } else if (z > 0 && Math.abs(x) <= bare || n < 0.45 * (1 - fade)) b.ground(x, z, dead.defaultBlockState());
             else if (n > 0.996) b.ground(x, z, null, Blocks.DARK_OAK_FENCE.defaultBlockState(), Blocks.SKELETON_SKULL.defaultBlockState());
         }
         for (int z = from + 2; z < to - 2; z += 5) for (int x : new int[] {-half - 2, half + 2}) {
