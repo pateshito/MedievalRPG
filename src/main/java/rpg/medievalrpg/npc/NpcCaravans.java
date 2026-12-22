@@ -278,7 +278,7 @@ public final class NpcCaravans {
         var wanted = new LinkedHashMap<Item, Integer>();
         for (var worker : population.living) {
             if (!worker.alive || !worker.village.equals(keeper.village)) continue;
-            var shop = catalog.shops().get(worker.role);
+            var shop = catalog.shop(worker.role, worker.identity.race());
             if (shop == null) continue;
             var have = level.getEntity(worker.id) instanceof Villager entity ? entity.getInventory() : null;
             for (var recipe : shop.production()) {

@@ -41,7 +41,10 @@ final class CapitalLayout {
     private static final int WALL_IN = 120, WALL_HIGH = 16, CITADEL = 50, CITADEL_IN = 46, CITADEL_RISE = 6, INNER_HIGH = 26;
     private static final int GARRISON = 23;
 
-    /** Districts clockwise from the south-east; every culture has one. */
+    /**
+     * Districts clockwise from the south-east; every culture has one but the gnomes, who share that of the dwarves: both
+     * are under a block tall and live by the forge.
+     */
     private static final Culture.Habitat[] DISTRICTS = {Culture.Habitat.TOWNS, Culture.Habitat.GROVE, Culture.Habitat.LODGE,
             Culture.Habitat.WARREN, Culture.Habitat.CAMP, Culture.Habitat.PEAK, Culture.Habitat.HOLD, Culture.Habitat.CAVERN};
 
@@ -784,7 +787,7 @@ final class CapitalLayout {
             case WARREN -> List.of(Role.MARKET, Role.STOREHOUSE);
             case CAMP -> List.of(Role.BARRACKS, Role.SMITHY);
             case PEAK -> List.of(Role.SMITHY, Role.INN);
-            case HOLD -> List.of(Role.SMITHY, Role.MARKET);
+            case HOLD, WORKSHOP -> List.of(Role.SMITHY, Role.MARKET);
             case CAVERN -> List.of(Role.MARKET, Role.INN);
         };
     }
@@ -893,6 +896,8 @@ final class CapitalLayout {
         for (int x = x0 - margin; x <= x1 + margin; x++) for (int z = z0 - margin; z <= z1 + margin; z++) busy[index(x - cx, z - cz)] = true;
     }
 
+    private int guests;
+
     private void raise(Plot plot) {
         var habitat = DISTRICTS[plot.district];
         var style = styleFor(habitat);
@@ -917,7 +922,9 @@ final class CapitalLayout {
             var crops = ProceduralRooms.field(level, style, CITY, plot.field, y0, random);
             building = new Building(plot.role, room, building.station(), building.beds(), crops);
         }
-        lots.add(new Lot(building, plot.lived ? raceOf(habitat) : null));
+        // Every other house of the dwarves' district is a gnome's, and so is its smithy.
+        boolean guest = habitat == Culture.Habitat.HOLD && (plot.role == Role.SMITHY || plot.role == Role.HOME && guests++ % 2 == 0);
+        lots.add(new Lot(building, plot.lived ? raceOf(guest ? Culture.Habitat.WORKSHOP : habitat) : null));
     }
 
     /** The square of a district, each with one of the monuments of the city. */
@@ -1116,6 +1123,7 @@ final class CapitalLayout {
 
     /** Whether no culture was left without a district. */
     static boolean coversEveryCulture() {
-        return Arrays.stream(Culture.Habitat.values()).allMatch(habitat -> Arrays.asList(DISTRICTS).contains(habitat));
+        return Arrays.stream(Culture.Habitat.values())
+                .allMatch(habitat -> habitat == Culture.Habitat.WORKSHOP || Arrays.asList(DISTRICTS).contains(habitat));
     }
 }

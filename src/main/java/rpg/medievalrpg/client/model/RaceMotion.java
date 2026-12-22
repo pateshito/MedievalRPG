@@ -21,7 +21,8 @@ final class RaceMotion {
         ORC         ( .93F, .78F, .89F, .130F, .123F, .87F, .202F, .079F, .085F),
         GIANT       ( .70F, .80F, .71F, .043F, .083F, .67F, .104F, .065F, .054F),
         BEASTFOLK   (1.07F, .74F, 1.18F,.123F, .066F, .76F, .160F, .060F, .116F),
-        TROLL       ( .74F, .80F, .72F, .165F, .120F, .92F, .190F, .092F, .058F);
+        TROLL       ( .74F, .80F, .72F, .165F, .120F, .92F, .190F, .092F, .058F),
+        GNOME       (1.72F, .80F, 1.08F,.040F, .070F, .82F, .110F, .104F, .132F);
 
         final float cadence, stride, lift, lean, stance, arc, twist, roll, breath;
 
@@ -51,7 +52,8 @@ final class RaceMotion {
         SORCERER (.83F, .70F,-.070F, .013F,  .74F),
         PALADIN  (.64F, .61F, .103F,-.040F,  .58F),
         CLERIC   (.65F, .65F, 0,    -.003F,  .52F),
-        DRUID    (.16F, .37F,-.115F, .008F,  .89F);
+        DRUID    (.16F, .37F,-.115F, .008F,  .89F),
+        ENGINEER (.52F, .36F, .040F, .046F, 1.02F);
 
         final float weapon, support, turn, lean, freedom;
 
@@ -133,7 +135,7 @@ final class RaceMotion {
         float load = 1 - lift * lift;
         float spring = switch (gait) {
             case BEASTFOLK -> .25F + .34F * run;
-            case GOBLIN -> .35F;
+            case GOBLIN, GNOME -> .35F;
             case DWARF, GIANT, TROLL -> 0;
             default -> .05F;
         };
@@ -141,7 +143,7 @@ final class RaceMotion {
                 + switch (gait) {
                     case GOBLIN, BEASTFOLK -> .23F;
                     case DARK_ELF, TROLL -> .14F;
-                    case ORC, DWARF -> .10F;
+                    case ORC, DWARF, GNOME -> .10F;
                     default -> .025F;
                 };
         float spread = gait.stance * width / balance + (model.crouching ? .038F : 0);
@@ -227,6 +229,14 @@ final class RaceMotion {
                 head.zRot -= .10F * accent;
                 lean += .066F * speed * (2 * load - 1);
                 guard = .24F;
+            }
+            case GNOME -> {
+                // Always looking at how something is made: the head tilts one way, then the other.
+                head.zRot += .13F * idle * wave;
+                head.xRot += .10F * accent - .05F * (1 - speed);
+                head.yRot += hand * .22F * accent;
+                lean += .035F * speed * (2 * load - 1);
+                guard = .20F + .24F * accent;
             }
             case TROLL -> {
                 head.xRot -= .12F - .03F * breath;

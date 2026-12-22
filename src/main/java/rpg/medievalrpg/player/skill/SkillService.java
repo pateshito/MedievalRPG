@@ -125,6 +125,7 @@ public final class SkillService {
             return false;
         }
         if (!perform(player, skill)) {
+            if (skill.effect().type().startsWith("robot_")) return false; // The robot tells what is missing.
             tell(player, Component.translatable("skill.medievalrpg.message.no_target"));
             return false;
         }
@@ -231,7 +232,8 @@ public final class SkillService {
                 particles(level, ParticleTypes.HAPPY_VILLAGER, player.position().add(0, 1, 0), 16, effect.value("radius") / 2);
             }
             default -> {
-                return false;
+                return effect.type().startsWith("robot_") && rpg.medievalrpg.robot.RobotSkills.perform(player, effect,
+                        power(player, effect, effect.type().equals("robot_repair") ? "heal" : "damage"));
             }
         }
         return true;

@@ -41,6 +41,10 @@ public final class MedievalGui {
     public static final ResourceLocation ICON_STAMINA = sprite("icon/stamina");
     public static final ResourceLocation ICON_STOCK = sprite("icon/stock");
     public static final ResourceLocation ICON_HINT = sprite("icon/hint");
+    /** Presión y vida del robot de vapor de los gnomos. */
+    public static final ResourceLocation BAR_STEAM = sprite("bar_steam");
+    public static final ResourceLocation ICON_STEAM = sprite("icon/steam");
+    public static final ResourceLocation ICON_ROBOT = sprite("icon/robot");
     /** Barras grandes de vida y armadura (sustituyen a los corazones y petos vanilla). */
     public static final List<ResourceLocation> STATUS_SPRITES = List.of(sprite("bar_large"), sprite("bar_health"),
             sprite("bar_poison"), sprite("bar_wither"), sprite("bar_absorption"), sprite("bar_armor"),
@@ -49,6 +53,7 @@ public final class MedievalGui {
     public static final List<ResourceLocation> SPRITES = List.of(PANEL, INSET, BUTTON, BUTTON_HIGHLIGHTED,
             BUTTON_DISABLED, BANNER, BAR_BACKGROUND, BAR_PROGRESS, DIVIDER, ORNAMENT, HUD, SLOT, ITEM_FRAME, TAB,
             TAB_SELECTED, BAR_MANA, BAR_STAMINA, ICON_LEVEL, ICON_XP, ICON_MANA, ICON_STAMINA, ICON_STOCK, ICON_HINT,
+            BAR_STEAM, ICON_STEAM, ICON_ROBOT,
             STATUS_SPRITES.get(0), STATUS_SPRITES.get(1), STATUS_SPRITES.get(2), STATUS_SPRITES.get(3),
             STATUS_SPRITES.get(4), STATUS_SPRITES.get(5), STATUS_SPRITES.get(6), STATUS_SPRITES.get(7));
 

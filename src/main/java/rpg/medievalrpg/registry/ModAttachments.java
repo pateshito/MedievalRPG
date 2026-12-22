@@ -79,6 +79,10 @@ public final class ModAttachments {
         return kept;
     }
 
+    /** Whether this gnome was given the pieces of its first robot. */
+    public static final Supplier<AttachmentType<Boolean>> ROBOT_KIT = TYPES.register("robot_kit",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL, given -> given).copyOnDeath().build());
+
     /** The pass to the tower, the king's trust and his quests. Kept on death. */
     public static final Supplier<AttachmentType<rpg.medievalrpg.king.RoyalState>> ROYAL =
             TYPES.register("royal", () -> AttachmentType.<rpg.medievalrpg.king.RoyalState>builder(

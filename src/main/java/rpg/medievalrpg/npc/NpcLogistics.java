@@ -89,7 +89,7 @@ public final class NpcLogistics {
             var stops = new ArrayList<UUID>();
             for (var worker : residents) {
                 if (worker == keeper) continue;
-                var shop = catalog.shops().get(worker.role);
+                var shop = catalog.shop(worker.role, worker.identity.race());
                 if (shop == null || shop.production().isEmpty()) continue;
                 if (!(level.getEntity(worker.id) instanceof Villager workshop) || !workshop.isAlive()) continue;
                 NpcTrade.start(worker, workshop, shop);
@@ -113,7 +113,7 @@ public final class NpcLogistics {
                                 NpcPopulation.Resident worker, Villager workshop) {
         var catalog = NpcTrade.catalog();
         var storeShop = catalog.shops().get(STOREHOUSE);
-        var shop = catalog.shops().get(worker.role);
+        var shop = catalog.shop(worker.role, worker.identity.race());
         if (storeShop == null || shop == null) return 0;
         NpcTrade.start(keeper, store, storeShop);
         NpcTrade.start(worker, workshop, shop);

@@ -45,7 +45,9 @@ public record Culture(ResourceLocation race, Habitat habitat, int worldWeight, L
         /** Dark elves: a lit cavern deep underground, reached by a spiral shaft. */
         CAVERN,
         /** Giants: big stone halls on the top of a high mountain. */
-        PEAK;
+        PEAK,
+        /** Gnomes: low houses of brick, copper and scrap among steam stacks, on the hills. */
+        WORKSHOP;
 
         static final Codec<Habitat> CODEC = StringRepresentable.fromEnum(Habitat::values);
 

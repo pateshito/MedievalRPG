@@ -1,0 +1,963 @@
+package rpg.medievalrpg.robot;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Container;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.HasCustomInventoryScreen;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PlayerRideableJumping;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.fluids.FluidType;
+import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.player.progression.RpgAttribute;
+import rpg.medievalrpg.player.skill.SkillService;
+
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The robot a gnome builds out of scrap and rides. Fuel from its store makes steam, and walking and working spend it.
+ * It takes the blows meant for whoever rides it; with no health left it throws them out and stays where it is as a
+ * wreck, with everything it carries, until somebody mends half of it. Only {@code /kill} destroys one.
+ */
+public final class SteamRobot extends Mob implements PlayerRideableJumping, HasCustomInventoryScreen, OwnableEntity {
+    public static final int FUEL_SLOTS = 9;
+    public static final int CARGO_SLOTS = 27;
+    private static final double BASE_PRESSURE = 1000;
+    /** Pressure a lit boiler makes each tick. */
+    private static final double STEAM = 2;
+    /** Pressure each block walked costs. */
+    private static final double WALK_COST = 5;
+    /** Health a piece of scrap gives back before bonuses. */
+    static final double SCRAP_REPAIR = 6;
+    /** What is left of the speed with no pressure. */
+    private static final float COLD_SPEED = 0.18F;
+    private static final byte ARM_EVENT = 100;
+    private static final ResourceLocation BOOST_ID = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "robot_boost");
+    private static final ResourceLocation MODULE_ID = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "robot_module");
+
+    private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.OPTIONAL_UUID);
+    private static final EntityDataAccessor<Boolean> WRECK = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> CHASSIS = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    /** Five bits a slot: the ordinal of its module plus one, or zero. */
+    private static final EntityDataAccessor<Integer> FITTED = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> PRESSURE = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CAPACITY = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    /** Thousandths of the piece of fuel in the fire still to burn; 0 with the fire out. */
+    private static final EntityDataAccessor<Integer> FIRE = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    /** Pieces of fuel left in the store. */
+    private static final EntityDataAccessor<Integer> FUEL = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    /** Bit 0 and 1: arms at work. Bit 2: overpressure. */
+    private static final EntityDataAccessor<Byte> WORKING = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BYTE);
+
+    /** Passing bonuses from the skills of the engineer. */
+    public enum Boost { DAMAGE, SPEED, ARMOR, REPAIR }
+
+    private record Boosted(double amount, int ticks) {}
+
+    private final SimpleContainer modules = new SimpleContainer(RobotSlot.values().length) {
+        @Override
+        public int getMaxStackSize() {
+            return 1;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            refit();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return reachableBy(player);
+        }
+    };
+    private final SimpleContainer fuel = new Store(FUEL_SLOTS);
+    private final SimpleContainer cargo = new Store(CARGO_SLOTS);
+    private final Map<Boost, Boosted> boosts = new EnumMap<>(Boost.class);
+    private final boolean[] held = new boolean[2];
+    private final int[] cooldown = new int[2];
+
+    private double pressure;
+    private int burning;
+    private int burnTotal;
+    private double economy;
+    private double fuelBonus;
+    private double pressureBonus;
+    @Nullable
+    private BlockPos safe;
+    @Nullable
+    private Vec3 lastPosition;
+    private boolean loading;
+
+    /** On the client: ticks left of the blow of each arm, for the model. */
+    public final int[] swing = new int[2];
+    /** On the client: how far each arm's tool has turned. */
+    public final float[] spin = new float[2];
+    public final float[] oldSpin = new float[2];
+    private float jumpScale;
+
+    private final class Store extends SimpleContainer {
+        Store(int size) {
+            super(size);
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return reachableBy(player);
+        }
+    }
+
+    public SteamRobot(EntityType<? extends SteamRobot> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, RobotChassis.SCRAP.health).add(Attributes.ARMOR, RobotChassis.SCRAP.armor)
+                .add(Attributes.MOVEMENT_SPEED, RobotChassis.SCRAP.speed).add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.JUMP_STRENGTH, 0.95).add(Attributes.SAFE_FALL_DISTANCE, 5);
+    }
+
+    /** Puts a robot of {@code owner} still to be mended at {@code at}; null if there is no room for it. */
+    @Nullable
+    public static SteamRobot place(ServerLevel level, Vec3 at, float yaw, UUID owner) {
+        var robot = Robots.ROBOT.get().create(level);
+        if (robot == null) return null;
+        robot.moveTo(at.x, at.y, at.z, yaw, 0);
+        if (!level.noCollision(robot)) return null;
+        robot.yBodyRot = robot.yHeadRot = yaw;
+        robot.entityData.set(OWNER, Optional.of(owner));
+        robot.entityData.set(WRECK, true);
+        robot.setHealth(1);
+        level.addFreshEntity(robot);
+        robot.report();
+        return robot;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(OWNER, Optional.empty());
+        builder.define(WRECK, false);
+        builder.define(CHASSIS, 0);
+        builder.define(FITTED, 0);
+        builder.define(PRESSURE, 0);
+        builder.define(CAPACITY, (int) BASE_PRESSURE);
+        builder.define(FIRE, 0);
+        builder.define(FUEL, 0);
+        builder.define(WORKING, (byte) 0);
+    }
+
+    // ---- what it is made of
+
+    @Override
+    @Nullable
+    public UUID getOwnerUUID() {
+        return entityData.get(OWNER).orElse(null);
+    }
+
+    public boolean wrecked() {
+        return entityData.get(WRECK);
+    }
+
+    public RobotChassis chassis() {
+        return RobotChassis.byOrdinal(entityData.get(CHASSIS));
+    }
+
+    /** The module in {@code slot}, or null. Known on both sides. */
+    @Nullable
+    public RobotModule module(RobotSlot slot) {
+        return RobotModule.byOrdinal((entityData.get(FITTED) >> slot.ordinal() * 5 & 31) - 1);
+    }
+
+    public boolean has(RobotModule module) {
+        for (var slot : RobotSlot.values()) {
+            if (module(slot) == module) return true;
+        }
+        return false;
+    }
+
+    public int pressure() {
+        return entityData.get(PRESSURE);
+    }
+
+    public int capacity() {
+        return entityData.get(CAPACITY);
+    }
+
+    public float fire() {
+        return entityData.get(FIRE) / 1000F;
+    }
+
+    public int fuelLeft() {
+        return entityData.get(FUEL);
+    }
+
+    public boolean working(RobotSlot arm) {
+        return (entityData.get(WORKING) >> arm.ordinal() & 1) != 0;
+    }
+
+    public boolean overpressured() {
+        return (entityData.get(WORKING) & 4) != 0;
+    }
+
+    public Container modules() {
+        return modules;
+    }
+
+    public Container fuel() {
+        return fuel;
+    }
+
+    public Container cargo() {
+        return cargo;
+    }
+
+    public void setChassis(RobotChassis chassis) {
+        float share = getHealth() / getMaxHealth();
+        entityData.set(CHASSIS, chassis.ordinal());
+        refit();
+        if (!wrecked()) setHealth(Math.max(1, share * getMaxHealth()));
+    }
+
+    /** Works out again everything that depends on the chassis and the modules. */
+    private void refit() {
+        if (level().isClientSide() || loading) return;
+        int fitted = 0;
+        for (var slot : RobotSlot.values()) {
+            var module = ModuleItem.of(modules.getItem(slot.ordinal()));
+            if (slot.accepts(module)) fitted |= module.ordinal() + 1 << slot.ordinal() * 5;
+        }
+        entityData.set(FITTED, fitted);
+        var chassis = chassis();
+        base(Attributes.MAX_HEALTH, chassis.health);
+        base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 6 : has(RobotModule.SPIKED_PLATING) ? 3 : 0));
+        base(Attributes.MOVEMENT_SPEED, chassis.speed);
+        base(Attributes.SAFE_FALL_DISTANCE, has(RobotModule.SPRING_LEGS) ? 1000 : 5);
+        modifier(MODULE_ID, has(RobotModule.STRIDE_LEGS) ? 0.35 : 0);
+        if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        measure();
+    }
+
+    private void base(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
+        getAttribute(attribute).setBaseValue(value);
+    }
+
+    private void modifier(ResourceLocation id, double faster) {
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (faster == 0) speed.removeModifier(id);
+        else speed.addOrUpdateTransientModifier(new AttributeModifier(id, faster, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    }
+
+    /** How much steam fits, from the boiler and the skills of the owner. */
+    private void measure() {
+        double capacity = BASE_PRESSURE * (1 + (has(RobotModule.LARGE_BOILER) ? 0.6 : 0) + pressureBonus);
+        entityData.set(CAPACITY, (int) Math.round(capacity));
+        pressure = Math.min(pressure, capacity);
+        show();
+    }
+
+    private void show() {
+        int shown = pressure <= 0 ? 0 : Math.max(1, (int) Math.round(pressure / 4) * 4);
+        if (pressure >= capacity()) shown = capacity();
+        entityData.set(PRESSURE, shown);
+    }
+
+    public boolean mayUse(Player player) {
+        return player.getUUID().equals(getOwnerUUID());
+    }
+
+    boolean reachableBy(Player player) {
+        return isAlive() && !isRemoved() && mayUse(player) && (player.getVehicle() == this || player.canInteractWithEntity(this, 4));
+    }
+
+    // ---- riding
+
+    @Override
+    @Nullable
+    public LivingEntity getControllingPassenger() {
+        return !wrecked() && getFirstPassenger() instanceof Player player ? player : null;
+    }
+
+    @Nullable
+    public ServerPlayer rider() {
+        return getFirstPassenger() instanceof ServerPlayer player ? player : null;
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return getPassengers().isEmpty() && !wrecked() && passenger instanceof Player player && (!(player instanceof ServerPlayer rider) || mayUse(rider) && Gnomes.is(rider));
+    }
+
+    @Override
+    protected Vec3 getRiddenInput(Player rider, Vec3 input) {
+        return new Vec3(rider.xxa * 0.6, 0, rider.zza > 0 ? rider.zza : rider.zza * 0.5);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player rider) {
+        float speed = (float) getAttributeValue(Attributes.MOVEMENT_SPEED);
+        return pressure() > 0 ? speed : speed * COLD_SPEED;
+    }
+
+    @Override
+    protected void tickRidden(Player rider, Vec3 input) {
+        super.tickRidden(rider, input);
+        if (isControlledByLocalInstance()) {
+            // The whole machine turns: it takes a moment to face where the rider looks.
+            float turn = Mth.clamp(Mth.wrapDegrees(rider.getYRot() - getYRot()), -14, 14);
+            setRot(getYRot() + turn, rider.getXRot() * 0.5F);
+            if (onGround() && jumpScale > 0) {
+                var motion = getDeltaMovement();
+                setDeltaMovement(motion.x, getJumpPower(jumpScale), motion.z);
+                if (input.z > 0) {
+                    float yaw = getYRot() * Mth.DEG_TO_RAD;
+                    setDeltaMovement(getDeltaMovement().add(-0.5 * Mth.sin(yaw) * jumpScale, 0, 0.5 * Mth.cos(yaw) * jumpScale));
+                }
+                hasImpulse = true;
+                jumpScale = 0;
+            } else if (onGround()) {
+                jumpScale = 0;
+            }
+        }
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    @Override
+    protected float tickHeadTurn(float yaw, float speed) {
+        yBodyRot = yHeadRot = getYRot();
+        return speed;
+    }
+
+    @Override
+    public boolean canJump() {
+        return has(RobotModule.SPRING_LEGS) && !wrecked() && pressure() > 0;
+    }
+
+    @Override
+    public void onPlayerJump(int power) {
+        if (canJump()) jumpScale = power >= 90 ? 1 : 0.4F + 0.4F * Math.max(0, power) / 90;
+    }
+
+    @Override
+    public void handleStartJump(int power) {
+        playSound(SoundEvents.PISTON_EXTEND, 1, 0.8F);
+        spend(30 + power * 0.4);
+        if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.2, getZ(), 12, 0.4, 0.1, 0.4, 0.05);
+    }
+
+    @Override
+    public void handleStopJump() {}
+
+    @Override
+    public void openCustomInventoryScreen(Player player) {
+        if (player instanceof ServerPlayer owner && reachableBy(owner)) RobotMenu.open(owner, this);
+    }
+
+    @Override
+    public boolean showVehicleHealth() {
+        return false; // The panel over the hotbar shows it, with the pressure.
+    }
+
+    @Override
+    public boolean canBeRiddenUnderFluidType(FluidType type, Entity rider) {
+        return true;
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        // To the side first, so that the robot is not between the rider and what they look at.
+        for (int angle : new int[] {-90, 90, 180, 0, 45, -45, 135, -135}) {
+            float yaw = (getYRot() + angle) * Mth.DEG_TO_RAD;
+            double x = getX() - Mth.sin(yaw) * 1.2, z = getZ() + Mth.cos(yaw) * 1.2;
+            for (int dy = 1; dy >= -1; dy--) {
+                var pos = BlockPos.containing(x, getY() + dy, z);
+                double floor = level().getBlockFloorHeight(pos);
+                if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
+                var at = Vec3.upFromBottomCenterOf(pos, floor);
+                if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), at, passenger, passenger.getPose())) return at;
+            }
+        }
+        return new Vec3(getX(), getY() + 1, getZ());
+    }
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        var stack = player.getItemInHand(hand);
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
+        if (!(player instanceof ServerPlayer user)) return InteractionResult.PASS;
+        if (!Gnomes.is(user)) {
+            user.displayClientMessage(Component.translatable("robot.medievalrpg.only_gnomes"), true);
+            return InteractionResult.CONSUME;
+        }
+        if (getOwnerUUID() == null && RobotLedger.get(user.server).of(user.getUUID()).isEmpty()) {
+            entityData.set(OWNER, Optional.of(user.getUUID()));
+            report();
+        }
+        if (!mayUse(user)) {
+            user.displayClientMessage(Component.translatable("robot.medievalrpg.not_yours"), true);
+            return InteractionResult.CONSUME;
+        }
+        if (stack.getItem() instanceof WrenchItem wrench && !user.isSecondaryUseActive()
+                && (wrecked() || getHealth() < getMaxHealth())) {
+            if (!user.getCooldowns().isOnCooldown(wrench)) mend(user);
+            return InteractionResult.SUCCESS;
+        }
+        if (user.isSecondaryUseActive() || stack.getItem() instanceof WrenchItem || wrecked()) {
+            openCustomInventoryScreen(user);
+            return InteractionResult.CONSUME;
+        }
+        if (isFuel(stack)) {
+            int before = stack.getCount();
+            var rest = fuel.addItem(stack.copy());
+            if (rest.getCount() < before) {
+                if (!user.hasInfiniteMaterials()) stack.setCount(rest.getCount());
+                playSound(SoundEvents.GRAVEL_PLACE, 1, 0.7F);
+                return InteractionResult.SUCCESS;
+            }
+        }
+        if (user.startRiding(this)) {
+            playSound(SoundEvents.IRON_TRAPDOOR_CLOSE, 0.8F, 0.8F);
+            if (fuel.isEmpty() && burning <= 0 && pressure <= 0) {
+                user.displayClientMessage(Component.translatable("robot.medievalrpg.no_fuel"), true);
+            }
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    // ---- mending
+
+    /** Spends one piece of scrap of {@code user} on the robot. */
+    boolean mend(ServerPlayer user) {
+        if (!wrecked() && getHealth() >= getMaxHealth()) return false;
+        if (!user.hasInfiniteMaterials() && !takeScrap(user.getInventory())) {
+            user.displayClientMessage(Component.translatable("robot.medievalrpg.no_scrap"), true);
+            return false;
+        }
+        double dexterity = Medievalrpg.progression().effectivePoints(user, RpgAttribute.DEXTERITY);
+        repair(SCRAP_REPAIR * (1 + Math.max(0, dexterity) * 0.02) * (1 + SkillService.bonus(user, "robot_repair")));
+        user.getCooldowns().addCooldown(Robots.WRENCH.get(), 8);
+        playSound(SoundEvents.ANVIL_USE, 0.5F, 1.4F + random.nextFloat() * 0.3F);
+        if (level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.1, getZ(), 10, 0.6, 0.5, 0.6, 0.1);
+        }
+        return true;
+    }
+
+    private static boolean takeScrap(Inventory inventory) {
+        int slot = inventory.findSlotMatchingItem(new ItemStack(Robots.SCRAP.get()));
+        if (slot < 0) return false;
+        inventory.removeItem(slot, 1);
+        return true;
+    }
+
+    /** Gives health back; a wreck works again once half of it is mended. */
+    public void repair(double amount) {
+        setHealth((float) Math.min(getMaxHealth(), getHealth() + amount));
+        if (wrecked() && getHealth() >= getMaxHealth() / 2) {
+            entityData.set(WRECK, false);
+            playSound(SoundEvents.PISTON_EXTEND, 1, 0.6F);
+            if (level() instanceof ServerLevel level) {
+                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 2.2, getZ(), 8, 0.2, 0.2, 0.2, 0.02);
+            }
+            tellOwner("robot.medievalrpg.working");
+            report();
+        }
+    }
+
+    /** Rebuilds the body with the next metal if {@code user} has what it takes. */
+    boolean upgrade(ServerPlayer user) {
+        var next = chassis().next();
+        if (next == null || wrecked()) return false;
+        if (!user.hasInfiniteMaterials()) {
+            for (var cost : next.costs) {
+                if (user.getInventory().countItem(cost.item().get()) < cost.count()) {
+                    user.displayClientMessage(Component.translatable("robot.medievalrpg.missing_parts"), true);
+                    return false;
+                }
+            }
+            for (var cost : next.costs) {
+                var item = cost.item().get();
+                user.getInventory().clearOrCountMatchingItems(stack -> stack.is(item), cost.count(), user.inventoryMenu.getCraftSlots());
+            }
+        }
+        setChassis(next);
+        setHealth(getMaxHealth());
+        playSound(SoundEvents.SMITHING_TABLE_USE, 1, 0.7F);
+        user.displayClientMessage(Component.translatable("robot.medievalrpg.upgraded", Component.translatable(next.translationKey())), true);
+        return true;
+    }
+
+    // ---- damage
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (wrecked() || source.is(DamageTypeTags.IS_DROWNING)) return true;
+        // Neither the owner nor somebody who could not hurt the owner can harm it.
+        if (source.getEntity() instanceof Player attacker) {
+            if (mayUse(attacker)) return true;
+            if (getOwner() instanceof Player owner && !attacker.canHarmPlayer(owner)) return true;
+        }
+        return super.isInvulnerableTo(source);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            amount *= (float) (1 - boost(Boost.ARMOR));
+            if (owner() instanceof ServerPlayer owner) amount *= (float) (1 - SkillService.bonus(owner, "robot_armor"));
+        }
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && has(RobotModule.SPIKED_PLATING) && source.getDirectEntity() instanceof LivingEntity attacker && attacker == source.getEntity()
+                && !source.is(DamageTypeTags.AVOIDS_GUARDIAN_THORNS)) {
+            attacker.hurt(damageSources().thorns(rider() == null ? this : rider()), 4);
+        }
+        return hurt;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) super.die(source);
+        else breakDown();
+    }
+
+    /** Out of health: the fire goes out, the rider is thrown and what remains waits to be mended. */
+    public void breakDown() {
+        setHealth(1);
+        entityData.set(WRECK, true);
+        entityData.set(WORKING, (byte) 0);
+        boosts.clear();
+        modifier(BOOST_ID, 0);
+        pressure = 0;
+        burning = 0;
+        entityData.set(FIRE, 0);
+        show();
+        var rider = rider();
+        ejectPassengers();
+        if (level() instanceof ServerLevel level) {
+            if (rider != null) {
+                rider.setDeltaMovement(rider.getDeltaMovement().add(-Mth.sin(getYRot() * Mth.DEG_TO_RAD) * -0.4, 0.5, Mth.cos(getYRot() * Mth.DEG_TO_RAD) * -0.4));
+                rider.hurtMarked = true;
+                rider.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 40, 0, true, false));
+            }
+            level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 1.5, getZ(), 25, 0.5, 0.5, 0.5, 0.03);
+            level.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.2, getZ(), 2, 0.4, 0.4, 0.4, 0);
+        }
+        playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.8F, 1.4F);
+        tellOwner("robot.medievalrpg.broken");
+        report();
+    }
+
+    @Override
+    protected void onBelowWorld() {
+        if (level().isClientSide()) return;
+        // Never lost: it comes back to the last ground it stood on.
+        var back = safe == null ? level().getSharedSpawnPos() : safe;
+        if (!wrecked()) breakDown();
+        setDeltaMovement(Vec3.ZERO);
+        resetFallDistance();
+        teleportTo(back.getX() + 0.5, back.getY(), back.getZ() + 0.5);
+        if (getY() < level().getMinBuildHeight()) setPos(getX(), level().getMaxBuildHeight(), getZ());
+        report();
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        // Only its own frame suffers, not whoever rides it.
+        int damage = calculateFallDamage(distance, multiplier);
+        if (damage <= 0 || wrecked()) return false;
+        playSound(SoundEvents.IRON_GOLEM_DAMAGE, 1, 0.8F);
+        return hurt(source, damage);
+    }
+
+    @Override
+    protected void dropEquipment() {
+        super.dropEquipment();
+        Containers.dropContents(level(), this, modules);
+        Containers.dropContents(level(), this, fuel);
+        Containers.dropContents(level(), this, cargo);
+        spawnAtLocation(new ItemStack(Robots.SCRAP.get(), 8));
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel level && getOwnerUUID() != null) {
+            RobotLedger.get(level.getServer()).forget(getOwnerUUID(), getUUID());
+        }
+        super.remove(reason);
+    }
+
+    @Nullable
+    private ServerPlayer owner() {
+        return level() instanceof ServerLevel level && getOwnerUUID() != null ? level.getServer().getPlayerList().getPlayer(getOwnerUUID()) : null;
+    }
+
+    private void tellOwner(String message) {
+        var owner = owner();
+        if (owner != null) owner.displayClientMessage(Component.translatable(message), true);
+    }
+
+    private void report() {
+        if (level() instanceof ServerLevel level && getOwnerUUID() != null) {
+            RobotLedger.get(level.getServer()).seen(getOwnerUUID(), new RobotLedger.Entry(getUUID(), level.dimension(), blockPosition(), wrecked()));
+        }
+    }
+
+    // ---- steam
+
+    public static boolean isFuel(ItemStack stack) {
+        return !stack.isEmpty() && stack.getBurnTime(RecipeType.SMELTING) > 0;
+    }
+
+    /** Adds steam, for the skill that stokes the fire. */
+    public void addPressure(double amount) {
+        pressure = Math.min(capacity(), pressure + amount);
+        show();
+    }
+
+    public void spend(double amount) {
+        pressure = Math.max(0, pressure - amount * (1 - fuelBonus));
+        show();
+    }
+
+    boolean affords(double amount) {
+        return pressure >= amount * (1 - fuelBonus);
+    }
+
+    public void boost(Boost boost, double amount, int ticks) {
+        boosts.put(boost, new Boosted(amount, ticks));
+        if (boost == Boost.SPEED) modifier(BOOST_ID, amount);
+    }
+
+    public double boost(Boost boost) {
+        var active = boosts.get(boost);
+        return active == null ? 0 : active.amount();
+    }
+
+    private void stoke() {
+        boolean room = pressure < capacity();
+        if (rider() == null || !room || isEyeInFluid(FluidTags.WATER)) return; // The fire is banked: nothing is wasted.
+        if (burning <= 0) light();
+        if (burning > 0) {
+            economy += has(RobotModule.ECONOMIZER) ? 0.6 : 1;
+            if (economy >= 1) {
+                economy--;
+                burning--;
+            }
+            pressure = Math.min(capacity(), pressure + STEAM * (has(RobotModule.LARGE_BOILER) ? 1.35 : 1));
+            show();
+        }
+        entityData.set(FIRE, burning <= 0 ? 0 : Math.max(1, burning * 1000 / Math.max(1, burnTotal)));
+    }
+
+    /** Puts the next piece of fuel in the fire. */
+    private void light() {
+        for (int slot = 0; slot < fuel.getContainerSize(); slot++) {
+            var stack = fuel.getItem(slot);
+            if (!isFuel(stack)) continue;
+            burning = burnTotal = stack.getBurnTime(RecipeType.SMELTING);
+            var rest = stack.getCraftingRemainingItem();
+            stack.shrink(1);
+            if (stack.isEmpty()) fuel.setItem(slot, rest);
+            fuel.setChanged();
+            return;
+        }
+    }
+
+    // ---- every tick
+
+    public void hold(RobotSlot arm, boolean held) {
+        this.held[arm.ordinal()] = held;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (has(RobotModule.FLOATS)) keepAfloat();
+        if (level() instanceof ServerLevel level) {
+            if (isAlive()) serverTick(level);
+        } else {
+            clientTick();
+        }
+    }
+
+    private void serverTick(ServerLevel level) {
+        if (tickCount % 20 == 1) {
+            var owner = owner();
+            fuelBonus = owner == null ? 0 : Math.min(0.6, SkillService.bonus(owner, "robot_fuel"));
+            pressureBonus = owner == null ? 0 : SkillService.bonus(owner, "robot_pressure");
+            measure();
+            int left = 0;
+            for (int slot = 0; slot < FUEL_SLOTS; slot++) if (isFuel(fuel.getItem(slot))) left += fuel.getItem(slot).getCount();
+            entityData.set(FUEL, left);
+            if (onGround() && !isInWater() && !isInLava()) safe = blockPosition();
+            report();
+        }
+        if (wrecked()) {
+            if (tickCount % 30 == 0) level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.4, getZ(), 3, 0.3, 0.1, 0.3, 0.01);
+            return;
+        }
+        var rider = rider();
+        if (rider != null && !Gnomes.is(rider)) {
+            rider.stopRiding(); // Reborn as somebody else while on it.
+            rider = null;
+        }
+        stoke();
+        if (rider != null && lastPosition != null) {
+            double walked = position().subtract(lastPosition).horizontalDistance();
+            if (walked > 0.01 && walked < 4 && onGround()) spend(walked * WALK_COST);
+        }
+        lastPosition = position();
+        fade();
+        work(level, rider);
+        if (has(RobotModule.REPAIR_ARM) && tickCount % 40 == 0 && getHealth() < getMaxHealth() && spareScrap(rider)) {
+            repair(4);
+            playSound(SoundEvents.ANVIL_USE, 0.25F, 1.8F);
+            level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(), 6, 0.5, 0.4, 0.5, 0.1);
+        }
+        if (rider != null && has(RobotModule.HEADLAMP) && tickCount % 40 == 0) {
+            rider.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 280, 0, true, false, false));
+        }
+    }
+
+    private boolean spareScrap(@Nullable ServerPlayer rider) {
+        for (int slot = 0; slot < CARGO_SLOTS; slot++) {
+            if (cargo.getItem(slot).is(Robots.SCRAP.get())) {
+                cargo.removeItem(slot, 1);
+                return true;
+            }
+        }
+        return rider != null && takeScrap(rider.getInventory());
+    }
+
+    private void fade() {
+        if (boosts.isEmpty()) return;
+        if (boosts.containsKey(Boost.REPAIR) && tickCount % 20 == 0) repair(boost(Boost.REPAIR));
+        boosts.replaceAll((boost, active) -> new Boosted(active.amount(), active.ticks() - 1));
+        if (boosts.entrySet().removeIf(entry -> entry.getValue().ticks() <= 0) && !boosts.containsKey(Boost.SPEED)) modifier(BOOST_ID, 0);
+    }
+
+    private void work(ServerLevel level, @Nullable ServerPlayer rider) {
+        int working = boosts.containsKey(Boost.DAMAGE) || boosts.containsKey(Boost.SPEED) ? 4 : 0;
+        for (var arm : new RobotSlot[] {RobotSlot.RIGHT_ARM, RobotSlot.LEFT_ARM}) {
+            int side = arm.ordinal();
+            if (cooldown[side] > 0) cooldown[side]--;
+            if (rider == null) held[side] = false;
+            if (!held[side]) continue;
+            if (cooldown[side] <= 0) {
+                var module = module(arm);
+                if (!affords(module == null ? RobotArms.CLAW_COST : module.cost())) {
+                    rider.displayClientMessage(Component.translatable("robot.medievalrpg.no_pressure"), true);
+                    cooldown[side] = 20;
+                    continue;
+                }
+                cooldown[side] = RobotArms.use(level, this, rider, module);
+                level.broadcastEntityEvent(this, (byte) (ARM_EVENT + side));
+                gameEvent(GameEvent.ENTITY_ACTION);
+            }
+            working |= 1 << side;
+        }
+        entityData.set(WORKING, (byte) working);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == ARM_EVENT || id == ARM_EVENT + 1) swing[id - ARM_EVENT] = 8;
+        else super.handleEntityEvent(id);
+    }
+
+    private void clientTick() {
+        for (int side = 0; side < 2; side++) {
+            if (swing[side] > 0) swing[side]--;
+            oldSpin[side] = spin[side];
+            if (working(side == 0 ? RobotSlot.RIGHT_ARM : RobotSlot.LEFT_ARM)) spin[side] += 0.9F;
+        }
+        if (wrecked()) return;
+        boolean lit = fire() > 0;
+        if (lit && tickCount % (getPassengers().isEmpty() ? 12 : 3) == 0) {
+            var top = chimney();
+            level().addParticle(overpressured() ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.LARGE_SMOKE, top.x, top.y, top.z, 0, 0.05, 0);
+            if (random.nextInt(4) == 0) level().addParticle(ParticleTypes.CLOUD, top.x, top.y, top.z, 0, 0.08, 0);
+        }
+        if (getHealth() < getMaxHealth() * 0.35 && random.nextInt(6) == 0) {
+            level().addParticle(ParticleTypes.CLOUD, getRandomX(0.6), getY() + 0.6 + random.nextDouble(), getRandomZ(0.6), 0, 0.04, 0);
+        }
+        if (lit && !getPassengers().isEmpty() && tickCount % 14 == 0) {
+            level().playLocalSound(getX(), getY() + 1, getZ(), SoundEvents.FIRE_EXTINGUISH, getSoundSource(), 0.06F, 0.5F, false);
+        }
+    }
+
+    /** Where the smoke comes out: the back left of the boiler. */
+    private Vec3 chimney() {
+        float yaw = yBodyRot * Mth.DEG_TO_RAD;
+        return new Vec3(getX() + Mth.sin(yaw) * 0.62 + Mth.cos(yaw) * 0.25, getY() + 2.65, getZ() - Mth.cos(yaw) * 0.62 + Mth.sin(yaw) * 0.25);
+    }
+
+    // ---- water
+
+    @Override
+    public boolean canStandOnFluid(FluidState fluid) {
+        return has(RobotModule.FLOATS) && fluid.is(FluidTags.WATER);
+    }
+
+    private void keepAfloat() {
+        if (!isInWater()) return;
+        if (CollisionContext.of(this).isAbove(LiquidBlock.STABLE_SHAPE, blockPosition(), true)
+                && !level().getFluidState(blockPosition().above()).is(FluidTags.WATER)) {
+            setOnGround(true);
+        } else {
+            setDeltaMovement(getDeltaMovement().scale(0.5).add(0, 0.08, 0));
+        }
+    }
+
+    // ---- not an animal
+
+    @Override
+    protected void registerGoals() {}
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return false;
+    }
+
+    @Override
+    public boolean canPickUpLoot() {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
+    }
+
+    @Override
+    @Nullable
+    protected SoundEvent getAmbientSound() {
+        return null;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.IRON_GOLEM_DAMAGE;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.IRON_GOLEM_DEATH;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.IRON_GOLEM_STEP, 0.6F, 1.1F);
+        playSound(SoundEvents.CHAIN_STEP, 0.35F, 0.7F);
+    }
+
+    // ---- saving
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (getOwnerUUID() != null) tag.putUUID("Owner", getOwnerUUID());
+        tag.putBoolean("Wreck", wrecked());
+        tag.putString("Chassis", chassis().name());
+        tag.putDouble("Pressure", pressure);
+        tag.putInt("Burning", burning);
+        tag.putInt("BurnTotal", burnTotal);
+        if (safe != null) tag.putLong("Safe", safe.asLong());
+        tag.put("Modules", items(modules, registryAccess()));
+        tag.put("Fuel", items(fuel, registryAccess()));
+        tag.put("Cargo", items(cargo, registryAccess()));
+    }
+
+    private static CompoundTag items(SimpleContainer container, HolderLookup.Provider registries) {
+        return ContainerHelper.saveAllItems(new CompoundTag(), container.getItems(), registries);
+    }
+
+    private static void items(CompoundTag tag, SimpleContainer container, HolderLookup.Provider registries) {
+        container.clearContent();
+        ContainerHelper.loadAllItems(tag, container.getItems(), registries);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        // The body first: the health read by the vanilla part is cut to the maximum of the chassis.
+        loading = true;
+        entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
+        entityData.set(WRECK, tag.getBoolean("Wreck"));
+        for (var chassis : RobotChassis.values()) {
+            if (chassis.name().equals(tag.getString("Chassis"))) entityData.set(CHASSIS, chassis.ordinal());
+        }
+        items(tag.getCompound("Modules"), modules, registryAccess());
+        items(tag.getCompound("Fuel"), fuel, registryAccess());
+        items(tag.getCompound("Cargo"), cargo, registryAccess());
+        pressure = tag.getDouble("Pressure");
+        burning = tag.getInt("Burning");
+        burnTotal = tag.getInt("BurnTotal");
+        safe = tag.contains("Safe", Tag.TAG_LONG) ? BlockPos.of(tag.getLong("Safe")) : null;
+        super.readAdditionalSaveData(tag);
+        loading = false;
+        refit();
+        if (tag.contains("Health", Tag.TAG_ANY_NUMERIC)) setHealth(tag.getFloat("Health"));
+        entityData.set(FIRE, burning <= 0 ? 0 : Math.max(1, burning * 1000 / Math.max(1, burnTotal)));
+    }
+}

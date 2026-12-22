@@ -81,6 +81,10 @@ final class DevShots {
                 village(minecraft, System.getenv("MEDIEVALRPG_DEVVILLAGE"));
                 return;
             }
+            if (System.getenv("MEDIEVALRPG_DEVROBOT") != null) {
+                robot(minecraft);
+                return;
+            }
             if (armour == null || minecraft.player == null || minecraft.screen != null
                     || rpg.medievalrpg.networking.RaceLooks.look(minecraft.player.getId()).isEmpty()) {
                 return;
@@ -188,6 +192,117 @@ final class DevShots {
             if (phase == 0) player.connection.sendCommand("tp @s " + views.get(step % views.size()));
             if (phase == 37) light(minecraft, step);
             if (phase == 38) grab(minecraft, "shot_" + trip + "_" + race.replace("!", "") + "_" + step + ".png");
+        }
+
+        /**
+         * With MEDIEVALRPG_DEVROBOT set: makes the player a gnome engineer on a platform high in the air, with a robot of
+         * each frame and a wreck, and saves robot_{n}.png of the gnome, of the rider from all sides, of what the rider
+         * sees, of the panel of the robot, of the robots and of six gnome neighbours. Closes the game at the end.
+         */
+        private static void robot(Minecraft minecraft) {
+            var player = minecraft.player;
+            var server = minecraft.getSingleplayerServer();
+            if (player == null || server == null) return;
+            if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
+            worldTicks++;
+            var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+            var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK;
+            switch (worldTicks) {
+                case 40 -> {
+                    minecraft.options.pauseOnLostFocus = false;
+                    for (String command : new String[]{"gamemode creative", "time set noon", "weather clear", "gamerule doMobSpawning false",
+                            "tp @s 5015.5 221 5015.5 0 0"}) player.connection.sendCommand(command);
+                    player.getAbilities().flying = true;
+                }
+                case 100 -> {
+                    player.connection.sendCommand("fill 5000 219 5000 5030 219 5030 minecraft:smooth_stone");
+                    player.connection.sendCommand("tp @s 5015.5 220 5015.5 0 0");
+                }
+                case 110 -> server.execute(() -> engineer(server.getPlayerList().getPlayer(player.getUUID())));
+                case 130 -> {
+                    minecraft.options.hideGui = true;
+                    minecraft.options.setCameraType(front);
+                }
+                case 150 -> grab(minecraft, "robot_0.png");
+                case 155 -> minecraft.options.setCameraType(back);
+                case 170 -> grab(minecraft, "robot_1.png");
+                case 175 -> server.execute(() -> {
+                    var rider = server.getPlayerList().getPlayer(player.getUUID());
+                    var near = rider.serverLevel().getEntitiesOfClass(rpg.medievalrpg.robot.SteamRobot.class, rider.getBoundingBox().inflate(4));
+                    if (!near.isEmpty()) rider.startRiding(near.getFirst(), true);
+                });
+                case 200 -> minecraft.options.setCameraType(front);
+                case 220 -> grab(minecraft, "robot_2.png");
+                case 225 -> minecraft.options.setCameraType(back);
+                case 240 -> grab(minecraft, "robot_3.png");
+                case 245 -> {
+                    minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                    minecraft.options.hideGui = false;
+                }
+                case 260 -> grab(minecraft, "robot_4.png");
+                case 265 -> player.sendOpenInventory();
+                case 290 -> grab(minecraft, "robot_5.png");
+                case 300 -> {
+                    player.closeContainer();
+                    minecraft.options.hideGui = true;
+                    player.connection.sendCommand("ride @s dismount");
+                }
+                case 310 -> player.connection.sendCommand("gamemode spectator");
+                case 315 -> player.connection.sendCommand("tp @s 5015.5 221.5 5027.5 180 12");
+                case 345 -> grab(minecraft, "robot_6.png");
+                case 350 -> player.connection.sendCommand("tp @s 5025.5 219.6 5012.5 180 10");
+                case 375 -> grab(minecraft, "robot_7.png");
+                case 380 -> minecraft.stop();
+                default -> {}
+            }
+        }
+
+        private static void engineer(net.minecraft.server.level.ServerPlayer player) {
+            var level = player.serverLevel();
+            var id = new java.util.function.Function<String, net.minecraft.resources.ResourceLocation>() {
+                @Override
+                public net.minecraft.resources.ResourceLocation apply(String name) {
+                    return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(rpg.medievalrpg.Medievalrpg.MODID, name);
+                }
+            };
+            player.setData(rpg.medievalrpg.registry.ModAttachments.PLAYER_PROFILE, rpg.medievalrpg.player.PlayerProfile.create(System.currentTimeMillis())
+                    .createCharacter(new rpg.medievalrpg.player.character.CharacterIdentity(player.getGameProfile().getName(), id.apply("gnome"), id.apply("engineer")))
+                    .orElseThrow());
+            rpg.medievalrpg.player.character.RacialScale.applyAtSpawn(player, 0.5);
+            rpg.medievalrpg.networking.RaceLooks.broadcast(player);
+            for (int i = 0; i < 6; i++) {
+                var neighbour = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+                if (neighbour == null) continue;
+                neighbour.moveTo(5023 + i, 220, 5009.5, 0, 0);
+                neighbour.setNoAi(true);
+                neighbour.setData(rpg.medievalrpg.registry.ModAttachments.NPC_IDENTITY, java.util.Optional.of(new rpg.medievalrpg.npc.NpcIdentity(
+                        "Gnomo", id.apply("gnome"), "cheerful", i % 2 == 1, 60, java.util.Optional.empty())));
+                level.addFreshEntity(neighbour);
+            }
+            var chassis = rpg.medievalrpg.robot.RobotChassis.values();
+            var modules = rpg.medievalrpg.robot.RobotModule.values();
+            for (int i = 0; i <= chassis.length; i++) {
+                boolean own = i == chassis.length;
+                var at = new net.minecraft.world.phys.Vec3(own ? 5018 : 5009.5 + i * 4, 220, own ? 5015.5 : 5020.5);
+                var robot = rpg.medievalrpg.robot.SteamRobot.place(level, at, 0, own ? player.getUUID() : java.util.UUID.randomUUID());
+                if (robot == null) continue;
+                if (i == 0) continue; // The first one stays a wreck.
+                robot.setChassis(chassis[own ? 1 : i]);
+                robot.repair(1000);
+                // The own one carries a saw and a cannon; the others, whatever comes next in the list.
+                int next = own ? 0 : i * 4;
+                for (var slot : rpg.medievalrpg.robot.RobotSlot.values()) {
+                    for (int k = 0; k < modules.length; k++) {
+                        var module = modules[(next + k) % modules.length];
+                        if (!slot.accepts(module) || robot.has(module)) continue;
+                        robot.modules().setItem(slot.ordinal(), new net.minecraft.world.item.ItemStack(rpg.medievalrpg.robot.Robots.item(module)));
+                        break;
+                    }
+                }
+                robot.fuel().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 40));
+                robot.fuel().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 12));
+                robot.addPressure(300);
+            }
         }
 
         /** On foot and in survival, walks at the door of the tower five times and logs how far it got. */
