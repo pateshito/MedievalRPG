@@ -26,6 +26,14 @@ repositories {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
     }
+    // JEI and its library Mezz Config, to look up recipes in dev runs. The mod does not need them.
+    maven {
+        url = "https://maven.blamejared.com/"
+        content {
+            includeGroup "mezz.jei"
+            includeGroup "net.mezzdev.config"
+        }
+    }
 }
 
 base {
@@ -187,11 +195,9 @@ dependencies {
     runtimeOnly "xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}"
     devMods "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
     devMods "maven.modrinth:cristel-lib:${cristel_lib_version}"
-    // Example mod dependency with JEI
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
-    // compileOnly "mezz.jei:jei-${mc_version}-forge-api:${jei_version}"
-    // runtimeOnly "mezz.jei:jei-${mc_version}-forge:${jei_version}"
+    // Only for dev runs: neither required nor bundled. Each jar already holds the modules it lists as dependencies.
+    runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }
+    runtimeOnly("net.mezzdev.config:mezz_config-${minecraft_version}-neoforge:${mezz_config_version}") { transitive = false }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
