@@ -65,7 +65,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Estructura JSON validada de habilidades de clase y vista previa de una habilidad por clase.
 - [ ] Apariencias base y ejecución de habilidades.
 - [ ] Libertad de clase e inversión, dimensiones físicas y visuales, gestión de posturas y colisiones.
-- [x] El enano cabe erguido en un túnel libre de 1 × 1, antes y después de reconectar, y el humano de tamaño vanilla no cabe.
+- [x] El enano mide entre 1,2 y 1,5 bloques según su estatura, antes y después de reconectar. El duende cabe erguido en un túnel libre de 1 × 1; el enano y el humano de tamaño vanilla no.
 - [ ] Verificar razas grandes en espacios estrechos y la escala tras un cambio de dimensión.
 - [x] Razas goblin y gigante, jugables y NPC (ocho razas en el catálogo).
 

@@ -242,7 +242,8 @@ Los casos están en `src/test/java/rpg/medievalrpg/gametest/PendingPhaseTests.ja
 
 | Caso | Comprueba |
 |---|---|
-| `racialScaleSurvivesReconnectAndRespawn` | Escala 0,5 y hitbox de 0,9 bloques del enano tras crear el personaje, reconectar y reaparecer. Cabe erguido en un túnel de 1 × 1 y el humano vanilla no. |
+| `racialScaleSurvivesReconnectAndRespawn` | Hitbox de 1,2 y 1,5 bloques del enano más bajo y del más alto tras crear el personaje, reconectar y reaparecer. El duende cabe erguido en un túnel de 1 × 1; el enano y el humano vanilla no. |
+| `dwarfVillagersAreBetweenTheirHeights` | Los aldeanos enanos miden entre 1,2 y 1,5 bloques, con las cinco estaturas, también los guardados con la escala anterior. |
 | `rebirthScrollCancelSwapAndSingleUse` | Cancelar conserva el objeto y los puntos. Un token cancelado o repetido se ignora y cambiar el objeto en mano invalida la oferta. Confirmar consume un solo pergamino, devuelve los puntos y conserva nivel y XP. Sin inversiones no se abre oferta. |
 | `coinPouchFlowsAndPersistence` | Ranura exclusiva, depósito y retirada con clic derecho, equipar y desequipar con Mayús+clic sin perder saldo. Retirada con **B**: correcta, con saldo insuficiente y con inventario lleno. Persistencia de la bolsa equipada al reconectar. |
 | `coinPouchOnDeath` | Sin `keepInventory` cae una única bolsa con su saldo y no se conserva. Con `keepInventory` no cae y se conserva al reaparecer. |
@@ -575,3 +576,17 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 **Aviso `Detected setBlock in a far chunk`:** sale igual (179 veces, todas de `towns_and_towers:village_swamp`, semilla 6504) en un servidor con solo Towns and Towers y Cristel Lib, sin código de este mod. Es un problema de esa estructura.
 
 `BakedPartsChecks`, dentro de `foundationChecks`, compara vértice a vértice el dibujo optimizado con el del juego en todos los modelos y atuendos.
+
+## Animaciones de las razas
+
+- `./gradlew foundationChecks` (`MotionChecks`): en los 16 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona dentro de la vista.
+- `./gradlew motionPreview` dibuja las posturas sin abrir el juego en `build/motion-preview/*.png`. Con `-Ponly=gaits` (`front`, `moves`, `idles`, `other`, `close:<modelo>`) hace solo una hoja y con `-PpreviewScale=2` la agranda.
+- `DevMotion` (código de prueba, no va en el JAR) crea un mundo plano, pone en fila a un jugador de cada raza y saca capturas `motion_*.png` caminando, corriendo, con espada, con hacha y con los puños, y luego los golpes en primera persona y al jugador real andando y corriendo:
+
+```
+MEDIEVALRPG_DEVSHOTS=human MEDIEVALRPG_DEVCONFIRM=1 MEDIEVALRPG_DEVANGLES=0 MEDIEVALRPG_DEVMOTION=1 ./gradlew runClient -PgameDir=run-shots -PwindowSize=1600x900
+```
+
+  Las tres primeras variables aceptan solas la pantalla de creación. En vez de `1`, `MEDIEVALRPG_DEVMOTION` admite el principio del nombre de las escenas (`walk`, `sword`, `in_`). Los mundos `motion*` que deja en `run-shots/saves` se pueden borrar.
+- La escena `sizes` pone tres enanos (el más bajo, el medio y el más alto) con otras razas ante una pared con una franja por bloque.
+- Revisado así en el cliente: marcha, carrera y golpes de las ocho razas en ambos sexos, con armadura de hierro, y los golpes en primera persona de humano, orco, duende y gigante. Sin revisar en el cliente, solo en `motionPreview`: nadar, montar, trepar, planear, arco, ballesta y escudo. Tampoco se ha probado con dos clientes conectados.

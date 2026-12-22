@@ -41,7 +41,7 @@ Convenciones:
 16. Comercio o servicios con todos los NPC profesionales adultos y con comerciantes especializados.
 17. Bolsa de monedas comprable a un NPC, que almacena exclusivamente monedas y se equipa en una ranura adicional del inventario, independiente de la armadura y la mano secundaria.
 18. Todos los menús personalizados tienen temática medieval.
-19. Las razas de jugadores y NPC tienen tamaños físicos e hitboxes diferenciados; el humano conserva el tamaño vanilla y el enano adulto puede caminar erguido por un túnel de un bloque de altura.
+19. Las razas de jugadores y NPC tienen tamaños físicos e hitboxes diferenciados; el humano conserva el tamaño vanilla y el enano adulto mide entre 1.2 y 1.5 bloques.
 20. Los enanos destacan por defensa y resistencia y tienen afinidades adicionales para profesiones físicas, especialmente minería y tala, sin restringir la libertad de clase, atributos o profesión.
 
 ---
@@ -140,13 +140,13 @@ Valores adultos iniciales propuestos (unidades en bloques, posición de pie, esc
 | Raza | Altura objetivo | Ancho aproximado | Escala de referencia |
 |---|---:|---:|---:|
 | Humano | 1.80 | 0.60 | 1.0000 |
-| Enano | 0.90 | 0.30 | 0.5000 |
+| Enano | 1.20–1.50 | 0.40–0.50 | 0.6667–0.8333 |
 | Elfo oscuro | 1.65 | 0.55 | 0.9167 |
 | Elfo | 1.90 | 0.63 | 1.0556 |
 | Bestial | 2.05 | 0.68 | 1.1389 |
 | Orco | 2.25 | 0.75 | 1.2500 |
 
-**Garantía de los enanos:** un enano adulto debe poder caminar y desplazarse normalmente, de pie, por túneles de sección libre de 1 × 1 bloque, sin activar sigilo, agacharse, nadar ni arrastrarse. Su altura de colisión de pie debe ser estrictamente inferior a 1 bloque (objetivo 0.90) y su ancho debe caber en la abertura. No utilizar no-clip ni desactivar colisiones para simularlo. Debe poder entrar, salir, girar, detenerse e interactuar dentro del túnel de forma normal. Los NPC enanos deben poder encontrar y recorrer esas rutas mediante su navegación normal.
+**Altura de los enanos:** un enano adulto mide entre 1.2 y 1.5 bloques de pie, colisiones incluidas, según la estatura de su apariencia, tanto los jugadores como los NPC. Necesita dos bloques de altura libre. Sustituye al requisito anterior de caber erguido en un túnel de 1 × 1 (decisión del usuario, diciembre de 2026), que ahora solo cumplen los duendes.
 
 Las razas grandes tienen ventajas y desventajas espaciales reales. Una raza de más de dos bloques de altura no debe atravesar erguida una abertura de dos bloques; debe utilizar una postura que quepa realmente o una ruta alternativa. La reducción de altura al agacharse no garantiza que todas las razas quepan en todos los huecos. Los humanos conservan sus posturas y dimensiones vanilla salvo efectos externos compatibles.
 
@@ -963,7 +963,7 @@ Implementar en incrementos verificables. No avanzar a funcionalidades complejas 
 |---:|---|---|
 | 1 | Fundamentos | Proyecto oficial NeoForge 1.21.1; registros, configuración, networking, persistencia inicial y comandos; cliente y servidor dedicado arrancan. |
 | 2 | Progresión RPG | Nivel 0, XP independiente, curva, puntos manuales, atributos y menú/HUD básico. |
-| 3 | Razas y clases | Creación de personaje, multiplicadores por atributo, libertad de asignación, apariencias base, dimensiones/hitboxes raciales, prueba de túnel enano de 1 × 1 y estructura de habilidades. |
+| 3 | Razas y clases | Creación de personaje, multiplicadores por atributo, libertad de asignación, apariencias base, dimensiones/hitboxes raciales, prueba de altura de los enanos (1.2–1.5) y estructura de habilidades. |
 | 4 | Reinicio de atributos | Pergamino consumible con confirmación, devolución de puntos y protección contra duplicación. |
 | 5 | Monedas y bolsa | Tres monedas, conversiones, transacciones básicas, Data Component, ranura real de equipamiento, depósito/retirada y pruebas de persistencia. |
 | 6 | Maestrías y profesiones del jugador | Progresión independiente, eventos válidos, primeras maestrías y oficios funcionales, afinidades raciales de XP (incluida minería y tala), habilidades/recetas iniciales. |
@@ -1044,7 +1044,7 @@ Utilizar pruebas unitarias para lógica independiente (curvas, atributos, moneda
 | T35 | Configuración JSON inválida o definición faltante | Error descriptivo; se conserva configuración válida o fallback seguro. |
 | T36 | Iniciar servidor dedicado sin clases cliente ni minimapas | Arranca y funciona correctamente. |
 | T37 | Seleccionar cada raza adulta en jugador y NPC | Tamaño visual, colisión, hitbox y altura de ojos coherentes; humano con dimensiones de referencia vanilla. |
-| T38 | Enano adulto entra, gira y sale de un túnel libre de 1 × 1 | Camina erguido, sin agacharse/arrastrarse ni atravesar bloques; NPC enano navega por el túnel. |
+| T38 | Enano adulto de estatura mínima y máxima | Mide 1.2 y 1.5 bloques tras crear, reconectar y reaparecer; pasa por huecos de dos bloques y no por uno de 1 × 1. |
 | T39 | Razas grandes en puertas, techos y rutas estrechas | Colisiones reales según postura; no atraviesan sólidos ni se atascan en rutas de NPC incompatibles. |
 | T40 | Reconectar, morir, cambiar dimensión, crecer y recargar definición racial | Dimensiones persistentes y sincronizadas, sin multiplicación acumulada, desajustes ni asfixia provocada por cambios de tamaño. |
 | T41 | Comparar XP profesional/maestría de humano y enano en acciones válidas e inválidas | Se aplican los multiplicadores configurados a cada sistema; sin XP adicional por explotación ni cambios automáticos de atributos. |
@@ -1117,7 +1117,7 @@ Las siguientes decisiones consolidan propuestas anteriores, pero el usuario no h
 
 - Nombre del mod, `modid`, nombres exactos de objetos y clases/razas iniciales.
 - Atributos base, multiplicadores, curva de XP, puntos por nivel y límite máximo.
-- Alturas, anchos y escalas raciales exactas, afinidades de XP, proporciones de modelos y balance de movilidad son provisionales. No son opcionales las diferencias físicas reales, el tamaño humano normal, el paso erguido de enanos por túneles de 1 × 1 ni su especialización defensiva y profesional.
+- Alturas, anchos y escalas raciales exactas, afinidades de XP, proporciones de modelos y balance de movilidad son provisionales. No son opcionales las diferencias físicas reales, el tamaño humano normal, la altura de los enanos entre 1.2 y 1.5 bloques ni su especialización defensiva y profesional.
 - Fórmula de multiplicación, reglas de redondeo y balance de habilidades/equipo.
 - Obtención, rareza y precio del Pergamino de Renacimiento.
 - Conversión de monedas 100:1 entre denominaciones, precios, capacidad de bolsa, uso prioritario del saldo y ausencia de bolsa inicial gratuita.

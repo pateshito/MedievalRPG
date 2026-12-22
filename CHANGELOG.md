@@ -1,5 +1,21 @@
 # Historial de cambios
 
+## Los enanos miden entre 1,2 y 1,5 bloques
+
+- Antes medían 0,9. Ahora la estatura elegida al crear el personaje decide la altura real, colisiones incluidas: 1,20, 1,28, 1,35, 1,43 o 1,50. Los aldeanos enanos se reparten entre las mismas cinco.
+- Los personajes y aldeanos enanos ya creados cambian de tamaño solos al cargar el mundo.
+- **Ya no caben de pie en un túnel de un bloque de alto:** necesitan dos, como los humanos. Los duendes siguen cabiendo.
+
+## Animaciones propias para cada raza y sexo
+
+- **Dieciséis formas de moverse:** cada raza camina, corre, respira y espera a su manera, y dentro de ella el hombre y la mujer también se distinguen. El duende corre con los brazos en alto, el elfo oscuro va agachado, el gigante pisa despacio y pesado.
+- **Caminar y correr ya no se parecen:** al correr el cuerpo se inclina, la zancada se alarga, las rodillas suben y los brazos bombean doblados.
+- **Golpes nuevos, sin los del juego base:** unos treinta movimientos que usan codos, rodillas, muñecas y tronco: tajos, estocadas, barridos, ganchos, patadas, cabezazos, zarpazos. Dependen de la raza, el sexo y el arma, y se encadenan en combos al golpear seguido.
+- **También en primera persona:** la mano propia da el mismo golpe que ven los demás.
+- **Trabajos:** picar, talar, cavar y arar tienen su propio movimiento continuo.
+- **El resto de acciones:** saltar, caer, aterrizar, agacharse, trepar, nadar, montar, planear, apuntar con arco o ballesta, cubrirse con el escudo, comer y beber. Los cambios entre unas y otras son suaves.
+- Es solo visual: ni el daño, ni el alcance, ni la velocidad de ataque cambian.
+
 ## Las aldeas iniciales aparecen siempre que hay sitio
 
 - **La aldea de los gigantes** podía tardar minutos y no aparecer: solo valían las cimas de más de 150 bloques que cayeran justo en una rejilla de 64. Ahora la búsqueda sube por la ladera hasta la cima y prefiere las anchas.
