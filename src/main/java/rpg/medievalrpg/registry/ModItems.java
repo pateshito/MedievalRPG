@@ -1,7 +1,9 @@
 package rpg.medievalrpg.registry;
 
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -115,6 +117,8 @@ public final class ModItems {
         bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
                 event.accept(villagerToken);
+                // No plain villager can come into the world, so its egg would do nothing.
+                event.remove(new ItemStack(Items.VILLAGER_SPAWN_EGG), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
             }
         });
         ITEMS.register(bus);

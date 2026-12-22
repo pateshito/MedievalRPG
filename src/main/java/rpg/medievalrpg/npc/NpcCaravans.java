@@ -1,6 +1,5 @@
 package rpg.medievalrpg.npc;
 
-import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -9,13 +8,11 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.StructureTags;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import org.slf4j.Logger;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.TradeCatalog;
 
@@ -37,11 +34,10 @@ import java.util.Map;
  * and loses what it carries. When it sets off, the storekeeper offers an escort errand for the first stretch of the
  * road; completing it while the caravan is away keeps the road safe for the whole trip.
  *
- * <p>The destination is looked up once (structures within {@value #SEARCH_CHUNKS} chunks) and again every few days
- * while none is found. Villages without a vanilla village in reach send no caravans.
+ * <p>The destination is looked up once (villages within {@value #SEARCH_CHUNKS} chunks) and again every few days
+ * while none is found. Villages without another one in reach send no caravans.
  */
 public final class NpcCaravans {
-    private static final Logger LOGGER = LogUtils.getLogger();
     static final long DAY = 24_000;
     static final int DAYS_BETWEEN = 3;
     static final int KEEP = 16;
@@ -206,22 +202,14 @@ public final class NpcCaravans {
 
     /**
      * The nearest other village of the mod at least {@value #MIN_DISTANCE} blocks away and within
-     * {@value #SEARCH_CHUNKS} chunks, or else the nearest vanilla village (worlds made before villages had a race).
+     * {@value #SEARCH_CHUNKS} chunks, or null if there is none.
      */
     private static BlockPos search(ServerLevel level, BlockPos village) {
         var own = rpg.medievalrpg.village.Settlements.get(level).all().stream()
                 .filter(other -> !other.center.equals(village) && horizontal(other.center, village) >= MIN_DISTANCE
                         && horizontal(other.center, village) <= SEARCH_CHUNKS * 16)
                 .min(java.util.Comparator.comparingDouble(other -> horizontal(other.center, village)));
-        if (own.isPresent()) return own.get().center;
-        try {
-            var found = level.findNearestMapStructure(StructureTags.VILLAGE, village, SEARCH_CHUNKS, false);
-            if (found == null || horizontal(found, village) < MIN_DISTANCE) return null;
-            return found.atY(village.getY());
-        } catch (RuntimeException failure) {
-            LOGGER.warn("Could not look for a village to trade with from {}: {}", village.toShortString(), failure.toString());
-            return null;
-        }
+        return own.map(other -> other.center).orElse(null);
     }
 
     static double horizontal(BlockPos a, BlockPos b) {

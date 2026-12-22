@@ -7,8 +7,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
@@ -32,7 +30,7 @@ public final class WorkerHomeTests {
 
     @GameTest(template = PLATFORM)
     public static void workersStayInsideTheirPlot(GameTestHelper helper) {
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Hugo", ResourceLocation.parse("medievalrpg:human"), "curious", false, 40, Optional.empty());
@@ -92,7 +90,7 @@ public final class WorkerHomeTests {
                 .setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
         helper.setBlock(2, 2, 2, net.minecraft.world.level.block.Blocks.SMITHING_TABLE);
 
-        var villager = EntityType.VILLAGER.spawn(level, helper.absolutePos(new BlockPos(4, 2, 4)), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(level, helper.absolutePos(new BlockPos(4, 2, 4)));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Hugo", ResourceLocation.parse("medievalrpg:human"), "curious", false, 40, Optional.empty());
