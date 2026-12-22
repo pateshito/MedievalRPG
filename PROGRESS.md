@@ -1,6 +1,6 @@
 # Checklist de desarrollo
 
-**Las 14 fases tienen una implementación jugable probada con GameTests** (`./gradlew runGameTestServer`): aldea inicial, creación de personaje, progresión, pergamino, bolsa, oficios, NPC con familias y rutinas, comercio, encargos y gremios, y 210 habilidades (20 por clase y una definitiva). Lo que queda es sobre todo la revisión en el cliente, descrita en [TESTING.md](TESTING.md), el contenido que necesita arte nuevo y el balance con partidas reales.
+**Las 14 fases tienen una implementación jugable probada con GameTests** (`./gradlew runGameTestServer`): aldea inicial, creación de personaje, progresión, pergamino, bolsa, oficios, NPC con familias y rutinas, comercio, encargos y gremios, y 231 habilidades (20 por clase y una definitiva). Lo que queda es sobre todo la revisión en el cliente, descrita en [TESTING.md](TESTING.md), el contenido que necesita arte nuevo y el balance con partidas reales.
 
 ## Fase 1 — Fundamentos · Probada
 
@@ -68,6 +68,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] El enano cabe erguido en un túnel libre de 1 × 1, antes y después de reconectar, y el humano de tamaño vanilla no cabe.
 - [ ] Verificar razas grandes en espacios estrechos y la escala tras un cambio de dimensión.
 - [x] Razas goblin y gigante, jugables y NPC (ocho razas en el catálogo).
+- [x] Raza gnomo y clase Ingeniero, exclusivas entre sí: robot de vapor con combustible, módulos, chasis, averías y panel, 20 habilidades y una definitiva, aldea propia, modelo y voz (paquete `robot`). GameTests `RobotTests`.
+- [ ] Jugar una partida con el robot para ajustar el gasto de combustible, el daño y el precio de los módulos.
 
 ## Fase 4 — Reinicio de atributos · En verificación
 

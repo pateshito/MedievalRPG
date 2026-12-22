@@ -197,7 +197,7 @@ final class DevShots {
         /**
          * With MEDIEVALRPG_DEVROBOT set: makes the player a gnome engineer on a platform high in the air, with a robot of
          * each frame and a wreck, and saves robot_{n}.png of the gnome, of the rider from all sides, of what the rider
-         * sees and of the panel of the robot. Closes the game at the end.
+         * sees, of the panel of the robot, of the robots and of six gnome neighbours. Closes the game at the end.
          */
         private static void robot(Minecraft minecraft) {
             var player = minecraft.player;
@@ -250,7 +250,9 @@ final class DevShots {
                 case 310 -> player.connection.sendCommand("gamemode spectator");
                 case 315 -> player.connection.sendCommand("tp @s 5015.5 221.5 5027.5 180 12");
                 case 345 -> grab(minecraft, "robot_6.png");
-                case 350 -> minecraft.stop();
+                case 350 -> player.connection.sendCommand("tp @s 5025.5 219.6 5012.5 180 10");
+                case 375 -> grab(minecraft, "robot_7.png");
+                case 380 -> minecraft.stop();
                 default -> {}
             }
         }
@@ -268,6 +270,15 @@ final class DevShots {
                     .orElseThrow());
             rpg.medievalrpg.player.character.RacialScale.applyAtSpawn(player, 0.5);
             rpg.medievalrpg.networking.RaceLooks.broadcast(player);
+            for (int i = 0; i < 6; i++) {
+                var neighbour = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+                if (neighbour == null) continue;
+                neighbour.moveTo(5023 + i, 220, 5009.5, 0, 0);
+                neighbour.setNoAi(true);
+                neighbour.setData(rpg.medievalrpg.registry.ModAttachments.NPC_IDENTITY, java.util.Optional.of(new rpg.medievalrpg.npc.NpcIdentity(
+                        "Gnomo", id.apply("gnome"), "cheerful", i % 2 == 1, 60, java.util.Optional.empty())));
+                level.addFreshEntity(neighbour);
+            }
             var chassis = rpg.medievalrpg.robot.RobotChassis.values();
             var modules = rpg.medievalrpg.robot.RobotModule.values();
             for (int i = 0; i <= chassis.length; i++) {

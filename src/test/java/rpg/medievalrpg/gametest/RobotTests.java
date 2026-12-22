@@ -2,6 +2,7 @@ package rpg.medievalrpg.gametest;
 
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,6 +38,7 @@ import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.robot.SteamRobot;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -424,6 +426,21 @@ public final class RobotTests {
                     recipe.id() + " asks for something that does not exist");
         }
         for (var item : Robots.items()) check(made.contains(item), "there is no recipe for " + item);
+        helper.succeed();
+    }
+
+    /** The smithy of a gnome village sells the parts of a robot, and it can make everything it sells. */
+    @GameTest(template = PLATFORM)
+    public static void gnomeSmithySellsRobotParts(GameTestHelper helper) {
+        var catalog = rpg.medievalrpg.economy.TradeCatalog.DEFAULT;
+        var shop = catalog.shop("smithy", Gnomes.RACE);
+        var sold = shop.sells().stream().map(offer -> BuiltInRegistries.ITEM.get(offer.item())).collect(java.util.stream.Collectors.toSet());
+        for (var item : List.of(Robots.SCRAP.get(), Robots.GEAR.get(), Robots.BOILER.get(), Robots.WRENCH.get(), Robots.FRAME.get())) {
+            check(sold.contains(item), "the gnome smithy does not sell " + item);
+        }
+        var human = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "human");
+        check(catalog.shop("smithy", human) != shop, "every smithy sells robots");
+        check(catalog.shop("farm", Gnomes.RACE) == catalog.shop("farm", human), "the other shops of the gnomes changed");
         helper.succeed();
     }
 }
