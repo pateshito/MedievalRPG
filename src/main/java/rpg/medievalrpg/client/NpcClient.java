@@ -1,6 +1,7 @@
 package rpg.medievalrpg.client;
 
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,6 +22,8 @@ import java.util.Map;
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class NpcClient {
     private static final Map<String, NpcRenderer> VILLAGERS = new HashMap<>();
+    /** The same renderers by the race of an identity: the game asks for them several times per villager and frame. */
+    private static final Map<ResourceLocation, NpcRenderer> WOMEN = new HashMap<>(), MEN = new HashMap<>();
     private static final Map<String, RacePlayerRenderer> PLAYERS = new HashMap<>();
 
     private NpcClient() {}
@@ -33,6 +36,8 @@ public final class NpcClient {
     @SubscribeEvent
     public static void addLayers(EntityRenderersEvent.AddLayers event) {
         VILLAGERS.clear();
+        WOMEN.clear();
+        MEN.clear();
         PLAYERS.clear();
         for (var key : RaceModelLayers.PIVOTS.keySet()) {
             VILLAGERS.put(key, new NpcRenderer(event.getContext(), key));
@@ -46,7 +51,8 @@ public final class NpcClient {
     }
 
     public static NpcRenderer renderer(NpcIdentity identity) {
-        return VILLAGERS.get(RaceModels.key(identity.race(), identity.female()));
+        return (identity.female() ? WOMEN : MEN).computeIfAbsent(identity.race(),
+                race -> VILLAGERS.get(RaceModels.key(race, identity.female())));
     }
 
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {

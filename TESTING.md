@@ -516,3 +516,15 @@ No probado en el cliente:
 - GameTests: 85 superadas, con las dos de `StartPlaceTests` (suelo firme para un gigante y distancia al punto de aparición del mundo).
 - Cliente integrado, en mundos sin explorar: elfo y enano en la capital, gigante en un lugar al azar y humano en su pueblo. Con el inicio al azar no se creó ninguna aldea. En la capital y en el pueblo, al morir se reaparece en el lugar elegido.
 - Pendiente: servidor dedicado con varios jugadores que eligen lugares distintos a la vez.
+
+## Rendimiento en la capital
+
+`DevBench` (código de prueba, no va en el JAR) mide desde puntos fijos los fotogramas por segundo, la CPU del hilo de dibujo, los aldeanos dibujados y el tick del servidor. Escribe `bench_{etiqueta}.txt` y un perfil JFR en la carpeta del juego y cierra el juego. Necesita `enableVsync:false` y `maxFps:260` en `options.txt`:
+
+```sh
+MEDIEVALRPG_BENCH=etiqueta ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0 -PwindowSize=1600x900
+```
+
+Con `MEDIEVALRPG_BENCH_STAY=1` el personaje se queda donde estaba guardado, y con `MEDIEVALRPG_BENCH_ARRIVE=1` además mide desde el primer instante. Para leer el perfil usa `jfr print` en flujo: volcarlo entero a JSON agota la memoria. Una GPU en ahorro de energía aparece al 100 % sin estar cargada: compara la columna `cpu`.
+
+`BakedPartsChecks`, dentro de `foundationChecks`, compara vértice a vértice el dibujo optimizado con el del juego en todos los modelos y atuendos.
