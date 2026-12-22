@@ -31,7 +31,7 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
     private record Outward(CharacterAppearance look, String skin) {}
 
     public NpcRenderer(EntityRendererProvider.Context context, String key) {
-        super(context, new RaceModel<>(context.bakeLayer(RaceModels.layer(key)), key), 0.45F);
+        super(context, new RaceModel<Villager>(context.bakeLayer(RaceModels.layer(key)), key).forWorld(), 0.45F);
         this.key = key;
         addLayer(new RaceArmorLayer<>(this, new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), getModel(), true),
                 new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), getModel(), false), context.getModelManager(),

@@ -15,6 +15,7 @@ import rpg.medievalrpg.client.gui.MedievalButton;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.client.model.Looks;
+import rpg.medievalrpg.client.model.PreviewSkins;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
@@ -64,6 +65,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private final List<ResourceLocation> classes = CATALOG.classes().keySet().stream().sorted().toList();
     private final double tallest = CATALOG.races().values().stream().mapToDouble(race -> race.standingHeight()).max().orElse(1);
     private final Map<String, RaceModel<LivingEntity>> models = new HashMap<>();
+    private final PreviewSkins skins = new PreviewSkins();
 
     private final IPayloadContext connection;
     private final List<MedievalButton> controls = new ArrayList<>();
@@ -290,6 +292,12 @@ public final class CharacterCreationScreen extends MedievalScreen {
         minecraft.setScreen(null);
     }
 
+    @Override
+    public void removed() {
+        super.removed();
+        skins.close();
+    }
+
     private int figureLeft() {
         return left + 14 + LEFT_COLUMN + 8;
     }
@@ -449,6 +457,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        skins.frame();
         super.render(graphics, mouseX, mouseY, delta);
         int x = left + 14;
         label(graphics, "race", x, top + 18, MedievalGui.INK);
@@ -642,7 +651,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         var model = model(key);
         model.setLook(shown, 0);
         model.standStill();
-        var texture = RaceTextures.texture(key, shown);
+        var texture = skins.texture(key, shown);
         float headTop = RaceModelLayers.PIVOTS.get(key)[0][1];
         // FACES describes texels. Centre the preview using the physical height of the head.
         float headHeight = RaceModelLayers.BONE_SIZES.get(key)[1];
@@ -907,7 +916,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         var model = model(key);
         model.setLook(look, Looks.outfit(classes.get(classIndex)));
         model.standStill();
-        var texture = RaceTextures.texture(key, look);
+        var texture = skins.texture(key, look);
 
         float height = figureHeight();
         float pixel = height * zoom / MODEL_HEIGHT;

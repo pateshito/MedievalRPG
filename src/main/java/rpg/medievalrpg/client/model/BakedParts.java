@@ -20,12 +20,36 @@ import java.util.List;
  * less work: vanilla transforms the 24 vertices and 6 normals of every box, while a box only has 8 corners and the
  * boxes of a part share 3 axes. The race models have hundreds of boxes and a town draws dozens of them every frame.
  * Poses, visibility and {@code skipDraw} are read from the parts, so everything that animates them keeps working.
+ *
+ * <p>In the world it also leaves out the far sides of closed, solid boxes: the box itself always covers them, so the
+ * picture is the same with about half the vertices. Only there is the camera at the origin of the poses; the screens
+ * look from afar and get every side.
  */
 final class BakedParts {
     /** Scratch space for the transformed corners, x y z. Models are only drawn on the render thread. */
     private float[] moved = new float[0];
     private final float[] axes = new float[9];
+    /** The pose the axes were worked out for: the pieces that hang from a bone as they are share its axes. */
+    private PoseStack.Pose axesOf;
     private final Vector3f vector = new Vector3f();
+    /**
+     * How far behind a side the camera has to be, in blocks, for the side to be left out. Walking and being hurt shake
+     * the picture as if the camera moved a little from the origin.
+     */
+    private static final float BEHIND = 0.5F;
+    /** Whether the poses are relative to the camera, as while the world's entities are drawn. */
+    private static boolean fromCamera;
+    private final Solid solid;
+
+    /** Tells whether every pixel of a rectangle of the texture is solid. */
+    interface Solid {
+        boolean test(float u0, float v0, float u1, float v1);
+    }
+
+    static void fromCamera(boolean value) {
+        fromCamera = value;
+    }
+
     private final Node[] roots;
 
     private static final class Node {
@@ -35,6 +59,8 @@ final class BakedParts {
         float[] corners;
         /** For each quad, its normal: the axis (0 to 2), plus 3 if it points to the negative side. */
         byte[] normals;
+        /** For each quad, whether it is a side of a closed box without holes. */
+        boolean[] closed;
         /** For each vertex, its corner's offset in {@link #corners}, and its texture position. */
         int[] indices;
         float[] uvs;
@@ -44,14 +70,16 @@ final class BakedParts {
         }
     }
 
-    BakedParts(Iterable<ModelPart> parts) {
+    /** {@code solid} is null when the texture is not known: then every side is always drawn. */
+    BakedParts(Iterable<ModelPart> parts, Solid solid) {
+        this.solid = solid;
         var found = new ArrayList<Node>();
         for (var part : parts) found.add(bake(part));
         roots = found.toArray(Node[]::new);
     }
 
     /** Reads the tree through the public visitor, which goes through the parts in drawing order. */
-    private static Node bake(ModelPart root) {
+    private Node bake(ModelPart root) {
         var cubes = new LinkedHashMap<String, List<ModelPart.Cube>>();
         root.visit(new PoseStack(), (pose, path, index, cube) -> cubes.computeIfAbsent(path, key -> new ArrayList<>()).add(cube));
         var nodes = new HashMap<String, Node>();
@@ -84,7 +112,7 @@ final class BakedParts {
      * Takes the quads of the boxes by drawing them, untransformed, on a buffer and reading it back. It has to be the
      * game's own buffer: one more kind of {@link VertexConsumer} would make every model of the game slower to draw.
      */
-    private static void read(Node node, List<ModelPart.Cube> boxes) {
+    private void read(Node node, List<ModelPart.Cube> boxes) {
         var format = DefaultVertexFormat.NEW_ENTITY;
         var still = new PoseStack().last();
         try (var memory = new ByteBufferBuilder(boxes.size() * 24 * format.getVertexSize())) {
@@ -106,12 +134,34 @@ final class BakedParts {
                     node.uvs[i * 2 + 1] = data.getFloat(at + uv + 4);
                     if (i % 4 == 0) node.normals[i / 4] = axis(data.get(at + normal), data.get(at + normal + 1), data.get(at + normal + 2));
                 }
+                node.closed = closed(node, boxes.size());
                 node.corners = new float[known.size() * 3];
                 known.forEach((corner, at) -> {
                     for (int k = 0; k < 3; k++) node.corners[at + k] = corner.get(k);
                 });
             }
         }
+    }
+
+    /** Finds the boxes with six sides, some thickness and no transparent pixel. */
+    private boolean[] closed(Node node, int boxes) {
+        var out = new boolean[node.normals.length];
+        if (solid == null || node.normals.length != boxes * 6) return out;
+        for (int box = 0; box < boxes; box++) {
+            boolean whole = java.util.Arrays.stream(node.indices, box * 24, box * 24 + 24).distinct().count() == 8;
+            for (int quad = box * 6; whole && quad < box * 6 + 6; quad++) {
+                float u0 = 1, v0 = 1, u1 = 0, v1 = 0;
+                for (int vertex = quad * 4; vertex < quad * 4 + 4; vertex++) {
+                    u0 = Math.min(u0, node.uvs[vertex * 2]);
+                    u1 = Math.max(u1, node.uvs[vertex * 2]);
+                    v0 = Math.min(v0, node.uvs[vertex * 2 + 1]);
+                    v1 = Math.max(v1, node.uvs[vertex * 2 + 1]);
+                }
+                whole = solid.test(u0, v0, u1, v1);
+            }
+            java.util.Arrays.fill(out, box * 6, box * 6 + 6, whole);
+        }
+        return out;
     }
 
     private static byte axis(int x, int y, int z) {
@@ -123,6 +173,7 @@ final class BakedParts {
     }
 
     void render(PoseStack pose, VertexConsumer buffer, int light, int overlay, int colour) {
+        axesOf = null;
         for (var root : roots) render(root, pose, buffer, light, overlay, colour);
     }
 
@@ -153,22 +204,35 @@ final class BakedParts {
             out[i + 1] = v.y;
             out[i + 2] = v.z;
         }
-        for (int axis = 0; axis < 3; axis++) {
-            pose.transformNormal(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0, v);
-            axes[axis * 3] = v.x;
-            axes[axis * 3 + 1] = v.y;
-            axes[axis * 3 + 2] = v.z;
+        if (axesOf != pose) {
+            axesOf = pose;
+            for (int axis = 0; axis < 3; axis++) {
+                pose.transformNormal(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0, v);
+                axes[axis * 3] = v.x;
+                axes[axis * 3 + 1] = v.y;
+                axes[axis * 3 + 2] = v.z;
+            }
         }
+        // The far sides of a see-through figure do show.
+        boolean skip = fromCamera && colour >>> 24 == 0xFF;
         var indices = node.indices;
         var uvs = node.uvs;
         int vertex = 0;
-        for (byte normal : node.normals) {
+        for (int quad = 0; quad < node.normals.length; quad++) {
+            byte normal = node.normals[quad];
             int axis = normal % 3 * 3;
             float nx = axes[axis], ny = axes[axis + 1], nz = axes[axis + 2];
             if (normal >= 3) {
                 nx = -nx;
                 ny = -ny;
                 nz = -nz;
+            }
+            if (skip && node.closed[quad]) {
+                int at = indices[vertex];
+                if (out[at] * nx + out[at + 1] * ny + out[at + 2] * nz > BEHIND) {
+                    vertex += 4;
+                    continue;
+                }
             }
             for (int end = vertex + 4; vertex < end; vertex++) {
                 int at = indices[vertex];
