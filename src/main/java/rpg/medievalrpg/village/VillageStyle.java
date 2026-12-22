@@ -69,6 +69,17 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
         return stature.door == 2 && stature.doorWidth == 1;
     }
 
+    /** The capital builds in a style of its own for everybody; only the size follows the people who live there. */
+    static VillageStyle capital(Stature stature) {
+        return new VillageStyle(Culture.Habitat.TOWNS, stature == Stature.GIANT ? 2 : 1, stature, Blocks.DARK_OAK_PLANKS.defaultBlockState(),
+                Blocks.STONE_BRICKS.defaultBlockState(), Blocks.POLISHED_DEEPSLATE.defaultBlockState(),
+                Blocks.WAXED_OXIDIZED_CUT_COPPER.defaultBlockState(), Blocks.DEEPSLATE_TILES.defaultBlockState(),
+                Blocks.GLASS_PANE.defaultBlockState(), Blocks.LANTERN.defaultBlockState(),
+                Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true),
+                Blocks.STONE_BRICKS.defaultBlockState(), Blocks.DEEPSLATE_BRICKS.defaultBlockState(),
+                Blocks.DARK_OAK_DOOR, Blocks.CYAN_BED, Blocks.STONE_BRICKS.defaultBlockState());
+    }
+
     static VillageStyle of(Culture.Habitat habitat) {
         return switch (habitat) {
             case GROVE -> new VillageStyle(habitat, 1, Stature.of(habitat), Blocks.BIRCH_PLANKS.defaultBlockState(),

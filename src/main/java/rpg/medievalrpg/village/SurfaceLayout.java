@@ -347,7 +347,7 @@ final class SurfaceLayout {
         return true;
     }
 
-    private static int[] field(Room room, Direction side) {
+    static int[] field(Room room, Direction side) {
         int length = 8, across = 6;
         return switch (side) {
             case EAST -> new int[]{room.x1() + 4, room.z0(), room.x1() + 4 + length, room.z0() + across};

@@ -14,6 +14,9 @@ public final class DevViews {
     static final boolean ENABLED = System.getenv("MEDIEVALRPG_DEVVILLAGE") != null;
     public static final List<String> VIEWS = new CopyOnWriteArrayList<>();
     public static volatile boolean ready;
+    /** Set once the capital is up: villages of the world may be built, and add their views, before it is. */
+    public static volatile boolean capital;
+    public static volatile BlockPos capitalAt;
 
     private DevViews() {}
 

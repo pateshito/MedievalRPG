@@ -32,6 +32,9 @@ public final class Settlements extends SavedData {
     private final Map<ResourceLocation, StarterState> starters = new HashMap<>();
     private final Set<Long> cells = new HashSet<>();
     private boolean legacyChecked;
+    /** Centre and ground level of the capital from the moment its building starts. */
+    private BlockPos capitalSite;
+    private boolean capitalFailed;
 
     public static Settlements get(ServerLevel level) {
         var overworld = level.getServer().overworld();
@@ -73,9 +76,9 @@ public final class Settlements extends SavedData {
         return Optional.empty();
     }
 
-    /** The race of the village centred at {@code village}; null for the mixed legacy village or an unknown one. */
+    /** The race of the village centred at {@code village}; null for the capital and the legacy village, both mixed, or an unknown one. */
     public static ResourceLocation raceOf(ServerLevel level, BlockPos village) {
-        return get(level).at(village).filter(settlement -> !settlement.legacy()).map(settlement -> settlement.race)
+        return get(level).at(village).filter(settlement -> !settlement.legacy() && !settlement.capital()).map(settlement -> settlement.race)
                 .orElse(null);
     }
 
@@ -83,6 +86,34 @@ public final class Settlements extends SavedData {
     public Optional<Settlement> starter(ResourceLocation race) {
         return byCenter.values().stream().filter(settlement -> settlement.starter && settlement.race.equals(race))
                 .findFirst();
+    }
+
+    public Optional<Settlement> capital() {
+        return capitalSite == null ? Optional.empty() : byCenter.values().stream().filter(Settlement::capital).findFirst();
+    }
+
+    BlockPos capitalSite() {
+        return capitalSite;
+    }
+
+    void capitalSite(BlockPos site) {
+        capitalSite = site;
+        capitalFailed = false;
+        setDirty();
+    }
+
+    boolean capitalFailed() {
+        return capitalFailed;
+    }
+
+    void capitalFailed(boolean failed) {
+        capitalFailed = failed;
+        setDirty();
+    }
+
+    /** Whether a village at {@code x, z} would crowd the capital, standing or still being built. */
+    boolean nearCapital(int x, int z) {
+        return capitalSite != null && Math.hypot(capitalSite.getX() - x, capitalSite.getZ() - z) < Capital.GAP;
     }
 
     public Optional<StarterState> starterState(ResourceLocation race) {
@@ -140,6 +171,8 @@ public final class Settlements extends SavedData {
             }
         }
         for (long cell : tag.getLongArray("cells")) data.cells.add(cell);
+        if (tag.contains("capital_site", Tag.TAG_LONG)) data.capitalSite = BlockPos.of(tag.getLong("capital_site"));
+        data.capitalFailed = tag.getBoolean("capital_failed");
         data.legacyChecked = tag.getBoolean("legacy_checked");
         return data;
     }
@@ -153,6 +186,8 @@ public final class Settlements extends SavedData {
         starters.forEach((race, state) -> states.putString(race.toString(), state.name()));
         tag.put("starters", states);
         tag.putLongArray("cells", cells.stream().mapToLong(Long::longValue).toArray());
+        if (capitalSite != null) tag.putLong("capital_site", capitalSite.asLong());
+        tag.putBoolean("capital_failed", capitalFailed);
         tag.putBoolean("legacy_checked", legacyChecked);
         return tag;
     }

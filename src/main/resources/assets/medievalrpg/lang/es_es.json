@@ -1650,5 +1650,15 @@
   "armor.medievalrpg.slot.head": "el casco",
   "armor.medievalrpg.slot.chest": "el peto",
   "armor.medievalrpg.slot.legs": "las grebas",
-  "armor.medievalrpg.slot.feet": "las botas"
+  "armor.medievalrpg.slot.feet": "las botas",
+  "capital.medievalrpg.built": "Los viajeros hablan de %s: la gran fortaleza donde viven todas las razas se alza en X %s, Z %s.",
+  "capital.medievalrpg.halt.1": "¡Alto! Nadie entra en la Torre.",
+  "capital.medievalrpg.halt.2": "He dicho que atrás. La Torre está cerrada a los forasteros.",
+  "capital.medievalrpg.halt.3": "¡Último aviso! Un paso más y responderás ante la ley.",
+  "capital.medievalrpg.halt.4": "¡Guardias! ¡A por el intruso!",
+  "capital.medievalrpg.stones": "Las piedras de la Torre no ceden.",
+  "law.medievalrpg.crime.trespass": "Has intentado entrar en la Torre. Notoriedad en la capital: %s.",
+  "command.medievalrpg.capital.none": "Este mundo aún no tiene capital.",
+  "command.medievalrpg.capital.at": "La capital está en %s %s %s.",
+  "command.medievalrpg.capital.searching": "Buscando tierra para la capital; se construirá en los próximos minutos…"
 }

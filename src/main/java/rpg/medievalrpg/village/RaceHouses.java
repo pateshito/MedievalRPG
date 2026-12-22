@@ -63,6 +63,22 @@ final class RaceHouses {
         return blocks;
     }
 
+    /** The houses of the capital, like its walls: pale stone and dark slate under green copper roofs. */
+    static List<Design> capital() {
+        Block[] copper = of(Blocks.WAXED_OXIDIZED_CUT_COPPER, Blocks.WAXED_OXIDIZED_CUT_COPPER_STAIRS);
+        Block[] slate = of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS);
+        Block[] stone = of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.POLISHED_ANDESITE, Blocks.CRACKED_STONE_BRICKS);
+        return List.of(
+                new Design(Roof.GABLE, stone, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.DARK_OAK_LOG,
+                        Blocks.STRIPPED_DARK_OAK_LOG, copper, slate, Blocks.GLASS_PANE, Blocks.WARPED_TRAPDOOR, Feature.CHIMNEY, Feature.FLOWERS),
+                new Design(Roof.HIP, stone, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.POLISHED_DEEPSLATE,
+                        Blocks.POLISHED_DEEPSLATE, copper, slate, Blocks.GLASS_PANE, Blocks.WARPED_TRAPDOOR, Feature.CHIMNEY, Feature.VINES),
+                new Design(Roof.GABLE, stone, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.DARK_OAK_LOG,
+                        Blocks.STRIPPED_DARK_OAK_LOG, slate, copper, Blocks.GLASS_PANE, Blocks.DARK_OAK_TRAPDOOR, Feature.CHIMNEY, Feature.FLOWERS),
+                new Design(Roof.SPIRE, stone, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.POLISHED_DEEPSLATE,
+                        Blocks.POLISHED_DEEPSLATE, copper, slate, Blocks.GLASS_PANE, Blocks.WARPED_TRAPDOOR, Feature.FLOWERS));
+    }
+
     static List<Design> designs(Culture.Habitat habitat) {
         return switch (habitat) {
             case GROVE -> List.of(
@@ -190,10 +206,24 @@ final class RaceHouses {
                             Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.POLISHED_BASALT, Blocks.CHISELED_POLISHED_BLACKSTONE,
                             of(Blocks.PURPUR_BLOCK, Blocks.PURPUR_STAIRS), of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS),
                             Blocks.MAGENTA_STAINED_GLASS_PANE, Blocks.CRIMSON_TRAPDOOR, Feature.CRYSTALS));
-            case TOWNS -> List.of(new Design(Roof.GABLE, of(Blocks.WHITE_TERRACOTTA), Blocks.COBBLESTONE,
-                    Blocks.COBBLESTONE_STAIRS, Blocks.SPRUCE_LOG, Blocks.STRIPPED_SPRUCE_LOG,
-                    of(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_STAIRS), of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS),
-                    Blocks.GLASS_PANE, Blocks.SPRUCE_TRAPDOOR, Feature.CHIMNEY));
+            case TOWNS -> List.of(
+                    // Humans: timber frames with plaster, brick and stone, under tiled roofs.
+                    new Design(Roof.GABLE, of(Blocks.WHITE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CALCITE), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.DARK_OAK_LOG, Blocks.STRIPPED_DARK_OAK_LOG,
+                            of(Blocks.BRICKS, Blocks.BRICK_STAIRS), of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS),
+                            Blocks.GLASS_PANE, Blocks.SPRUCE_TRAPDOOR, Feature.CHIMNEY, Feature.FLOWERS),
+                    new Design(Roof.GABLE, of(Blocks.WHITE_TERRACOTTA), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.SPRUCE_LOG, Blocks.STRIPPED_SPRUCE_LOG,
+                            of(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_STAIRS), of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS),
+                            Blocks.GLASS_PANE, Blocks.SPRUCE_TRAPDOOR, Feature.CHIMNEY),
+                    new Design(Roof.HIP, of(Blocks.STONE_BRICKS, Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.OAK_LOG, Blocks.STRIPPED_OAK_LOG,
+                            of(Blocks.BRICKS, Blocks.BRICK_STAIRS), of(Blocks.STONE_BRICKS, Blocks.STONE_BRICK_STAIRS),
+                            Blocks.GLASS_PANE, Blocks.OAK_TRAPDOOR, Feature.CHIMNEY, Feature.VINES, Feature.FLOWERS),
+                    new Design(Roof.GABLE, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE), Blocks.STONE_BRICKS,
+                            Blocks.STONE_BRICK_STAIRS, Blocks.STRIPPED_SPRUCE_LOG, Blocks.SPRUCE_LOG,
+                            of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS), of(Blocks.STONE_BRICKS, Blocks.STONE_BRICK_STAIRS),
+                            Blocks.GLASS_PANE, Blocks.DARK_OAK_TRAPDOOR, Feature.CHIMNEY, Feature.BANNERS));
         };
     }
 
@@ -238,7 +268,16 @@ final class RaceHouses {
     /** One house on {@code room}: foundation down to {@code lowestGround}, walls, roof and everything on its outside. */
     static void house(ServerLevel level, VillageStyle style, Design design, Room room, int lowestGround, boolean trees,
                       RandomSource random) {
-        int top = room.y() + style.height();
+        house(level, style, design, room, lowestGround, trees, null, random);
+    }
+
+    /** Height of the walls of an upper storey, over the ceiling of the room below. */
+    static final int UPPER = 4;
+
+    /** {@code upper} are the walls of a second storey, or null for a house without one. */
+    static void house(ServerLevel level, VillageStyle style, Design design, Room room, int lowestGround, boolean trees,
+                      Block[] upper, RandomSource random) {
+        int ceiling = room.y() + style.height(), top = upper == null ? ceiling : ceiling + UPPER + 1;
         if (trees) clearAbove(level, room, room.y());
         int windowStep = 3 + random.nextInt(2), windowShift = random.nextInt(2);
         var beamX = beam(design.beam(), Direction.Axis.X);
@@ -252,7 +291,7 @@ final class RaceHouses {
                 boolean onX = z == room.z0() || z == room.z1(), onZ = x == room.x0() || x == room.x1();
                 boolean corner = onX && onZ || design.round() && nextToCut(room, x, z);
                 int along = onX ? x - room.x0() : z - room.z0(), length = onX ? room.x1() - room.x0() : room.z1() - room.z0();
-                for (int y = room.y(); y < top; y++) {
+                for (int y = room.y(); y < ceiling; y++) {
                     BlockState state;
                     if (!room.wall(x, z)) state = Blocks.AIR.defaultBlockState();
                     else if (corner) state = b(design.post());
@@ -262,6 +301,13 @@ final class RaceHouses {
                     set(level, x, y, z, state);
                 }
                 // The ceiling: a frame of beams over the walls and planks between them.
+                set(level, x, ceiling, z, room.wall(x, z) ? (onX ? beamX : beamZ) : style.ceiling());
+                if (upper == null) continue;
+                for (int y = ceiling + 1; y < top; y++) {
+                    set(level, x, y, z, !room.wall(x, z) ? Blocks.AIR.defaultBlockState() : corner ? b(design.post())
+                            : (y == ceiling + 2 || y == ceiling + 3) && windowAt(along, length, windowStep, windowShift) ? b(design.window())
+                            : b(upper[random.nextInt(upper.length)]));
+                }
                 set(level, x, top, z, room.wall(x, z) ? (onX ? beamX : beamZ) : style.ceiling());
             }
         }
@@ -847,13 +893,16 @@ final class RaceHouses {
      * way from the door to the station and the beds stays clear.
      */
     static void decorate(ServerLevel level, Culture.Habitat habitat, StarterVillagePlan.Role role, Room room, RandomSource random) {
-        var style = VillageStyle.of(habitat);
+        decorate(level, VillageStyle.of(habitat), rug(habitat, random), banner(habitat, random), role, room, random);
+    }
+
+    static void decorate(ServerLevel level, VillageStyle style, Block[] rug, BlockState hanging, StarterVillagePlan.Role role, Room room,
+                         RandomSource random) {
         var back = room.front().getOpposite();
         var right = room.front().getClockWise();
         int depth = depth(room), width = width(room);
         // Inner cells to each side of the door's column.
         int plus = width / 2 - 1 + 0, minus = width - width / 2 - 1;
-        var rug = rug(habitat, random);
         if (depth >= 6 && role != StarterVillagePlan.Role.SMITHY && role != StarterVillagePlan.Role.FARM) {
             int span = Math.min(plus, minus) - 1;
             for (int d = 2; d <= depth - 2; d++) {
@@ -902,7 +951,7 @@ final class RaceHouses {
             var pos = room.door().relative(back, depth / 2).relative(right, s).above(style.height() - 1);
             if (level.getBlockState(pos).isAir() && level.getBlockState(pos.relative(in.getOpposite())).isSolid()
                     && level.getBlockState(pos.below()).isAir()) {
-                set(level, pos, banner(habitat, random).setValue(HorizontalDirectionalBlock.FACING, in));
+                set(level, pos, hanging.setValue(HorizontalDirectionalBlock.FACING, in));
             }
         }
         if (width >= 8 && depth >= 8 && role != StarterVillagePlan.Role.SMITHY && role != StarterVillagePlan.Role.FARM) {
@@ -925,9 +974,49 @@ final class RaceHouses {
             var state = level.getBlockState(pos);
             // The market's barrel is its keeper's stall; everything else that opens has something in it.
             if (state.is(Blocks.CHEST) || state.is(Blocks.BARREL)) {
-                ProceduralRooms.loot(level, pos, habitat, ProceduralRooms.lootKind(role), random);
+                ProceduralRooms.loot(level, pos, style.habitat(), ProceduralRooms.lootKind(role), random);
             }
         }
+    }
+
+    /** A ladder up to the second storey, where there is a free stretch of wall for one, and what is kept up there. */
+    static void upstairs(ServerLevel level, VillageStyle style, Room room, Block[] rug, RandomSource random) {
+        int ceiling = room.y() + style.height();
+        BlockPos hatch = null;
+        for (int x = room.x0() + 1; x < room.x1() && hatch == null; x++) for (int z = room.z0() + 1; z < room.z1() && hatch == null; z++) {
+            var foot = new BlockPos(x, room.y(), z);
+            if (foot.distManhattan(room.door()) < 3 || nextToBed(level, foot)) continue;
+            for (var wall : Direction.Plane.HORIZONTAL) {
+                boolean clear = true;
+                for (int y = room.y(); y <= ceiling && clear; y++) {
+                    var at = foot.atY(y);
+                    var there = level.getBlockState(at);
+                    clear = (y == ceiling || there.isAir() || y == room.y() && there.is(BlockTags.WOOL_CARPETS))
+                            && !room.inside(at.relative(wall).getX(), at.relative(wall).getZ())
+                            && level.getBlockState(at.relative(wall)).isFaceSturdy(level, at.relative(wall), wall.getOpposite());
+                }
+                if (!clear) continue;
+                hatch = foot.atY(ceiling);
+                for (int y = room.y(); y <= ceiling; y++) {
+                    set(level, foot.atY(y), Blocks.LADDER.defaultBlockState().setValue(net.minecraft.world.level.block.LadderBlock.FACING, wall.getOpposite()));
+                }
+                break;
+            }
+        }
+        Block[] things = {Blocks.CHEST, Blocks.BOOKSHELF, Blocks.BARREL, Blocks.LOOM, Blocks.BOOKSHELF, Blocks.DECORATED_POT, Blocks.CARTOGRAPHY_TABLE};
+        for (int x = room.x0() + 1; x < room.x1(); x++) for (int z = room.z0() + 1; z < room.z1(); z++) {
+            var pos = new BlockPos(x, ceiling + 1, z);
+            boolean edge = x == room.x0() + 1 || x == room.x1() - 1 || z == room.z0() + 1 || z == room.z1() - 1;
+            if (hatch != null && pos.distManhattan(hatch.above()) < 2) continue;
+            if (!edge) set(level, pos, b(rug[0]));
+            else if (random.nextInt(3) == 0) {
+                var block = things[random.nextInt(things.length)];
+                var in = CavernPlan.towards((room.x0() + room.x1()) / 2.0 - x, (room.z0() + room.z1()) / 2.0 - z);
+                prop(level, pos, block, in, random);
+                if (block == Blocks.CHEST || block == Blocks.BARREL) ProceduralRooms.loot(level, pos, style.habitat(), "home", random);
+            }
+        }
+        set(level, new BlockPos((room.x0() + room.x1()) / 2, ceiling + UPPER, (room.z0() + room.z1()) / 2), style.hangingLight());
     }
 
     private static boolean nextToBed(ServerLevel level, BlockPos pos) {

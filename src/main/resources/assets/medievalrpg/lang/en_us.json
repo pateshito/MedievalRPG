@@ -1639,5 +1639,15 @@
   "armor.medievalrpg.slot.head": "helmet",
   "armor.medievalrpg.slot.chest": "chestplate",
   "armor.medievalrpg.slot.legs": "leggings",
-  "armor.medievalrpg.slot.feet": "boots"
+  "armor.medievalrpg.slot.feet": "boots",
+  "capital.medievalrpg.built": "Travellers speak of %s: the great fortress where all races live stands at X %s, Z %s.",
+  "capital.medievalrpg.halt.1": "Halt! No one enters the Tower.",
+  "capital.medievalrpg.halt.2": "Back, I said. The Tower is closed to outsiders.",
+  "capital.medievalrpg.halt.3": "Last warning! One more step and you will answer to the law.",
+  "capital.medievalrpg.halt.4": "Guards! Seize the intruder!",
+  "capital.medievalrpg.stones": "The stones of the Tower do not yield.",
+  "law.medievalrpg.crime.trespass": "You tried to enter the Tower. Notoriety in the capital: %s.",
+  "command.medievalrpg.capital.none": "This world has no capital yet.",
+  "command.medievalrpg.capital.at": "The capital stands at %s %s %s.",
+  "command.medievalrpg.capital.searching": "Looking for land for the capital; it will be built over the next minutes…"
 }

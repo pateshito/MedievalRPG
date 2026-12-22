@@ -60,7 +60,7 @@ public final class WorldVillages {
                     if (settlements.visited(key)) continue;
                     var spot = spot(level.getSeed(), cx + dx, cz + dz);
                     if (spot.distSqr(player.blockPosition().atY(0)) > (long) TRIGGER * TRIGGER) continue;
-                    if (settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
+                    if (settlements.nearCapital(spot.getX(), spot.getZ()) || settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
                         settlements.visit(key);
                         continue;
                     }

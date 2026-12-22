@@ -153,11 +153,21 @@ public final class ProceduralSettlement {
                 if (chunks.getChunkNow(pos.x, pos.z) == null) return false;
             }
             result = build(level, candidate, culture, size, villagers);
-            release(level);
             attempted++;
-            if (result != null) return true;
+            if (result != null) {
+                settleLight(level);
+                return true;
+            }
+            release(level);
             LogUtils.getLogger().debug("No {} village fits at {}, {}", culture.race(), candidate.x(), candidate.z());
             return false;
+        }
+
+        /** Lets go of the land of a new village once its light is worked out: a chunk unloaded before that is saved dark. */
+        private void settleLight(ServerLevel level) {
+            var held = tickets;
+            tickets = List.of();
+            whenLit(level, held, () -> held.forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos)));
         }
 
         public void release(ServerLevel level) {
@@ -179,6 +189,7 @@ public final class ProceduralSettlement {
         /** A quick look at the noise: whether the culture could live here, and how well (lower is better). */
         private Candidate judge(ServerLevel level, int x, int z, int ring) {
             if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z))) return null;
+            if (Settlements.get(level).nearCapital(x, z)) return null;
             int sea = level.getChunkSource().getGenerator().getSeaLevel();
             int h0 = height(level, x, z);
             return switch (culture.habitat()) {
@@ -294,6 +305,12 @@ public final class ProceduralSettlement {
         return register(level, layout, culture, size, villagers);
     }
 
+    static void whenLit(ServerLevel level, List<ChunkPos> chunks, Runnable then) {
+        var light = level.getChunkSource().getLightEngine();
+        java.util.concurrent.CompletableFuture.allOf(chunks.stream().map(pos -> light.waitForPendingTasks(pos.x, pos.z))
+                .toArray(java.util.concurrent.CompletableFuture[]::new)).thenRunAsync(then, level.getServer());
+    }
+
     /**
      * Sends the light of a new village to those who already have its chunks: light worked out while a chunk is loaded
      * but not yet ticking is never sent on its own, and parts of the village stayed dark until the player came back.
@@ -338,8 +355,53 @@ public final class ProceduralSettlement {
 
     private static int populate(ServerLevel level, Layout layout, Culture culture, MedievalVillagers villagers) {
         int count = 0;
-        var center = layout.center();
-        for (var building : layout.buildings()) {
+        for (var building : layout.buildings()) count += inhabit(level, building, layout.center(), culture.race(), villagers);
+        return count;
+    }
+
+    /** The capital: its buildings, each with people of its race, and the guards that never leave their posts. */
+    static Settlement registerCapital(ServerLevel level, CapitalLayout layout, MedievalVillagers villagers) {
+        var settlement = new Settlement(layout.center(), Culture.HUMAN, Culture.Habitat.TOWNS, false, false);
+        settlement.capital = true;
+        settlement.radius = CapitalLayout.LEVEL;
+        settlement.below = 24;
+        settlement.above = CapitalLayout.TOWER_TOP;
+        settlement.spawn = layout.spawn();
+        settlement.gate = layout.gate();
+        var patrol = new ArrayList<BlockPos>();
+        for (int k = 0; k < 8; k++) {
+            double angle = k * Math.PI / 4;
+            patrol.add(new BlockPos(layout.center().getX() + (int) (Math.cos(angle) * 56), layout.y0, layout.center().getZ() + (int) (Math.sin(angle) * 56)));
+        }
+        settlement.patrol = List.copyOf(patrol);
+        // The useful buildings first: the list is cut at the limit.
+        var landmarks = new ArrayList<VillageLandmark>();
+        landmarks.add(new VillageLandmark("plaza", layout.center().offset(0, 0, 24)));
+        layout.lots.stream().map(CapitalLayout.Lot::building).sorted(Comparator.comparing(building -> building.role() == Role.HOME))
+                .forEach(building -> landmarks.add(new VillageLandmark(building.role().name(), building.room().door())));
+        settlement.landmarks = landmarks.stream().limit(VillageLandmark.LIMIT).toList();
+        for (var lot : layout.lots) {
+            if (!lot.building().crops().isEmpty()) settlement.farms.put(lot.building().station(), lot.building().crops());
+        }
+        settlement.sentries = layout.sentries.stream().map(CapitalLayout.Sentry::post).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        Settlements.get(level).add(settlement);
+        int count = 0;
+        for (var lot : layout.lots) if (lot.race() != null) count += inhabit(level, lot.building(), layout.center(), lot.race(), villagers);
+        for (var sentry : layout.sentries) {
+            var position = stand(level, sentry.post());
+            if (position != null && villagers.spawnResident(level, position, layout.center(), sentry.post(), "barracks", null, 0,
+                    NpcRoles.profession("barracks"), null, null, sentry.race())) count++;
+        }
+        settlement.inhabitants = count;
+        Settlements.get(level).setDirty();
+        rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
+        return settlement;
+    }
+
+    private static int inhabit(ServerLevel level, Building building, BlockPos center, net.minecraft.resources.ResourceLocation race,
+                               MedievalVillagers villagers) {
+        int count = 0;
+        {
             var room = building.room();
             var role = building.role();
             int residents = role == Role.HOME || role == Role.GUILD ? 2 : 1;
@@ -355,7 +417,7 @@ public final class ProceduralSettlement {
                 BlockPos household = role == Role.HOME ? new BlockPos(room.x0(), 0, room.z0()) : null;
                 BlockPos bed = role == Role.HOME || instructor || building.beds().isEmpty() ? null : building.beds().getFirst();
                 if (villagers.spawnResident(level, position, center, assignment, name, household, i,
-                        NpcRoles.profession(name), workArea, bed, culture.race())) {
+                        NpcRoles.profession(name), workArea, bed, race)) {
                     count++;
                 }
             }

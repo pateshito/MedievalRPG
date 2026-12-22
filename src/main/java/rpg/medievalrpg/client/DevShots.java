@@ -149,8 +149,11 @@ final class DevShots {
             }
             since++;
             // A race with a "!" after it gets its starting village, the big one, near the world's spawn.
-            if (since == 20) player.connection.sendCommand("rpg settlements " + (race.endsWith("!") ? "starter" : "build") + " medievalrpg:" + race.replace("!", ""));
-            if (!rpg.medievalrpg.village.DevViews.ready) {
+            if (since == 20) {
+                if (race.equals("capital")) minecraft.options.renderDistance().set(20);
+                player.connection.sendCommand(race.equals("capital") ? "rpg settlements capital build" : "rpg settlements " + (race.endsWith("!") ? "starter" : "build") + " medievalrpg:" + race.replace("!", ""));
+            }
+            if (!rpg.medievalrpg.village.DevViews.ready || race.equals("capital") && !rpg.medievalrpg.village.DevViews.capital) {
                 if (since > 20 * 240) race = null;
                 else if (since > 20) since = 21;
                 return;
@@ -159,6 +162,10 @@ final class DevShots {
             if (since == 22 && !views.isEmpty()) player.connection.sendCommand("tp @s " + views.getFirst());
             if (since < 90) return;
             int step = (since - 90) / 40, phase = (since - 90) % 40;
+            if (race.equals("capital") && step >= views.size()) {
+                trespass(minecraft, since - 90 - views.size() * 40);
+                return;
+            }
             if (step >= views.size() + Math.min(2, views.size())) {
                 race = null;
                 return;
@@ -166,6 +173,26 @@ final class DevShots {
             if (phase == 0) player.connection.sendCommand("tp @s " + views.get(step % views.size()));
             if (phase == 37) light(minecraft, step);
             if (phase == 38) grab(minecraft, "shot_" + trip + "_" + race.replace("!", "") + "_" + step + ".png");
+        }
+
+        /** On foot and in survival, walks at the door of the tower five times and logs how far it got. */
+        private static void trespass(Minecraft minecraft, int tick) {
+            var player = minecraft.player;
+            var c = rpg.medievalrpg.village.DevViews.capitalAt;
+            if (tick == 0) {
+                player.connection.sendCommand("tp @s " + (c.getX() + 0.5) + " " + (c.getY() + 1) + " " + (c.getZ() + 26.5) + " 180 0");
+                player.connection.sendCommand("gamemode survival");
+                minecraft.options.hideGui = false;
+            }
+            minecraft.options.keyUp.setDown(tick > 60 && tick < 460);
+            if (tick % 20 == 0) com.mojang.logging.LogUtils.getLogger().info("DevShots tower: {} blocks from the centre, health {}",
+                    String.format("%.1f", Math.hypot(player.getX() - c.getX() - 0.5, player.getZ() - c.getZ() - 0.5)), player.getHealth());
+            if (tick == 100 || tick == 300 || tick == 450) grab(minecraft, "shot_" + trip + "_capital_9" + tick + ".png");
+            if (tick < 500) return;
+            minecraft.options.keyUp.setDown(false);
+            minecraft.options.hideGui = true;
+            player.connection.sendCommand("gamemode spectator");
+            race = null;
         }
 
         /** Logs how many lamps around the camera do not light the air beside them, on the server and on the client. */

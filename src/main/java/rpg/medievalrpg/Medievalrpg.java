@@ -121,6 +121,15 @@ public final class Medievalrpg {
         var worldVillages = new rpg.medievalrpg.village.WorldVillages(villagers);
         gameBus.addListener(worldVillages::onTick);
         gameBus.addListener(worldVillages::onStopping);
+        var capital = new rpg.medievalrpg.village.Capital(villagers);
+        gameBus.addListener(capital::onTick);
+        gameBus.addListener(capital::onStopping);
+        var tower = new rpg.medievalrpg.village.CapitalTower();
+        gameBus.addListener(tower::onPlayerTick);
+        gameBus.addListener(tower::onLogout);
+        gameBus.addListener(tower::onBreak);
+        gameBus.addListener(tower::onPlace);
+        gameBus.addListener(tower::onExplosion);
         var welcome = new rpg.medievalrpg.village.VillageWelcome();
         gameBus.addListener(welcome::onPlayerTick);
         gameBus.addListener(welcome::onLogin);
