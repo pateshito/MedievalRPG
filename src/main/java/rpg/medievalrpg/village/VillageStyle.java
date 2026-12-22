@@ -14,7 +14,7 @@ record VillageStyle(Culture.Habitat habitat, int scale, Stature stature, BlockSt
                     Block door, Block bed, BlockState lining) {
 
     /**
-     * How tall the people are, and so their rooms: dwarves and goblins (under a block) live in low rooms with ordinary
+     * How tall the people are, and so their rooms: dwarves (a block and a half at most) and goblins (under a block) live in low rooms with ordinary
      * doors a visitor still fits through; orcs and beastfolk (over two blocks) need doorways three high; giants (almost
      * three) doorways four high and five wide... {@code room} widens rooms by that many blocks.
      */

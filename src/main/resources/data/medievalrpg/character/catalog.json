@@ -31,7 +31,8 @@
       }
     },
     "medievalrpg:dwarf": {
-      "standing_scale": 0.5,
+      "standing_scale": 0.75,
+      "height_step": 0.075,
       "life_expectancy": 170,
       "spawn_weight": 15,
       "attribute_multipliers": {

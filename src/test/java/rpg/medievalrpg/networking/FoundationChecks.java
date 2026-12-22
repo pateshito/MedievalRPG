@@ -341,7 +341,8 @@ public final class FoundationChecks {
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
         var dwarf = catalog.races().get(ResourceLocation.parse("medievalrpg:dwarf"));
-        require(dwarf.standingHeight() < 1 && dwarf.standingWidth() < 1, "Dwarf reference does not fit the tunnel");
+        require(Math.abs(dwarf.standingHeight(0) - 1.2) < 1.0E-6 && Math.abs(dwarf.standingHeight(4) - 1.5) < 1.0E-6
+                        && human.scale(0) == 1 && human.scale(4) == 1, "Dwarves must stand between 1.2 and 1.5 blocks");
         require(dwarf.multiplier(RpgAttribute.RESISTANCE) == 1.5
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:mining")) == 1.5
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:woodcutting")) == 1.4,

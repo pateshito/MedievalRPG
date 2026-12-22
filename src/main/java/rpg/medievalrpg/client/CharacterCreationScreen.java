@@ -322,8 +322,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private float figureHeight() {
         var race = CATALOG.races().get(races.get(raceIndex));
         float room = Math.min(contentBottom() - figureTop(), (figureRight() - figureLeft() - 8) * MODEL_HEIGHT / 24F);
-        float height = Looks.height(look) / Looks.height(CharacterAppearance.DEFAULT.withHeight(STEPS));
-        return Math.max(1, room * (float) (0.6 + 0.4 * race.standingHeight() / tallest) * height);
+        float height = Looks.height(modelKey(), look) / Looks.height(CharacterAppearance.DEFAULT.withHeight(STEPS));
+        return Math.max(1, room * (float) (0.6 + 0.4 * race.standingHeight(look.height()) / tallest) * height);
     }
 
     private void panFigure(float shift) {
@@ -875,7 +875,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         int width = Math.round((boxRight - boxLeft - 10) / small);
         int line = 10;
         int y = 0;
-        var size = Component.translatable(KEY + "height", String.format(Locale.ROOT, "%.2f", race.standingHeight()));
+        var size = Component.translatable(KEY + "height", String.format(Locale.ROOT, "%.2f", race.standingHeight(look.height())));
         graphics.drawString(font, size, 0, y, MedievalGui.INK, false);
         y += line;
         var attributes = RpgAttribute.values();

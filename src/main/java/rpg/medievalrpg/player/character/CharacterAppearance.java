@@ -187,6 +187,11 @@ public record CharacterAppearance(boolean female, int build, int height, int[] c
         return new CharacterAppearance(female, build, height, colours, v, shape).clamped();
     }
 
+    /** The body and choices of the villager {@code id}: always the same, on the server and on every client. */
+    public static CharacterAppearance villager(java.util.UUID id, boolean female) {
+        return random(id.getMostSignificantBits() ^ id.getLeastSignificantBits(), female);
+    }
+
     /** Random choices, build and height picked from {@code seed}, always the same for the same seed; the colours
      * stay the race's own (the client picks villagers' colours from the race's swatches). */
     public static CharacterAppearance random(long seed, boolean female) {

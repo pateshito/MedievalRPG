@@ -47,11 +47,12 @@ public final class ProgressionService {
 
     public void restore(ServerPlayer player) {
         var profile = player.getData(ModAttachments.PLAYER_PROFILE);
-        profile.character().map(identity -> catalog.races().get(identity.race())).ifPresent(race -> {
-            if (RacialScale.apply(player, race.standingScale())) {
+        profile.character().filter(identity -> catalog.races().containsKey(identity.race())).ifPresent(identity -> {
+            double scale = catalog.races().get(identity.race()).scale(identity.appearance().height());
+            if (RacialScale.apply(player, scale)) {
                 pendingScale.remove(player);
             } else {
-                pendingScale.put(player, race.standingScale());
+                pendingScale.put(player, scale);
             }
         });
         player.getData(ModAttachments.PLAYER_PROFILE).progression().ifPresentOrElse(state -> {

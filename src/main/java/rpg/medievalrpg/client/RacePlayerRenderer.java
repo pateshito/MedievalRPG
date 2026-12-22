@@ -76,7 +76,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
 
     @Override
     protected void scale(AbstractClientPlayer player, PoseStack pose, float partialTick) {
-        float size = 0.9375F * Looks.height(look(player)); // The vanilla player renderer's size, then the chosen height.
+        float size = 0.9375F * Looks.height(key, look(player)); // The vanilla player renderer's size, then the chosen height.
         pose.scale(size, size, size);
     }
 

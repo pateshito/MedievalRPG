@@ -92,6 +92,15 @@ public final class Looks {
         return 0;
     }
 
+    /** The races whose chosen height is the size of the body itself, which the game already draws. */
+    private static final java.util.Set<String> SIZED = rpg.medievalrpg.player.character.CharacterCatalog.loadBuiltIn().races().entrySet().stream()
+            .filter(race -> race.getValue().heightStep() > 0).map(race -> race.getKey().getPath()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+
+    /** How much to stretch the drawing of model {@code key} for its chosen height. */
+    public static float height(String key, CharacterAppearance look) {
+        return SIZED.contains(RaceTextures.race(key)) ? 1 : height(look);
+    }
+
     /** How much taller or shorter than the race this look stands. */
     public static float height(CharacterAppearance look) {
         return 1 + (look.height() - CharacterAppearance.STEPS / 2) * 0.03F;

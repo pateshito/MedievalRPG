@@ -152,7 +152,7 @@ public final class CharacterOnboarding {
             if (packet.start() == StartPlace.RACE_VILLAGE) StarterSettlement.requestStarter(server.overworld(), packet.race());
             else if (packet.start() == StartPlace.CAPITAL) Capital.want();
         }
-        var random = packet.start() == StartPlace.RANDOM ? new RandomStart(catalog.races().get(packet.race()).standingScale()) : null;
+        var random = packet.start() == StartPlace.RANDOM ? new RandomStart(catalog.races().get(packet.race()).scale(packet.appearance().height())) : null;
         awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race(), packet.start(), random));
     }
 
@@ -208,9 +208,10 @@ public final class CharacterOnboarding {
             return;
         }
         var race = session.onboarding.catalog.races().get(session.identity.race());
+        double scale = race.scale(session.identity.appearance().height());
         var start = switch (session.start) {
-            case RACE_VILLAGE -> StarterSettlement.spawn(player, session.identity.race(), race.standingScale());
-            case CAPITAL -> StarterSettlement.spawnInCapital(player, race.standingScale());
+            case RACE_VILLAGE -> StarterSettlement.spawn(player, session.identity.race(), scale);
+            case CAPITAL -> StarterSettlement.spawnInCapital(player, scale);
             case RANDOM -> java.util.Optional.ofNullable(session.place);
         };
         start.ifPresent(pos -> {
@@ -223,7 +224,7 @@ public final class CharacterOnboarding {
                 WITHOUT_START.put(player.getUUID(), session.start);
             }
         }
-        if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
+        if (!RacialScale.applyAtSpawn(player, scale)) {
             // The character is created anyway: its size is applied on login as soon as there is room around it.
             com.mojang.logging.LogUtils.getLogger().warn("No room for the {} size of {} at {}; it grows once there is",
                     session.identity.race(), player.getGameProfile().getName(), player.blockPosition());

@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
 
@@ -196,17 +197,25 @@ public final class MedievalVillagers {
         var race = catalog.races().get(identity.race());
         var scale = villager.getAttribute(Attributes.SCALE);
         if (race != null && scale != null) {
-            double stage = identity.years() < 18 ? 0.55 : rpg.medievalrpg.king.King.is(villager) ? rpg.medievalrpg.king.King.STATURE : 1;
+            // The king stands as tall among his people whatever his looks say.
+            double size = rpg.medievalrpg.king.King.is(villager) ? race.standingScale() * rpg.medievalrpg.king.King.STATURE
+                    : race.scale(CharacterAppearance.villager(villager.getUUID(), identity.female()).height()) * (identity.years() < 18 ? 0.55 : 1);
+            var current = scale.getModifier(SCALE);
+            if (current != null && current.amount() == size - 1) return;
             scale.removeModifier(SCALE);
-            scale.addPermanentModifier(new AttributeModifier(SCALE, race.standingScale() * stage - 1,
-                    AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            scale.addPermanentModifier(new AttributeModifier(SCALE, size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             villager.refreshDimensions();
         }
     }
 
     public void onJoin(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Villager villager)
-                || identity(villager).isPresent() || !villager.getPersistentData().contains(LEGACY_IDENTITY, 10)) {
+                || identity(villager).isEmpty() && !villager.getPersistentData().contains(LEGACY_IDENTITY, 10)) {
+            return;
+        }
+        if (identity(villager).isPresent()) {
+            // Saved when its race had another size.
+            updateScale(villager, identity(villager).get());
             return;
         }
         var old = villager.getPersistentData().getCompound(LEGACY_IDENTITY);

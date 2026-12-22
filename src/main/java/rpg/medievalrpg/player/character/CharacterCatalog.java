@@ -28,9 +28,9 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
     ).apply(instance, CharacterCatalog::new)).validate(catalog -> {
         var human = catalog.races.get(ResourceLocation.fromNamespaceAndPath("medievalrpg", "human"));
         var dwarf = catalog.races.get(ResourceLocation.fromNamespaceAndPath("medievalrpg", "dwarf"));
-        if (human == null || human.standingScale != 1 || dwarf == null || dwarf.standingHeight() >= 1
-                || dwarf.standingWidth() >= 1 || catalog.classes.isEmpty()) {
-            return DataResult.error(() -> "Catalog must include classes, a vanilla-sized human and a dwarf that fits in 1 × 1");
+        if (human == null || human.standingScale != 1 || dwarf == null || dwarf.standingHeight(CharacterAppearance.STEPS) >= human.standingHeight()
+                || catalog.classes.isEmpty()) {
+            return DataResult.error(() -> "Catalog must include classes, a vanilla-sized human and a dwarf shorter than it");
         }
         for (var entry : catalog.classes.entrySet()) {
             var skills = entry.getValue().skills();
@@ -66,12 +66,17 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
         }
     }
 
-    public record Race(double standingScale, int lifeExpectancy, double spawnWeight,
+    /**
+     * {@code heightStep}: blocks each step of the chosen height adds to or takes from the body itself, collisions
+     * included. At 0 the chosen height is only a small change of the drawing.
+     */
+    public record Race(double standingScale, double heightStep, int lifeExpectancy, double spawnWeight,
                        Map<RpgAttribute, Double> multipliers,
                        Map<ResourceLocation, Double> professionAffinities,
                        Map<ResourceLocation, Double> masteryAffinities) {
         static final Codec<Race> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.doubleRange(0.25, 2).fieldOf("standing_scale").forGetter(Race::standingScale),
+                Codec.doubleRange(0, 0.2).optionalFieldOf("height_step", 0.0).forGetter(Race::heightStep),
                 Codec.intRange(1, 1000).fieldOf("life_expectancy").forGetter(Race::lifeExpectancy),
                 Codec.doubleRange(0, 100).fieldOf("spawn_weight").forGetter(Race::spawnWeight),
                 MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Race::multipliers),
@@ -87,6 +92,16 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
 
         public double standingHeight() {
             return 1.8 * standingScale;
+        }
+
+        /** The height in blocks of someone whose appearance has {@code height}, from 0 to {@link CharacterAppearance#STEPS}. */
+        public double standingHeight(int height) {
+            return standingHeight() + heightStep * (height - CharacterAppearance.STEPS / 2);
+        }
+
+        /** The scale of someone whose appearance has {@code height}. */
+        public double scale(int height) {
+            return heightStep == 0 ? standingScale : standingHeight(height) / 1.8;
         }
 
         public double standingWidth() {

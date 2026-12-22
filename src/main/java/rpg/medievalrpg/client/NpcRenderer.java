@@ -75,7 +75,7 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
     @Override
     protected void scale(Villager villager, PoseStack pose, float partialTick) {
         super.scale(villager, pose, partialTick);
-        float size = Looks.height(look(villager));
+        float size = Looks.height(key, look(villager));
         pose.scale(size, size, size);
     }
 }

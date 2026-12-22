@@ -65,39 +65,69 @@ public final class PendingPhaseTests {
 
     private PendingPhaseTests() {}
 
-    // Phase 3: racial scale after creation, reconnect and respawn; a dwarf stands upright in a 1 × 1 tunnel.
+    // Phase 3: racial scale after creation, reconnect and respawn: the shortest and the tallest dwarf, who need two blocks
+    // of headroom, and a goblin, who stands upright in a 1 × 1 tunnel.
     @GameTest(template = PLATFORM)
     public static void racialScaleSurvivesReconnectAndRespawn(GameTestHelper helper) {
-        var server = helper.getLevel().getServer();
-        var profile = new GameProfile(UUID.randomUUID(), "rpg-dwarf");
-        var player = join(helper, profile);
-        moveTo(helper, player, 4, 2, 4);
-        becomeDwarf(player);
-        check(RacialScale.applyAtSpawn(player, 0.5), "the dwarf scale could not be applied at spawn");
-        Medievalrpg.progression().applyCharacterAttributes(player);
-        checkScale(player, 0.5, "after creation");
-
         // The template floor is at relative Y 1. 1 × 1 tunnel along Z with a ceiling one block above the floor.
         for (int z = 2; z <= 6; z++) {
             helper.setBlock(new BlockPos(3, 2, z), Blocks.STONE);
             helper.setBlock(new BlockPos(5, 2, z), Blocks.STONE);
             helper.setBlock(new BlockPos(4, 3, z), Blocks.STONE);
         }
-        moveTo(helper, player, 4, 2, 4);
+        sized(helper, "dwarf", 0, 1.2 / 1.8, false);
+        sized(helper, "dwarf", 4, 1.5 / 1.8, false);
+        sized(helper, "goblin", 4, 0.54, true);
+        helper.succeed();
+    }
+
+    private static void sized(GameTestHelper helper, String race, int height, double scale, boolean tunnel) {
+        var server = helper.getLevel().getServer();
         var level = helper.getLevel();
-        check(level.noCollision(player, player.getBoundingBox()), "the dwarf collides inside a 1 × 1 tunnel");
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-" + race + height);
+        var player = join(helper, profile);
+        moveTo(helper, player, 7, 2, 4);
+        become(player, race, height);
+        Medievalrpg.progression().restore(player);
+        Medievalrpg.progression().applyCharacterAttributes(player);
+        checkScale(player, scale, "of a " + race + " after creation");
+
+        moveTo(helper, player, 4, 2, 4);
+        check(level.noCollision(player, player.getBoundingBox()) == tunnel, "wrong fit of a " + race + " in a 1 × 1 tunnel");
         var human = EntityDimensions.scalable(0.6F, 1.8F).makeBoundingBox(player.position());
         check(!level.noCollision(player, human), "a vanilla-sized human should not fit in the tunnel");
+        moveTo(helper, player, 7, 2, 4);
 
         leave(player);
         var reconnected = join(helper, profile);
         check(reconnected.getData(ModAttachments.PLAYER_PROFILE).character().isPresent(), "the character was lost on reconnect");
-        checkScale(reconnected, 0.5, "after reconnecting");
-        check(level.noCollision(reconnected, reconnected.getBoundingBox()), "the reconnected dwarf collides in the tunnel");
-
+        checkScale(reconnected, scale, "after reconnecting");
         var respawned = server.getPlayerList().respawn(reconnected, false, Entity.RemovalReason.KILLED);
-        checkScale(respawned, 0.5, "after respawning");
+        checkScale(respawned, scale, "after respawning");
         leave(respawned);
+    }
+
+    // Dwarf villagers measure from 1.2 to 1.5 blocks, not all the same, also those saved when they were under a block tall.
+    @GameTest(template = PLATFORM)
+    public static void dwarfVillagersAreBetweenTheirHeights(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var heights = new java.util.TreeSet<Integer>();
+        for (int i = 0; i < 40; i++) {
+            var dwarf = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            dwarf.setData(ModAttachments.NPC_IDENTITY, java.util.Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Test",
+                    ResourceLocation.parse("medievalrpg:dwarf"), "reserved", i % 2 == 0, 40, java.util.Optional.empty())));
+            var scale = dwarf.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);
+            scale.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(
+                    ResourceLocation.parse("medievalrpg:npc_racial_scale"), -0.5,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            dwarf.moveTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 2, 4))));
+            level.addFreshEntity(dwarf);
+            double tall = dwarf.getBbHeight();
+            check(tall > 1.199 && tall < 1.501, "a dwarf villager is " + tall + " blocks tall");
+            heights.add((int) Math.round(tall * 1000));
+            dwarf.discard();
+        }
+        check(heights.size() == 5, "dwarf villagers only have the heights " + heights);
         helper.succeed();
     }
 
@@ -284,7 +314,7 @@ public final class PendingPhaseTests {
         var profile = new GameProfile(UUID.randomUUID(), "rpg-training");
         var player = join(helper, profile);
         moveTo(helper, player, 4, 2, 4);
-        becomeDwarf(player);
+        become(player, "dwarf", 2);
         // Professions give XP only once learned (design block 4); weapon masteries need nothing.
         player.setData(ModAttachments.LEARNED_PROFESSIONS, java.util.List.of(TrainingTrack.MINING, TrainingTrack.WOODCUTTING));
 
@@ -455,9 +485,10 @@ public final class PendingPhaseTests {
         helper.succeed();
     }
 
-    private static void becomeDwarf(ServerPlayer player) {
-        var identity = new CharacterIdentity("Thorin", ResourceLocation.parse("medievalrpg:dwarf"),
-                ResourceLocation.parse("medievalrpg:warrior"));
+    private static void become(ServerPlayer player, String race, int height) {
+        var identity = new CharacterIdentity("Thorin", ResourceLocation.parse("medievalrpg:" + race),
+                ResourceLocation.parse("medievalrpg:warrior"),
+                rpg.medievalrpg.player.character.CharacterAppearance.DEFAULT.withHeight(height));
         var updated = player.getData(ModAttachments.PLAYER_PROFILE).createCharacter(identity);
         check(updated.isPresent(), "the character could not be created");
         player.setData(ModAttachments.PLAYER_PROFILE, updated.orElseThrow());
