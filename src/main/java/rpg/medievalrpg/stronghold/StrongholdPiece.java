@@ -1,0 +1,190 @@
+package rpg.medievalrpg.stronghold;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
+
+/** A stronghold as a single piece: every chunk copies its slice of the {@link Blueprint} and joins it to the land. */
+public final class StrongholdPiece extends StructurePiece {
+    /** How deep a hole in the land is filled under the walls. */
+    private static final int FOUNDATIONS = 48;
+    private static final int UPDATE = 2 | 16;
+    private final StrongholdPlans.Key key;
+    private final BlockPos centre;
+
+    StrongholdPiece(StrongholdPlans.Key key, BlockPos centre, BoundingBox box) {
+        super(StrongholdStructure.PIECE.get(), 0, box);
+        this.key = key;
+        this.centre = centre;
+    }
+
+    public StrongholdPiece(CompoundTag tag) {
+        super(StrongholdStructure.PIECE.get(), tag);
+        key = new StrongholdPlans.Key(tag.getString("Plan"), tag.getLong("Seed"));
+        centre = BlockPos.of(tag.getLong("Centre"));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
+        tag.putString("Plan", key.plan());
+        tag.putLong("Seed", key.seed());
+        tag.putLong("Centre", centre.asLong());
+    }
+
+    StrongholdPlans.Key key() {
+        return key;
+    }
+
+    public BlockPos centre() {
+        return centre;
+    }
+
+    @Override
+    public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
+        var plan = StrongholdPlans.get(key);
+        var pos = new BlockPos.MutableBlockPos();
+        for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
+            int dx = x - centre.getX(), dz = z - centre.getZ();
+            double edge = Blueprint.octagon(dx, dz) - plan.pad;
+            if (edge <= 0) column(level, plan, pos, x, z, dx, dz);
+            else if (edge <= plan.slope) slope(level, plan, pos, x, z, dx, dz, edge);
+        }
+        for (var chest : plan.chests) {
+            var at = centre.offset(chest.at());
+            if (box.isInside(at)) RandomizableContainer.setBlockEntityLootTable(level, random, at, chest.loot());
+        }
+        for (var flag : plan.flags) {
+            var at = centre.offset(flag.at());
+            if (box.isInside(at) && level.getBlockEntity(at) instanceof BannerBlockEntity banner) emblazon(level, banner, flag.faction());
+        }
+        for (var post : plan.posts) {
+            var at = centre.offset(post.at());
+            if (box.isInside(at)) garrison(level, post, at);
+        }
+    }
+
+    /** A column of the levelled ground: what is drawn, air over it and foundations under it. */
+    private void column(WorldGenLevel level, Blueprint plan, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz) {
+        int high = Math.max(plan.top, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - centre.getY());
+        for (int y = Math.min(high, level.getMaxBuildHeight() - 1 - centre.getY()); y >= 0; y--) {
+            pos.set(x, centre.getY() + y, z);
+            var state = y <= plan.top ? plan.turned(dx, y, dz) : null;
+            if (state == null) state = Blocks.AIR.defaultBlockState();
+            set(level, pos, state);
+        }
+        int lowest = 0;
+        for (int y = plan.bottom; y < 0; y++) if (plan.turned(dx, y, dz) != null) {
+            lowest = y;
+            break;
+        }
+        for (int y = -1; y > -FOUNDATIONS && centre.getY() + y > level.getMinBuildHeight() + 5; y--) {
+            pos.set(x, centre.getY() + y, z);
+            var state = y >= plan.bottom ? plan.turned(dx, y, dz) : null;
+            if (state != null) set(level, pos, state);
+            else if (hollow(level.getBlockState(pos))) set(level, pos, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+            else if (y < lowest) return;
+        }
+    }
+
+    /** A column between the walls and the land, no steeper than one can climb. */
+    private void slope(WorldGenLevel level, Blueprint plan, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz, double edge) {
+        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        pos.set(x, y, z);
+        while (hollow(level.getBlockState(pos)) && pos.getY() > level.getMinBuildHeight() + 5) pos.move(0, -1, 0);
+        int land = pos.getY(), allowed = (int) edge;
+        int height = Math.clamp(land, centre.getY() - allowed, centre.getY() + allowed);
+        var skin = level.getBlockState(pos);
+        var under = level.getBlockState(pos.below(2));
+        if (hollow(under) || under.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) under = Blocks.DIRT.defaultBlockState();
+        if (height > land && skin.is(Blocks.DIRT)) skin = Blocks.GRASS_BLOCK.defaultBlockState();
+        if (height != land) {
+            for (int high = Math.max(y, land); high > height; high--) set(level, pos.set(x, high, z), Blocks.AIR.defaultBlockState());
+            for (int fill = Math.min(land, height - 3); fill < height; fill++) set(level, pos.set(x, fill, z), under);
+            set(level, pos.set(x, height, z), skin);
+        }
+        var ground = plan.grounds.get(BlockPos.asLong(dx, 0, dz));
+        if (ground == null || hollow(level.getBlockState(pos.set(x, height, z))) || !level.getFluidState(pos.set(x, height + 1, z)).isEmpty()) return;
+        if (ground.skin() != null) set(level, pos.set(x, height, z), ground.skin());
+        for (int k = 0; k < ground.above().size(); k++) set(level, pos.set(x, height + 1 + k, z), ground.above().get(k));
+    }
+
+    private static boolean hollow(BlockState state) {
+        return state.isAir() || state.canBeReplaced() || !state.getFluidState().isEmpty();
+    }
+
+    private static void set(WorldGenLevel level, BlockPos pos, BlockState state) {
+        if (level.getBlockState(pos) == state) return;
+        level.setBlock(pos, state, UPDATE);
+        var block = state.getBlock();
+        // These join with their neighbours once the whole land around is there.
+        if (block instanceof FenceBlock || block instanceof WallBlock || block instanceof IronBarsBlock || block instanceof StairBlock) {
+            level.getChunk(pos).markPosForPostprocessing(pos);
+        }
+    }
+
+    /** Sews the emblem of a faction on its banner. */
+    private static void emblazon(WorldGenLevel level, BannerBlockEntity banner, Faction faction) {
+        var patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+        var layers = new BannerPatternLayers.Builder();
+        switch (faction) {
+            case ORC -> sew(layers, patterns, BannerPatterns.GRADIENT_UP, DyeColor.BLACK, BannerPatterns.CROSS, DyeColor.BLACK, BannerPatterns.SKULL, DyeColor.WHITE);
+            case GOBLIN -> sew(layers, patterns, BannerPatterns.TRIANGLES_BOTTOM, DyeColor.BROWN, BannerPatterns.STRIPE_DOWNLEFT, DyeColor.GREEN, BannerPatterns.CREEPER, DyeColor.BLACK);
+            case DARK_ELF -> sew(layers, patterns, BannerPatterns.GRADIENT, DyeColor.BLACK, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.MAGENTA, BannerPatterns.CIRCLE_MIDDLE, DyeColor.BLACK);
+            case TROLL -> sew(layers, patterns, BannerPatterns.STRIPE_BOTTOM, DyeColor.BROWN, BannerPatterns.TRIANGLE_BOTTOM, DyeColor.GRAY, BannerPatterns.SKULL, DyeColor.LIGHT_GRAY);
+        }
+        var cloth = new ItemStack(Items.WHITE_BANNER);
+        cloth.set(DataComponents.BANNER_PATTERNS, layers.build());
+        banner.applyComponentsFromItemStack(cloth);
+    }
+
+    private static void sew(BannerPatternLayers.Builder layers, HolderGetter<BannerPattern> patterns, Object... parts) {
+        for (int k = 0; k < parts.length; k += 2) {
+            @SuppressWarnings("unchecked") var pattern = (ResourceKey<BannerPattern>) parts[k];
+            patterns.get(pattern).ifPresent(found -> layers.add(found, colour(parts, pattern)));
+        }
+    }
+
+    private static DyeColor colour(Object[] parts, Object pattern) {
+        for (int k = 0; k < parts.length; k += 2) if (parts[k] == pattern) return (DyeColor) parts[k + 1];
+        return DyeColor.BLACK;
+    }
+
+    private void garrison(WorldGenLevel level, Blueprint.Post post, BlockPos at) {
+        boolean lord = post.role() == Faction.Role.WARLORD;
+        Renegade guard = lord ? Strongholds.WARLORD.get().create(level.getLevel()) : Strongholds.type(post.faction()).create(level.getLevel());
+        if (guard == null) return;
+        guard.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+        guard.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
+        if (!lord) guard.takeUp(post.role());
+        if (post.role().leads()) guard.nameAfter(level.getRandom());
+        guard.station(at, post.reach());
+        level.addFreshEntityWithPassengers(guard);
+    }
+}

@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import rpg.medievalrpg.npc.MedievalVillagers;
+import rpg.medievalrpg.stronghold.StrongholdStructure;
 
 /**
  * Villages met while exploring. The overworld is split into square cells of {@value #CELL} blocks; each cell has one
@@ -61,7 +62,7 @@ public final class WorldVillages {
                     if (settlements.visited(key)) continue;
                     var spot = spot(level.getSeed(), cx + dx, cz + dz);
                     if (spot.distSqr(player.blockPosition().atY(0)) > (long) TRIGGER * TRIGGER) continue;
-                    if (settlements.nearCapital(spot.getX(), spot.getZ()) || settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
+                    if (settlements.nearCapital(spot.getX(), spot.getZ()) || StrongholdStructure.near(level, spot.getX(), spot.getZ(), ProceduralSettlement.STRONGHOLD_GAP) || settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
                         settlements.visit(key);
                         continue;
                     }

@@ -1,0 +1,30 @@
+{
+  "type": "medievalrpg:stronghold",
+  "biomes": "#medievalrpg:has_structure/goblin_fort",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "medievalrpg:goblin_raider",
+          "weight": 1,
+          "minCount": 1,
+          "maxCount": 3
+        }
+      ]
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "plan": "goblin",
+  "from_origin": 400,
+  "steepest": 16
+}

@@ -1,0 +1,48 @@
+{
+  "type": "medievalrpg:stronghold",
+  "biomes": "#medievalrpg:has_structure/dark_fortress",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "medievalrpg:rebel_orc",
+          "weight": 4,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "type": "medievalrpg:goblin_raider",
+          "weight": 4,
+          "minCount": 1,
+          "maxCount": 3
+        },
+        {
+          "type": "medievalrpg:fallen_dark_elf",
+          "weight": 3,
+          "minCount": 1,
+          "maxCount": 2
+        },
+        {
+          "type": "medievalrpg:war_troll",
+          "weight": 1,
+          "minCount": 1,
+          "maxCount": 1
+        }
+      ]
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "plan": "fortress",
+  "from_origin": 1000,
+  "steepest": 34
+}

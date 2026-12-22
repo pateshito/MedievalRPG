@@ -1,0 +1,382 @@
+package rpg.medievalrpg.stronghold;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
+import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.RangedAttackMob;
+import net.minecraft.world.entity.npc.AbstractVillager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.entity.projectile.SmallFireball;
+import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.stronghold.Faction.Role;
+
+/**
+ * An orc, goblin, dark elf or troll that serves a stronghold. The type tells the faction and the role what it does there.
+ * Those the stronghold was built with keep to their post and never leave the world on their own; the ones that come later,
+ * by the spawn list of the structure, are soldiers, archers and shamans only, so a dead captain is not replaced.
+ */
+public class Renegade extends Monster implements RangedAttackMob {
+    private static final EntityDataAccessor<Byte> ROLE = SynchedEntityData.defineId(Renegade.class, EntityDataSerializers.BYTE);
+    private static final int BLESSING_TICKS = 160;
+    private final Faction faction;
+    private Goal fighting;
+    private int blessing;
+
+    public Renegade(EntityType<? extends Renegade> type, Level level, Faction faction) {
+        super(type, level);
+        this.faction = faction;
+        xpReward = 8;
+        ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
+        if (!level.isClientSide) takeUp(Role.SOLDIER);
+    }
+
+    public static AttributeSupplier.Builder attributes(Faction faction) {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, faction.health).add(Attributes.ATTACK_DAMAGE, faction.damage)
+                .add(Attributes.MOVEMENT_SPEED, faction.speed).add(Attributes.ARMOR, faction.armour).add(Attributes.FOLLOW_RANGE, 28)
+                .add(Attributes.SCALE, faction.scale).add(Attributes.STEP_HEIGHT, faction == Faction.TROLL ? 1.1 : 0.6)
+                .add(Attributes.KNOCKBACK_RESISTANCE, faction == Faction.TROLL ? 0.7 : 0).add(Attributes.ATTACK_KNOCKBACK, faction == Faction.TROLL ? 1.4 : 0);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ROLE, (byte) 0);
+    }
+
+    public Faction faction() {
+        return faction;
+    }
+
+    public Role role() {
+        return Role.values()[Mth.clamp(entityData.get(ROLE), 0, Role.values().length - 1)];
+    }
+
+    /** Half of them are women; the same half on every computer. */
+    public boolean female() {
+        return (getUUID().getLeastSignificantBits() & 1) == 0;
+    }
+
+    /** Gives them the strength, the weapon and the way of fighting of {@code role}. */
+    public void takeUp(Role role) {
+        entityData.set(ROLE, (byte) role.ordinal());
+        train(role);
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(faction.weapon(role, random)));
+        for (var slot : EquipmentSlot.values()) setDropChance(slot, 0);
+        setHealth(getMaxHealth());
+    }
+
+    /** What is worked out from the role alone, also after loading. */
+    private void train(Role role) {
+        base(Attributes.MAX_HEALTH, faction.health * role.health);
+        base(Attributes.ATTACK_DAMAGE, faction.damage * role.damage);
+        base(Attributes.ARMOR, faction.armour + role.armour);
+        // A captain stands out among the others, but still goes through their doors.
+        base(Attributes.SCALE, faction.scale * (role == Role.CAPTAIN ? 1.1 : 1));
+        xpReward = role == Role.CAPTAIN ? 60 : role == Role.GUARD ? 14 : 8;
+        if (fighting != null) goalSelector.removeGoal(fighting);
+        fighting = switch (role) {
+            case ARCHER -> new RangedBowAttackGoal<>(this, 1, level().getDifficulty() == Difficulty.HARD ? 22 : 34, 18);
+            case SHAMAN -> new RangedAttackGoal(this, 1, 50, 80, 14);
+            default -> new MeleeAttackGoal(this, 1.15, false) {
+                @Override
+                public void start() {
+                    super.start();
+                    setAggressive(true);
+                }
+
+                @Override
+                public void stop() {
+                    super.stop();
+                    setAggressive(false);
+                }
+            };
+        };
+        goalSelector.addGoal(3, fighting);
+    }
+
+    final void base(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
+        var instance = getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
+    }
+
+    /** Puts them on guard at {@code post}, for good: they come back to within {@code reach} blocks of it. */
+    public void station(BlockPos post, int reach) {
+        restrictTo(post, reach);
+        setPersistenceRequired();
+    }
+
+    /** Captains and lords have a name of their own. */
+    void nameAfter(RandomSource random) {
+        setCustomName(Component.translatable("entity.medievalrpg." + (role() == Role.WARLORD ? "warlord" : "captain") + ".named", faction.name(random)));
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        goalSelector.addGoal(5, new MoveTowardsRestrictionGoal(this, 0.9));
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7, 0.002F));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10));
+        goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, Renegade.class).setAlertOthers());
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
+        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (faction == Faction.TROLL && tickCount % 40 == 0 && getHealth() < getMaxHealth() && !isOnFire()) heal(1);
+        if (role() == Role.SHAMAN && --blessing <= 0 && getTarget() != null) bless();
+    }
+
+    /** A shaman mends the wounds of those who fight beside them. */
+    private void bless() {
+        blessing = BLESSING_TICKS;
+        var level = (ServerLevel) level();
+        boolean any = false;
+        for (var ally : level.getEntitiesOfClass(Renegade.class, getBoundingBox().inflate(10), ally -> ally.isAlive() && !ally.role().leads())) {
+            if (ally.getHealth() >= ally.getMaxHealth()) continue;
+            ally.heal(8);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, ally.getX(), ally.getY(0.7), ally.getZ(), 8, 0.4, 0.5, 0.4, 0);
+            any = true;
+        }
+        if (any) playSound(SoundEvents.EVOKER_CAST_SPELL, 1, 1.2F);
+    }
+
+    @Override
+    public void performRangedAttack(LivingEntity target, float power) {
+        if (role() == Role.ARCHER) shoot(target, power);
+        else cast(target);
+    }
+
+    private void shoot(LivingEntity target, float power) {
+        var bow = getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, item -> item instanceof BowItem));
+        var arrow = ProjectileUtil.getMobArrow(this, getProjectile(bow), power, bow);
+        arrow.setBaseDamage(faction.damage * 0.45);
+        double x = target.getX() - getX(), y = target.getY(1 / 3.0) - arrow.getY(), z = target.getZ() - getZ();
+        arrow.shoot(x, y + Math.sqrt(x * x + z * z) * 0.2, z, 1.7F, 10 - level().getDifficulty().getId() * 3);
+        playSound(SoundEvents.SKELETON_SHOOT, 1, 0.9F + random.nextFloat() * 0.3F);
+        level().addFreshEntity(arrow);
+    }
+
+    private void cast(LivingEntity target) {
+        var level = (ServerLevel) level();
+        swing(getUsedItemHand());
+        switch (faction) {
+            case ORC -> {
+                // Two bolts of fire, one after the other's shoulder.
+                for (int k = 0; k < 2; k++) {
+                    var way = new Vec3(target.getX() - getX() + random.nextGaussian() * 0.4, target.getY(0.5) - getEyeY(), target.getZ() - getZ() + random.nextGaussian() * 0.4);
+                    var bolt = new SmallFireball(level, this, way.normalize()) {
+                        /** The forts are of wood: their own shamans do not burn them down. */
+                        @Override
+                        protected void onHitBlock(BlockHitResult hit) {}
+                    };
+                    bolt.setPos(getX(), getEyeY() - 0.2, getZ());
+                    level.addFreshEntity(bolt);
+                }
+                playSound(SoundEvents.BLAZE_SHOOT, 1, 0.8F);
+            }
+            case DARK_ELF -> {
+                // A row of fangs that runs along the ground to the target and past it.
+                float yaw = (float) Mth.atan2(target.getZ() - getZ(), target.getX() - getX());
+                for (int k = 0; k < 14; k++) {
+                    double far = 1.25 * (k + 1), x = getX() + Mth.cos(yaw) * far, z = getZ() + Mth.sin(yaw) * far;
+                    var ground = ground(level, x, Math.max(getY(), target.getY()) + 1, z, Math.min(getY(), target.getY()) - 2);
+                    if (ground != null) level.addFreshEntity(new EvokerFangs(level, x, ground, z, yaw, k, this));
+                }
+                playSound(SoundEvents.EVOKER_CAST_SPELL, 1, 1);
+            }
+            default -> {
+                var flask = new ThrownPotion(level, this);
+                var brew = target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? target.hasEffect(MobEffects.POISON) ? Potions.HARMING : Potions.POISON : Potions.SLOWNESS;
+                flask.setItem(PotionContents.createItemStack(Items.SPLASH_POTION, brew));
+                double x = target.getX() + target.getDeltaMovement().x - getX(), y = target.getEyeY() - 1.1 - getY(), z = target.getZ() + target.getDeltaMovement().z - getZ();
+                flask.shoot(x, y + Math.sqrt(x * x + z * z) * 0.2, z, 0.75F, 8);
+                playSound(SoundEvents.WITCH_THROW, 1, 0.8F);
+                level.addFreshEntity(flask);
+            }
+        }
+    }
+
+    /** The top of the floor under {@code x, y, z}, or null if there is none above {@code low}. */
+    private static Double ground(ServerLevel level, double x, double y, double z, double low) {
+        for (var pos = BlockPos.containing(x, y, z); pos.getY() >= low; pos = pos.below()) {
+            var shape = level.getBlockState(pos.below()).getCollisionShape(level, pos.below());
+            if (!shape.isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return pos.getY() - 1 + shape.max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return null;
+    }
+
+    @Override
+    public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && target instanceof LivingEntity victim && faction == Faction.DARK_ELF && random.nextInt(3) == 0) {
+            victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), this);
+        }
+        return hit;
+    }
+
+    /** Stray arrows and spells of the same side do nothing. */
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return !(source.getEntity() instanceof Renegade other && other != this) && super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
+        return super.isAlliedTo(other) || other instanceof Renegade && getTeam() == null && other.getTeam() == null;
+    }
+
+    @Nullable
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group) {
+        var data = super.finalizeSpawn(level, difficulty, reason, group);
+        // The garrison is given its roles by its stronghold.
+        if (reason != MobSpawnType.STRUCTURE && !role().leads()) {
+            int roll = random.nextInt(10);
+            takeUp(roll < 3 && faction.archers() ? Role.ARCHER : roll == 9 ? Role.SHAMAN : Role.SOLDIER);
+        }
+        return data;
+    }
+
+    /** Whether one more may turn up at {@code pos}: a stronghold gets reinforcements slowly, and only a few at once. */
+    public static boolean reinforce(EntityType<? extends Renegade> type, ServerLevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
+        if (!checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)) return false;
+        if (reason != MobSpawnType.NATURAL) return true;
+        return random.nextInt(24) == 0
+                && level.getEntitiesOfClass(Renegade.class, new net.minecraft.world.phys.AABB(pos).inflate(40, 16, 40)).size() < 10;
+    }
+
+    @Override
+    protected ResourceKey<LootTable> getDefaultLootTable() {
+        var role = role();
+        if (role != Role.CAPTAIN) return super.getDefaultLootTable();
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "entities/captain/" + faction.getSerializedName()));
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return !role().leads();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Role", role().name());
+        if (hasRestriction()) {
+            tag.putLong("Post", getRestrictCenter().asLong());
+            tag.putInt("Reach", (int) getRestrictRadius());
+        }
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        Role role = Role.SOLDIER;
+        for (var one : Role.values()) if (one.name().equals(tag.getString("Role"))) role = one;
+        entityData.set(ROLE, (byte) role.ordinal());
+        float health = tag.contains("Health") ? tag.getFloat("Health") : Float.MAX_VALUE;
+        train(role);
+        setHealth(Math.min(health, getMaxHealth()));
+        // An egg or a command may ask for a role without giving them its weapon.
+        if (getMainHandItem().isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(faction.weapon(role, random)));
+        if (tag.contains("Post")) restrictTo(BlockPos.of(tag.getLong("Post")), tag.getInt("Reach"));
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return switch (faction) {
+            case ORC -> SoundEvents.PIGLIN_BRUTE_AMBIENT;
+            case GOBLIN -> SoundEvents.PIGLIN_AMBIENT;
+            case DARK_ELF -> SoundEvents.VINDICATOR_AMBIENT;
+            case TROLL -> SoundEvents.RAVAGER_AMBIENT;
+        };
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return switch (faction) {
+            case ORC -> SoundEvents.PIGLIN_BRUTE_HURT;
+            case GOBLIN -> SoundEvents.PIGLIN_HURT;
+            case DARK_ELF -> SoundEvents.VINDICATOR_HURT;
+            case TROLL -> SoundEvents.RAVAGER_HURT;
+        };
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return switch (faction) {
+            case ORC -> SoundEvents.PIGLIN_BRUTE_DEATH;
+            case GOBLIN -> SoundEvents.PIGLIN_DEATH;
+            case DARK_ELF -> SoundEvents.VINDICATOR_DEATH;
+            case TROLL -> SoundEvents.RAVAGER_DEATH;
+        };
+    }
+
+    @Override
+    public float getVoicePitch() {
+        float pitch = switch (faction) {
+            case ORC -> 0.8F;
+            case GOBLIN -> 1.5F;
+            case DARK_ELF -> female() ? 1.3F : 1.05F;
+            case TROLL -> 0.75F;
+        };
+        return pitch * (role().leads() ? 0.85F : 1) + (random.nextFloat() - 0.5F) * 0.15F;
+    }
+}

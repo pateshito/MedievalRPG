@@ -14,6 +14,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import rpg.medievalrpg.npc.MedievalVillagers;
 import rpg.medievalrpg.npc.NpcRoles;
+import rpg.medievalrpg.stronghold.StrongholdStructure;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,6 +33,8 @@ import static rpg.medievalrpg.village.StarterVillagePlan.Role;
  * recording it in {@link Settlements}.
  */
 public final class ProceduralSettlement {
+    /** Land left between the middle of a village and the edge of the strongholds of the evil peoples. */
+    static final int STRONGHOLD_GAP = 130;
     private static final TicketType<ChunkPos> TICKET =
             TicketType.create("medievalrpg_settlement", Comparator.comparingLong(ChunkPos::toLong));
 
@@ -189,7 +192,8 @@ public final class ProceduralSettlement {
             var parts = new ArrayList<CompletableFuture<List<Judged>>>();
             for (int from = 0; from < sites.size(); from += 8) {
                 var part = sites.subList(from, Math.min(sites.size(), from + 8));
-                parts.add(CompletableFuture.supplyAsync(() -> part.stream().map(site -> judge(level, site[0], site[1], at))
+                parts.add(CompletableFuture.supplyAsync(() -> part.stream().filter(site -> !StrongholdStructure.near(level, site[0], site[1], STRONGHOLD_GAP))
+                        .map(site -> judge(level, site[0], site[1], at))
                         .filter(java.util.Objects::nonNull).toList(), net.minecraft.Util.backgroundExecutor()));
             }
             return CompletableFuture.allOf(parts.toArray(CompletableFuture[]::new))
