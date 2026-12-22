@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
@@ -45,7 +44,7 @@ public final class NpcSocialTests {
     public static void villagerComesCloserWhileTalking(GameTestHelper helper) {
         var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "Listener"));
         TestPlayers.moveTo(helper, player, 1, 2, 1);
-        var villager = helper.spawn(EntityType.VILLAGER, new BlockPos(6, 2, 6));
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(6, 2, 6)));
         NpcSocial.startConversation(villager, player);
         helper.assertTrue(NpcSocial.talking(villager), "talking starts a conversation");
         helper.succeedWhen(() -> {
@@ -89,7 +88,7 @@ public final class NpcSocialTests {
     public static void hatedPlayerPaysMoreAndIsRefused(GameTestHelper helper) {
         var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "Disliked"));
         TestPlayers.moveTo(helper, player, 4, 2, 4);
-        var armorer = helper.spawn(EntityType.VILLAGER, new BlockPos(5, 2, 4));
+        var armorer = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 4)));
         armorer.setNoAi(true);
         armorer.setVillagerData(armorer.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.ARMORER));
         helper.assertTrue(NpcSocial.friendship(player, armorer) == NpcSocial.disposition(armorer, player.getUUID()),
@@ -139,7 +138,7 @@ public final class NpcSocialTests {
     @GameTest(template = PLATFORM)
     public static void talkingChangesFriendshipUntilTired(GameTestHelper helper) {
         var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "Talker"));
-        var villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 2));
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 2)));
         long now = helper.getLevel().getGameTime();
         for (int i = 0; i < NpcSocial.PATIENCE; i++) {
             int before = NpcSocial.friendship(player, villager);

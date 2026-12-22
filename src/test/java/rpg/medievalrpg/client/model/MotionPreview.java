@@ -212,11 +212,11 @@ public final class MotionPreview {
         }
     }
 
-    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk"};
+    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk", "troll"};
 
     private static void gaits(File folder, String sex) throws IOException {
-        var sheet = sheet(12, 8);
-        for (int r = 0; r < 8; r++) {
+        var sheet = sheet(12, RACES.length);
+        for (int r = 0; r < RACES.length; r++) {
             for (int c = 0; c < 12; c++) {
                 boolean run = c >= 6;
                 var scene = new Scene(RACES[r] + "_" + sex, 0).going(run ? .28F : .216F, run).step(40);
@@ -229,8 +229,8 @@ public final class MotionPreview {
     }
 
     private static void front(File folder) throws IOException {
-        var sheet = sheet(16, 4);
-        for (int i = 0; i < 16; i++) {
+        var sheet = sheet(2 * RACES.length, 4);
+        for (int i = 0; i < 2 * RACES.length; i++) {
             String key = RACES[i / 2] + (i % 2 == 0 ? "_male" : "_female");
             var stand = new Scene(key, 0);
             stand.actor.seed = 7;
@@ -286,8 +286,8 @@ public final class MotionPreview {
     }
 
     private static void rest(File folder) throws IOException {
-        var sheet = sheet(16, 8);
-        for (int i = 0; i < 16; i++) {
+        var sheet = sheet(2 * RACES.length, 8);
+        for (int i = 0; i < 2 * RACES.length; i++) {
             String key = RACES[i / 2] + (i % 2 == 0 ? "_male" : "_female");
             var up = new Scene(key, 0);
             up.actor.grounded = false;

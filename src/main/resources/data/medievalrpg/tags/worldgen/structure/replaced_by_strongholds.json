@@ -1,0 +1,62 @@
+{
+  "values": [
+    "minecraft:pillager_outpost",
+    "minecraft:mansion",
+    {
+      "id": "#minecraft:pillager_outpost",
+      "required": false
+    },
+    {
+      "id": "towns_and_towers:exclusives/pillager_outpost_nilotic",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_badlands",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_beach",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_dark_forest",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_desert",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_jungle",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_mesa",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_mountain",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_plains",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_savanna",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_snowy",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_swamp",
+      "required": false
+    },
+    {
+      "id": "ctov:pillager_outpost_taiga",
+      "required": false
+    }
+  ]
+}

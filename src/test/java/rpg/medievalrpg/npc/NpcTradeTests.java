@@ -139,7 +139,7 @@ public final class NpcTradeTests {
     public static void tailorSewsPouchesFromMaterials(GameTestHelper helper) {
         var station = new BlockPos(5, 2, 4);
         helper.setBlock(station, net.minecraft.world.level.block.Blocks.BARREL);
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Odile", ResourceLocation.parse("medievalrpg:human"), "cheerful", true, 35, Optional.empty());
@@ -168,7 +168,7 @@ public final class NpcTradeTests {
     public static void outsidersTradeForCoinsNeverEmeralds(GameTestHelper helper) {
         var player = player(helper, "rpg-outsider");
         equipPouch(player, 300);
-        var armorer = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 4)), MobSpawnType.COMMAND);
+        var armorer = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 4)));
         check(armorer != null, "the villager did not spawn");
         armorer.setNoAi(true);
         armorer.setVillagerData(armorer.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.ARMORER));
@@ -192,7 +192,7 @@ public final class NpcTradeTests {
         NpcTrade.open(player, armorer);
         check(armorer.getInventory().countItem(kit) == 1, "the outsider did not restock on a new day");
 
-        var nitwit = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 5)), MobSpawnType.COMMAND);
+        var nitwit = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 5)));
         check(nitwit != null, "the second villager did not spawn");
         nitwit.setNoAi(true);
         nitwit.setVillagerData(nitwit.getVillagerData().setProfession(net.minecraft.world.entity.npc.VillagerProfession.NITWIT));
@@ -216,7 +216,7 @@ public final class NpcTradeTests {
     }
 
     private static Villager smith(GameTestHelper helper, BlockPos pos) {
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(pos), MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(pos));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var identity = new NpcIdentity("Bertrand", ResourceLocation.parse("medievalrpg:human"), "cheerful", false, 40, Optional.empty());

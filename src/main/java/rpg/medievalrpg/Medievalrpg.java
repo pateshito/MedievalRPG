@@ -87,6 +87,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.village.VillageNames.setOverride(configDirectory.resolve("village_names.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
         ModItems.register(modBus, villagers);
+        rpg.medievalrpg.stronghold.Strongholds.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
         ModAttachments.register(modBus);
         modBus.addListener(ProfileSnapshot::register);
@@ -135,6 +136,10 @@ public final class Medievalrpg {
         gameBus.addListener(tower::onPlace);
         gameBus.addListener(tower::onExplosion);
         gameBus.addListener(tower::onUse);
+        var arrival = new rpg.medievalrpg.stronghold.StrongholdArrival();
+        gameBus.addListener(arrival::onPlayerTick);
+        gameBus.addListener(arrival::onLogout);
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> rpg.medievalrpg.stronghold.StrongholdStructure.forget());
         king = new rpg.medievalrpg.king.King(villagers);
         gameBus.addListener(king::onServerTick);
         gameBus.addListener(king::onJoin);
@@ -154,6 +159,8 @@ public final class Medievalrpg {
         gameBus.addListener(onboarding::onStopping);
         gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);
         gameBus.addListener(villagers::onJoin);
+        gameBus.addListener(villagers::onCure);
+        gameBus.addListener(villagers::onConversion);
         var life = new NpcLife(villagers, catalog);
         gameBus.addListener(EventPriority.LOW, life::onJoin);
         gameBus.addListener(life::onTick);

@@ -64,7 +64,8 @@ public final class VillagerRoleTests {
         if (resident) {
             villager.getPersistentData().putLong(NpcLife.VILLAGE, pos.asLong());
         }
-        check(level.addFreshEntity(villager), "the villager was not added");
+        TestVillagers.add(level, villager);
+        check(level.getEntity(villager.getUUID()) == villager, "the villager was not added");
         // NpcLife rebuilds the brain once a fresh resident registers; this villager has no identity, so do it here.
         villager.refreshBrain(level);
         return villager;
@@ -168,8 +169,7 @@ public final class VillagerRoleTests {
         check(out > samples / 50 && out < samples / 4, "unexpected share of neighbours on errands: " + out + "/" + samples);
         check(curiousOut > reservedOut, "reserved neighbours ran as many errands as curious ones");
 
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)),
-                net.minecraft.world.entity.MobSpawnType.COMMAND);
+        var villager = TestVillagers.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)));
         check(villager != null, "the villager did not spawn");
         villager.setNoAi(true);
         var home = helper.absolutePos(new BlockPos(4, 2, 4));

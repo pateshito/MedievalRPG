@@ -5,6 +5,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -46,7 +48,8 @@ final class Actors {
             a.ahead = (float) (-sin * dx + cos * dz) / a.speed;
             a.aside = (float) (-cos * dx - sin * dz) / a.speed;
         }
-        a.sprinting = entity.isSprinting();
+        // The game never tells that a foe is sprinting: it charges when it has someone to go for.
+        a.sprinting = entity.isSprinting() || entity instanceof Enemy && entity instanceof Mob mob && mob.isAggressive() && a.ahead > .5F;
         a.grounded = entity.onGround();
         a.crouching = entity.isCrouching();
         a.riding = riding;
@@ -58,7 +61,7 @@ final class Actors {
         a.spinning = entity.isAutoSpinAttack();
         a.leftHanded = entity.getMainArm() == HumanoidArm.LEFT;
         a.child = entity.isBaby();
-        a.worker = !(entity instanceof Player);
+        a.worker = !(entity instanceof Player || entity instanceof Enemy);
         a.swim = swim;
         if (entity.hurtTime > 0 && entity.isAlive()) {
             a.hurt = Mth.sin(Mth.clamp((entity.hurtTime - partial) / Math.max(1, entity.hurtDuration), 0, 1) * Mth.PI);

@@ -63,7 +63,7 @@ public final class RoyalTests {
         TestCapital.during(level, center, () -> {
             check(!RoyalQuests.mayEnter(player, center), "the tower let in someone without the pass");
             check("away".equals(royal.accept(player, "royal_pass")), "the pass was given by nobody");
-            var master = EntityType.VILLAGER.spawn(level, helper.absolutePos(new BlockPos(5, 2, 4)), MobSpawnType.COMMAND);
+            var master = rpg.medievalrpg.npc.TestVillagers.spawn(level, helper.absolutePos(new BlockPos(5, 2, 4)));
             RoyalQuests.open(player, master);
             check("rank".equals(royal.accept(player, "royal_pass")), "the pass was offered to someone without guild rank");
             NpcGuilds.setReputation(player, 299);

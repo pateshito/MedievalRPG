@@ -579,7 +579,7 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 
 ## Animaciones de las razas
 
-- `./gradlew foundationChecks` (`MotionChecks`): en los 16 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona dentro de la vista.
+- `./gradlew foundationChecks` (`MotionChecks`): en los 18 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona dentro de la vista.
 - `./gradlew motionPreview` dibuja las posturas sin abrir el juego en `build/motion-preview/*.png`. Con `-Ponly=gaits` (`front`, `moves`, `idles`, `other`, `close:<modelo>`) hace solo una hoja y con `-PpreviewScale=2` la agranda.
 - `DevMotion` (código de prueba, no va en el JAR) crea un mundo plano, pone en fila a un jugador de cada raza y saca capturas `motion_*.png` caminando, corriendo, con espada, con hacha y con los puños, y luego los golpes en primera persona y al jugador real andando y corriendo:
 
@@ -590,3 +590,24 @@ MEDIEVALRPG_DEVSHOTS=human MEDIEVALRPG_DEVCONFIRM=1 MEDIEVALRPG_DEVANGLES=0 MEDI
   Las tres primeras variables aceptan solas la pantalla de creación. En vez de `1`, `MEDIEVALRPG_DEVMOTION` admite el principio del nombre de las escenas (`walk`, `sword`, `in_`). Los mundos `motion*` que deja en `run-shots/saves` se pueden borrar.
 - La escena `sizes` pone tres enanos (el más bajo, el medio y el más alto) con otras razas ante una pared con una franja por bloque.
 - Revisado así en el cliente: marcha, carrera y golpes de las ocho razas en ambos sexos, con armadura de hierro, y los golpes en primera persona de humano, orco, duende y gigante. Sin revisar en el cliente, solo en `motionPreview`: nadar, montar, trepar, planear, arco, ballesta y escudo. Tampoco se ha probado con dos clientes conectados.
+- Las tropas de los fortines y sus trolls usan el mismo sistema, y corren cuando van a por alguien (`Actors`). Revisadas quietas en el cliente con `MEDIEVALRPG_DEVSTRONGHOLDS=troops`; sus carreras y golpes, solo en `motionPreview`.
+
+## Sin aldeas ni aldeanos de Minecraft
+
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 99 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/NoPlainVillagersTests.java`: ninguna aldea entre las estructuras del mundo, aldeanos sin identidad rechazados y aldeanos zombis sin cura.
+
+Además se comparó un mundo nuevo con la misma semilla (`medievalrpg-trial`) en un servidor dedicado. Antes había aldeas de Towns and Towers en (2960, 544) y (-496, -3136), con 12 y 11 aldeanos. Con el cambio no hay ninguna aldea ni aldeano en esos sitios, `/locate structure #minecraft:village` no encuentra nada y el puesto de saqueadores más cercano sigue en (2272, 1088). `/summon minecraft:villager` responde que lo ha creado, pero el aldeano no llega a entrar en el mundo.
+
+## Fortines y fortalezas
+
+`./gradlew runGameTestServer` pasa los 109 casos obligatorios con los mods de `run/mods` (Towns and Towers 1.13.11, CTOV 3.6.3, Lithostitched y Cristel Lib) y `foundationChecks` también pasa. Los nuevos están en `src/test/java/rpg/medievalrpg/stronghold/StrongholdTests.java`: planos, sustitución de torres y mansiones (incluidas las de otros mods), papeles y guardado, tropas que no se hieren, llamadas del caudillo y tablas de botín.
+
+Herramientas de desarrollo:
+
+- `./gradlew strongholdPreview` dibuja los planos en `build/stronghold-preview` sin abrir el juego. `-Pplan=orc,fortress:7` elige planos y semilla. `-Pplan=check200` revisa 200 fortalezas: todos los puestos tienen suelo y sitio, los cofres se abren y todo se alcanza a pie. Resultado: 0 fallos.
+- `MEDIEVALRPG_SURVEY=9000 ./gradlew runTrialServer -PtrialDir=<carpeta>` cuenta las fortalezas de un mundo hasta esa distancia sin generar terreno. Con dos semillas: una fortaleza por cada cuadrado de unos 2.330 bloques de lado, con la vecina más cercana a unos 1.270 de media, y un fortín por cada uno de 1.720–1.820.
+- `MEDIEVALRPG_DEVSTRONGHOLDS=troops,orc,fortress,fortress:1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` va a cada una y guarda capturas (`fortress:1` es la segunda más cercana).
+
+Con esas capturas se vieron en el cliente las tropas, los cuatro fortines y varias fortalezas generadas en un mundo normal.
+
+No probado: un combate entero contra el caudillo o un capitán jugando, ni un recorrido completo en supervivencia.

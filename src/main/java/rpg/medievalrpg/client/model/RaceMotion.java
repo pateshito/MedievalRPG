@@ -275,7 +275,7 @@ final class RaceMotion {
                 p[RIGHT_ARM + GRIP] += move * .45F * Mth.sin(s.phase - 1.1F);
                 p[LEFT_ARM + GRIP] -= move * .45F * Mth.sin(s.phase - 1.1F);
             }
-            case ORC_MALE, GIANT_MALE -> p[HEAD_Y] += .30F * p[TURN] * move;
+            case ORC_MALE, GIANT_MALE, TROLL_MALE -> p[HEAD_Y] += .30F * p[TURN] * move;
             default -> { }
         }
         if (a.child && move > 0) {
@@ -431,7 +431,7 @@ final class RaceMotion {
                 legs(Mth.lerp(up, -.45F, -1.15F), Mth.lerp(up, .55F, 1.45F), Mth.lerp(up, .05F, .30F), Mth.lerp(up, .35F, 1.05F), .12F);
                 q[LEAN] = Mth.lerp(up, .16F, .34F);
             }
-            case GIANT_MALE, GIANT_FEMALE -> {
+            case GIANT_MALE, GIANT_FEMALE, TROLL_MALE, TROLL_FEMALE -> {
                 arms(Mth.lerp(up, -.45F, -.25F), 0, Mth.lerp(up, .85F, .42F), -.45F, 0);
                 legs(Mth.lerp(up, -.28F, -.62F), Mth.lerp(up, .35F, .85F), Mth.lerp(up, -.05F, .16F), Mth.lerp(up, .25F, .50F), .10F);
                 q[LEAN] = .08F;

@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:dark_forest",
+    "minecraft:swamp",
+    "#minecraft:is_taiga",
+    "minecraft:snowy_plains",
+    "#minecraft:is_savanna",
+    "#minecraft:is_badlands",
+    "minecraft:desert",
+    "minecraft:plains",
+    "minecraft:forest",
+    "minecraft:sparse_jungle",
+    "minecraft:sunflower_plains",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:flower_forest",
+    "minecraft:mangrove_swamp",
+    "minecraft:ice_spikes"
+  ]
+}

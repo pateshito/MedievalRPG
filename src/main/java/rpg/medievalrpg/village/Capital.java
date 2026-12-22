@@ -20,6 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import rpg.medievalrpg.npc.MedievalVillagers;
+import rpg.medievalrpg.stronghold.StrongholdStructure;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -41,6 +42,8 @@ public final class Capital {
     static final int NEAREST = 1_000, FARTHEST = 3_200;
     /** No village stands closer to the centre of the capital than this. */
     static final int GAP = 360;
+    /** Land left between the capital and the strongholds of the evil peoples. */
+    private static final int STRONGHOLD_GAP = CapitalLayout.REACH + 60;
     private static final int STEP = 128, GRID = 32, WINDOW = 160;
     private static final long PLAN_NANOS = 5_000_000L, BUILD_NANOS = 14_000_000L;
     /** Ticks a chunk was near a player before its land counts as used: more than flying past. */
@@ -216,6 +219,7 @@ public final class Capital {
         if (settlements.all().stream().anyMatch(other -> Math.hypot(other.center.getX() - x, other.center.getZ() - z) < GAP)) return null;
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(x - WINDOW, 0, z - WINDOW))
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(x + WINDOW, 0, z + WINDOW))) return null;
+        if (StrongholdStructure.near(level, x, z, STRONGHOLD_GAP)) return null;
         int sea = level.getSeaLevel(), wet = 0, count = 0;
         var found = new ArrayList<Integer>();
         for (int dx = -WINDOW; dx <= WINDOW; dx += GRID) for (int dz = -WINDOW; dz <= WINDOW; dz += GRID) {
@@ -276,7 +280,8 @@ public final class Capital {
         starts = new HashMap<>();
         var chunks = level.getChunkSource();
         var state = chunks.getGeneratorState();
-        var sets = state.possibleStructureSets().stream().map(net.minecraft.core.Holder::value)
+        // No village generates any more, but a world made before may still hold some.
+        var sets = level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET).stream()
                 .filter(set -> set.structures().stream().anyMatch(entry -> entry.structure().is(StructureTags.VILLAGE))).toList();
         int reach = (CapitalLayout.LEVEL >> 4) + 2, x = site.x() >> 4, z = site.z() >> 4;
         for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) {

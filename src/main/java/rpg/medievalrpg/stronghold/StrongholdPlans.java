@@ -1,0 +1,47 @@
+package rpg.medievalrpg.stronghold;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+/** Draws the strongholds and remembers the last ones: a great fortress is asked for by some three hundred chunks. */
+final class StrongholdPlans {
+    static final String FORTRESS = "fortress";
+    private static final int REMEMBERED = 6;
+
+    /** Which stronghold: the great fortress or the fort of a faction, and the seed of its details. */
+    record Key(String plan, long seed) {}
+
+    private static final Map<Key, CompletableFuture<Blueprint>> DRAWN = new LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Key, CompletableFuture<Blueprint>> eldest) {
+            return size() > REMEMBERED;
+        }
+    };
+
+    private StrongholdPlans() {}
+
+    /** Several threads make chunks: the first that needs a plan draws it and the others wait for it. */
+    static Blueprint get(Key key) {
+        CompletableFuture<Blueprint> found, mine = new CompletableFuture<>();
+        synchronized (DRAWN) {
+            found = DRAWN.putIfAbsent(key, mine);
+        }
+        if (found != null) return found.join();
+        try {
+            mine.complete(draw(key));
+        } catch (RuntimeException | Error problem) {
+            mine.completeExceptionally(problem);
+            synchronized (DRAWN) {
+                DRAWN.remove(key);
+            }
+        }
+        return mine.join();
+    }
+
+    static Blueprint draw(Key key) {
+        if (key.plan().equals(FORTRESS)) return FortressPlan.draw(key.seed());
+        for (var faction : Faction.values()) if (faction.getSerializedName().equals(key.plan())) return FortPlans.draw(faction, key.seed());
+        throw new IllegalArgumentException("Unknown stronghold " + key.plan());
+    }
+}

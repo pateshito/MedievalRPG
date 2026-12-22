@@ -13,11 +13,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
@@ -208,14 +211,21 @@ public final class MedievalVillagers {
         }
     }
 
+    /**
+     * Only the mod's people come into the world: a plain villager is turned away wherever it comes from (a structure, a
+     * spawn egg, a command, a cure, a birth). Those already saved in a world stay.
+     */
     public void onJoin(EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Villager villager)
-                || identity(villager).isEmpty() && !villager.getPersistentData().contains(LEGACY_IDENTITY, 10)) {
+        if (event.getLevel().isClientSide() || !(event.getEntity() instanceof Villager villager)) {
             return;
         }
         if (identity(villager).isPresent()) {
             // Saved when its race had another size.
             updateScale(villager, identity(villager).get());
+            return;
+        }
+        if (!villager.getPersistentData().contains(LEGACY_IDENTITY, 10)) {
+            if (!event.loadedFromDisk()) event.setCanceled(true);
             return;
         }
         var old = villager.getPersistentData().getCompound(LEGACY_IDENTITY);
@@ -225,6 +235,22 @@ public final class MedievalVillagers {
             configure(villager, new NpcIdentity(name, race, old.getString("personality"), NpcNames.isFemaleName(name),
                     25, java.util.Optional.empty()));
             villager.getPersistentData().remove(LEGACY_IDENTITY);
+        }
+    }
+
+    /** A zombie villager cannot be cured, so it does not take the golden apple. */
+    public void onCure(PlayerInteractEvent.EntityInteract event) {
+        if (event.getTarget() instanceof ZombieVillager && event.getItemStack().is(Items.GOLDEN_APPLE)) {
+            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCanceled(true);
+        }
+    }
+
+    /** One whose cure had already begun stays a zombie instead of vanishing. */
+    public void onConversion(LivingConversionEvent.Pre event) {
+        if (event.getOutcome() == EntityType.VILLAGER) {
+            event.setConversionTimer(Integer.MAX_VALUE);
+            event.setCanceled(true);
         }
     }
 

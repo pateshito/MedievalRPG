@@ -123,7 +123,21 @@ enum MotionStyle {
             new Gait(1.02F,.54F, .10F, .84F,  .28F, .90F,.65F,-.025F, .02F,  .15F, .020F, .15F,-.060F,-.03F, .28F, .10F, .98F, .18F, .13F, .22F, .14F),
             new Gait(1.02F,1.08F,.38F,1.54F,  .30F,3.60F,.30F,-.015F, .00F,  .60F, .070F, .22F,-.030F,-.02F, .78F, .00F,1.30F, .46F, .15F, .14F, .22F),
             .82F, blows(CUT_RISING, CUT_BACK, STAB_LOW), blows(CUT_BACK, CHOP), blows(CLAW, CLAW_OFF, KICK),
-            SNIFF, SCRATCH_EAR, STRETCH, PEEK);
+            SNIFF, SCRATCH_EAR, STRETCH, PEEK),
+    /** Shambles with the back bent and the long arms hanging ahead, tipping onto each foot. Charges like a landslide. */
+    TROLL_MALE(2.2F, .030F, 1.6F,
+            new Gait(  0,    0,    0,    0,  .24F,    0,   0, .120F, .22F,  .24F,    0,    0,    0,-.10F,     0,    0, .18F,    0, .20F, .24F, .10F),
+            new Gait(.68F, .52F, .04F, .48F,  .26F, .00F,1.5F, .100F, .20F,  .29F, .055F, .24F, .130F,-.10F, .60F, .55F, .16F, .12F, .24F, .20F, .10F),
+            new Gait(.84F, .92F, .24F,1.12F,  .32F,1.70F,1.3F, .090F, .12F,  .64F, .130F, .30F, .150F,-.06F, .82F, .35F, .55F, .28F, .42F, .20F, .20F),
+            1.30F, blows(CLEAVE, SWEEP), blows(CLEAVE, UPSWING, SWEEP), blows(SLAM, BACKFIST, HAYMAKER),
+            SNIFF, SCRATCH_HEAD, POUND_CHEST, CRACK_NECK),
+    /** As stooped, but wary: a shorter step, with the hands held ready. */
+    TROLL_FEMALE(1.9F, .034F, 1.4F,
+            new Gait(  0,    0,    0,    0,  .20F,    0,   0, .070F, .14F,  .19F,    0,    0,    0,-.07F,     0,    0, .55F,    0, .16F, .26F, .16F),
+            new Gait(.76F, .50F, .05F, .54F,  .22F, .10F,1.2F, .050F, .12F,  .22F, .035F, .20F,-.070F,-.07F, .42F, .40F, .54F, .18F, .19F, .22F, .16F),
+            new Gait(.90F, .96F, .26F,1.24F,  .28F,2.20F,.80F, .045F, .06F,  .54F, .080F, .28F,-.060F,-.05F, .74F, .20F, .95F, .34F, .30F, .12F, .24F),
+            1.18F, blows(SWEEP, CLEAVE, CUT_RISING), blows(SWEEP, CLEAVE), blows(CLAW, BACKFIST, SHOVE),
+            SNIFF, SCRATCH_HEAD, LOOK_AROUND, STRETCH);
 
     /**
      * One way of moving. {@code cadence}: steps for the distance covered. {@code stride}: how far the thighs swing, and
