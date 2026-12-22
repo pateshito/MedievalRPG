@@ -29,7 +29,31 @@ final class GroundMap {
         return heights.computeIfAbsent(ChunkPos.asLong(x, z), ignored -> measure(x, z));
     }
 
+    private final Map<Long, Integer> beds = new HashMap<>();
+
+    /**
+     * The first y over solid ground on column {@code x, z}, under any water; {@link #WET} where the chunk is not loaded,
+     * so planning over a wide map never loads chunks.
+     */
+    int bed(int x, int z) {
+        return beds.computeIfAbsent(ChunkPos.asLong(x, z), ignored -> {
+            var chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            if (chunk == null) return WET;
+            var pos = new BlockPos.MutableBlockPos(x, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR, x & 15, z & 15), z);
+            while (pos.getY() > level.getMinBuildHeight()) {
+                var state = chunk.getBlockState(pos);
+                if (state.getFluidState().isEmpty() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES)
+                        && !state.canBeReplaced() && state.isSolid()) {
+                    return pos.getY() + 1;
+                }
+                pos.move(Direction.DOWN);
+            }
+            return WET;
+        });
+    }
+
     void forget() {
+        beds.clear();
         heights.clear();
     }
 

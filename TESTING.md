@@ -465,7 +465,7 @@ No probado en el cliente: el aspecto del cartel (pergamino, fundido, tamaño del
 
 ## Aldeas y modelos por raza
 
-`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 75 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/village/SettlementTests.java` y `ProceduralBuildTests.java`:
+`./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 80 casos obligatorios. Nuevos en `src/test/java/rpg/medievalrpg/village/SettlementTests.java` y `ProceduralBuildTests.java`:
 
 | Caso | Comprueba |
 |---|---|
@@ -493,11 +493,26 @@ No probado en el cliente: los modelos de las razas (animación al andar y agacha
 
 Comprobado en el cliente con `DevShots`:
 - **Armadura:** con `MEDIEVALRPG_DEVWORLD`, un caballero humano y un caballero goblin con armadura de hierro completa. Las piezas se ajustan al cuerpo (el casco del goblin, a su cabeza grande), ninguna hombrera atraviesa el peto y el casco se oculta con su botón.
-- **Aldeas:** con `MEDIEVALRPG_DEVVILLAGE=<raza>`, `/rpg settlements build` lleva al jugador a la aldea, saca cuatro vistas y una cenital, y para las subterráneas un plano (`dev_plan.png`) y una vista de un lugar especial.
+- **Aldeas:** con `MEDIEVALRPG_DEVVILLAGE=<raza>[,<raza>…]` y `-PquickPlay=<mundo>`, el cliente construye una aldea de cada raza, visita sus mejores vistas (`DevViews`), guarda `shot_<n>_<raza>_<vista>.png` y se cierra. `-PgameDir=<carpeta>` usa otra carpeta de juego.
   - Superficie: campamento orco con tiendas, chozas cónicas y casas de tejado plano; arboleda élfica con cúpulas de hojas y tejados de abedul; chozas de paja de los hombres bestia; salones, torre y casas de madera de los gigantes en una cumbre nevada.
-  - Bajo tierra: fortaleza enana con forja, madriguera goblin con estanque y caverna de elfos oscuros con lago. Cada una tiene un trazado distinto, galerías con giros y salas de varios tamaños.
+  - Bajo tierra: una gran caverna abierta por aldea. Enanos con río de lava y casas de piedra y cobre; goblins con casas de seta y de paja; elfos oscuros con cristales, agua y hongos gigantes.
+  - Luz: en cada vista, el registro `DevShots light` cuenta las lámparas que no iluminan el aire de al lado, en el servidor y en el cliente. Debe tender a 0 en ambos.
 
 No probado en el cliente:
 - el botón de ocultar armadura en multijugador;
 - la voz de cada raza escuchada en el juego.
 
+
+## Capital del mundo
+
+- GameTests: 83 superadas, con las tres de `CapitalTests` (guardado, límites de la Torre y casas de dos plantas). `./gradlew --offline build foundationChecks` pasó.
+- Cliente integrado: la capital se construyó por comando y también sola en un mundo recién empezado. La obra dura entre 15 y 40 s desde que empieza a cargar su terreno, sin avisos de servidor sobrecargado en la prueba por comando.
+- Reanudación simulada: con el sitio guardado pero sin la capital registrada, el arranque la volvió a construir sobre lo que había.
+- Paseo en supervivencia hacia la puerta de la Torre: el jugador no pasó de 17 bloques del centro, recibió los tres avisos, sumó notoriedad y los guardias lo atacaron.
+- Pendiente: probar en partida la entrada con élitros, perlas y túneles (solo comprobada como límite geométrico) y con varios jugadores.
+
+## Lugar de inicio
+
+- GameTests: 85 superadas, con las dos de `StartPlaceTests` (suelo firme para un gigante y distancia al punto de aparición del mundo).
+- Cliente integrado, en mundos sin explorar: elfo y enano en la capital, gigante en un lugar al azar y humano en su pueblo. Con el inicio al azar no se creó ninguna aldea. En la capital y en el pueblo, al morir se reaparece en el lugar elegido.
+- Pendiente: servidor dedicado con varios jugadores que eligen lugares distintos a la vez.

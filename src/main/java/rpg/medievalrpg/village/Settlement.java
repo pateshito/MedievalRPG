@@ -33,6 +33,10 @@ public final class Settlement {
     int inhabitants;
     List<VillageLandmark> landmarks = List.of();
     List<BlockPos> patrol = List.of();
+    /** The capital of the world: residents of every race, and a tower no player may enter. */
+    boolean capital;
+    /** Posts whose guards stand there day and night. */
+    java.util.Set<BlockPos> sentries = java.util.Set.of();
     final Map<BlockPos, List<BlockPos>> farms = new HashMap<>();
 
     Settlement(BlockPos center, ResourceLocation race, Culture.Habitat habitat, boolean starter, boolean legacy) {
@@ -63,6 +67,14 @@ public final class Settlement {
         return legacy;
     }
 
+    public boolean capital() {
+        return capital;
+    }
+
+    public boolean sentry(BlockPos post) {
+        return sentries.contains(post);
+    }
+
     /** Whether {@code pos} lies in the district. */
     public boolean contains(BlockPos pos) {
         int dx = pos.getX() - center.getX(), dy = pos.getY() - center.getY(), dz = pos.getZ() - center.getZ();
@@ -81,6 +93,8 @@ public final class Settlement {
         tag.putString("habitat", habitat.getSerializedName());
         tag.putBoolean("starter", starter);
         if (legacy) tag.putBoolean("legacy", true);
+        if (capital) tag.putBoolean("capital", true);
+        if (!sentries.isEmpty()) tag.putLongArray("sentries", sentries.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("radius", radius);
         tag.putInt("below", below);
         tag.putInt("above", above);
@@ -116,6 +130,9 @@ public final class Settlement {
         var settlement = new Settlement(BlockPos.of(tag.getLong("center")), race, habitat, tag.getBoolean("starter"),
                 tag.getBoolean("legacy"));
         settlement.radius = Math.max(8, tag.getInt("radius"));
+        settlement.capital = tag.getBoolean("capital");
+        settlement.sentries = Arrays.stream(tag.getLongArray("sentries")).limit(64).mapToObj(BlockPos::of)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         settlement.below = tag.getInt("below");
         settlement.above = tag.getInt("above");
         if (tag.contains("spawn", Tag.TAG_LONG)) settlement.spawn = BlockPos.of(tag.getLong("spawn"));

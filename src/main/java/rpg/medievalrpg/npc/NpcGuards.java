@@ -131,7 +131,26 @@ public final class NpcGuards {
         }
     }
 
+    /** A sentry of the capital keeps to its post, looking away from the centre; true if the guard is one. */
+    private static boolean keepPost(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
+        var village = rpg.medievalrpg.village.Settlements.get(level).at(resident.village).orElse(null);
+        if (village == null || !village.sentry(resident.work)) return false;
+        guard.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+        var post = resident.work;
+        if (guard.distanceToSqr(post.getX() + 0.5, guard.getY(), post.getZ() + 0.5) > 1.2) {
+            guard.getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 0.5);
+            return true;
+        }
+        guard.getNavigation().stop();
+        if (level.getNearestPlayer(guard, 8) == null) {
+            double dx = post.getX() - village.center.getX(), dz = post.getZ() - village.center.getZ();
+            guard.getLookControl().setLookAt(guard.getX() + dx, guard.getEyeY(), guard.getZ() + dz);
+        } else guard.getLookControl().setLookAt(level.getNearestPlayer(guard, 8));
+        return true;
+    }
+
     private static void patrol(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
+        if (keepPost(level, guard, resident)) return;
         if (guard.tickCount % 40 != 0) return;
         long time = Math.floorMod(level.getDayTime(), 24_000L);
         boolean atBarracks = time < 3_000 || time >= 20_000;

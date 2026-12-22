@@ -12,6 +12,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.village.StartPlace;
 
 import java.util.Optional;
 
@@ -54,12 +55,13 @@ public final class CharacterPackets {
             ByteBufCodecs.stringUtf8(64), CharacterIdentity::name, ID, CharacterIdentity::race, ID, CharacterIdentity::archetype,
             CharacterAppearance.STREAM_CODEC, CharacterIdentity::appearance, CharacterIdentity::new);
 
-    /** The character the player chose. It has no name: the character takes the player's account name. */
-    public record Create(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance)
+    /** The character the player chose and where it starts. It has no name: the character takes the player's account name. */
+    public record Create(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance, StartPlace start)
             implements CustomPacketPayload {
         static final Type<Create> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "create_character"));
         static final StreamCodec<ByteBuf, Create> CODEC = StreamCodec.composite(
-                ID, Create::race, ID, Create::archetype, CharacterAppearance.STREAM_CODEC, Create::appearance, Create::new);
+                ID, Create::race, ID, Create::archetype, CharacterAppearance.STREAM_CODEC, Create::appearance,
+                StartPlace.CODEC, Create::start, Create::new);
 
         @Override
         public Type<Create> type() {

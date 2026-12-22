@@ -24,6 +24,7 @@ public final class WorldVillages {
     static final int CELL = 640;
     static final int TRIGGER = 320;
     static final int GAP = 360;
+    static final int SPAWN_CLEAR = 640;
     private static final int SEARCH_RANGE = 192;
     private final MedievalVillagers villagers;
     private ProceduralSettlement.Search search;
@@ -60,12 +61,14 @@ public final class WorldVillages {
                     if (settlements.visited(key)) continue;
                     var spot = spot(level.getSeed(), cx + dx, cz + dz);
                     if (spot.distSqr(player.blockPosition().atY(0)) > (long) TRIGGER * TRIGGER) continue;
-                    if (settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
+                    if (settlements.nearCapital(spot.getX(), spot.getZ()) || settlements.all().stream().anyMatch(other -> other.center.atY(0).distSqr(spot) < (long) GAP * GAP)) {
                         settlements.visit(key);
                         continue;
                     }
                     var culture = culture(level, spot, RandomSource.create(level.getSeed() ^ key));
-                    if (culture == null) {
+                    // No human village by the world spawn, unless a human chose to start there.
+                    boolean atSpawn = spot.distSqr(level.getSharedSpawnPos().atY(0)) < (long) SPAWN_CLEAR * SPAWN_CLEAR;
+                    if (culture == null || atSpawn && culture.habitat() == Culture.Habitat.TOWNS) {
                         settlements.visit(key);
                         continue;
                     }

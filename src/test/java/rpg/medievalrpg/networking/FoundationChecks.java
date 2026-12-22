@@ -495,9 +495,11 @@ public final class FoundationChecks {
         }
         var buffer = Unpooled.buffer();
         try {
-            var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance());
-            CharacterPackets.Create.CODEC.encode(buffer, request);
-            require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
+            for (var start : rpg.medievalrpg.village.StartPlace.values()) {
+                var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance(), start);
+                CharacterPackets.Create.CODEC.encode(buffer, request);
+                require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
+            }
             var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");

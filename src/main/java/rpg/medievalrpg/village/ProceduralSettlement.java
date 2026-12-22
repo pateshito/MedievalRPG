@@ -24,12 +24,15 @@ import static rpg.medievalrpg.village.StarterVillagePlan.Role;
 
 /**
  * Villages the mod builds without templates, for every culture but the humans: finding terrain that suits the culture,
- * building it ({@link SurfaceLayout} or {@link UndergroundLayout}), peopling it with residents of its race and
+ * building it ({@link SurfaceLayout} or {@link CavernLayout}), peopling it with residents of its race and
  * recording it in {@link Settlements}.
  */
 public final class ProceduralSettlement {
     private static final TicketType<ChunkPos> TICKET =
             TicketType.create("medievalrpg_settlement", Comparator.comparingLong(ChunkPos::toLong));
+
+    /** How far under its gate the floor of a hold lies. */
+    private static final int HOLD_DEPTH = 22;
 
     private ProceduralSettlement() {}
 
@@ -56,15 +59,14 @@ public final class ProceduralSettlement {
             return roles;
         }
 
-        /** Length of an underground gallery. */
-        int gallery() {
-            return this == STARTER ? 80 : 40;
-        }
-
         /** Blocks around a candidate that must be loaded to build there. */
         int loadRadius(Culture.Habitat habitat) {
             if (habitat == Culture.Habitat.TOWNS) return OrganicVillagePlan.RADIUS + 2;
-            int base = habitat.underground() ? gallery() + 30 : this == STARTER ? 96 : 64;
+            // A cavern may grow by a third to fit its village; a warren also needs room for its tunnel.
+            if (habitat.underground()) {
+                return (int) (CavernLayout.radius(this) * 1.4) + (habitat == Culture.Habitat.WARREN ? 34 : 10);
+            }
+            int base = this == STARTER ? 96 : 64;
             return habitat == Culture.Habitat.PEAK ? base + 40 : base;
         }
     }
@@ -138,8 +140,12 @@ public final class ProceduralSettlement {
             var chunks = level.getChunkSource();
             int radius = size.loadRadius(culture.habitat());
             if (tickets.isEmpty()) {
-                tickets = ChunkPos.rangeClosed(new ChunkPos((candidate.x() - radius) >> 4, (candidate.z() - radius) >> 4),
-                        new ChunkPos((candidate.x() + radius) >> 4, (candidate.z() + radius) >> 4)).toList();
+                // A hold lies behind its gate, not around it.
+                int into = candidate.inward() == null ? 0 : CavernLayout.radius(size) + HOLD_DEPTH + 8;
+                int x = candidate.x() + (into == 0 ? 0 : candidate.inward().getStepX() * into);
+                int z = candidate.z() + (into == 0 ? 0 : candidate.inward().getStepZ() * into);
+                tickets = ChunkPos.rangeClosed(new ChunkPos((x - radius) >> 4, (z - radius) >> 4),
+                        new ChunkPos((x + radius) >> 4, (z + radius) >> 4)).toList();
                 tickets.forEach(pos -> chunks.addRegionTicket(TICKET, pos, 0, pos));
                 return false;
             }
@@ -147,11 +153,21 @@ public final class ProceduralSettlement {
                 if (chunks.getChunkNow(pos.x, pos.z) == null) return false;
             }
             result = build(level, candidate, culture, size, villagers);
-            release(level);
             attempted++;
-            if (result != null) return true;
+            if (result != null) {
+                settleLight(level);
+                return true;
+            }
+            release(level);
             LogUtils.getLogger().debug("No {} village fits at {}, {}", culture.race(), candidate.x(), candidate.z());
             return false;
+        }
+
+        /** Lets go of the land of a new village once its light is worked out: a chunk unloaded before that is saved dark. */
+        private void settleLight(ServerLevel level) {
+            var held = tickets;
+            tickets = List.of();
+            whenLit(level, held, () -> held.forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos)));
         }
 
         public void release(ServerLevel level) {
@@ -173,6 +189,7 @@ public final class ProceduralSettlement {
         /** A quick look at the noise: whether the culture could live here, and how well (lower is better). */
         private Candidate judge(ServerLevel level, int x, int z, int ring) {
             if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, 0, z))) return null;
+            if (Settlements.get(level).nearCapital(x, z)) return null;
             int sea = level.getChunkSource().getGenerator().getSeaLevel();
             int h0 = height(level, x, z);
             return switch (culture.habitat()) {
@@ -226,7 +243,15 @@ public final class ProceduralSettlement {
         var random = RandomSource.create(level.getSeed() ^ ChunkPos.asLong(candidate.x(), candidate.z()));
         var roles = size.roles(culture.habitat());
         if (culture.habitat() == Culture.Habitat.TOWNS) {
-            return StarterSettlement.buildTowns(level, candidate.x(), candidate.z(), culture.race(), roles, villagers);
+            var town = StarterSettlement.buildTowns(level, candidate.x(), candidate.z(), culture.race(), roles, villagers);
+            if (town != null) relight(level, town.center, town.radius);
+            if (town != null && DevViews.ENABLED) {
+                DevViews.look(town.center.offset(-45, 38, -45), town.center);
+                DevViews.look(town.center.offset(30, 14, 26), town.center);
+                DevViews.look(town.center.offset(0, 3, 0), town.center.offset(20, 3, 6));
+                DevViews.ready = true;
+            }
+            return town;
         }
         Layout layout = switch (culture.habitat()) {
             case HOLD -> {
@@ -241,29 +266,17 @@ public final class ProceduralSettlement {
                 }
                 int outside = ground.at(candidate.x() - inward.getStepX() * 2, candidate.z() - inward.getStepZ() * 2);
                 if (outside == GroundMap.WET || outside > gy + 1) yield null;
-                // The gate opens in the mountain side; the tunnel goes down into the rock under it.
+                // The gate opens in the mountain side; a great stair goes down from it into the rock.
                 var gate = new BlockPos(candidate.x(), gy, candidate.z());
-                var hall = gate.relative(inward, 6 + 1 + 18).below(10);
-                yield new UndergroundLayout(level, culture.habitat(), ground, random).build(hall, inward.getOpposite(), gate, roles,
-                        size.gallery());
+                yield new CavernLayout(level, culture.habitat(), ground, random).build(gate.getX(), gate.getZ(),
+                        Math.max(gy - HOLD_DEPTH, level.getMinBuildHeight() + 12), CavernLayout.radius(size), inward.getOpposite(), gate, roles);
             }
             case WARREN, CAVERN -> {
                 int g0 = ground.at(candidate.x(), candidate.z());
                 if (g0 == GroundMap.WET) yield null;
-                boolean cavern = culture.habitat() == Culture.Habitat.CAVERN;
-                int hallY = cavern ? Math.max(level.getMinBuildHeight() + 12, g0 - 56) : g0 - 16;
-                var hall = new BlockPos(candidate.x(), hallY, candidate.z());
-                Layout built = null;
-                for (var outward : Direction.Plane.HORIZONTAL) {
-                    int distance = cavern ? 9 + 6 : 6 + 20;
-                    var mouth = hall.relative(outward, distance);
-                    int gy = level(ground, mouth.getX(), mouth.getZ());
-                    if (gy == GroundMap.WET || (!cavern && gy - hallY > distance - 6 - 1) || gy < hallY + 12) continue;
-                    built = new UndergroundLayout(level, culture.habitat(), ground, random).build(hall, outward, mouth.atY(gy), roles,
-                            size.gallery());
-                    if (built != null) break;
-                }
-                yield built;
+                int depth = culture.habitat() == Culture.Habitat.CAVERN ? 52 + random.nextInt(10) : 28;
+                yield new CavernLayout(level, culture.habitat(), ground, random).build(candidate.x(), candidate.z(),
+                        Math.max(level.getMinBuildHeight() + 12, g0 - depth), CavernLayout.radius(size), null, null, roles);
             }
             default -> {
                 int x = candidate.x(), z = candidate.z();
@@ -284,25 +297,33 @@ public final class ProceduralSettlement {
             }
         };
         if (layout == null) return null;
+        if (DevViews.ENABLED) {
+            if (!culture.habitat().underground()) DevViews.surface(level, layout);
+            DevViews.ready = true;
+        }
+        relight(level, layout.center(), layout.radius());
         return register(level, layout, culture, size, villagers);
     }
 
+    static void whenLit(ServerLevel level, List<ChunkPos> chunks, Runnable then) {
+        var light = level.getChunkSource().getLightEngine();
+        java.util.concurrent.CompletableFuture.allOf(chunks.stream().map(pos -> light.waitForPendingTasks(pos.x, pos.z))
+                .toArray(java.util.concurrent.CompletableFuture[]::new)).thenRunAsync(then, level.getServer());
+    }
+
     /**
-     * The ground of a doorway: the middle height of the 5 by 5 around {@code x, z}, or {@link GroundMap#WET} if water
-     * is there or the spot is not level within two blocks.
+     * Sends the light of a new village to those who already have its chunks: light worked out while a chunk is loaded
+     * but not yet ticking is never sent on its own, and parts of the village stayed dark until the player came back.
      */
-    private static int level(GroundMap ground, int x, int z) {
-        var heights = new ArrayList<Integer>();
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                int g = ground.at(x + dx, z + dz);
-                if (g == GroundMap.WET) return GroundMap.WET;
-                heights.add(g);
-            }
-        }
-        heights.sort(null);
-        int middle = heights.get(heights.size() / 2);
-        return heights.getLast() - heights.getFirst() > 4 || Math.abs(ground.at(x, z) - middle) > 2 ? GroundMap.WET : middle;
+    static void relight(ServerLevel level, BlockPos center, int radius) {
+        var light = level.getChunkSource().getLightEngine();
+        ChunkPos.rangeClosed(new ChunkPos(center), (radius >> 4) + 1).forEach(pos -> light.waitForPendingTasks(pos.x, pos.z)
+                .thenRunAsync(() -> {
+                    var players = level.getChunkSource().chunkMap.getPlayers(pos, false);
+                    if (players.isEmpty() || level.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
+                    var packet = new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(pos, light, null, null);
+                    players.forEach(player -> player.connection.send(packet));
+                }, level.getServer()));
     }
 
     private static Settlement register(ServerLevel level, Layout layout, Culture culture, Size size,
@@ -334,8 +355,53 @@ public final class ProceduralSettlement {
 
     private static int populate(ServerLevel level, Layout layout, Culture culture, MedievalVillagers villagers) {
         int count = 0;
-        var center = layout.center();
-        for (var building : layout.buildings()) {
+        for (var building : layout.buildings()) count += inhabit(level, building, layout.center(), culture.race(), villagers);
+        return count;
+    }
+
+    /** The capital: its buildings, each with people of its race, and the guards that never leave their posts. */
+    static Settlement registerCapital(ServerLevel level, CapitalLayout layout, MedievalVillagers villagers) {
+        var settlement = new Settlement(layout.center(), Culture.HUMAN, Culture.Habitat.TOWNS, false, false);
+        settlement.capital = true;
+        settlement.radius = CapitalLayout.LEVEL;
+        settlement.below = 24;
+        settlement.above = CapitalLayout.TOWER_TOP;
+        settlement.spawn = layout.spawn();
+        settlement.gate = layout.gate();
+        var patrol = new ArrayList<BlockPos>();
+        for (int k = 0; k < 8; k++) {
+            double angle = k * Math.PI / 4;
+            patrol.add(new BlockPos(layout.center().getX() + (int) (Math.cos(angle) * 56), layout.y0, layout.center().getZ() + (int) (Math.sin(angle) * 56)));
+        }
+        settlement.patrol = List.copyOf(patrol);
+        // The useful buildings first: the list is cut at the limit.
+        var landmarks = new ArrayList<VillageLandmark>();
+        landmarks.add(new VillageLandmark("plaza", layout.center().offset(0, 0, 24)));
+        layout.lots.stream().map(CapitalLayout.Lot::building).sorted(Comparator.comparing(building -> building.role() == Role.HOME))
+                .forEach(building -> landmarks.add(new VillageLandmark(building.role().name(), building.room().door())));
+        settlement.landmarks = landmarks.stream().limit(VillageLandmark.LIMIT).toList();
+        for (var lot : layout.lots) {
+            if (!lot.building().crops().isEmpty()) settlement.farms.put(lot.building().station(), lot.building().crops());
+        }
+        settlement.sentries = layout.sentries.stream().map(CapitalLayout.Sentry::post).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        Settlements.get(level).add(settlement);
+        int count = 0;
+        for (var lot : layout.lots) if (lot.race() != null) count += inhabit(level, lot.building(), layout.center(), lot.race(), villagers);
+        for (var sentry : layout.sentries) {
+            var position = stand(level, sentry.post());
+            if (position != null && villagers.spawnResident(level, position, layout.center(), sentry.post(), "barracks", null, 0,
+                    NpcRoles.profession("barracks"), null, null, sentry.race())) count++;
+        }
+        settlement.inhabitants = count;
+        Settlements.get(level).setDirty();
+        rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
+        return settlement;
+    }
+
+    private static int inhabit(ServerLevel level, Building building, BlockPos center, net.minecraft.resources.ResourceLocation race,
+                               MedievalVillagers villagers) {
+        int count = 0;
+        {
             var room = building.room();
             var role = building.role();
             int residents = role == Role.HOME || role == Role.GUILD ? 2 : 1;
@@ -351,14 +417,12 @@ public final class ProceduralSettlement {
                 BlockPos household = role == Role.HOME ? new BlockPos(room.x0(), 0, room.z0()) : null;
                 BlockPos bed = role == Role.HOME || instructor || building.beds().isEmpty() ? null : building.beds().getFirst();
                 if (villagers.spawnResident(level, position, center, assignment, name, household, i,
-                        NpcRoles.profession(name), workArea, bed, culture.race())) {
+                        NpcRoles.profession(name), workArea, bed, race)) {
                     count++;
                 }
             }
             if (role == Role.GUILD) {
-                var front = culture.habitat().underground() ? room.front().getOpposite() : room.front();
-                var entrance = culture.habitat().underground() ? room.door().relative(room.front().getOpposite()) : room.door();
-                StarterSettlement.placeGuildBoard(level, entrance, front);
+                StarterSettlement.placeGuildBoard(level, room.door(), room.front());
             }
         }
         return count;
@@ -382,7 +446,7 @@ public final class ProceduralSettlement {
         for (int dy : new int[]{0, 1, -1, 2, -2}) {
             var at = pos.above(dy);
             if (level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir()
-                    && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP)
+                    && level.getBlockState(at.below()).getCollisionShape(level, at.below()).max(Direction.Axis.Y) >= 0.85
                     && level.getFluidState(at).isEmpty()) {
                 return at.immutable();
             }

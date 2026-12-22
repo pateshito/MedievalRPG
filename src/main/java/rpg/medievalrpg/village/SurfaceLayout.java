@@ -1,18 +1,24 @@
 package rpg.medievalrpg.village;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.function.IntPredicate;
 
 import static rpg.medievalrpg.village.ProceduralRooms.Building;
 import static rpg.medievalrpg.village.ProceduralRooms.Room;
@@ -20,528 +26,718 @@ import static rpg.medievalrpg.village.ProceduralRooms.set;
 import static rpg.medievalrpg.village.StarterVillagePlan.Role;
 
 /**
- * A village around a round plaza, with ring roads and spokes leading out of it, and houses on rings just outside each
- * ring road, facing the plaza across a short path: the elves' grove (the trees around are kept), the orcs' palisaded
- * camp, the beastfolk lodges and, on a mountain top cut flat, the giants' halls. Streets rise or fall a block per block
- * at most.
+ * A village in the open: the elves' grove, the orcs' palisaded camp, the beastfolk lodges and, on a mountain top cut
+ * flat, the giants' halls. A few winding streets leave a round plaza; houses line them, facing them, with places of the
+ * culture in between. The ground is planned with the same map of heights as a cavern ({@link CavernPlan}): around the
+ * plaza, the streets and the houses it is graded so that it never steps more than a block. Nothing is touched until the
+ * whole village fits.
  */
 final class SurfaceLayout {
     private final ServerLevel level;
     private final Culture.Habitat habitat;
     private final VillageStyle style;
+    private final CavernLook look;
     private final GroundMap ground;
     private final RandomSource random;
-    private final Set<Long> taken = new HashSet<>();
-    private final Set<Long> paths = new HashSet<>();
-    /** Height of every planned path cell, so a new path can join an old one at the right level. */
-    private final java.util.Map<Long, Integer> pathHeights = new java.util.HashMap<>();
-    private final List<Building> buildings = new ArrayList<>();
-    private BlockPos center;
+    private final int s;
+    private final List<Plot> plots = new ArrayList<>();
+    private final List<Place> places = new ArrayList<>();
+    /** Where each street meets the country, and the way it leaves. */
+    private final List<BlockPos> ends = new ArrayList<>();
+    private CavernPlan plan;
     private int plazaRadius;
+    private int streetHalf;
+    private int plazaCells;
     private int reach;
+
+    private record Plot(Role role, Room room, RaceHouses.Design design, int[] field, int lowest) {}
+
+    private record Place(BlockPos centre, int radius, int kind, Direction road) {}
 
     SurfaceLayout(ServerLevel level, Culture.Habitat habitat, GroundMap ground, RandomSource random) {
         this.level = level;
         this.habitat = habitat;
         this.style = VillageStyle.of(habitat);
+        this.look = CavernLook.of(habitat, random);
         this.ground = ground;
         this.random = random;
+        this.s = style.scale();
     }
 
-    /** Builds around {@code x, z}; null, with nothing changed, when the plaza does not fit there. */
+    /** Builds around {@code x, z}; null, with nothing changed, when the village does not fit there. */
     ProceduralSettlement.Layout build(int x, int z, List<Role> roles) {
-        int s = style.scale();
-        plazaRadius = (4 + random.nextInt(4)) * s;
+        long started = System.nanoTime();
+        boolean big = roles.size() > 20 || s > 1 && roles.size() > 14;
+        int radius = s > 1 ? big ? 84 : 60 : big ? 66 : 46;
+        plazaRadius = s > 1 ? 9 + random.nextInt(4) : 7 + random.nextInt(3);
+        streetHalf = s > 1 ? 2 : 1;
         var summit = habitat == Culture.Habitat.PEAK ? planSummit(x, z) : List.<int[]>of();
         if (summit == null) return reject(x, z, "no summit");
         int y0 = ground.at(x, z);
         if (y0 == GroundMap.WET) return reject(x, z, "wet centre");
-        for (int dx = -plazaRadius; dx <= plazaRadius; dx++) {
-            for (int dz = -plazaRadius; dz <= plazaRadius; dz++) {
-                if (dx * dx + dz * dz > plazaRadius * plazaRadius) continue;
-                int g = ground.at(x + dx, z + dz);
-                // On a summit cut flat, lower edges are filled up to the plaza.
-                int below = habitat == Culture.Habitat.PEAK ? 14 : 5;
-                if (g == GroundMap.WET || g - y0 > 5 || y0 - g > below) return reject(x, z, "uneven plaza");
-            }
+        plan = new CavernPlan(x, z, y0, radius + 10, 0, ground::at, random);
+        for (int i = 0; i < plan.open.length; i++) {
+            plan.open[i] = plan.rock(i) != GroundMap.WET && Math.hypot(plan.x(i) - x, plan.z(i) - z) < radius + 9;
         }
-        center = new BlockPos(x, y0, z);
-        var plans = plan(roles);
-        long civic = roles.stream().filter(role -> role != Role.HOME).count();
-        long homes = plans.stream().filter(plan -> plan.role == Role.HOME).count();
-        if (plans.stream().filter(plan -> plan.role != Role.HOME).count() < civic
-                || homes < Math.max(2, roles.stream().filter(role -> role == Role.HOME).count() / 2)) {
-            return reject(x, z, "only " + plans.size() + " of " + roles.size() + " buildings fit");
-        }
+        plan.keepConnected();
+        plan.measureWalls();
+        String reason = plan(radius, roles);
+        if (reason != null) return reject(x, z, reason);
+
+        measure();
         cutSummit(summit);
+        fell();
+        prune();
+        grade();
+        streets();
         plaza();
-        lay(plans);
-        for (var plan : plans) raise(plan);
-        streetDecor();
+        var buildings = new ArrayList<Building>();
+        for (var plot : plots) buildings.add(raise(plot));
+        for (var place : places) SurfacePlaces.decorate(level, look, habitat, place.kind, place.centre, place.radius, place.road, random);
+        details();
         if (habitat == Culture.Habitat.CAMP) palisade();
+        for (var end : ends) arch(end);
+        ProceduralRooms.settle(level);
+
+        var centre = new BlockPos(x, y0, z);
         var patrol = new ArrayList<BlockPos>();
-        for (var direction : Direction.Plane.HORIZONTAL) patrol.add(center.relative(direction, plazaRadius + 2));
-        var gate = buildings.stream().map(building -> building.room().step())
-                .max(java.util.Comparator.comparingDouble(pos -> pos.distSqr(center))).orElse(center);
-        return new ProceduralSettlement.Layout(center, center, gate, reach + 6, 12, 24 + 8 * s, List.copyOf(buildings),
-                patrol);
+        for (var direction : Direction.Plane.HORIZONTAL) patrol.add(centre.relative(direction, plazaRadius - 1));
+        LogUtils.getLogger().debug("{} village raised in {} ms: {} buildings, {} places, {} streets", habitat.getSerializedName(),
+                (System.nanoTime() - started) / 1_000_000, buildings.size(), places.size(), ends.size());
+        if (DevViews.ENABLED) for (var place : places) DevViews.around(level, place.centre.above(2), 12, 6);
+        return new ProceduralSettlement.Layout(centre, centre.relative(Direction.SOUTH, plazaRadius - 2),
+                ends.isEmpty() ? centre : ends.getFirst(), reach + 6, 14, 24 + 12 * s, List.copyOf(buildings), patrol);
     }
 
-    private record Plan(Role role, Room room, int lowest, List<BlockPos> path, List<Integer> heights, int[] field, int ring) {}
+    // ---- the plan
 
-    /** Streets of the village: ring roads around the plaza and spokes from it, each cell with its height. */
-    private final java.util.Map<Long, int[]> streets = new java.util.LinkedHashMap<>();
-    private int pitch;
-    private int gap;
-
-    /**
-     * Plans the streets, then a slot for each building, inner rings first; nothing is built yet. House rings sit just
-     * outside a ring road and face it across a short path, so no path has to cross another ring of houses.
-     */
-    private List<Plan> plan(List<Role> roles) {
-        int s = style.scale();
-        pitch = (15 + random.nextInt(5) + Math.max(0, style.stature().room)) * s;
-        gap = 3 * s;
-        int rings = 6;
-        for (int dx = -plazaRadius - 1; dx <= plazaRadius + 1; dx++) {
-            for (int dz = -plazaRadius - 1; dz <= plazaRadius + 1; dz++) {
-                int d2 = dx * dx + dz * dz;
-                if (d2 <= (plazaRadius + 1) * (plazaRadius + 1)) taken.add(key(center.getX() + dx, center.getZ() + dz));
-                if (d2 <= plazaRadius * plazaRadius) {
-                    paths.add(key(center.getX() + dx, center.getZ() + dz));
-                    pathHeights.put(key(center.getX() + dx, center.getZ() + dz), center.getY());
-                }
-            }
+    private String plan(int radius, List<Role> roles) {
+        var disc = disc(plan.cx, plan.cz, plazaRadius + 1);
+        plazaCells = (plazaRadius + 1) * (plazaRadius + 1) + plazaRadius + 1;
+        if (disc == null) return "no room for the plaza";
+        int fill = habitat == Culture.Habitat.PEAK ? 14 : 5;
+        for (int i : disc) {
+            if (!plan.open[i]) return "wet plaza";
+            if (plan.rock(i) - plan.base > 5 || plan.base - plan.rock(i) > fill) return "uneven plaza";
         }
-        int width = s == 1 ? 0 : 1;
-        int spokes = 4 + random.nextInt(4);
-        double offset = random.nextDouble() * Math.PI * 2;
-        int outer = plazaRadius + rings * pitch + pitch / 2;
-        for (int i = 0; i < spokes; i++) {
-            double angle = offset + i * Math.PI * 2 / spokes;
-            Integer previous = center.getY();
-            for (int r = plazaRadius + 1; r <= outer; r++) {
-                int x = (int) Math.round(center.getX() + Math.cos(angle) * r), z = (int) Math.round(center.getZ() + Math.sin(angle) * r);
-                int g = ground.at(x, z);
-                if (g == GroundMap.WET) break;
-                int h = Math.clamp(g, previous - 1, previous + 1);
-                previous = h;
-                for (int w = -width; w <= width; w++) {
-                    street((int) Math.round(x - Math.sin(angle) * w), (int) Math.round(z + Math.cos(angle) * w), h, r);
-                }
-            }
-        }
-        for (int ring = 1; ring <= rings; ring++) {
-            int radius = plazaRadius + ring * pitch;
-            for (int w = -width; w <= width; w++) {
-                int r = radius + w;
-                Integer previous = null;
-                for (double angle = offset; angle < offset + Math.PI * 2; angle += 0.5 / r) {
-                    int x = (int) Math.round(center.getX() + Math.cos(angle) * r), z = (int) Math.round(center.getZ() + Math.sin(angle) * r);
-                    var known = streets.get(key(x, z));
-                    if (known != null) {
-                        previous = known[2];
-                        continue;
-                    }
-                    int g = ground.at(x, z);
-                    if (g == GroundMap.WET) {
-                        previous = null;
-                        continue;
-                    }
-                    int h = previous == null ? g : Math.clamp(g, previous - 1, previous + 1);
-                    previous = h;
-                    street(x, z, h, radius);
-                }
-            }
-        }
-        var plans = new ArrayList<Plan>();
-        var slots = new ArrayList<int[]>();
-        for (int ring = 0; ring < rings; ring++) {
-            // The door a short path away from the ring road (the plaza's rim for the first ring).
-            int radius = plazaRadius + ring * pitch + gap + 1;
-            int count = (int) (2 * Math.PI * radius / 3);
-            for (int i = 0; i < count; i++) {
-                double angle = offset + (i + 0.5) * Math.PI * 2 / count;
-                slots.add(new int[]{(int) Math.round(center.getX() + Math.cos(angle) * radius),
-                        (int) Math.round(center.getZ() + Math.sin(angle) * radius), ring});
-            }
-        }
-        // Farms want the outskirts: they are placed last, so they take the first free slots past the houses.
-        var order = new ArrayList<>(roles);
-        order.sort(java.util.Comparator.comparing(role -> role == Role.FARM));
-        for (var role : order) {
-            for (var slot : slots) {
-                var plan = fit(role, slot[0], slot[1], slot[2]);
-                if (plan != null) {
-                    plans.add(plan);
-                    slots.remove(slot);
-                    break;
-                }
-            }
-        }
-        return plans;
+        plan.pin(disc, plan.base);
+        disc.forEach(i -> plan.busy[i] = true);
+        if (!planStreets(radius)) return "no streets";
+        int homes = (int) roles.stream().filter(role -> role == Role.HOME).count();
+        int raised = planPlots(roles);
+        if (raised < 0) return "only " + plots.size() + " of " + roles.size() + " buildings fit";
+        if (raised < Math.max(2, homes / 2)) return "only " + raised + " of " + homes + " homes fit";
+        planPlaces(roles.size() > 20 ? 5 : s > 1 ? 3 : 4);
+        return null;
     }
 
-    private void street(int x, int z, int h, int radius) {
-        long key = key(x, z);
-        if (streets.containsKey(key)) return;
-        streets.put(key, new int[]{x, z, h, radius});
-        paths.add(key);
-        pathHeights.put(key, h);
+    private List<Integer> disc(int x, int z, int radius) {
+        var cells = new ArrayList<Integer>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz > radius * radius + radius) continue;
+                int i = plan.at(x + dx, z + dz);
+                if (i < 0) return null;
+                cells.add(i);
+            }
+        }
+        return cells;
     }
 
-    /** Lays the streets that lead to houses: ring roads up to the outermost ring used, spokes a ring further out. */
-    private void lay(List<Plan> plans) {
-        int used = plans.stream().mapToInt(Plan::ring).max().orElse(0);
-        int ringLimit = plazaRadius + used * pitch + style.scale();
-        int spokeLimit = plazaRadius + (used + 1) * pitch;
-        for (var cell : streets.values()) {
-            boolean ring = cell[3] % pitch == plazaRadius % pitch && cell[3] > plazaRadius
-                    && Math.abs(Math.hypot(cell[0] - center.getX(), cell[1] - center.getZ()) - cell[3]) <= style.scale() + 0.5;
-            int distance = (int) Math.round(Math.hypot(cell[0] - center.getX(), cell[1] - center.getZ()));
-            if (ring ? distance <= ringLimit : distance <= spokeLimit) {
-                grade(cell[0], cell[1], cell[2], style.path(), style.height());
-                reach = Math.max(reach, distance);
-            }
-        }
+    private boolean square(int i) {
+        int dx = plan.x(i) - plan.cx, dz = plan.z(i) - plan.cz;
+        return dx * dx + dz * dz <= plazaCells;
     }
 
-    /** A building whose door is at {@code dx, dz}, facing the plaza, on house ring {@code ring}; null if it does not fit. */
-    private Plan fit(Role role, int doorX, int doorZ, int ring) {
-        int s = style.scale();
-        // Sized to the people: low small rooms for dwarves and goblins, roomier for orcs and beastfolk, twice for
-        // giants; no two houses quite the same.
-        int width = (role == Role.HOME ? 7 : role == Role.FARM ? 5 : 9) * s - (s == 2 ? 1 : 0) + style.stature().room
-                + (role == Role.FARM ? 0 : random.nextInt(2) * s);
-        int depth = Math.max(5, width + (role == Role.FARM ? 0 : (random.nextInt(3) - 1) * s));
-        int dx = center.getX() - doorX, dz = center.getZ() - doorZ;
-        var front = Math.abs(dx) >= Math.abs(dz) ? (dx > 0 ? Direction.EAST : Direction.WEST)
-                : (dz > 0 ? Direction.SOUTH : Direction.NORTH);
-        var door = new BlockPos(doorX, 0, doorZ);
-        var room = Room.facing(door, front, width, depth);
-        int[] field = null;
-        if (role == Role.FARM) {
-            var side = front.getClockWise();
-            var a = new BlockPos(room.x0(), 0, room.z0()).relative(side, width + 1);
-            var b = new BlockPos(room.x1(), 0, room.z1()).relative(side, width + 1);
-            int fx0 = Math.min(a.getX(), b.getX()), fz0 = Math.min(a.getZ(), b.getZ());
-            field = new int[]{fx0 - 1, fz0 - 1, fx0 + 7, fz0 + 7};
+    /** How steep the natural ground is at a column. */
+    private int slope(int i) {
+        int most = 0;
+        for (int next : plan.around(i)) {
+            if (next < 0 || plan.rock(next) == GroundMap.WET) most = Math.max(most, 4);
+            else most = Math.max(most, Math.abs(plan.rock(next) - plan.rock(i)));
         }
-        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-        var heights = new ArrayList<Integer>();
-        for (int x = room.x0() - 1; x <= room.x1() + 1; x++) {
-            for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
-                if (taken.contains(key(x, z)) || paths.contains(key(x, z))) return null;
-                int g = ground.at(x, z);
-                if (g == GroundMap.WET) return null;
-                low = Math.min(low, g);
-                high = Math.max(high, g);
-                heights.add(g);
-            }
-        }
-        if (high - low > 8 * s) return null;
-        if (field != null) {
-            for (int x = field[0] - 1; x <= field[2] + 1; x++) {
-                for (int z = field[1] - 1; z <= field[3] + 1; z++) {
-                    if (taken.contains(key(x, z)) || paths.contains(key(x, z)) || ground.at(x, z) == GroundMap.WET) return null;
-                }
-            }
-        }
-        heights.sort(null);
-        int floor = heights.get(heights.size() / 2);
-        room = new Room(room.x0(), room.z0(), room.x1(), room.z1(), floor, front, door.atY(floor));
-        // The path, straight from the door towards the plaza; it ends at the plaza rim or where it meets another path.
-        // It rises or falls at most a block per block.
-        var start = room.step();
-        double ex = center.getX() - start.getX(), ez = center.getZ() - start.getZ();
-        double length = Math.hypot(ex, ez);
-        int steps = (int) Math.ceil(length - plazaRadius);
-        if (steps < 1) return null;
-        var cells = new ArrayList<BlockPos>();
-        int endHeight = center.getY();
-        for (int i = 0; i <= steps; i++) {
-            int px = (int) Math.round(start.getX() + ex / length * i), pz = (int) Math.round(start.getZ() + ez / length * i);
-            if (!cells.isEmpty() && cells.getLast().getX() == px && cells.getLast().getZ() == pz) continue;
-            if (room.inside(px, pz) || room.wall(px, pz) && i > 0) return null;
-            if (ground.at(px, pz) == GroundMap.WET) return null;
-            var joined = pathHeights.get(key(px, pz));
-            if (joined != null && !cells.isEmpty()) {
-                endHeight = joined;
+        return most;
+    }
+
+    private double cost(int i) {
+        if (plan.road[i]) return 0.35;
+        if (!plan.open[i] || plan.busy[i] && !square(i)) return -1;
+        int steep = slope(i), off = Math.max(plan.lowest(i) - plan.rock(i), plan.rock(i) - plan.highest(i));
+        if (steep > 5 * s) return -1;
+        // Winding on purpose: patches of ground that are dearer to cross.
+        return 1 + steep * 1.5 + Math.max(0, off) * 0.8 + 1.8 * Math.abs(plan.patch(plan.x(i), plan.z(i), 13));
+    }
+
+    /** Streets from the edge to the plaza, each joining those before it, in one of a few arrangements. */
+    private boolean planStreets(int radius) {
+        double turn = random.nextDouble() * Math.PI * 2;
+        int count = 3 + random.nextInt(3);
+        // A long village on one road, or a rounder one with more streets.
+        boolean longways = random.nextInt(3) == 0;
+        for (int k = 0; k < count; k++) {
+            double angle = longways ? turn + (k % 2) * Math.PI + (k / 2) * 1.1 : turn + k * Math.PI * 2 / count + (random.nextDouble() - 0.5) * 0.5;
+            for (double r = radius; r > plazaRadius + 16; r -= 5) {
+                int end = plan.at((int) Math.round(plan.cx + Math.cos(angle) * r), (int) Math.round(plan.cz + Math.sin(angle) * r));
+                if (end < 0 || !plan.open[end] || slope(end) > 2) continue;
+                boolean near = false;
+                for (var other : ends) near |= Math.hypot(other.getX() - plan.x(end), other.getZ() - plan.z(end)) < 22;
+                if (near) break;
+                var way = plan.way(end, i -> square(i) || plan.road[i], this::cost);
+                if (way == null) continue;
+                if (!lay(way.reversed(), streetHalf)) continue;
+                ends.add(new BlockPos(plan.x(end), plan.lowest(end), plan.z(end)));
                 break;
             }
-            if (taken.contains(key(px, pz)) && (px - center.getX()) * (px - center.getX())
-                    + (pz - center.getZ()) * (pz - center.getZ()) > (plazaRadius + 1) * (plazaRadius + 1)) {
-                return null;
-            }
-            cells.add(new BlockPos(px, 0, pz));
         }
-        int run = cells.size();
-        if (Math.abs(endHeight - floor) > run) return null;
-        var path = new ArrayList<BlockPos>();
-        var pathHeights = new ArrayList<Integer>();
-        for (int i = 0; i < run; i++) {
-            path.add(cells.get(i));
-            pathHeights.add((int) Math.round(floor + (endHeight - floor) * (double) (i + 1) / run));
-        }
-        for (int x = room.x0() - 2; x <= room.x1() + 2; x++) {
-            for (int z = room.z0() - 2; z <= room.z1() + 2; z++) taken.add(key(x, z));
-        }
-        if (field != null) {
-            for (int x = field[0] - 1; x <= field[2] + 1; x++) {
-                for (int z = field[1] - 1; z <= field[3] + 1; z++) taken.add(key(x, z));
-            }
-        }
-        for (int i = 0; i < path.size(); i++) {
-            var cell = path.get(i);
-            paths.add(key(cell.getX(), cell.getZ()));
-            this.pathHeights.put(key(cell.getX(), cell.getZ()), pathHeights.get(i));
-        }
-        return new Plan(role, room, low, path, pathHeights, field, ring);
+        return ends.size() >= 2;
     }
 
-    private void raise(Plan plan) {
-        var room = plan.room;
-        RaceHouses.house(level, style, habitat, room, plan.lowest, random);
-        ProceduralRooms.doorway(level, style, room, true);
-        var building = ProceduralRooms.furnish(level, style, plan.role, room, false);
-        RaceHouses.decorate(level, habitat, plan.role, room, random);
-        if (plan.field != null) {
-            int[] f = plan.field;
-            for (int x = f[0] - 1; x <= f[2] + 1; x++) {
-                for (int z = f[1] - 1; z <= f[3] + 1; z++) {
-                    grade(x, z, room.y(), x == f[0] - 1 || x == f[2] + 1 || z == f[1] - 1 || z == f[3] + 1
-                            ? style.path() : Blocks.DIRT.defaultBlockState(), 3);
+    /** Fixes the heights along a way, from its settled end outwards, and paves it. */
+    private boolean lay(List<Integer> way, int half) {
+        for (int i : way) {
+            if (!plan.isPinned(i)) plan.pin(List.of(i), Math.clamp(plan.rock(i), plan.lowest(i), plan.highest(i)));
+        }
+        for (int i : way) {
+            for (int dx = -half; dx <= half; dx++) {
+                for (int dz = -half; dz <= half; dz++) {
+                    if (half > 0 && dx * dx + dz * dz > half * half + 1) continue;
+                    int near = plan.at(plan.x(i) + dx, plan.z(i) + dz);
+                    if (near >= 0 && plan.open[near] && !plan.busy[near]) plan.road[near] = true;
                 }
             }
-            var crops = ProceduralRooms.field(level, style, f[0], f[1], f[2], f[3], room.y());
-            building = new Building(building.role(), room, building.station(), building.beds(), crops);
         }
-        buildings.add(building);
-        for (int i = 0; i < plan.path.size(); i++) {
-            var cell = plan.path.get(i);
-            int y = plan.heights.get(i);
-            int width = style.scale() == 1 ? 0 : 1;
-            var side = room.front().getClockWise();
-            for (int w = -width; w <= width; w++) {
-                var at = cell.relative(side, w);
-                if (room.wall(at.getX(), at.getZ()) || room.inside(at.getX(), at.getZ())) continue;
-                grade(at.getX(), at.getZ(), y, style.path(), style.height());
-            }
-        }
-        int extent = (int) Math.ceil(Math.max(Math.hypot(room.x0() - center.getX(), room.z0() - center.getZ()),
-                Math.hypot(room.x1() - center.getX(), room.z1() - center.getZ())));
-        if (plan.field != null) {
-            extent = Math.max(extent, (int) Math.ceil(Math.hypot(plan.field[2] - center.getX(), plan.field[3] - center.getZ())));
-            extent = Math.max(extent, (int) Math.ceil(Math.hypot(plan.field[0] - center.getX(), plan.field[1] - center.getZ())));
-        }
-        reach = Math.max(reach, extent);
+        return true;
     }
 
-    /** Column {@code x, z} made walkable at {@code y}: filled below, {@code surface} on top, cleared above. */
-    private void grade(int x, int z, int y, BlockState surface, int clear) {
-        int g = ground.at(x, z);
-        for (int fill = Math.min(g, y - 1) - 1; fill < y - 1; fill++) set(level, x, fill, z, style.foundation());
-        set(level, x, y - 1, z, surface);
-        for (int up = y; up < y + clear; up++) set(level, x, up, z, Blocks.AIR.defaultBlockState());
-        // Earth or trees left hanging over the path would block it.
-        for (int up = y + clear; up < Math.max(g, y) + 6; up++) {
-            var pos = new BlockPos(x, up, z);
-            var state = level.getBlockState(pos);
-            if (state.is(BlockTags.LOGS) || state.is(BlockTags.LEAVES) || state.canBeReplaced()
-                    || up < g + 1) {
-                set(level, pos, Blocks.AIR.defaultBlockState());
+    /** Homes placed, or -1 if a workshop found no place. */
+    private int planPlots(List<Role> roles) {
+        var away = new int[plan.open.length];
+        java.util.Arrays.fill(away, 99);
+        var queue = new ArrayDeque<Integer>();
+        for (int i = 0; i < away.length; i++) {
+            if (!plan.road[i] && !square(i)) continue;
+            away[i] = 0;
+            queue.add(i);
+        }
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            if (away[i] >= 14) continue;
+            for (int next : plan.around(i)) {
+                if (next < 0 || away[next] <= away[i] + 1) continue;
+                away[next] = away[i] + 1;
+                queue.add(next);
             }
         }
+        var order = new ArrayList<>(roles);
+        // Fields keep to the outskirts by themselves, but need the most level ground: the homes would leave them none.
+        order.sort(Comparator.comparingInt(role -> role == Role.HOME ? 2 : role == Role.FARM ? 1 : 0));
+        int homes = 0;
+        for (var role : order) {
+            boolean placed = false;
+            // A second try with another size and design.
+            for (int t = 0; t < 5 && !placed; t++) placed = planPlot(role, away, t >= 2);
+            if (!placed && role != Role.HOME) return -1;
+            if (placed && role == Role.HOME) homes++;
+        }
+        return homes;
+    }
+
+    private boolean planPlot(Role role, int[] away, boolean small) {
+        int width = role == Role.HOME ? (random.nextInt(3) == 0 ? 9 : 7) : role == Role.FARM ? 7
+                : role == Role.TOWN_HALL || role == Role.GUILD || role == Role.INN ? (random.nextBoolean() ? 11 : 9) : 9;
+        if (style.stature() == VillageStyle.Stature.TALL && width < 9) width += 2;
+        if (s > 1) width = role == Role.HOME || role == Role.FARM ? 13 : 15 + random.nextInt(2) * 2;
+        if (small) width = s > 1 ? 13 : Math.min(width, 9);
+        var design = RaceHouses.pick(habitat, random);
+        int depth = Math.max(7, width + (small ? 0 : random.nextInt(5) - 2));
+        if (design.round() || design.shape() == RaceHouses.Roof.SPIRE) {
+            if (s == 1) width = Math.min(width, 9);
+            depth = width;
+        }
+        double pull = role == Role.HOME ? 0.5 : role == Role.FARM ? -0.3 : 1;
+        var doors = new ArrayList<double[]>();
+        for (int i = 0; i < away.length; i++) {
+            if (!plan.open[i] || plan.busy[i] || away[i] < 2 || away[i] > 9) continue;
+            double score = Math.hypot(plan.x(i) - plan.cx, plan.z(i) - plan.cz) * pull + away[i] * 1.5 + slope(i) * 3 + random.nextDouble() * 14;
+            doors.add(new double[]{score, i});
+        }
+        doors.sort(Comparator.comparingDouble(door -> door[0]));
+        for (var door : doors) {
+            int i = (int) door[1];
+            for (var front : Direction.Plane.HORIZONTAL) {
+                int ahead = plan.at(plan.x(i) + front.getStepX() * 2, plan.z(i) + front.getStepZ() * 2);
+                if (ahead < 0 || !plan.open[ahead] || away[ahead] >= away[i]) continue;
+                if (tryPlot(role, design, Room.facing(new BlockPos(plan.x(i), 0, plan.z(i)), front, width, depth))) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean tryPlot(Role role, RaceHouses.Design design, Room room) {
+        var cells = new ArrayList<Integer>();
+        var heights = new ArrayList<Integer>();
+        // Three blocks between houses at least, for their eaves.
+        for (int x = room.x0() - 2; x <= room.x1() + 2; x++) {
+            for (int z = room.z0() - 2; z <= room.z1() + 2; z++) {
+                int i = plan.at(x, z);
+                if (i < 0 || !plan.open[i] || plan.busy[i] || plan.road[i]) return false;
+                if (x < room.x0() - 1 || x > room.x1() + 1 || z < room.z0() - 1 || z > room.z1() + 1) continue;
+                cells.add(i);
+                heights.add(plan.rock(i));
+            }
+        }
+        int[] field = null;
+        if (role == Role.FARM) {
+            for (var side : random.nextBoolean() ? List.of(room.front().getClockWise(), room.front().getCounterClockWise())
+                    : List.of(room.front().getCounterClockWise(), room.front().getClockWise())) {
+                field = field(room, side);
+                var more = new ArrayList<Integer>();
+                for (int x = field[0] - 1; x <= field[2] + 1 && field != null; x++) {
+                    for (int z = field[1] - 1; z <= field[3] + 1; z++) {
+                        int i = plan.at(x, z);
+                        if (i < 0 || !plan.open[i] || plan.busy[i] || plan.road[i]) {
+                            field = null;
+                            break;
+                        }
+                        more.add(i);
+                    }
+                    if (field == null) break;
+                }
+                if (field == null) continue;
+                cells.addAll(more);
+                more.forEach(i -> heights.add(plan.rock(i)));
+                break;
+            }
+            if (field == null) return false;
+        }
+        var side = room.front().getClockWise();
+        for (int ahead = 1; ahead <= 2; ahead++) {
+            for (int k = -streetHalf; k <= streetHalf; k++) {
+                var pos = room.door().relative(room.front(), ahead).relative(side, k);
+                int i = plan.at(pos.getX(), pos.getZ());
+                if (i < 0 || !plan.open[i] || plan.busy[i]) return false;
+                if (ahead > 1) cells.add(i);
+            }
+        }
+        int low = cells.stream().mapToInt(plan::lowest).max().orElse(0), high = cells.stream().mapToInt(plan::highest).min().orElse(0);
+        if (low > high) return false;
+        heights.sort(null);
+        int floor = Math.clamp(heights.get(heights.size() / 2), low, high);
+        int most = s > 1 ? 14 : 5;
+        if (heights.getLast() - floor > most || floor - heights.getFirst() > most) return false;
+        cells.forEach(i -> plan.busy[i] = true);
+        var start = room.door().relative(room.front(), 2);
+        int from = plan.at(start.getX(), start.getZ());
+        IntPredicate there = i -> plan.road[i] || square(i);
+        var way = plan.way(from, there, this::cost);
+        if (way == null || way.size() > 24 * s) {
+            cells.forEach(i -> plan.busy[i] = false);
+            return false;
+        }
+        plan.pin(cells, floor);
+        lay(way.subList(1, way.size()).reversed(), s > 1 ? 1 : 0);
+        for (int ahead = 1; ahead <= 2; ahead++) {
+            for (int k = -style.doorWidth() / 2; k <= style.doorWidth() / 2; k++) {
+                var pos = room.door().relative(room.front(), ahead).relative(side, k);
+                plan.road[plan.at(pos.getX(), pos.getZ())] = true;
+            }
+        }
+        plots.add(new Plot(role, new Room(room.x0(), room.z0(), room.x1(), room.z1(), floor, room.front(), room.door().atY(floor)), design, field,
+                Math.min(floor, heights.getFirst())));
+        return true;
+    }
+
+    static int[] field(Room room, Direction side) {
+        int length = 8, across = 6;
+        return switch (side) {
+            case EAST -> new int[]{room.x1() + 4, room.z0(), room.x1() + 4 + length, room.z0() + across};
+            case WEST -> new int[]{room.x0() - 4 - length, room.z0(), room.x0() - 4, room.z0() + across};
+            case SOUTH -> new int[]{room.x0(), room.z1() + 4, room.x0() + across, room.z1() + 4 + length};
+            default -> new int[]{room.x0(), room.z0() - 4 - length, room.x0() + across, room.z0() - 4};
+        };
+    }
+
+    private void planPlaces(int count) {
+        var kinds = new ArrayList<Integer>();
+        for (int kind = 0; kind < SurfacePlaces.KINDS; kind++) kinds.add(kind);
+        java.util.Collections.shuffle(kinds, new java.util.Random(random.nextLong()));
+        int furthest = plots.stream().mapToInt(plot -> (int) Math.sqrt(plot.room.door().atY(0).distSqr(new BlockPos(plan.cx, 0, plan.cz)))).max().orElse(40);
+        int radius = s > 1 ? 7 : 5;
+        for (int tries = 0; tries < 4000 && places.size() < count && !kinds.isEmpty(); tries++) {
+            int middle = random.nextInt(plan.open.length);
+            if (!plan.open[middle] || Math.hypot(plan.x(middle) - plan.cx, plan.z(middle) - plan.cz) > furthest + 4 || slope(middle) > 2) continue;
+            var cells = disc(plan.x(middle), plan.z(middle), radius + 1);
+            if (cells == null || cells.stream().anyMatch(i -> !plan.open[i] || plan.busy[i] || plan.road[i])) continue;
+            int low = cells.stream().mapToInt(plan::lowest).max().orElse(0), high = cells.stream().mapToInt(plan::highest).min().orElse(0);
+            if (low > high) continue;
+            int floor = Math.clamp(plan.rock(middle), low, high);
+            if (cells.stream().anyMatch(i -> Math.abs(plan.rock(i) - floor) > 4 * s)) continue;
+            var way = plan.way(middle, i -> plan.road[i] || square(i), this::cost);
+            if (way == null || way.size() > 30 * s) continue;
+            plan.pin(cells, floor);
+            lay(way.stream().filter(i -> !cells.contains(i)).toList().reversed(), 0);
+            cells.forEach(i -> plan.busy[i] = true);
+            var joins = way.getLast();
+            places.add(new Place(new BlockPos(plan.x(middle), floor, plan.z(middle)), radius, kinds.removeFirst(),
+                    CavernPlan.towards(plan.x(joins) - plan.x(middle), plan.z(joins) - plan.z(middle))));
+        }
+    }
+
+    // ---- building it
+
+    private int[] near;
+
+    /** The final heights, the size of the village and how far every column is from what is built. */
+    private void measure() {
+        near = new int[plan.open.length];
+        java.util.Arrays.fill(near, 99);
+        double far = 0;
+        for (var plot : plots) {
+            for (int x : new int[]{plot.room.x0(), plot.room.x1()}) for (int z : new int[]{plot.room.z0(), plot.room.z1()}) {
+                far = Math.max(far, Math.hypot(x - plan.cx, z - plan.cz));
+            }
+            if (plot.field != null) for (int k = 0; k < 4; k += 2) for (int m = 1; m < 4; m += 2) {
+                far = Math.max(far, Math.hypot(plot.field[k] - plan.cx, plot.field[m] - plan.cz));
+            }
+        }
+        for (var place : places) far = Math.max(far, Math.hypot(place.centre.getX() - plan.cx, place.centre.getZ() - plan.cz) + place.radius);
+        reach = (int) far + 4;
+        // Streets end where the village does.
+        var queue = new ArrayDeque<Integer>();
+        for (int i = 0; i < near.length; i++) {
+            if (plan.road[i] && Math.hypot(plan.x(i) - plan.cx, plan.z(i) - plan.cz) > reach + 7) plan.road[i] = false;
+            plan.floor[i] = plan.isPinned(i) ? plan.lowest(i) : plan.rock(i) == GroundMap.WET ? GroundMap.WET
+                    : Math.max(plan.lowest(i), Math.min(plan.highest(i), plan.rock(i)));
+            if (plan.road[i] || plan.busy[i]) {
+                near[i] = 0;
+                queue.add(i);
+            }
+        }
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            for (int next : plan.around(i)) {
+                if (next < 0 || near[next] <= near[i] + 1) continue;
+                near[next] = near[i] + 1;
+                queue.add(next);
+            }
+        }
+    }
+
+    /** Whole trees come down where the village goes; the elves keep those that only stand close. */
+    private void fell() {
+        int clear = habitat == Culture.Habitat.GROVE ? 2 : habitat == Culture.Habitat.LODGE ? 3 : 4;
+        var pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < near.length; i++) {
+            if (near[i] > clear || !plan.open[i]) continue;
+            int x = plan.x(i), z = plan.z(i), g = plan.rock(i);
+            for (int y = g; y < g + 34; y++) {
+                var state = level.getBlockState(pos.set(x, y, z));
+                if (state.isAir()) continue;
+                if (state.is(BlockTags.LOGS)) fell(pos.immutable());
+                else if (state.is(BlockTags.LEAVES) || state.is(Blocks.VINE) || state.is(Blocks.COCOA) || state.is(Blocks.BEE_NEST)) {
+                    set(level, x, y, z, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private void fell(BlockPos log) {
+        var queue = new ArrayDeque<BlockPos>();
+        var seen = new HashSet<BlockPos>();
+        var logs = new ArrayList<BlockPos>();
+        queue.add(log);
+        seen.add(log);
+        while (!queue.isEmpty() && logs.size() < 4000) {
+            var at = queue.poll();
+            logs.add(at);
+            for (var next : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, 1, 1))) {
+                if (!level.getBlockState(next).is(BlockTags.LOGS) || !seen.add(next.immutable())) continue;
+                queue.add(next.immutable());
+            }
+        }
+        for (var at : logs) set(level, at, Blocks.AIR.defaultBlockState());
+    }
+
+    /** Leaves no trunk holds any more, and the vines that hung from them, go with the trees that were felled. */
+    private void prune() {
+        int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
+        for (int i = 0; i < near.length; i++) {
+            if (near[i] > 14 || plan.rock(i) == GroundMap.WET) continue;
+            low = Math.min(low, plan.rock(i));
+            high = Math.max(high, plan.rock(i) + 45);
+        }
+        var held = new HashSet<BlockPos>();
+        var loose = new ArrayList<BlockPos>();
+        var queue = new ArrayDeque<BlockPos>();
+        var steps = new java.util.HashMap<BlockPos, Integer>();
+        var pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < near.length; i++) {
+            if (near[i] > 22) continue;
+            int from = plan.rock(i) == GroundMap.WET ? low : plan.rock(i);
+            for (int y = from; y < Math.min(high, from + 45); y++) {
+                var state = level.getBlockState(pos.set(plan.x(i), y, plan.z(i)));
+                if (state.is(BlockTags.LOGS)) {
+                    var at = pos.immutable();
+                    queue.add(at);
+                    steps.put(at, 0);
+                } else if (near[i] <= 14 && (state.is(Blocks.VINE) || state.is(BlockTags.LEAVES) && !state.getValue(LeavesBlock.PERSISTENT))) {
+                    loose.add(pos.immutable());
+                }
+            }
+        }
+        while (!queue.isEmpty()) {
+            var at = queue.poll();
+            int step = steps.get(at);
+            if (step >= 6) continue;
+            for (var d : Direction.values()) {
+                var next = at.relative(d);
+                if (steps.containsKey(next) || !level.getBlockState(next).is(BlockTags.LEAVES)) continue;
+                steps.put(next, step + 1);
+                held.add(next);
+                queue.add(next);
+            }
+        }
+        for (var at : loose) {
+            if (!held.contains(at) && !level.getBlockState(at).is(Blocks.VINE)) set(level, at, Blocks.AIR.defaultBlockState());
+        }
+        // From the top down: a vine needs a block beside it or a vine over it.
+        loose.sort(Comparator.comparingInt(at -> -at.getY()));
+        for (var at : loose) {
+            var state = level.getBlockState(at);
+            if (state.is(Blocks.VINE) && !state.canSurvive(level, at)) set(level, at, Blocks.AIR.defaultBlockState());
+        }
+        // The snow that lay on those trees.
+        for (int i = 0; i < near.length; i++) {
+            if (near[i] > 14 || plan.rock(i) == GroundMap.WET) continue;
+            for (int y = plan.rock(i) + 1; y < plan.rock(i) + 45; y++) {
+                if (level.getBlockState(pos.set(plan.x(i), y, plan.z(i))).is(Blocks.SNOW) && level.getBlockState(pos.below()).isAir()) {
+                    set(level, pos.immutable(), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    /** Raises or lowers the ground to the plan, keeping the soil that was on top. */
+    private void grade() {
+        for (int i = 0; i < near.length; i++) {
+            int g = plan.rock(i), y = plan.floor[i];
+            if (!plan.open[i] || near[i] > 12) continue;
+            int x = plan.x(i), z = plan.z(i);
+            if (near[i] == 0) {
+                for (int up = y; up < Math.max(g, y) + 3; up++) {
+                    if (!level.getBlockState(new BlockPos(x, up, z)).isAir()) set(level, x, up, z, Blocks.AIR.defaultBlockState());
+                }
+            }
+            if (g == y) continue;
+            var top = level.getBlockState(new BlockPos(x, g - 1, z));
+            if (g > y) {
+                for (int up = y; up <= g; up++) set(level, x, up, z, Blocks.AIR.defaultBlockState());
+                // Whatever stood on it: two-block plants and snow.
+                var over = level.getBlockState(new BlockPos(x, g + 1, z));
+                if (!over.isAir() && over.canBeReplaced()) set(level, x, g + 1, z, Blocks.AIR.defaultBlockState());
+                set(level, x, y - 1, z, top);
+            } else {
+                var below = top.is(BlockTags.DIRT) ? Blocks.DIRT.defaultBlockState() : top;
+                var over = level.getBlockState(new BlockPos(x, g, z));
+                if (!over.isAir()) {
+                    set(level, x, g, z, Blocks.AIR.defaultBlockState());
+                    if (level.getBlockState(new BlockPos(x, g + 1, z)).canBeReplaced()) set(level, x, g + 1, z, Blocks.AIR.defaultBlockState());
+                }
+                set(level, x, g - 1, z, below);
+                for (int up = g; up < y - 1; up++) set(level, x, up, z, below);
+                set(level, x, y - 1, z, top);
+            }
+        }
+    }
+
+    private Block paving(int x, int z) {
+        double v = plan.patch(x, z, 9) + (random.nextDouble() - 0.5) * 0.9;
+        var road = look.road();
+        return road[Math.clamp((int) ((v + 1) / 2 * road.length), 0, road.length - 1)];
+    }
+
+    private void streets() {
+        var stairs = roadStairs();
+        for (int i = 0; i < plan.open.length; i++) {
+            if (!plan.road[i]) continue;
+            int x = plan.x(i), z = plan.z(i), y = plan.floor[i];
+            boolean edge = false;
+            int joined = 0;
+            Direction up = null;
+            for (var d : Direction.Plane.HORIZONTAL) {
+                int next = plan.at(x + d.getStepX(), z + d.getStepZ());
+                if (next < 0) continue;
+                boolean way = plan.road[next] || square(next);
+                edge |= !way && !plan.busy[next];
+                if (way) joined++;
+                if (way && plan.floor[next] == y + 1) up = d;
+            }
+            // Worn edges, not a ruler's line.
+            if (edge && up == null && joined >= 3 && random.nextInt(4) == 0) continue;
+            set(level, x, y - 1, z, paving(x, z).defaultBlockState());
+            if (!level.getBlockState(new BlockPos(x, y - 2, z)).isSolid()) set(level, x, y - 2, z, style.foundation());
+            if (up != null) set(level, x, y, z, stairs.defaultBlockState().setValue(StairBlock.FACING, up));
+        }
+    }
+
+    private Block roadStairs() {
+        return switch (habitat) {
+            case GROVE -> look.road()[0] == Blocks.MOSSY_COBBLESTONE ? Blocks.MOSSY_COBBLESTONE_STAIRS : Blocks.POLISHED_DIORITE_STAIRS;
+            case CAMP -> Blocks.SPRUCE_STAIRS;
+            case LODGE -> Blocks.JUNGLE_STAIRS;
+            default -> Blocks.COBBLESTONE_STAIRS;
+        };
     }
 
     private void plaza() {
-        int y = center.getY();
+        int pattern = random.nextInt(4), r2 = plazaRadius * plazaRadius + plazaRadius;
         for (int dx = -plazaRadius; dx <= plazaRadius; dx++) {
             for (int dz = -plazaRadius; dz <= plazaRadius; dz++) {
                 int d2 = dx * dx + dz * dz;
-                if (d2 > plazaRadius * plazaRadius) continue;
-                var surface = d2 > (plazaRadius - 1) * (plazaRadius - 1) ? style.trim() : style.path();
-                if (habitat == Culture.Habitat.GROVE) surface = (dx + dz) % 2 == 0 ? style.path() : Blocks.GRASS_BLOCK.defaultBlockState();
-                grade(center.getX() + dx, center.getZ() + dz, y, surface, 4 * style.scale() + 2);
+                if (d2 > r2) continue;
+                double d = Math.sqrt(d2);
+                boolean mark = switch (pattern) {
+                    case 0 -> Math.abs(dx) == Math.abs(dz) || dx == 0 || dz == 0;
+                    case 1 -> ((int) Math.round(d)) % 3 == 1;
+                    case 2 -> Math.floorMod((int) Math.round(Math.atan2(dz, dx) / Math.PI * 8 + d * 0.7), 4) == 0;
+                    default -> Math.floorMod(dx + dz, 4) == 0 && Math.floorMod(dx - dz, 4) == 0;
+                };
+                var block = d > plazaRadius - 0.6 ? look.plazaRing() : mark ? look.plazaMark() : look.plaza();
+                set(level, plan.cx + dx, plan.base - 2, plan.cz + dz, style.foundation());
+                set(level, plan.cx + dx, plan.base - 1, plan.cz + dz, block.defaultBlockState());
             }
         }
-        centrepiece(y);
-    }
-
-    /** What stands in the middle of the plaza: one of a few, by culture. */
-    private void centrepiece(int y) {
-        var middle = center.offset(plazaRadius / 2 + 1, 0, 0);
-        int s = style.scale();
-        int kind = random.nextInt(3);
-        switch (habitat) {
-            case CAMP -> {
-                if (kind == 0) {
-                    // A fire pit ringed with stone.
-                    for (var d : Direction.Plane.HORIZONTAL) set(level, center.relative(d), Blocks.COBBLESTONE_WALL.defaultBlockState());
-                    set(level, center, Blocks.CAMPFIRE.defaultBlockState());
-                } else if (kind == 1) {
-                    totem(center, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState(), Blocks.SKELETON_SKULL.defaultBlockState(), 4);
-                } else {
-                    // A fighting ring of sand behind a low mud wall, a skull on a post at each side.
-                    for (int dx = -3; dx <= 3; dx++) {
-                        for (int dz = -3; dz <= 3; dz++) {
-                            int d2 = dx * dx + dz * dz;
-                            if (d2 > 10) continue;
-                            if (d2 > 6 && dz != 3 && dz != -3) set(level, center.offset(dx, 0, dz), Blocks.MUD_BRICKS.defaultBlockState());
-                            else if (d2 <= 6) set(level, center.offset(dx, -1, dz), Blocks.SAND.defaultBlockState());
-                        }
-                    }
-                    for (var d : new Direction[]{Direction.EAST, Direction.WEST}) {
-                        set(level, center.relative(d, 3).above(), Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
-                        set(level, center.relative(d, 3).above(2), Blocks.SKELETON_SKULL.defaultBlockState());
-                    }
-                }
-            }
-            case LODGE -> {
-                if (kind == 0) totem(center, Blocks.JUNGLE_LOG.defaultBlockState(), Blocks.CARVED_PUMPKIN.defaultBlockState(), 5);
-                else if (kind == 1) {
-                    for (var d : Direction.Plane.HORIZONTAL) set(level, center.relative(d, 2), Blocks.CAMPFIRE.defaultBlockState());
-                    set(level, center, Blocks.MOSSY_COBBLESTONE.defaultBlockState());
-                } else pond(Blocks.LILY_PAD.defaultBlockState());
-            }
-            case GROVE -> {
-                if (kind == 0) {
-                    for (int dy = 0; dy < 3; dy++) set(level, middle.above(dy), style.pillar());
-                    set(level, middle.above(3), style.light());
-                } else if (kind == 1) {
-                    // An old birch in a ring of flowers.
-                    for (int dy = 0; dy < 6; dy++) set(level, center.above(dy), Blocks.BIRCH_LOG.defaultBlockState());
-                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 4; dy <= 7; dy++) {
-                        if (dx * dx + dz * dz + (dy - 5) * (dy - 5) > 6) continue;
-                        var pos = center.offset(dx, dy, dz);
-                        if (level.getBlockState(pos).isAir()) set(level, pos, Blocks.BIRCH_LEAVES.defaultBlockState()
-                                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true));
-                    }
-                    for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-                        if ((dx != 0 || dz != 0) && dx * dx + dz * dz <= 5 && random.nextBoolean()) {
-                            set(level, center.offset(dx, 0, dz), (random.nextBoolean() ? Blocks.ALLIUM : Blocks.LILY_OF_THE_VALLEY).defaultBlockState());
-                        }
-                    }
-                } else pond(Blocks.LILY_PAD.defaultBlockState());
-            }
-            case PEAK -> {
-                if (kind == 0) {
-                    // A giant's statue: a plinth and a figure of stone.
-                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(level, center.offset(dx, 0, dz), Blocks.STONE_BRICKS.defaultBlockState());
-                    for (int dy = 1; dy <= 5; dy++) set(level, center.above(dy), dy == 5 ? Blocks.CHISELED_STONE_BRICKS.defaultBlockState() : Blocks.POLISHED_ANDESITE.defaultBlockState());
-                    set(level, center.offset(1, 4, 0), Blocks.POLISHED_ANDESITE.defaultBlockState());
-                    set(level, center.offset(-1, 4, 0), Blocks.POLISHED_ANDESITE.defaultBlockState());
-                } else if (kind == 1) {
-                    for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) set(level, center.offset(dx, 0, dz), Blocks.STONE_BRICKS.defaultBlockState());
-                    set(level, center.above(), Blocks.CAMPFIRE.defaultBlockState());
-                } else {
-                    for (int dy = 0; dy < 2 * s; dy++) set(level, middle.above(dy), style.pillar());
-                    set(level, middle.above(2 * s), style.light());
-                }
-            }
-            default -> {
-                for (int dy = 0; dy < 2 * s; dy++) set(level, middle.above(dy), style.pillar());
-                set(level, middle.above(2 * s), style.light());
-            }
+        var centre = new BlockPos(plan.cx, plan.base, plan.cz);
+        SurfacePlaces.centrepiece(level, look, habitat, centre, random);
+        lampKind = random.nextInt(3);
+        int posts = 6 + random.nextInt(3) * 2;
+        for (int k = 0; k < posts; k++) {
+            double angle = (k + 0.5) * Math.PI * 2 / posts;
+            var at = centre.offset((int) Math.round(Math.cos(angle) * (plazaRadius + 0.2)), 0, (int) Math.round(Math.sin(angle) * (plazaRadius + 0.2)));
+            boolean way = false;
+            for (int next : plan.around(plan.at(at.getX(), at.getZ()))) way |= next >= 0 && plan.road[next];
+            if (!way) SurfacePlaces.lamp(level, look, habitat, at, CavernPlan.towards(-Math.cos(angle), -Math.sin(angle)), lampKind);
         }
     }
 
-    private void totem(BlockPos at, BlockState log, BlockState head, int height) {
-        for (int dy = 0; dy < height; dy++) set(level, at.above(dy), log);
-        set(level, at.above(height), head);
-        set(level, at.above(height - 2).east(), Blocks.RED_WALL_BANNER.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.EAST));
-        set(level, at.above(height - 2).west(), Blocks.RED_WALL_BANNER.defaultBlockState()
-                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.WEST));
+    private int lampKind;
+
+    private Building raise(Plot plot) {
+        var room = plot.room;
+        RaceHouses.house(level, style, plot.design, room, plot.lowest, true, random);
+        ProceduralRooms.doorway(level, style, room, true);
+        var building = ProceduralRooms.furnish(level, style, plot.role, room, false);
+        RaceHouses.decorate(level, habitat, plot.role, room, random);
+        if (plot.field == null) return building;
+        var crops = ProceduralRooms.field(level, style, look, plot.field, room.y(), random);
+        return new Building(plot.role, room, building.station(), building.beds(), crops);
     }
 
-    private void pond(BlockState top) {
-        for (int dx = -2; dx <= 2; dx++) {
-            for (int dz = -2; dz <= 2; dz++) {
-                if (dx * dx + dz * dz > 5) continue;
-                set(level, center.offset(dx, -2, dz), style.foundation());
-                set(level, center.offset(dx, -1, dz), Blocks.WATER.defaultBlockState());
-                if (random.nextInt(3) == 0) set(level, center.offset(dx, 0, dz), top);
-            }
-        }
-    }
-
-    /** Lamps, barrels, flowers and the like along the streets, on the free ground beside them. */
-    private void streetDecor() {
-        var cells = new ArrayList<>(streets.values());
-        int every = 9 + random.nextInt(6);
-        int counter = random.nextInt(every);
-        for (var cell : cells) {
-            if (++counter % every != 0) continue;
+    /** Lamps along the streets, props by the houses, and flowers, shrubs and young trees in what is left. */
+    private void details() {
+        var lit = new ArrayList<int[]>();
+        for (int i = 0; i < near.length; i++) {
+            if (!plan.open[i] || near[i] != 1) continue;
+            int x = plan.x(i), z = plan.z(i);
+            Direction road = null;
             for (var d : Direction.Plane.HORIZONTAL) {
-                int x = cell[0] + d.getStepX(), z = cell[1] + d.getStepZ();
-                long key = key(x, z);
-                if (paths.contains(key) || taken.contains(key)) continue;
-                int g = ground.at(x, z);
-                if (g == GroundMap.WET || Math.abs(g - cell[2]) > 1) continue;
-                if (Math.hypot(x - center.getX(), z - center.getZ()) > reach) continue;
-                var pos = new BlockPos(x, g, z);
-                if (!level.getBlockState(pos).isAir() && !level.getBlockState(pos).canBeReplaced()) continue;
-                decorAt(pos);
-                taken.add(key);
-                break;
+                int next = plan.at(x + d.getStepX(), z + d.getStepZ());
+                if (next >= 0 && plan.road[next] && plan.floor[next] == plan.floor[i]) road = d;
+            }
+            if (road == null || lit.stream().anyMatch(other -> Math.hypot(other[0] - x, other[1] - z) < 11)) continue;
+            var pos = new BlockPos(x, plan.floor[i], z);
+            if (!free(pos, 5)) continue;
+            SurfacePlaces.lamp(level, look, habitat, pos, road, lampKind);
+            lit.add(new int[]{x, z});
+        }
+        for (int i = 0; i < near.length; i++) {
+            if (!plan.open[i] || near[i] == 0 || near[i] > 14 || Math.hypot(plan.x(i) - plan.cx, plan.z(i) - plan.cz) > reach) continue;
+            var pos = new BlockPos(plan.x(i), plan.floor[i], plan.z(i));
+            if (near[i] <= 3 && random.nextInt(26) == 0 && free(pos, 3)) SurfacePlaces.prop(level, habitat, pos, random);
+            else if (near[i] >= 5 && random.nextInt(habitat == Culture.Habitat.CAMP ? 260 : 110) == 0 && free(pos, 10)) {
+                SurfacePlaces.tree(level, pos, habitat, 5 + random.nextInt(4), false, random);
+            } else if (random.nextInt(7) == 0 && plan.patch(pos.getX(), pos.getZ() + 700, 10) > 0.15 && free(pos, 1)) {
+                var plant = plant();
+                if (plant.canSurvive(level, pos)) set(level, pos, plant);
             }
         }
     }
 
-    private void decorAt(BlockPos pos) {
-        int roll = random.nextInt(5);
-        int s = style.scale();
-        if (roll <= 1) {
-            for (int dy = 0; dy < 2 * s; dy++) set(level, pos.above(dy), style.pillar());
-            set(level, pos.above(2 * s), style.light());
-            return;
-        }
-        BlockState state = switch (habitat) {
-            case CAMP -> roll == 2 ? Blocks.SKELETON_SKULL.defaultBlockState() : roll == 3 ? Blocks.BARREL.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState();
-            case LODGE -> roll == 2 ? Blocks.HAY_BLOCK.defaultBlockState() : roll == 3 ? Blocks.POTTED_BAMBOO.defaultBlockState() : Blocks.COMPOSTER.defaultBlockState();
-            case GROVE -> roll == 2 ? Blocks.FLOWERING_AZALEA.defaultBlockState() : roll == 3 ? Blocks.POTTED_ALLIUM.defaultBlockState() : Blocks.MOSSY_COBBLESTONE_WALL.defaultBlockState();
-            case PEAK -> roll == 2 ? Blocks.STONE_BRICK_WALL.defaultBlockState() : roll == 3 ? Blocks.BARREL.defaultBlockState() : Blocks.COBBLESTONE.defaultBlockState();
-            default -> Blocks.BARREL.defaultBlockState();
+    private BlockState plant() {
+        Block[] plants = switch (habitat) {
+            case GROVE -> new Block[]{Blocks.ALLIUM, Blocks.LILY_OF_THE_VALLEY, Blocks.PINK_PETALS, Blocks.WHITE_TULIP, Blocks.CORNFLOWER, Blocks.FERN};
+            case CAMP -> new Block[]{Blocks.DEAD_BUSH, Blocks.SHORT_GRASS, Blocks.FERN};
+            case LODGE -> new Block[]{Blocks.FERN, Blocks.ORANGE_TULIP, Blocks.MOSS_CARPET, Blocks.DANDELION, Blocks.POPPY};
+            default -> new Block[]{Blocks.FERN, Blocks.SHORT_GRASS, Blocks.AZURE_BLUET};
         };
-        set(level, pos, state);
+        return plants[random.nextInt(plants.length)].defaultBlockState();
     }
 
-    /** The orcs' log wall around the camp, broken where paths leave. */
-    private void palisade() {
-        int radius = reach + 3;
-        for (double angle = 0; angle < Math.PI * 2; angle += 0.5 / radius) {
-            int x = (int) Math.round(center.getX() + Math.cos(angle) * radius);
-            int z = (int) Math.round(center.getZ() + Math.sin(angle) * radius);
-            boolean gap = false;
-            for (int dx = -2; dx <= 2 && !gap; dx++) {
-                for (int dz = -2; dz <= 2 && !gap; dz++) gap = paths.contains(key(x + dx, z + dz)) || taken.contains(key(x + dx, z + dz));
-            }
-            int g = ground.at(x, z);
-            if (gap || g == GroundMap.WET) continue;
-            for (int dy = 0; dy < 4; dy++) set(level, x, g + dy, z, dy == 3 ? Blocks.SPRUCE_FENCE.defaultBlockState()
-                    : Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
+    private boolean free(BlockPos pos, int high) {
+        if (!level.getBlockState(pos.below()).isSolid()) return false;
+        for (int h = 0; h < high; h++) {
+            var state = level.getBlockState(pos.above(h));
+            if (!state.isAir() && (!state.canBeReplaced() || !state.getFluidState().isEmpty())) return false;
         }
-        reach = radius;
+        return true;
     }
+
+    /** Where a street crosses the edge of the village. */
+    private void arch(BlockPos end) {
+        double angle = Math.atan2(end.getZ() - plan.cz, end.getX() - plan.cx);
+        int best = -1;
+        double nearest = 9e9;
+        double ring = reach + 3;
+        for (int i = 0; i < plan.open.length; i++) {
+            if (!plan.road[i] || !plan.isPinned(i)) continue;
+            double r = Math.hypot(plan.x(i) - plan.cx, plan.z(i) - plan.cz);
+            if (Math.abs(r - ring) > 1.5) continue;
+            double off = Math.abs(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(Math.atan2(plan.z(i) - plan.cz, plan.x(i) - plan.cx) - angle)));
+            if (off < nearest) {
+                nearest = off;
+                best = i;
+            }
+        }
+        if (best < 0) return;
+        var at = new BlockPos(plan.x(best), plan.floor[best], plan.z(best));
+        SurfacePlaces.arch(level, look, habitat, at, CavernPlan.towards(at.getX() - plan.cx, at.getZ() - plan.cz), streetHalf + 1, random);
+    }
+
+    /** The orcs' stakes around the camp, uneven and sharpened, open where the streets leave. */
+    private void palisade() {
+        double ring = reach + 3;
+        for (int i = 0; i < plan.open.length; i++) {
+            int x = plan.x(i), z = plan.z(i);
+            double r = Math.hypot(x - plan.cx, z - plan.cz) + plan.patch(x, z, 30) * 2;
+            if (r < ring - 0.7 || r > ring + 0.7 || plan.rock(i) == GroundMap.WET || near[i] <= 1) continue;
+            int y = plan.floor[i], high = 4 + Math.floorMod(x * 31 + z * 17, 3) / 2;
+            for (int h = -1; h < high; h++) set(level, x, y + h, z, (h == 1 ? Blocks.SPRUCE_LOG : Blocks.STRIPPED_SPRUCE_LOG).defaultBlockState());
+            set(level, x, y + high, z, (random.nextInt(40) == 0 ? Blocks.SKELETON_SKULL : Blocks.SPRUCE_FENCE).defaultBlockState());
+        }
+        reach = (int) ring + 2;
+    }
+
+    // ---- the giants' summit
 
     /**
-     * Giants: plans a level top {@code 6} blocks below the summit's highest point. Only the ground map learns the new
-     * heights; the rock is cut by {@link #cutSummit} once the whole village fits, so a rejected site stays untouched.
-     * Returns the columns to cut as {x, z, from, to}, or null when there is no summit.
+     * Plans a level top below the summit's highest point. Only the ground map learns the new heights; the rock is cut
+     * once the whole village fits, so a rejected site stays untouched. Returns the columns to cut as {x, z, from, to},
+     * or null when there is no summit.
      */
     private List<int[]> planSummit(int x, int z) {
         int top = ground.at(x, z);
         if (top == GroundMap.WET) return null;
-        int target = top - 6;
-        int radius = 30;
+        int target = top - 7, radius = 34;
         var cuts = new ArrayList<int[]>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                if (dx * dx + dz * dz > radius * radius) continue;
+                double d = Math.hypot(dx, dz);
+                if (d > radius) continue;
+                // Terraces towards the rim instead of a cliff.
+                int here = target + (d > radius - 10 ? (int) (d - radius + 10) / 3 : 0);
                 int g = ground.at(x + dx, z + dz);
-                if (g == GroundMap.WET || g <= target) continue;
-                cuts.add(new int[] {x + dx, z + dz, target, g + 3});
+                if (g == GroundMap.WET || g <= here) continue;
+                cuts.add(new int[]{x + dx, z + dz, here, g + 3});
             }
         }
         for (var cut : cuts) ground.assume(cut[0], cut[1], cut[2]);
@@ -550,17 +746,14 @@ final class SurfaceLayout {
 
     private void cutSummit(List<int[]> cuts) {
         for (var cut : cuts) {
+            var top = level.getBlockState(new BlockPos(cut[0], cut[3] - 4, cut[1]));
             for (int y = cut[2]; y < cut[3]; y++) set(level, cut[0], y, cut[1], Blocks.AIR.defaultBlockState());
-            set(level, cut[0], cut[2] - 1, cut[1], Blocks.STONE.defaultBlockState());
+            set(level, cut[0], cut[2] - 1, cut[1], top.isSolid() ? top : Blocks.STONE.defaultBlockState());
         }
     }
 
     private ProceduralSettlement.Layout reject(int x, int z, String reason) {
-        com.mojang.logging.LogUtils.getLogger().debug("{} village rejected at {}, {}: {}", habitat.getSerializedName(), x, z, reason);
+        LogUtils.getLogger().debug("{} village rejected at {}, {}: {}", habitat.getSerializedName(), x, z, reason);
         return null;
-    }
-
-    private static long key(int x, int z) {
-        return ChunkPos.asLong(x, z);
     }
 }

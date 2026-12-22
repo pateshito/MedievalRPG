@@ -91,7 +91,8 @@ public final class VillageWelcome {
     /** El nombre del pueblo {@code key}, inventado y guardado la primera vez. */
     public static String name(ServerLevel level, String key) {
         var server = level.getServer();
-        return VillageNameData.get(server).nameFor(key, server.overworld().getSeed(), VillageNames.get());
+        String name = VillageNameData.get(server).nameFor(key, server.overworld().getSeed(), VillageNames.get());
+        return Settlements.get(server.overworld()).capital().filter(capital -> capital.nameKey().equals(key)).isPresent() ? name + ", Capital" : name;
     }
 
     /** El pueblo en el que está {@code pos}, o {@code null}. */

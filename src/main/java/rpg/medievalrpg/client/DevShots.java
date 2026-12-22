@@ -42,6 +42,11 @@ final class DevShots {
         return (int) numbers("MEDIEVALRPG_DEVCLASS", "0")[0];
     }
 
+    /** Where the character starts, a name of StartPlace, from MEDIEVALRPG_DEVSTART; null for the default. */
+    static String start() {
+        return System.getenv("MEDIEVALRPG_DEVSTART");
+    }
+
     /** The colour whose free picker starts open, or -1, from MEDIEVALRPG_DEVPICKER. */
     static int picker() {
         return (int) numbers("MEDIEVALRPG_DEVPICKER", "-1")[0];
@@ -102,6 +107,16 @@ final class DevShots {
                     minecraft.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
                 }
                 case 180 -> grab(minecraft, "dev_w2.png");
+                case 185, 260 -> {
+                    // Where a character that chose its start stands, and where it comes back after dying.
+                    if (start() == null) return;
+                    com.mojang.logging.LogUtils.getLogger().info("DevShots start {}: at {}", worldTicks == 185 ? "before dying" : "after dying",
+                            player.blockPosition());
+                    if (worldTicks == 185) {
+                        player.connection.sendCommand("gamerule doImmediateRespawn true");
+                        player.connection.sendCommand("kill @s");
+                    }
+                }
                 default -> {}
             }
             if (worldTicks > 40) {
@@ -109,52 +124,113 @@ final class DevShots {
             }
         }
 
-        private static net.minecraft.world.phys.Vec3 before;
-        private static int arrived = -1;
+        private static final java.util.List<String> QUEUE = new java.util.ArrayList<>();
+        private static String race;
+        private static int since;
+        private static int trip;
 
         /**
-         * Builds a village of {@code race} near the player (the command takes the player there), then saves dev_v0..3
-         * looking north, east, south and west and dev_v4 from high above.
+         * For every race of the comma-separated list: builds a village some way from the last one, then visits the
+         * viewpoints its layout left in {@link rpg.medievalrpg.village.DevViews} and saves shot_{race}_{n}.png from
+         * each. Closes the game at the end.
          */
-        private static void village(Minecraft minecraft, String race) {
+        private static void village(Minecraft minecraft, String races) {
             var player = minecraft.player;
-            if (player == null || minecraft.screen != null) return;
+            if (player == null) return;
+            if (minecraft.screen != null) {
+                if (!(minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen)) return;
+                minecraft.setScreen(null);
+            }
             worldTicks++;
             if (worldTicks == 40) {
                 minecraft.options.hideGui = true;
-                player.connection.sendCommand("time set noon");
-                player.connection.sendCommand("gamerule doDaylightCycle false");
-                player.connection.sendCommand("gamerule doMobSpawning false");
-                player.connection.sendCommand("effect give @s night_vision 99999 0 true");
-                player.connection.sendCommand("rpg settlements build medievalrpg:" + race);
-                before = player.position();
+                minecraft.options.pauseOnLostFocus = false;
+                for (String command : new String[]{"gamemode spectator", "time set noon", "weather clear", "gamerule doDaylightCycle false",
+                        "gamerule doWeatherCycle false", "gamerule doMobSpawning false"}) player.connection.sendCommand(command);
+                QUEUE.addAll(java.util.List.of(races.split(",")));
             }
-            if (worldTicks > 40 && arrived < 0 && before != null && player.position().distanceTo(before) > 40) {
-                arrived = worldTicks;
-            }
-            if (arrived < 0) return;
-            int since = worldTicks - arrived;
-            if (since == 60) player.connection.sendCommand("gamemode spectator");
-            for (int i = 0; i < 4; i++) {
-                if (since == 100 + i * 30) {
-                    player.setYRot(180 + i * 90);
-                    player.setXRot(5);
+            if (worldTicks < 60) return;
+            var views = rpg.medievalrpg.village.DevViews.VIEWS;
+            if (race == null) {
+                if (QUEUE.isEmpty()) {
+                    minecraft.stop();
+                    return;
                 }
-                if (since == 120 + i * 30) grab(minecraft, "dev_v" + i + ".png");
+                race = QUEUE.removeFirst();
+                since = 0;
+                trip++;
+                rpg.medievalrpg.village.DevViews.reset();
+                player.connection.sendCommand("tp @s " + trip * 1500 + " 200 " + trip * 700);
             }
-            if (since == 230) {
-                player.connection.sendCommand("tp @s ~ ~45 ~");
+            since++;
+            // A race with a "!" after it gets its starting village, the big one, near the world's spawn.
+            if (since == 20) {
+                if (race.equals("capital")) minecraft.options.renderDistance().set(20);
+                player.connection.sendCommand(race.equals("capital") ? "rpg settlements capital build" : "rpg settlements " + (race.endsWith("!") ? "starter" : "build") + " medievalrpg:" + race.replace("!", ""));
             }
-            if (since == 260) {
-                player.setXRot(90);
+            if (!rpg.medievalrpg.village.DevViews.ready || race.equals("capital") && !rpg.medievalrpg.village.DevViews.capital) {
+                if (since > 20 * 240) race = null;
+                else if (since > 20) since = 21;
+                return;
             }
-            if (since == 300) grab(minecraft, "dev_v4.png");
-            String place = System.getProperty("medievalrpg.devplace");
-            if (place != null) {
-                var parts = place.split(" ");
-                if (since == 320) player.connection.sendCommand("tp @s " + parts[0] + " " + parts[1] + " " + parts[2] + " " + parts[3] + " 20");
-                if (since == 380) grab(minecraft, "dev_v5.png");
+            // Three seconds at the first view, while the chunks arrive; then two a view.
+            if (since == 22 && !views.isEmpty()) player.connection.sendCommand("tp @s " + views.getFirst());
+            if (since < 90) return;
+            int step = (since - 90) / 40, phase = (since - 90) % 40;
+            if (race.equals("capital") && step >= views.size()) {
+                trespass(minecraft, since - 90 - views.size() * 40);
+                return;
             }
+            if (step >= views.size() + Math.min(2, views.size())) {
+                race = null;
+                return;
+            }
+            if (phase == 0) player.connection.sendCommand("tp @s " + views.get(step % views.size()));
+            if (phase == 37) light(minecraft, step);
+            if (phase == 38) grab(minecraft, "shot_" + trip + "_" + race.replace("!", "") + "_" + step + ".png");
+        }
+
+        /** On foot and in survival, walks at the door of the tower five times and logs how far it got. */
+        private static void trespass(Minecraft minecraft, int tick) {
+            var player = minecraft.player;
+            var c = rpg.medievalrpg.village.DevViews.capitalAt;
+            if (tick == 0) {
+                player.connection.sendCommand("tp @s " + (c.getX() + 0.5) + " " + (c.getY() + 1) + " " + (c.getZ() + 26.5) + " 180 0");
+                player.connection.sendCommand("gamemode survival");
+                minecraft.options.hideGui = false;
+            }
+            minecraft.options.keyUp.setDown(tick > 60 && tick < 460);
+            if (tick % 20 == 0) com.mojang.logging.LogUtils.getLogger().info("DevShots tower: {} blocks from the centre, health {}",
+                    String.format("%.1f", Math.hypot(player.getX() - c.getX() - 0.5, player.getZ() - c.getZ() - 0.5)), player.getHealth());
+            if (tick == 100 || tick == 300 || tick == 450) grab(minecraft, "shot_" + trip + "_capital_9" + tick + ".png");
+            if (tick < 500) return;
+            minecraft.options.keyUp.setDown(false);
+            minecraft.options.hideGui = true;
+            player.connection.sendCommand("gamemode spectator");
+            race = null;
+        }
+
+        /** Logs how many lamps around the camera do not light the air beside them, on the server and on the client. */
+        private static void light(Minecraft minecraft, int step) {
+            var server = minecraft.getSingleplayerServer();
+            if (server == null || minecraft.level == null || minecraft.player == null) return;
+            var centre = minecraft.player.blockPosition();
+            int lamps = 0, darkServer = 0, darkClient = 0;
+            for (var pos : net.minecraft.core.BlockPos.betweenClosed(centre.offset(-24, -14, -24), centre.offset(24, 14, 24))) {
+                int emission = minecraft.level.getBlockState(pos).getLightEmission(minecraft.level, pos);
+                if (emission < 10) continue;
+                for (var side : net.minecraft.core.Direction.values()) {
+                    var beside = pos.relative(side);
+                    if (!minecraft.level.getBlockState(beside).isAir()) continue;
+                    lamps++;
+                    var type = net.minecraft.world.level.LightLayer.BLOCK;
+                    if (server.overworld().getBrightness(type, beside) < emission - 1) darkServer++;
+                    if (minecraft.level.getBrightness(type, beside) < emission - 1) darkClient++;
+                    break;
+                }
+            }
+            com.mojang.logging.LogUtils.getLogger().info("DevShots light {} {}: {} lamps, {} dark on the server, {} on the client",
+                    race, step, lamps, darkServer, darkClient);
         }
 
         private static void grab(Minecraft minecraft, String name) {

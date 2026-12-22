@@ -1,5 +1,37 @@
 # Historial de cambios
 
+## Elegir dónde empezar
+
+- **Lugar de inicio:** la carta de personaje tiene un selector nuevo con tres opciones: la capital, el pueblo de la raza (la opción marcada al abrir) o un lugar al azar, en tierra firme y a entre 500 y 5000 bloques del punto de aparición del mundo.
+- **Reaparición:** al morir se vuelve al lugar elegido, hasta dormir en una cama.
+- **Sin aldea humana en el inicio:** los mundos nuevos ya no la crean solos. Solo aparece si un humano elige empezar en su pueblo. Las aldeas humanas de exploración quedan a 640 bloques o más del punto de aparición del mundo.
+- Si el lugar elegido no se puede preparar, el personaje aparece en el punto de aparición del mundo con un aviso.
+- El protocolo de red pasa a la versión 22: cliente y servidor necesitan la misma versión del mod.
+
+## La capital del mundo
+
+- **Una sola capital por mundo**, entre 1000 y 3200 bloques del punto de aparición, en el terreno más llano que se encuentre. Se construye sola en segundo plano, también en mundos ya empezados, y al terminar se anuncia en el chat con sus coordenadas. No se construye donde los jugadores hayan estado un rato ni sobre una aldea.
+- **Fortaleza gigante:** 250 bloques de diámetro, con foso, puentes, muralla con torreones por la que se puede caminar, cuatro puertas monumentales, una segunda muralla y, dentro, la ciudadela elevada.
+- **Ocho barrios, uno por raza, y un solo estilo:** piedra clara, pizarra oscura y tejados de cobre verde. Las casas tienen dos plantas con escalera de mano, botín y muebles; cada barrio tiene su plaza con fuente, estatua, brasero u obelisco. Unos 130 habitantes de todas las razas.
+- **La Torre:** 157 bloques de alto en el centro, con salón del trono y nueve plantas. Gigantes y soldados de varias razas la vigilan sin dejar su puesto.
+- **Nadie entra en la Torre:** quien lo intenta, por la puerta, volando, con perlas o por un túnel, es devuelto fuera. Tras tres avisos, cada intento suma notoriedad en la capital y los guardias atacan. Sus bloques no se pueden romper ni volar con explosivos. En modo creativo o espectador se puede entrar.
+- **Comandos (nivel 2):** `/rpg settlements capital` dice dónde está; `/rpg settlements capital build` la construye cerca de quien lo ejecuta si el mundo aún no la tiene.
+- **Aldeas humanas:** tres diseños de casa más, además del que había.
+
+## Aldeas rehechas: cavernas y aldeas de superficie
+
+- **Las aldeas subterráneas son ahora cavernas abiertas**, no pasillos y celdas. Cada una tiene su contorno (una gran cueva con bahías, varias cuevas unidas, una grieta larga o cuevas en corro), colinas, río o lago con puentes, cascadas, pilares, estalactitas, vegetación y luz propia. Se puede ir andando a cualquier rincón.
+  - **Enanos:** una puerta monumental en la ladera y una gran escalera bajan a una fortaleza con casas de piedra y cobre, a veces junto a un río de lava con pretil.
+  - **Goblins:** un montículo en el prado lleva a una madriguera de setas gigantes, casas-seta y chozas de paja.
+  - **Elfos oscuros:** una escalera de caracol baja a una caverna profunda con hongos luminosos, cristales y torres.
+- **Casas nuevas:** cuatro diseños por raza, con zócalo, vigas, ventanas con contraventanas, porche, chimenea y tejado propio (a dos aguas, a cuatro, pagoda, bóveda, cono, seta, almenas o aguja). Algunas de las subterráneas están excavadas en la roca.
+- **Botín:** los cofres y barriles de las casas tienen botín según el oficio y la cultura (56 tablas en `data/medievalrpg/loot_table/chests/village`). En las aldeas humanas se llenan los que estaban vacíos. Abrirlos no tiene castigo; romperlos, sí.
+- **Lugares con tesoro:** seis por cultura subterránea y cinco por cultura de superficie; cada aldea lleva varios al azar. Por ejemplo, la gran forja, el tesoro entre rejas, el montón de chatarra, la guarida de arañas, el foso de lucha, el pozo de luna o el círculo de piedras.
+- **Aldeas de superficie con trazado nuevo:** calles que serpentean, con peldaños en las cuestas, farolas y arcos de entrada; terreno nivelado sin escalones de más de un bloque alrededor de casas y calles; árboles talados enteros donde estorban; empalizada en los campamentos orcos.
+- **Residentes que faltaban:** en las aldeas con calles de tierra casi la mitad de los vecinos no llegaba a aparecer. Ahora aparecen todos.
+- **Rincones a oscuras:** la luz de una aldea recién construida se envía a los jugadores cercanos; antes algunas zonas se veían negras junto a faroles encendidos hasta volver a entrar.
+- Las aldeas ya construidas no cambian: lo nuevo se ve en las que se generen a partir de ahora.
+
 ## Correcciones de la revisión de aldeas
 
 - **Cimas de gigantes intactas si la aldea no cabe:** la cima se aplana solo en el plan; la roca se recorta cuando caben la plaza, los servicios y las viviendas. Un sitio descartado ya no queda mutilado.

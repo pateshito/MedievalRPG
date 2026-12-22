@@ -126,10 +126,34 @@ public final class RpgCommands {
                             for (var settlement : all) {
                                 var center = settlement.center;
                                 source.sendSuccess(() -> Component.literal(" • " + settlement.race + " (" + settlement.habitat.getSerializedName()
-                                        + (settlement.starter ? ", starter" : "") + ") " + center.getX() + " " + center.getY() + " " + center.getZ()), false);
+                                        + (settlement.capital() ? ", capital" : settlement.starter ? ", starter" : "") + ") " + center.getX() + " " + center.getY() + " " + center.getZ()), false);
                             }
                             return all.size();
                         }))
+                        .then(literal("capital").executes(context -> {
+                            var source = context.getSource();
+                            var found = rpg.medievalrpg.village.Settlements.get(source.getServer().overworld()).capital();
+                            if (found.isEmpty()) {
+                                source.sendFailure(Component.translatable("command.medievalrpg.capital.none"));
+                                return 0;
+                            }
+                            var c = found.get().center;
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.capital.at", c.getX(), c.getY(), c.getZ()), false);
+                            return 1;
+                        }).then(literal("build").executes(context -> {
+                            // Near whoever asks, instead of somewhere around the world spawn. There is only ever one.
+                            var source = context.getSource();
+                            rpg.medievalrpg.village.Capital.request(BlockPos.containing(source.getPosition()), settlement -> {
+                                if (settlement == null) {
+                                    source.sendFailure(Component.translatable("command.medievalrpg.capital.none"));
+                                } else {
+                                    var c = settlement.center;
+                                    source.sendSuccess(() -> Component.translatable("command.medievalrpg.capital.at", c.getX(), c.getY(), c.getZ()), true);
+                                }
+                            });
+                            source.sendSuccess(() -> Component.translatable("command.medievalrpg.capital.searching"), false);
+                            return 1;
+                        })))
                         .then(literal("build").then(net.minecraft.commands.Commands.argument("race", net.minecraft.commands.arguments.ResourceLocationArgument.id())
                                 .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggestResource(
                                         rpg.medievalrpg.village.Culture.all().keySet(), builder))
@@ -150,11 +174,6 @@ public final class RpgCommands {
                                                     var c = settlement.center;
                                                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.built",
                                                             race.toString(), c.getX(), c.getY(), c.getZ()), true);
-                                                    // Development aid for screenshots of new villages: go there at once.
-                                                    if (System.getenv("MEDIEVALRPG_DEVVILLAGE") != null
-                                                            && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-                                                        player.teleportTo(c.getX() + 0.5, c.getY(), c.getZ() + 0.5);
-                                                    }
                                                 }
                                             }));
                                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);
