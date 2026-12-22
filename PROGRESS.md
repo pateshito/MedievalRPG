@@ -135,6 +135,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Aldeas medianas repartidas por el mundo (una cada 500–800 bloques, raza según el bioma, sobre todo humanos y elfos). Caravanas entre aldeas del mod y comandos `/rpg settlements list|build <raza>`. Probadas las ocho culturas en un servidor dedicado.
 - [x] Aldeas iniciales de enanos, elfos, orcos, goblins y gigantes construidas en el servidor de prueba con `/rpg settlements starter <raza>`. GameTests del constructor procedural (`ProceduralBuildTests`).
 - [x] Casas a la medida de cada raza (alturas y puertas según la estatura) con cuatro diseños por cultura en superficie, interiores decorados y aldeas al azar: calles, plaza, monumento y adornos en superficie; sala, galerías que giran y bajan, salas de varios tamaños y lugares especiales bajo tierra. Comprobado en el cliente con aldeas del mundo de orcos, elfos, enanos, goblins y elfos oscuros.
+- [x] Aldeas rehechas: las subterráneas son cavernas abiertas con calles, casas, río y lugares especiales; las de superficie tienen calles sinuosas adaptadas al terreno. Tres paletas por cultura, plazas y lugares al azar y botín propio por cultura y tipo de cofre.
 - [ ] Recorrer en el cliente una aldea de cada raza y aparecer en la aldea inicial de una raza no humana tras crear el personaje.
 - [ ] Ver en el cliente el cartel de bienvenida (aspecto, fundido y escalas de GUI) al aparecer en la aldea inicial tras crear el personaje y al entrar caminando en una aldea vanilla, y la opción para desactivarlo.
 

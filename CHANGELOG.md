@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## Aldeas rehechas: cavernas y aldeas de superficie
+
+- **Las aldeas subterráneas son ahora cavernas abiertas**, no pasillos y celdas. Cada una tiene su contorno (una gran cueva con bahías, varias cuevas unidas, una grieta larga o cuevas en corro), colinas, río o lago con puentes, cascadas, pilares, estalactitas, vegetación y luz propia. Se puede ir andando a cualquier rincón.
+  - **Enanos:** una puerta monumental en la ladera y una gran escalera bajan a una fortaleza con casas de piedra y cobre, a veces junto a un río de lava con pretil.
+  - **Goblins:** un montículo en el prado lleva a una madriguera de setas gigantes, casas-seta y chozas de paja.
+  - **Elfos oscuros:** una escalera de caracol baja a una caverna profunda con hongos luminosos, cristales y torres.
+- **Casas nuevas:** cuatro diseños por raza, con zócalo, vigas, ventanas con contraventanas, porche, chimenea y tejado propio (a dos aguas, a cuatro, pagoda, bóveda, cono, seta, almenas o aguja). Algunas de las subterráneas están excavadas en la roca.
+- **Botín:** los cofres y barriles de las casas tienen botín según el oficio y la cultura (56 tablas en `data/medievalrpg/loot_table/chests/village`). En las aldeas humanas se llenan los que estaban vacíos. Abrirlos no tiene castigo; romperlos, sí.
+- **Lugares con tesoro:** seis por cultura subterránea y cinco por cultura de superficie; cada aldea lleva varios al azar. Por ejemplo, la gran forja, el tesoro entre rejas, el montón de chatarra, la guarida de arañas, el foso de lucha, el pozo de luna o el círculo de piedras.
+- **Aldeas de superficie con trazado nuevo:** calles que serpentean, con peldaños en las cuestas, farolas y arcos de entrada; terreno nivelado sin escalones de más de un bloque alrededor de casas y calles; árboles talados enteros donde estorban; empalizada en los campamentos orcos.
+- **Residentes que faltaban:** en las aldeas con calles de tierra casi la mitad de los vecinos no llegaba a aparecer. Ahora aparecen todos.
+- **Rincones a oscuras:** la luz de una aldea recién construida se envía a los jugadores cercanos; antes algunas zonas se veían negras junto a faroles encendidos hasta volver a entrar.
+- Las aldeas ya construidas no cambian: lo nuevo se ve en las que se generen a partir de ahora.
+
 ## Correcciones de la revisión de aldeas
 
 - **Cimas de gigantes intactas si la aldea no cabe:** la cima se aplana solo en el plan; la roca se recorta cuando caben la plaza, los servicios y las viviendas. Un sitio descartado ya no queda mutilado.
