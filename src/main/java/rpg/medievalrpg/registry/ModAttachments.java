@@ -64,10 +64,31 @@ public final class ModAttachments {
                             rpg.medievalrpg.player.skill.SkillState.EMPTY))
                     .copyOnDeath().build());
 
-    /** Game time at which each skill is ready again. Not saved: logging out clears cooldowns. */
+    /** Game time at which each skill is ready again. Only those of the ultimate skills are saved; logging out clears the rest. */
     public static final Supplier<AttachmentType<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>> SKILL_COOLDOWNS =
             TYPES.register("skill_cooldowns", () -> AttachmentType.<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>builder(
-                    () -> new java.util.HashMap<>()).build());
+                    () -> new java.util.HashMap<>())
+                    .serialize(Codec.unboundedMap(net.minecraft.resources.ResourceLocation.CODEC, Codec.LONG).xmap(java.util.HashMap::new,
+                            ModAttachments::ultimateCooldowns), cooldowns -> !ultimateCooldowns(cooldowns).isEmpty()).build());
+
+    private static java.util.Map<net.minecraft.resources.ResourceLocation, Long> ultimateCooldowns(
+            java.util.Map<net.minecraft.resources.ResourceLocation, Long> cooldowns) {
+        var kept = new java.util.HashMap<>(cooldowns);
+        kept.keySet().removeIf(id -> rpg.medievalrpg.player.skill.SkillCatalog.get().skill(id)
+                .filter(rpg.medievalrpg.player.skill.SkillCatalog.Skill::ultimate).isEmpty());
+        return kept;
+    }
+
+    /** The pass to the tower, the king's trust and his quests. Kept on death. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.king.RoyalState>> ROYAL =
+            TYPES.register("royal", () -> AttachmentType.<rpg.medievalrpg.king.RoyalState>builder(
+                            () -> rpg.medievalrpg.king.RoyalState.EMPTY)
+                    .serialize(rpg.medievalrpg.king.RoyalState.CODEC, state -> !state.equals(rpg.medievalrpg.king.RoyalState.EMPTY))
+                    .copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.networking.RoyalPackets.Snapshot>>> CLIENT_ROYAL =
+            TYPES.register("client_royal",
+                    () -> AttachmentType.<Optional<rpg.medievalrpg.networking.RoyalPackets.Snapshot>>builder(Optional::empty).build());
 
     public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.networking.SkillPackets.Snapshot>>> CLIENT_SKILLS =
             TYPES.register("client_skills",

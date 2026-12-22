@@ -114,6 +114,27 @@ public final class MedievalVillagers {
         return level.addFreshEntity(villager);
     }
 
+    /**
+     * The king, not yet in the world: an adult of {@code identity}'s race, taller than any of its people, who belongs to
+     * no village record, so he neither ages nor marries nor leaves his post.
+     */
+    public Villager createKing(ServerLevel level, NpcIdentity identity) {
+        var king = EntityType.VILLAGER.create(level);
+        if (king == null) return null;
+        rpg.medievalrpg.king.King.mark(king);
+        configure(king, identity);
+        return king;
+    }
+
+    /** Someone to be king: a man of any race, in the middle of his life. */
+    public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random) {
+        var races = catalog.races().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList();
+        var race = races.get(random.nextInt(races.size()));
+        return new NpcIdentity(NpcNames.firstName(false, random, java.util.Set.of()), race.getKey(),
+                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), false, Math.max(30, race.getValue().lifeExpectancy() / 2),
+                java.util.Optional.empty());
+    }
+
     /** A newborn in the householder's house, apprentice of {@code trade} (empty for none). */
     boolean spawnChild(ServerLevel level, BlockPos bed, NpcPopulation.Resident householder, NpcPopulation.Resident mother,
                        NpcPopulation.Resident father, String trade) {
@@ -175,7 +196,7 @@ public final class MedievalVillagers {
         var race = catalog.races().get(identity.race());
         var scale = villager.getAttribute(Attributes.SCALE);
         if (race != null && scale != null) {
-            double stage = identity.years() < 18 ? 0.55 : 1;
+            double stage = identity.years() < 18 ? 0.55 : rpg.medievalrpg.king.King.is(villager) ? rpg.medievalrpg.king.King.STATURE : 1;
             scale.removeModifier(SCALE);
             scale.addPermanentModifier(new AttributeModifier(SCALE, race.standingScale() * stage - 1,
                     AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
@@ -207,6 +228,13 @@ public final class MedievalVillagers {
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
                 || !(event.getTarget() instanceof AbstractVillager target)) {
+            return;
+        }
+        if (target instanceof Villager villager && rpg.medievalrpg.king.King.is(villager)) {
+            // Whatever is in the hand: nobody names, feeds or trades with the king.
+            rpg.medievalrpg.king.RoyalQuests.open(player, villager);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
             return;
         }
         if (target instanceof Villager villager && player.isShiftKeyDown()
@@ -273,6 +301,7 @@ public final class MedievalVillagers {
         if (target instanceof Villager villager && NpcErrands.concerns(player, villager)) {
             actions |= DialoguePackets.ERRANDS;
         }
+        if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) actions |= DialoguePackets.ROYAL_PASS;
         NpcSocial.startConversation(target, player);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
                 NpcVoice.of(uuid, female).ordinal(),
@@ -287,6 +316,11 @@ public final class MedievalVillagers {
                 if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
             }
             case DialoguePackets.TRADE -> NpcTrade.open(player, target);
+            case DialoguePackets.ROYAL_PASS -> {
+                if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) {
+                    rpg.medievalrpg.king.RoyalQuests.open(player, villager);
+                }
+            }
             case DialoguePackets.ERRANDS -> {
                 if (target instanceof Villager villager) NpcErrands.open(player, villager);
             }

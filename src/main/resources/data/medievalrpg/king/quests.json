@@ -1,0 +1,62 @@
+{
+  "trust_levels": [20, 50, 90, 140],
+  "pass": {
+    "id": "royal_pass", "level": 0, "xp": 1000, "copper": 500, "trust": 0,
+    "objectives": [
+      { "type": "kill", "target": "monster", "count": 40 },
+      { "type": "gather", "target": "minecraft:gold_ingot", "count": 16 }
+    ]
+  },
+  "quests": [
+    { "id": "road_wardens", "level": 1, "xp": 2000, "copper": 2500, "trust": 10,
+      "objectives": [ { "type": "kill", "target": "minecraft:pillager", "count": 15 } ],
+      "items": [ { "item": "minecraft:diamond", "count": 4 } ] },
+    { "id": "royal_granary", "level": 1, "xp": 2000, "copper": 2500, "trust": 10,
+      "objectives": [ { "type": "gather", "target": "minecraft:hay_block", "count": 32 },
+                      { "type": "gather", "target": "minecraft:golden_carrot", "count": 16 } ],
+      "items": [ { "item": "minecraft:golden_apple", "count": 4 } ] },
+    { "id": "night_watch", "level": 1, "xp": 2000, "copper": 2500, "trust": 10,
+      "objectives": [ { "type": "kill", "target": "monster", "count": 80 } ],
+      "items": [ { "item": "minecraft:experience_bottle", "count": 32 } ] },
+    { "id": "broken_banners", "level": 2, "xp": 3000, "copper": 4000, "trust": 12,
+      "objectives": [ { "type": "kill", "target": "minecraft:vindicator", "count": 8 },
+                      { "type": "kill", "target": "minecraft:ravager", "count": 1 } ],
+      "items": [ { "item": "minecraft:diamond", "count": 8 } ] },
+    { "id": "crown_smith", "level": 2, "xp": 3000, "copper": 4000, "trust": 12,
+      "objectives": [ { "type": "gather", "target": "minecraft:gold_block", "count": 6 },
+                      { "type": "gather", "target": "minecraft:diamond", "count": 6 } ],
+      "items": [ { "item": "minecraft:netherite_scrap", "count": 2 } ] },
+    { "id": "swamp_coven", "level": 2, "xp": 3000, "copper": 4000, "trust": 12,
+      "objectives": [ { "type": "kill", "target": "minecraft:witch", "count": 6 },
+                      { "type": "gather", "target": "minecraft:glowstone_dust", "count": 32 } ],
+      "items": [ { "item": "minecraft:golden_apple", "count": 6 } ] },
+    { "id": "nether_tithe", "level": 3, "xp": 4500, "copper": 6000, "trust": 15,
+      "objectives": [ { "type": "gather", "target": "minecraft:blaze_rod", "count": 16 },
+                      { "type": "gather", "target": "minecraft:ghast_tear", "count": 3 } ],
+      "items": [ { "item": "minecraft:netherite_scrap", "count": 4 } ] },
+    { "id": "fallen_keep", "level": 3, "xp": 4500, "copper": 6000, "trust": 15,
+      "objectives": [ { "type": "kill", "target": "minecraft:wither_skeleton", "count": 20 },
+                      { "type": "kill", "target": "minecraft:blaze", "count": 15 } ],
+      "items": [ { "item": "minecraft:wither_skeleton_skull", "count": 1 } ] },
+    { "id": "eyes_of_the_void", "level": 3, "xp": 4500, "copper": 6000, "trust": 15,
+      "objectives": [ { "type": "kill", "target": "minecraft:enderman", "count": 20 },
+                      { "type": "gather", "target": "minecraft:ender_pearl", "count": 16 } ],
+      "items": [ { "item": "minecraft:diamond_block", "count": 2 } ] },
+    { "id": "silent_mansion", "level": 4, "xp": 6000, "copper": 9000, "trust": 20,
+      "objectives": [ { "type": "kill", "target": "minecraft:evoker", "count": 3 },
+                      { "type": "kill", "target": "minecraft:vindicator", "count": 10 } ],
+      "items": [ { "item": "minecraft:enchanted_golden_apple", "count": 1 } ] },
+    { "id": "drowned_temple", "level": 4, "xp": 6000, "copper": 9000, "trust": 20,
+      "objectives": [ { "type": "kill", "target": "minecraft:elder_guardian", "count": 1 },
+                      { "type": "gather", "target": "minecraft:prismarine_crystals", "count": 16 } ],
+      "items": [ { "item": "minecraft:netherite_ingot", "count": 2 } ] },
+    { "id": "old_debt", "level": 4, "xp": 6000, "copper": 9000, "trust": 20,
+      "objectives": [ { "type": "kill", "target": "minecraft:piglin_brute", "count": 4 },
+                      { "type": "gather", "target": "minecraft:netherite_scrap", "count": 4 } ],
+      "items": [ { "item": "minecraft:netherite_ingot", "count": 2 } ] }
+  ],
+  "final": {
+    "id": "crown_oath", "level": 5, "xp": 10000, "copper": 25000, "trust": 0,
+    "objectives": [ { "type": "kill", "target": "minecraft:wither", "count": 1 } ]
+  }
+}
