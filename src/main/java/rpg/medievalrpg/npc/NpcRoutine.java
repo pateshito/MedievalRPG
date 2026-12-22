@@ -82,19 +82,10 @@ final class NpcRoutine {
      * cancelled and a neighbour found outside walks home.
      */
     static boolean keepNearHome(NpcPopulation.Resident resident, Villager villager, long dayClock) {
-        if (!resident.adult() || !resident.role.equals(NpcRoles.NEIGHBOR) || resident.home == null
-                || villager.isPassenger() || villager.isLeashed() || villager.isSleeping()
-                || errand(resident, dayClock) != null || NpcDaily.feast(dayClock)) {
-            return false;
-        }
+        if (!homebound(resident, villager, dayClock)) return false;
         var brain = villager.getBrain();
-        if (brain.isActive(Activity.PANIC) || brain.isActive(Activity.HIDE) || brain.isActive(Activity.RAID)
-                || brain.isActive(Activity.PRE_RAID)) {
-            return false;
-        }
         boolean changed = false;
-        var walk = brain.getMemory(MemoryModuleType.WALK_TARGET);
-        if (walk.isPresent() && !nearHome(resident, walk.get().getTarget().currentBlockPosition(), HOME_RADIUS)) {
+        if (strays(resident, villager)) {
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.PATH);
             changed = true;
@@ -104,5 +95,26 @@ final class NpcRoutine {
             changed = true;
         }
         return changed;
+    }
+
+    /** Whether a neighbour that has to keep near its home means to walk away from it. */
+    static boolean strays(NpcPopulation.Resident resident, Villager villager, long dayClock) {
+        return homebound(resident, villager, dayClock) && strays(resident, villager);
+    }
+
+    private static boolean strays(NpcPopulation.Resident resident, Villager villager) {
+        var walk = villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
+        return walk.isPresent() && !nearHome(resident, walk.get().getTarget().currentBlockPosition(), HOME_RADIUS);
+    }
+
+    private static boolean homebound(NpcPopulation.Resident resident, Villager villager, long dayClock) {
+        if (!resident.adult() || !resident.role.equals(NpcRoles.NEIGHBOR) || resident.home == null
+                || villager.isPassenger() || villager.isLeashed() || villager.isSleeping()
+                || errand(resident, dayClock) != null || NpcDaily.feast(dayClock)) {
+            return false;
+        }
+        var brain = villager.getBrain();
+        return !brain.isActive(Activity.PANIC) && !brain.isActive(Activity.HIDE) && !brain.isActive(Activity.RAID)
+                && !brain.isActive(Activity.PRE_RAID);
     }
 }

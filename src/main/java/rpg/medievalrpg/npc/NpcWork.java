@@ -138,9 +138,8 @@ final class NpcWork {
     static boolean confine(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
         if (!confined(resident) || villager.isPassenger() || villager.isLeashed()) return false;
         var brain = villager.getBrain();
-        var walk = brain.getMemory(MemoryModuleType.WALK_TARGET);
         boolean changed = false;
-        if (walk.isPresent() && !allowed(level, resident, walk.get().getTarget().currentBlockPosition())) {
+        if (strays(level, resident, villager)) {
             brain.eraseMemory(MemoryModuleType.WALK_TARGET);
             brain.eraseMemory(MemoryModuleType.PATH);
             changed = true;
@@ -150,6 +149,13 @@ final class NpcWork {
             changed = true;
         }
         return changed;
+    }
+
+    /** Whether a worker kept to its building means to walk out of it. */
+    static boolean strays(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
+        if (!confined(resident) || villager.isPassenger() || villager.isLeashed()) return false;
+        var walk = villager.getBrain().getMemory(MemoryModuleType.WALK_TARGET);
+        return walk.isPresent() && !allowed(level, resident, walk.get().getTarget().currentBlockPosition());
     }
 
     static BlockPos work(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
