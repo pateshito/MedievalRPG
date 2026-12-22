@@ -46,6 +46,16 @@ public final class CapitalTests {
         helper.succeed();
     }
 
+    /** Sites lie on square rings moved to a grid, so the distance of each one is what counts. */
+    @GameTest(template = "rpg_platform")
+    public static void theCapitalKeepsItsDistance(GameTestHelper helper) {
+        check(!Capital.inRange(-896, 256, false), "the site of seed 6504, 932 blocks away, is too near");
+        check(Capital.inRange(-960, 288, false) && Capital.inRange(0, 1_000, false), "a site just past the nearest distance must do");
+        check(!Capital.inRange(2_400, 2_400, false) && !Capital.inRange(2_400, 2_400, true), "a corner may be too far too");
+        check(Capital.inRange(0, 0, true), "a command builds where its caller stands");
+        helper.succeed();
+    }
+
     @GameTest(template = "rpg_platform")
     public static void theTowerIsClosedFromEverySide(GameTestHelper helper) {
         var c = new BlockPos(100, 80, -100);

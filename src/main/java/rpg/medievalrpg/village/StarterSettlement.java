@@ -37,6 +37,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 import java.util.Optional;
 
 public final class StarterSettlement {
@@ -258,20 +260,24 @@ public final class StarterSettlement {
     }
 
     private boolean build(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter) {
-        return build(level, site, race, starter, villagers) != null;
+        var works = build(level, site, race, starter, villagers);
+        return works != null && works.finish() != null;
     }
 
     /**
      * A human village met in the world, with the trades of {@code roles}, around {@code cx, cz}, whose chunks are
      * loaded; null if the terrain does not take it.
      */
-    static Settlement buildTowns(ServerLevel level, int cx, int cz, ResourceLocation race, List<StarterVillagePlan.Role> roles,
-                                 MedievalVillagers villagers) {
-        var site = survey(level, cx, cz, roles);
-        return site == null ? null : build(level, site, race, false, villagers);
+    static Works<Settlement> buildTowns(ServerLevel level, BuildSite site, ResourceLocation race, MedievalVillagers villagers,
+                                        java.util.function.Consumer<Settlement> then) {
+        var works = build(level, site, race, false, villagers);
+        return works == null ? null : works.then(town -> {
+            then.accept(town);
+            return town;
+        });
     }
 
-    private static Settlement build(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter,
+    private static Works<Settlement> build(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter,
                                     MedievalVillagers villagers) {
         var plan = site.plan();
         var templates = new HashMap<ResourceLocation, StructureTemplate>();
@@ -287,24 +293,30 @@ public final class StarterSettlement {
                 templates.put(definition.id(), template.get());
             }
         }
-        site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(site.plan().center(), pos.getX(), pos.getZ())));
-        var slopes = shapeRoadsides(level, site);
-        site.roads().forEach((pos, y) -> halfStep(level, site, pos, y));
+        var jobs = new ArrayList<Runnable>();
+        jobs.add(() -> site.roads().forEach((pos, y) -> grade(level, site, pos.getX(), pos.getZ(), y, roadMaterial(site.plan().center(), pos.getX(), pos.getZ()))));
+        var slopes = new java.util.concurrent.atomic.AtomicReference<Map<BlockPos, Integer>>();
+        jobs.add(() -> slopes.set(shapeRoadsides(level, site)));
+        jobs.add(() -> site.roads().forEach((pos, y) -> halfStep(level, site, pos, y)));
         for (var plot : plan.plots()) {
             int y = site.floors().get(plot);
-            for (int dx = 0; dx < plot.width(); dx++) {
-                for (int dz = 0; dz < plot.depth(); dz++) {
-                    grade(level, site, plot.west() + dx, plot.north() + dz, y, Blocks.GRASS_BLOCK);
+            jobs.add(() -> {
+                for (int dx = 0; dx < plot.width(); dx++) {
+                    for (int dz = 0; dz < plot.depth(); dz++) {
+                        grade(level, site, plot.west() + dx, plot.north() + dz, y, Blocks.GRASS_BLOCK);
+                    }
                 }
-            }
-            placeTemplate(level, site, plot, y, templates.get(plot.template().id()));
+            });
+            jobs.add(() -> placeTemplate(level, site, plot, y, templates.get(plot.template().id())));
         }
-        retainingWalls(level, site, slopes);
+        jobs.add(() -> retainingWalls(level, site, slopes.get()));
+        for (var decoration : site.decorations()) jobs.add(() -> placeDecoration(level, site, decoration));
+        return new Works<>(level, jobs, () -> settled(level, site, race, starter, villagers, templates));
+    }
 
-        for (var decoration : site.decorations()) {
-            placeDecoration(level, site, decoration);
-        }
-
+    private static Settlement settled(ServerLevel level, BuildSite site, ResourceLocation race, boolean starter,
+                                      MedievalVillagers villagers, Map<ResourceLocation, StructureTemplate> templates) {
+        var plan = site.plan();
         var farms = new HashMap<BlockPos, List<BlockPos>>();
         for (var plot : plan.plots()) {
             if (plot.role() != StarterVillagePlan.Role.FARM) continue;
@@ -342,6 +354,10 @@ public final class StarterSettlement {
         private int attempted;
         private int band;
         private int range;
+        /** The village being built on the site found, and when it was found. */
+        private Works<Settlement> works;
+        private long found;
+        private CompletableFuture<BuildSite> planning;
 
         private int side() {
             return range * 2 + 1;
@@ -375,6 +391,13 @@ public final class StarterSettlement {
                 Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
                 return true;
             }
+            if (works != null) {
+                if (!works.advance()) return false;
+                works = null;
+                LogUtils.getLogger().info("Starter settlement timing: {} ms locating and loading {} site(s), {} ms building",
+                        (found - start) / 1_000_000, tried.size(), (System.nanoTime() - found) / 1_000_000);
+                return true;
+            }
             var candidate = candidates.get(attempted);
             var chunks = level.getChunkSource();
             if (tickets.isEmpty()) {
@@ -388,14 +411,15 @@ public final class StarterSettlement {
                 if (chunks.getChunkNow(pos.x, pos.z) == null) return false;
             }
             tried.add(ChunkPos.asLong(candidate.x(), candidate.z()));
-            var site = survey(level, candidate.x(), candidate.z());
+            if (planning == null) planning = surveyAside(level, candidate.x(), candidate.z(), StarterVillagePlan.outlyingRoles());
+            if (!planning.isDone()) return false;
+            var site = planning.join();
+            planning = null;
             if (site != null) {
-                long found = System.nanoTime();
-                if (!build(level, site, race, true)) {
-                    Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
-                }
-                else LogUtils.getLogger().info("Starter settlement timing: {} ms locating and loading {} site(s), {} ms building",
-                        (found - start) / 1_000_000, tried.size(), (System.nanoTime() - found) / 1_000_000);
+                found = System.nanoTime();
+                works = StarterSettlement.build(level, site, race, true, villagers);
+                if (works != null) return false;
+                Settlements.get(level).setStarterState(race, Settlements.StarterState.FAILED);
                 return true;
             }
             release(level);
@@ -427,7 +451,11 @@ public final class StarterSettlement {
             }
         }
 
+        /** Lets go of the land; a village half built is finished first. */
         void release(ServerLevel level) {
+            if (works != null) works.finish();
+            works = null;
+            planning = null;
             tickets.forEach(pos -> level.getChunkSource().removeRegionTicket(SURVEY_TICKET, pos, 0, pos));
             tickets = List.of();
         }
@@ -470,11 +498,29 @@ public final class StarterSettlement {
     }
 
     private static BuildSite survey(ServerLevel level, int cx, int cz, List<StarterVillagePlan.Role> roles) {
+        return reading(level, cx, cz, roles).get();
+    }
+
+    /** As {@link #survey}, planning on another thread: a plan takes up to a second and only needs the heights read here. */
+    static CompletableFuture<BuildSite> surveyAside(ServerLevel level, int cx, int cz, List<StarterVillagePlan.Role> roles) {
+        var templates = level.getStructureManager();
+        return CompletableFuture.supplyAsync(reading(level, cx, cz, roles), net.minecraft.Util.backgroundExecutor()).thenApply(site -> {
+            // The buildings are read from disk here too; the manager keeps them and serves any thread, as it does in worldgen.
+            if (site != null) {
+                site.plan().plots().forEach(plot -> templates.get(plot.template().id()));
+                site.decorations().forEach(decoration -> templates.get(decoration.template()));
+            }
+            return site;
+        });
+    }
+
+    /** Reads the ground of a site, whose chunks are loaded; the plan it gives touches no world. */
+    private static Supplier<BuildSite> reading(ServerLevel level, int cx, int cz, List<StarterVillagePlan.Role> roles) {
         int west = cx - RADIUS - 1, north = cz - RADIUS - 1;
         int size = RADIUS * 2 + 2;
         if (!level.getWorldBorder().isWithinBounds(new BlockPos(west, 0, north))
                 || !level.getWorldBorder().isWithinBounds(new BlockPos(west + size - 1, 0, north + size - 1))) {
-            return reject(cx, cz, "outside world border");
+            return () -> reject(cx, cz, "outside world border");
         }
         int[][] ground = new int[size][size];
         int[][] surface = new int[size][size];
@@ -509,6 +555,11 @@ public final class StarterSettlement {
             }
         }
         var terrain = new OrganicVillagePlan.Terrain(ground, surface, wet);
+        long seed = level.getSeed();
+        return () -> plan(cx, cz, terrain, seed, roles);
+    }
+
+    private static BuildSite plan(int cx, int cz, OrganicVillagePlan.Terrain terrain, long seed, List<StarterVillagePlan.Role> roles) {
         var centers = new ArrayList<BlockPos>();
         centers.add(BlockPos.ZERO);
         for (int step = 24; step <= OrganicVillagePlan.MAX_CENTER_SHIFT; step += 24) {
@@ -523,11 +574,11 @@ public final class StarterSettlement {
         for (var offset : centers) {
             if (localCenterScore(terrain, offset) == Integer.MAX_VALUE) continue;
             if (++attempted > 5) break;
-            var layout = new OrganicVillagePlan(cx, cz, terrain, level.getSeed(), offset.getX(), offset.getZ())
+            var layout = new OrganicVillagePlan(cx, cz, terrain, seed, offset.getX(), offset.getZ())
                     .withRoles(roles).place();
             if (layout != null) {
-                return new BuildSite(layout.plan(), layout.gate(), layout.floors(), layout.roads(), ground,
-                        west, north, layout.patrol(), layout.decorations());
+                return new BuildSite(layout.plan(), layout.gate(), layout.floors(), layout.roads(), terrain.ground(),
+                        cx - RADIUS - 1, cz - RADIUS - 1, layout.patrol(), layout.decorations());
             }
         }
         return reject(cx, cz, "not enough connected dry ground");
@@ -558,7 +609,7 @@ public final class StarterSettlement {
         return null;
     }
 
-    private record BuildSite(StarterVillagePlan plan, BlockPos gate,
+    record BuildSite(StarterVillagePlan plan, BlockPos gate,
                              Map<StarterVillagePlan.Plot, Integer> floors, Map<BlockPos, Integer> roads, int[][] surfaces,
                              int west, int north, List<BlockPos> patrol,
                              List<OrganicVillagePlan.Decoration> decorations) {

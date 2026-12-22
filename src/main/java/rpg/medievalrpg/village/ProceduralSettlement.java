@@ -89,7 +89,14 @@ public final class ProceduralSettlement {
         private final Map<Long, Integer> heights = new HashMap<>();
         private List<ChunkPos> tickets = List.of();
         private int ring;
+        /** How much of the ring has been looked at, and what was found in it. */
+        private int scanned;
+        private final List<Candidate> found = new ArrayList<>();
         private int attempted;
+        /** The village being built, at the candidate that fitted. */
+        private Works<Settlement> works;
+        /** The plan of a human town, worked out on another thread. */
+        private java.util.concurrent.CompletableFuture<StarterSettlement.BuildSite> town;
         private Settlement result;
 
         public Search(BlockPos origin, Culture culture, Size size, int range) {
@@ -109,6 +116,13 @@ public final class ProceduralSettlement {
 
         /** Works a little; true once finished, with {@link #result()} the village or null if none could be built. */
         public boolean advance(ServerLevel level, MedievalVillagers villagers) {
+            if (works != null) {
+                if (!works.advance()) return false;
+                result = works.result();
+                works = null;
+                settleLight(level);
+                return true;
+            }
             if (attempted < candidates.size()) return attempt(level, villagers);
             long deadline = System.nanoTime() + 6_000_000L;
             while (System.nanoTime() < deadline) {
@@ -116,23 +130,29 @@ public final class ProceduralSettlement {
                     release(level);
                     return true;
                 }
-                scanRing(level, ring++);
+                if (!scanRing(level, deadline)) return false;
                 if (attempted < candidates.size()) return false;
             }
             return false;
         }
 
-        private void scanRing(ServerLevel level, int r) {
-            var found = new ArrayList<Candidate>();
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    var candidate = judge(level, origin.getX() + dx * SPACING, origin.getZ() + dz * SPACING, r);
-                    if (candidate != null) found.add(candidate);
-                }
+        /** Judges the sites of ring {@code ring} until {@code deadline}; true once it has seen them all and kept the best. */
+        private boolean scanRing(ServerLevel level, long deadline) {
+            int side = ring * 2 + 1;
+            while (scanned < side * side) {
+                int dx = scanned / side - ring, dz = scanned % side - ring;
+                scanned++;
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                var candidate = judge(level, origin.getX() + dx * SPACING, origin.getZ() + dz * SPACING, ring);
+                if (candidate != null) found.add(candidate);
+                if (System.nanoTime() > deadline) return false;
             }
             found.sort(Comparator.comparingInt(Candidate::score));
             candidates.addAll(found.stream().limit(5).toList());
+            found.clear();
+            scanned = 0;
+            ring++;
+            return true;
         }
 
         private boolean attempt(ServerLevel level, MedievalVillagers villagers) {
@@ -152,12 +172,17 @@ public final class ProceduralSettlement {
             for (var pos : tickets) {
                 if (chunks.getChunkNow(pos.x, pos.z) == null) return false;
             }
-            result = build(level, candidate, culture, size, villagers);
-            attempted++;
-            if (result != null) {
-                settleLight(level);
-                return true;
+            if (culture.habitat() == Culture.Habitat.TOWNS) {
+                if (town == null) town = StarterSettlement.surveyAside(level, candidate.x(), candidate.z(), size.roles(culture.habitat()));
+                if (!town.isDone()) return false;
+                var site = town.join();
+                town = null;
+                works = site == null ? null : buildTown(level, site, culture, villagers);
+            } else {
+                works = build(level, candidate, culture, size, villagers);
             }
+            attempted++;
+            if (works != null) return false;
             release(level);
             LogUtils.getLogger().debug("No {} village fits at {}, {}", culture.race(), candidate.x(), candidate.z());
             return false;
@@ -170,7 +195,13 @@ public final class ProceduralSettlement {
             whenLit(level, held, () -> held.forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos)));
         }
 
+        /** Lets go of the land. A village half built is finished first: it could not be taken up again later. */
         public void release(ServerLevel level) {
+            if (works != null) {
+                result = works.finish();
+                works = null;
+            }
+            town = null;
             tickets.forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos));
             tickets = List.of();
         }
@@ -237,23 +268,23 @@ public final class ProceduralSettlement {
         }
     }
 
-    /** Builds a village of {@code culture} at {@code candidate}, whose chunks are loaded; null if it does not fit. */
-    static Settlement build(ServerLevel level, Candidate candidate, Culture culture, Size size, MedievalVillagers villagers) {
+    private static Works<Settlement> buildTown(ServerLevel level, StarterSettlement.BuildSite site, Culture culture, MedievalVillagers villagers) {
+        return StarterSettlement.buildTowns(level, site, culture.race(), villagers, town -> {
+            relight(level, town.center, town.radius);
+            if (!DevViews.ENABLED) return;
+            DevViews.look(town.center.offset(-45, 38, -45), town.center);
+            DevViews.look(town.center.offset(30, 14, 26), town.center);
+            DevViews.look(town.center.offset(0, 3, 0), town.center.offset(20, 3, 6));
+            DevViews.ready = true;
+        });
+    }
+
+    /** Plans a village of {@code culture}, not a town, at {@code candidate}, whose chunks are loaded; null if it does not fit. */
+    static Works<Settlement> build(ServerLevel level, Candidate candidate, Culture culture, Size size, MedievalVillagers villagers) {
         var ground = new GroundMap(level);
         var random = RandomSource.create(level.getSeed() ^ ChunkPos.asLong(candidate.x(), candidate.z()));
         var roles = size.roles(culture.habitat());
-        if (culture.habitat() == Culture.Habitat.TOWNS) {
-            var town = StarterSettlement.buildTowns(level, candidate.x(), candidate.z(), culture.race(), roles, villagers);
-            if (town != null) relight(level, town.center, town.radius);
-            if (town != null && DevViews.ENABLED) {
-                DevViews.look(town.center.offset(-45, 38, -45), town.center);
-                DevViews.look(town.center.offset(30, 14, 26), town.center);
-                DevViews.look(town.center.offset(0, 3, 0), town.center.offset(20, 3, 6));
-                DevViews.ready = true;
-            }
-            return town;
-        }
-        Layout layout = switch (culture.habitat()) {
+        Works<Layout> works = switch (culture.habitat()) {
             case HOLD -> {
                 var inward = candidate.inward();
                 // At the foot of the slope: the lowest of the three columns across the doorway, with open ground in front.
@@ -296,13 +327,14 @@ public final class ProceduralSettlement {
                 yield new SurfaceLayout(level, culture.habitat(), ground, random).build(x, z, roles);
             }
         };
-        if (layout == null) return null;
-        if (DevViews.ENABLED) {
-            if (!culture.habitat().underground()) DevViews.surface(level, layout);
-            DevViews.ready = true;
-        }
-        relight(level, layout.center(), layout.radius());
-        return register(level, layout, culture, size, villagers);
+        return works == null ? null : works.then(layout -> {
+            if (DevViews.ENABLED) {
+                if (!culture.habitat().underground()) DevViews.surface(level, layout);
+                DevViews.ready = true;
+            }
+            relight(level, layout.center(), layout.radius());
+            return register(level, layout, culture, size, villagers);
+        });
     }
 
     static void whenLit(ServerLevel level, List<ChunkPos> chunks, Runnable then) {

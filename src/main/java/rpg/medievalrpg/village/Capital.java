@@ -2,13 +2,19 @@ package rpg.medievalrpg.village;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ChunkLevel;
+import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.StructureTags;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -20,7 +26,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The one capital of the world, between {@value #NEAREST} and {@value #FARTHEST} blocks from the spawn. Once the
@@ -40,6 +48,9 @@ public final class Capital {
     private static final TicketType<ChunkPos> TICKET =
             TicketType.create("medievalrpg_capital", Comparator.comparingLong(ChunkPos::toLong));
 
+    /** The reach of a ticket that only lets a chunk get as far as its structure starts. */
+    private static final int STARTS_ONLY = ChunkLevel.byStatus(FullChunkStatus.FULL) - ChunkLevel.byStatus(ChunkStatus.STRUCTURE_STARTS);
+
     private record Site(int x, int z, double score) {}
 
     private final MedievalVillagers villagers;
@@ -51,6 +62,10 @@ public final class Capital {
     private List<ChunkPos> tickets = List.of();
     private CapitalLayout layout;
     private long started;
+    /** Whether the search under way was asked for by command: it starts at its caller, on any land. */
+    private boolean manual;
+    /** Chunks of the chosen site where a village of the game could start, asked for up to that step; null if none is chosen. */
+    private Map<ChunkPos, CompletableFuture<ChunkResult<ChunkAccess>>> starts;
     private static BlockPos forced;
     private static Consumer<Settlement> reply;
     /** Whether a new character is waiting to start in the capital. */
@@ -87,6 +102,13 @@ public final class Capital {
             answer(settlements.capital().get());
             return;
         }
+        if (forced != null && !manual && layout == null && settlements.capitalSite() == null) {
+            // A command takes over from the search of the world's own capital, which has settled on nothing yet.
+            release(level);
+            forgetStarts(level);
+            sites.clear();
+            origin = null;
+        }
         if (layout != null) {
             // With nobody in the world yet there is no game to slow down.
             if (layout.work(level.players().isEmpty() ? BUILD_NANOS * 3 : BUILD_NANOS)) finish(level);
@@ -105,8 +127,9 @@ public final class Capital {
         if (origin == null) {
             if (forced == null && (settlements.capitalFailed() || !wanted && (level.players().isEmpty() || level.getGameTime() < 400) || preparing(settlements)
                     || level.getChunkSource().getGenerator() instanceof FlatLevelSource)) return;
-            origin = forced != null ? forced : level.getSharedSpawnPos();
-            ring = forced != null ? 0 : NEAREST / STEP;
+            manual = forced != null;
+            origin = manual ? forced : level.getSharedSpawnPos();
+            ring = manual ? 0 : NEAREST / STEP;
             firstRing = ring;
             next = 0;
         }
@@ -127,16 +150,26 @@ public final class Capital {
 
     /** Rings of sites, nearest first; the best of a ring is taken if it is good enough, and worse ones farther out. */
     private void search(ServerLevel level, Settlements settlements) {
-        long until = System.nanoTime() + (forced != null || level.players().isEmpty() ? PLAN_NANOS * 5 : PLAN_NANOS);
+        long until = System.nanoTime() + (manual || level.players().isEmpty() ? PLAN_NANOS * 5 : PLAN_NANOS);
         while (System.nanoTime() < until) {
+            if (starts != null) {
+                if (!starts.values().stream().allMatch(CompletableFuture::isDone)) return;
+                boolean village = starts.values().stream().anyMatch(chunk -> villageStarts(level, chunk.join().orElse(null)));
+                forgetStarts(level);
+                if (village) continue;
+                LogUtils.getLogger().info("Looking at {}, {} for the capital (score {})", site.x(), site.z(), (int) site.score());
+                load(level, site.x(), site.z());
+                return;
+            }
             int side = Math.max(1, ring * 2);
             if (next < (ring == 0 ? 1 : side * 4)) {
                 int edge = next / side, k = next % side - ring;
                 int dx = edge == 0 ? k : edge == 1 ? ring : edge == 2 ? -k : -ring;
                 int dz = edge == 0 ? -ring : edge == 1 ? k : edge == 2 ? ring : -k;
                 next++;
-                var judged = judge(level, settlements, Math.floorDiv(origin.getX() + dx * STEP, GRID) * GRID,
-                        Math.floorDiv(origin.getZ() + dz * STEP, GRID) * GRID);
+                int x = Math.floorDiv(origin.getX() + dx * STEP, GRID) * GRID, z = Math.floorDiv(origin.getZ() + dz * STEP, GRID) * GRID;
+                if (!inRange(x - origin.getX(), z - origin.getZ(), manual)) continue;
+                var judged = judge(level, settlements, x, z);
                 if (judged != null) sites.add(judged);
                 continue;
             }
@@ -144,15 +177,14 @@ public final class Capital {
             boolean last = ring * STEP >= FARTHEST;
             if (!sites.isEmpty() && (last || sites.getFirst().score() <= 12 + 3 * (ring - firstRing))) {
                 site = sites.removeFirst();
-                if (occupied(level, site)) continue;
-                LogUtils.getLogger().info("Looking at {}, {} for the capital (score {})", site.x(), site.z(), (int) site.score());
-                load(level, site.x(), site.z());
+                askStarts(level, site);
                 return;
             }
             if (last) {
                 LogUtils.getLogger().warn("No land for the capital within {} blocks of {}", FARTHEST, origin);
                 settlements.capitalFailed(true);
                 origin = null;
+                manual = false;
                 heights.clear();
                 if (reply != null) reply.accept(null);
                 reply = null;
@@ -162,6 +194,15 @@ public final class Capital {
             ring++;
             next = 0;
         }
+    }
+
+    /**
+     * Whether a site this far from the origin of its search will do. Rings are square and sites are moved to the grid,
+     * so the ring alone does not tell; a command has no nearest distance.
+     */
+    static boolean inRange(int dx, int dz, boolean manual) {
+        double distance = Math.hypot(dx, dz);
+        return distance <= FARTHEST && (manual || distance >= NEAREST);
     }
 
     private int height(ServerLevel level, int x, int z) {
@@ -227,20 +268,39 @@ public final class Capital {
         layout = new CapitalLayout(level, saved.getX(), saved.getZ(), saved.getY());
     }
 
-    /** Whether a village of the game starts on the land of a site; asked before loading it, only where one could be. */
-    private static boolean occupied(ServerLevel level, Site site) {
-        var state = level.getChunkSource().getGeneratorState();
+    /**
+     * Asks for the chunks where a village of the game could start on the land of a site, before loading all of it. The
+     * first village the game works out takes it half a second, so the server does not wait for them.
+     */
+    private void askStarts(ServerLevel level, Site site) {
+        starts = new HashMap<>();
+        var chunks = level.getChunkSource();
+        var state = chunks.getGeneratorState();
         var sets = state.possibleStructureSets().stream().map(net.minecraft.core.Holder::value)
                 .filter(set -> set.structures().stream().anyMatch(entry -> entry.structure().is(StructureTags.VILLAGE))).toList();
-        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         int reach = (CapitalLayout.LEVEL >> 4) + 2, x = site.x() >> 4, z = site.z() >> 4;
         for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) {
             int cx = x + dx, cz = z + dz;
             if (sets.stream().noneMatch(set -> set.placement().isStructureChunk(state, cx, cz))) continue;
-            var starts = level.getChunk(cx, cz, net.minecraft.world.level.chunk.status.ChunkStatus.STRUCTURE_STARTS).getAllStarts();
-            if (starts.entrySet().stream().anyMatch(entry -> entry.getValue().isValid() && structures.wrapAsHolder(entry.getKey()).is(StructureTags.VILLAGE))) return true;
+            var pos = new ChunkPos(cx, cz);
+            chunks.addRegionTicket(TICKET, pos, STARTS_ONLY, pos);
+            // Asked from the server's own thread, it would wait for the answer.
+            starts.put(pos, CompletableFuture.supplyAsync(() -> chunks.getChunkFuture(cx, cz, ChunkStatus.STRUCTURE_STARTS, true),
+                    Util.backgroundExecutor()).thenCompose(Function.identity()));
         }
-        return false;
+    }
+
+    private void forgetStarts(ServerLevel level) {
+        if (starts != null) starts.keySet().forEach(pos -> level.getChunkSource().removeRegionTicket(TICKET, pos, STARTS_ONLY, pos));
+        starts = null;
+    }
+
+    /** Whether a village starts in {@code chunk}; without an answer the site is left alone. */
+    private static boolean villageStarts(ServerLevel level, ChunkAccess chunk) {
+        if (chunk == null) return true;
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return chunk.getAllStarts().entrySet().stream()
+                .anyMatch(entry -> entry.getValue().isValid() && structures.wrapAsHolder(entry.getKey()).is(StructureTags.VILLAGE));
     }
 
     /** Whether players have lived on the land of the site. */
@@ -249,7 +309,7 @@ public final class Capital {
             var chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) return true;
             // A capital asked for by command goes where its caller stands.
-            if (forced == null && chunk.getInhabitedTime() > USED_TICKS) return true;
+            if (!manual && chunk.getInhabitedTime() > USED_TICKS) return true;
         }
         return false;
     }
@@ -301,7 +361,9 @@ public final class Capital {
 
     public void onStopping(ServerStoppingEvent event) {
         release(event.getServer().overworld());
+        forgetStarts(event.getServer().overworld());
         layout = null;
+        manual = false;
         origin = null;
         site = null;
         sites.clear();

@@ -83,6 +83,7 @@ public final class WorldVillages {
     public void onStopping(ServerStoppingEvent event) {
         if (search != null) {
             search.release(event.getServer().overworld());
+            if (search.result() != null) Settlements.get(event.getServer().overworld()).visit(cell);
             search = null;
         }
     }

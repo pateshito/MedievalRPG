@@ -93,7 +93,11 @@ final class CapitalLayout {
             int from = row;
             jobs.add(() -> survey(from, Math.min(SIZE, from + 8)));
         }
-        jobs.add(this::planLots);
+        jobs.add(this::planStreets);
+        for (int k = 0; k < DISTRICTS.length; k++) {
+            int district = k;
+            jobs.add(() -> planDistrict(district));
+        }
         for (int x = -REACH; x <= REACH; x += 8) {
             for (int z = -REACH; z <= REACH; z += 8) {
                 int fromX = x, fromZ = z;
@@ -785,8 +789,12 @@ final class CapitalLayout {
         };
     }
 
-    private void planLots() {
-        var away = new int[SIZE * SIZE];
+    /** How far every column is from the nearest street, up to 12. */
+    private final int[] away = new int[SIZE * SIZE];
+    /** For each district, the columns a door could stand on, as {@code dx, dz}. */
+    private final List<List<int[]>> land = new ArrayList<>();
+
+    private void planStreets() {
         Arrays.fill(away, 99);
         var queue = new ArrayDeque<int[]>();
         for (int dx = -112; dx <= 112; dx++) for (int dz = -112; dz <= 112; dz++) {
@@ -810,21 +818,27 @@ final class CapitalLayout {
                 queue.add(new int[]{nx, nz});
             }
         }
-        for (int k = 0; k < DISTRICTS.length; k++) {
-            var habitat = DISTRICTS[k];
-            boolean giant = habitat == Culture.Habitat.PEAK;
-            for (var role : trades(habitat)) {
-                for (int t = 0; t < 6; t++) if (plan(k, role, away, t, true)) break;
-            }
-            int lived = giant ? 5 : 6;
-            for (int home = 0, misses = 0; home < (giant ? 8 : 20) && misses < 6; ) {
-                if (plan(k, Role.HOME, away, misses, home < lived)) home++;
-                else misses++;
-            }
+        for (int k = 0; k < DISTRICTS.length; k++) land.add(new ArrayList<>());
+        for (int dx = -112; dx <= 112; dx++) for (int dz = -112; dz <= 112; dz++) {
+            int i = index(dx, dz);
+            if (!busy[i] && away[i] >= 2 && away[i] <= 8 && r(dx, dz) >= 61) land.get(district(dx, dz)).add(new int[]{dx, dz});
         }
     }
 
-    private boolean plan(int district, Role role, int[] away, int tries, boolean lived) {
+    private void planDistrict(int k) {
+        var habitat = DISTRICTS[k];
+        boolean giant = habitat == Culture.Habitat.PEAK;
+        for (var role : trades(habitat)) {
+            for (int t = 0; t < 6; t++) if (plan(k, role, t, true)) break;
+        }
+        int lived = giant ? 5 : 6;
+        for (int home = 0, misses = 0; home < (giant ? 8 : 20) && misses < 6; ) {
+            if (plan(k, Role.HOME, misses, home < lived)) home++;
+            else misses++;
+        }
+    }
+
+    private boolean plan(int district, Role role, int tries, boolean lived) {
         var habitat = DISTRICTS[district];
         var stature = styleFor(habitat).stature();
         boolean giant = habitat == Culture.Habitat.PEAK;
@@ -838,9 +852,9 @@ final class CapitalLayout {
         boolean upper = !giant && (role != Role.HOME || random.nextInt(4) > 0);
         int margin = role == Role.HOME && !giant ? 1 : 2;
         var doors = new ArrayList<double[]>();
-        for (int dx = -112; dx <= 112; dx++) for (int dz = -112; dz <= 112; dz++) {
-            int i = index(dx, dz);
-            if (busy[i] || away[i] < 2 || away[i] > 8 || district(dx, dz) != district || r(dx, dz) < 61) continue;
+        for (var column : land.get(district)) {
+            int dx = column[0], dz = column[1], i = index(dx, dz);
+            if (busy[i]) continue;
             doors.add(new double[]{away[i] * 3 + random.nextDouble() * (role == Role.HOME ? 9 : 5) + (role == Role.HOME ? 0 : Math.abs(r(dx, dz) - 86) * 0.3), dx, dz});
         }
         doors.sort(Comparator.comparingDouble(door -> door[0]));
