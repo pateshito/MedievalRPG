@@ -502,3 +502,11 @@ No probado en el cliente:
 - el botón de ocultar armadura en multijugador;
 - la voz de cada raza escuchada en el juego.
 
+
+## Capital del mundo
+
+- GameTests: 83 superadas, con las tres de `CapitalTests` (guardado, límites de la Torre y casas de dos plantas). `./gradlew --offline build foundationChecks` pasó.
+- Cliente integrado: la capital se construyó por comando y también sola en un mundo recién empezado. La obra dura entre 15 y 40 s desde que empieza a cargar su terreno, sin avisos de servidor sobrecargado en la prueba por comando.
+- Reanudación simulada: con el sitio guardado pero sin la capital registrada, el arranque la volvió a construir sobre lo que había.
+- Paseo en supervivencia hacia la puerta de la Torre: el jugador no pasó de 17 bloques del centro, recibió los tres avisos, sumó notoriedad y los guardias lo atacaron.
+- Pendiente: probar en partida la entrada con élitros, perlas y túneles (solo comprobada como límite geométrico) y con varios jugadores.

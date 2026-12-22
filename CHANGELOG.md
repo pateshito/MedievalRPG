@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## La capital del mundo
+
+- **Una sola capital por mundo**, entre 1000 y 3200 bloques del punto de aparición, en el terreno más llano que se encuentre. Se construye sola en segundo plano, también en mundos ya empezados, y al terminar se anuncia en el chat con sus coordenadas. No se construye donde los jugadores hayan estado un rato ni sobre una aldea.
+- **Fortaleza gigante:** 250 bloques de diámetro, con foso, puentes, muralla con torreones por la que se puede caminar, cuatro puertas monumentales, una segunda muralla y, dentro, la ciudadela elevada.
+- **Ocho barrios, uno por raza, y un solo estilo:** piedra clara, pizarra oscura y tejados de cobre verde. Las casas tienen dos plantas con escalera de mano, botín y muebles; cada barrio tiene su plaza con fuente, estatua, brasero u obelisco. Unos 130 habitantes de todas las razas.
+- **La Torre:** 157 bloques de alto en el centro, con salón del trono y nueve plantas. Gigantes y soldados de varias razas la vigilan sin dejar su puesto.
+- **Nadie entra en la Torre:** quien lo intenta, por la puerta, volando, con perlas o por un túnel, es devuelto fuera. Tras tres avisos, cada intento suma notoriedad en la capital y los guardias atacan. Sus bloques no se pueden romper ni volar con explosivos. En modo creativo o espectador se puede entrar.
+- **Comandos (nivel 2):** `/rpg settlements capital` dice dónde está; `/rpg settlements capital build` la construye cerca de quien lo ejecuta si el mundo aún no la tiene.
+- **Aldeas humanas:** tres diseños de casa más, además del que había.
+
 ## Aldeas rehechas: cavernas y aldeas de superficie
 
 - **Las aldeas subterráneas son ahora cavernas abiertas**, no pasillos y celdas. Cada una tiene su contorno (una gran cueva con bahías, varias cuevas unidas, una grieta larga o cuevas en corro), colinas, río o lago con puentes, cascadas, pilares, estalactitas, vegetación y luz propia. Se puede ir andando a cualquier rincón.
