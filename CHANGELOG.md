@@ -1,8 +1,19 @@
 # Historial de cambios
 
+## Fortines y fortalezas de las razas malvadas
+
+- **Las torres de saqueadores son ahora fortines** de una raza malvada: orcos rebeldes, goblins saqueadores, elfos oscuros caídos o trolls, según el bioma. Cada uno tiene sus materiales, estandartes y tropas. También se sustituyen las torres de Towns and Towers y de CTOV.
+- **Las mansiones son ahora la Fortaleza Oscura**, casi tan grande como la capital: foso de lava, murallas, una ciudad de cuatro barrios y un torreón central con salón del trono, cuarteles, santuario, mazmorra y cámara del tesoro. Toda es del mismo estilo: piedra negra, tejados oscuros, hueso, cristal rojo y lava. Hay varias por mundo, separadas de media por unos 2.300 bloques, y ninguna a menos de 1.000 del origen del mundo. El mapa del cartógrafo que llevaba a la mansión lleva a la más cercana.
+- **No hay dos fortalezas iguales:** cambian los barrios (cuatro oficios de seis: cuartel, fundición, templo, cementerio, torres y foso de lucha), qué raza ocupa cada uno, el trazado y los edificios, el tono de la piedra y los tejados, la altura y el remate de las torres y lo que corona el torreón: un ojo de fuego, una llama, una calavera o un haz de agujas.
+- **Tropas nuevas:** soldados, arqueros, chamanes que curan y lanzan fuego, guardias y capitanes. Los trolls tienen modelo propio. No se hieren entre ellos y vuelven a su puesto cuando pierden a su presa.
+- **Jefes:** cada fortín tiene un capitán, y la fortaleza un caudillo con barra de vida que golpea el suelo (un anillo avisa antes), salta sobre quien se aleja, llama a su guardia dos veces y se enfurece al final. Ninguno vuelve una vez muerto. Las tropas normales sí reaparecen.
+- **Botín:** cofres propios por sala, tesoro distinto en cada raza y cinco armas con nombre, una por capitán y el hacha del caudillo. El caudillo siempre deja netherita y un tótem.
+- Las aldeas y la capital no se construyen encima ni al lado de un fortín o fortaleza.
+- **Mundos ya creados:** solo aparecen en terreno que nadie haya visitado. Las torres y mansiones que ya existían se quedan.
+
 ## Sin aldeas ni aldeanos de Minecraft
 
-- **Ya no se generan aldeas naturales**, ni las de Minecraft ni las de otros mods. Las que aún salían eran las de Towns and Towers, que trae su propio conjunto. Las únicas aldeas son las de Medieval RPG. Los puestos de saqueadores y las demás estructuras siguen igual.
+- **Ya no se generan aldeas naturales**, ni las de Minecraft ni las de otros mods. Las que aún salían eran las de Towns and Towers, que trae su propio conjunto. Las únicas aldeas son las de Medieval RPG. Las demás estructuras siguen igual, salvo las torres y mansiones del apartado anterior.
 - **Ya no aparecen aldeanos normales** por ninguna vía: estructuras (el sótano del iglú), huevo generador, `/summon`, cría o cura. El huevo de aldeano sale del modo creativo.
 - **Los aldeanos zombis siguen apareciendo**, pero no se pueden curar: no aceptan la manzana dorada.
 - **Mundos ya creados:** las aldeas y los aldeanos que ya existían se quedan. Las caravanas solo viajan ya entre aldeas del mod.

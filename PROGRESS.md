@@ -133,6 +133,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Lugar de inicio a elegir al crear el personaje: capital, pueblo de la raza o lugar al azar (`StartPlace`, `RandomStart`). GameTests `StartPlaceTests`.
 - [x] Capital del mundo: fortaleza con barrios de las ocho razas, estilo propio y una torre cerrada a los jugadores (`Capital`, `CapitalLayout`, `CapitalTower`). GameTests `CapitalTests`.
 - [x] Rey de la Torre: salvoconducto, sala en la cima, duelo, misiones con confianza y una habilidad definitiva por clase (`king`, `RoyalHall`, `ultimates.json`). GameTests `RoyalTests`.
+- [x] Fortines de razas malvadas en lugar de las torres de saqueadores y Fortaleza Oscura en lugar de las mansiones, con tropas, capitanes, caudillo y botín propio (`stronghold`). GameTests `StrongholdTests`.
+- [ ] Ajustar jugando la dificultad de las tropas, los capitanes y el caudillo, y la cantidad de botín.
 - [ ] Arte del rey: corona y manto propios (lleva casco y peto de oro) e iconos de las diez habilidades definitivas (usan objetos vanilla).
 - [ ] Ajustar jugando la dificultad del duelo, las recompensas del rey y la potencia de las habilidades definitivas.
 - [x] Aldeas propias de cada raza (`village/cultures.json`): pueblos humanos de Towns and Towers, arboledas élficas, campamentos orcos con empalizada, chozas de los hombres bestia, salones de los gigantes en la cumbre de montañas grandes, fortalezas enanas excavadas en la ladera de una montaña, madrigueras goblin bajo prados y colinas y cavernas de los elfos oscuros con escalera en espiral. Construcción procedural según el terreno y registro de varias aldeas por mundo.
