@@ -34,8 +34,7 @@ final class SkillText {
         return DerivedAttributes.curve((RpgAttribute.BASE + invested) * multiplier - RpgAttribute.BASE);
     }
 
-    static double power(SkillCatalog.Skill skill, Player player, String baseKey) {
-        var effect = skill.effect();
+    static double power(SkillCatalog.Effect effect, Player player, String baseKey) {
         double points = effect.stat().map(stat -> points(player, stat)).orElse(0.0);
         double weapon = player == null ? 0 : player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         return effect.power(baseKey, points, weapon);
@@ -57,6 +56,7 @@ final class SkillText {
         lines.add(kindLine(skill));
         lines.add(Component.translatable(skill.translationKey() + ".description").withStyle(ChatFormatting.GRAY));
         lines.add(effectLine(skill, player).withStyle(ChatFormatting.WHITE));
+        for (var extra : skill.extra()) lines.add(effectLine(extra, player).withStyle(ChatFormatting.WHITE));
         skill.effect().stat().ifPresent(stat -> lines.add(Component.translatable(KEY + "scaling",
                 Component.translatable(stat.translationKey()), number(skill.effect().value("per_point")),
                 number(points(player, stat))).withStyle(ChatFormatting.DARK_GRAY)));
@@ -76,8 +76,11 @@ final class SkillText {
     }
 
     static MutableComponent effectLine(SkillCatalog.Skill skill, Player player) {
-        var effect = skill.effect();
-        String damage = number(power(skill, player, "damage"));
+        return effectLine(skill.effect(), player);
+    }
+
+    static MutableComponent effectLine(SkillCatalog.Effect effect, Player player) {
+        String damage = number(power(effect, player, "damage"));
         MutableComponent line = switch (effect.type()) {
             case "strike" -> Component.translatable(KEY + "effect.strike", damage, number(effect.value("range")));
             case "cleave" -> Component.translatable(KEY + "effect.cleave", damage, number(effect.value("radius")));
@@ -87,8 +90,8 @@ final class SkillText {
             case "dash" -> Component.translatable(KEY + (effect.value("distance") < 0 ? "effect.dash_back" : "effect.dash"),
                     number(Math.abs(effect.value("distance"))));
             case "heal" -> Component.translatable(KEY + (effect.value("radius") > 0 ? "effect.heal_area" : "effect.heal"),
-                    number(power(skill, player, "heal")), number(effect.value("radius")));
-            case "buff" -> Component.translatable(KEY + "effect.buff", effectName(skill), number(effect.value("effect_seconds")),
+                    number(power(effect, player, "heal")), number(effect.value("radius")));
+            case "buff" -> Component.translatable(KEY + "effect.buff", effectName(effect), number(effect.value("effect_seconds")),
                     number(effect.value("radius")));
             case "attribute" -> Component.translatable(KEY + "effect.attribute." + effect.target().orElse("").replace(':', '.'),
                     effect.value("multiply") > 0 ? percent(effect.value("amount")) : number(effect.value("amount")));
@@ -97,7 +100,7 @@ final class SkillText {
         };
         if (!effect.type().equals("buff") && !effect.type().equals("attribute") && !effect.type().equals("bonus")
                 && effect.target().isPresent() && effect.value("effect_seconds") > 0) {
-            line.append(Component.translatable(KEY + "effect.applies", effectName(skill), number(effect.value("effect_seconds"))));
+            line.append(Component.translatable(KEY + "effect.applies", effectName(effect), number(effect.value("effect_seconds"))));
         }
         if (effect.value("fire_seconds") > 0) {
             line.append(Component.translatable(KEY + "effect.fire", number(effect.value("fire_seconds"))));
@@ -108,8 +111,7 @@ final class SkillText {
         return line;
     }
 
-    private static Component effectName(SkillCatalog.Skill skill) {
-        var effect = skill.effect();
+    private static Component effectName(SkillCatalog.Effect effect) {
         var name = SkillService.mobEffect(effect.target().orElse(""))
                 .map(holder -> (Component) Component.translatable(holder.value().getDescriptionId()))
                 .orElse(Component.literal(effect.target().orElse("")));

@@ -27,7 +27,7 @@ import rpg.medievalrpg.player.skill.SkillState;
 import rpg.medievalrpg.registry.ModAttachments;
 
 /**
- * Z, X and C use the three equipped active skills, and three slots beside the hotbar show them with their cooldown.
+ * Z, X and C use the three equipped active skills and V the ultimate one, and slots beside the hotbar show them with their cooldown.
  * In vanilla, X and C only act while held together with a number key in creative mode to save and load hotbars, so
  * the skill keys get a conflict context of their own: they work in game and are not reported as clashing with those.
  */
@@ -49,7 +49,8 @@ public final class SkillClient {
     static final KeyMapping[] KEYS = {
             key("key.medievalrpg.skill_1", GLFW.GLFW_KEY_Z),
             key("key.medievalrpg.skill_2", GLFW.GLFW_KEY_X),
-            key("key.medievalrpg.skill_3", GLFW.GLFW_KEY_C)};
+            key("key.medievalrpg.skill_3", GLFW.GLFW_KEY_C),
+            key("key.medievalrpg.ultimate", GLFW.GLFW_KEY_V)};
     static final int SLOT = 20;
 
     private SkillClient() {}
@@ -65,6 +66,10 @@ public final class SkillClient {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        rpg.medievalrpg.networking.RoyalPackets.setScreenHandler(open -> {
+            var game = Minecraft.getInstance();
+            if (game.player != null) game.setScreen(new KingScreen(open));
+        });
         SkillPackets.setScreenHandler(open -> {
             var game = Minecraft.getInstance();
             if (game.player != null && !(game.screen instanceof QuestScreen)) {
@@ -96,6 +101,18 @@ public final class SkillClient {
         return game.player == null ? null : game.player.getData(ModAttachments.CLIENT_SKILLS).orElse(null);
     }
 
+    /** The skill on key {@code index}: one of the slots, or the ultimate of the class once learned. */
+    static java.util.Optional<ResourceLocation> skillOn(SkillPackets.Snapshot snapshot, int index) {
+        if (index != SkillState.ULTIMATE) return snapshot.slot(index);
+        return ultimate(snapshot).map(SkillCatalog.Skill::id).filter(snapshot.unlocked()::contains);
+    }
+
+    /** The ultimate skill of the player's class, learned or not. */
+    static java.util.Optional<SkillCatalog.Skill> ultimate(SkillPackets.Snapshot snapshot) {
+        var archetype = snapshot == null || snapshot.archetype().isEmpty() ? null : ResourceLocation.tryParse(snapshot.archetype());
+        return archetype == null ? java.util.Optional.empty() : SkillCatalog.get().ultimate(archetype);
+    }
+
     static ItemStack icon(SkillCatalog.Skill skill) {
         return new ItemStack(BuiltInRegistries.ITEM.get(skill.icon()));
     }
@@ -114,7 +131,7 @@ public final class SkillClient {
     static void drawSlot(GuiGraphics graphics, SkillPackets.Snapshot snapshot, int index, int x, int y) {
         var game = Minecraft.getInstance();
         graphics.blitSprite(MedievalGui.SLOT, x, y, SLOT, SLOT);
-        var skill = snapshot.slot(index).flatMap(id -> SkillCatalog.get().skill(id)).orElse(null);
+        var skill = skillOn(snapshot, index).flatMap(id -> SkillCatalog.get().skill(id)).orElse(null);
         if (skill != null) {
             graphics.renderItem(icon(skill), x + 2, y + 2);
             double cooling = cooling(snapshot, skill.id());
@@ -153,6 +170,9 @@ public final class SkillClient {
         int y = graphics.guiHeight() - SLOT - 1;
         for (int index = 0; index < SkillState.SLOTS; index++) {
             drawSlot(graphics, snapshot, index, x + index * (SLOT + 1), y);
+        }
+        if (skillOn(snapshot, SkillState.ULTIMATE).isPresent()) {
+            drawSlot(graphics, snapshot, SkillState.ULTIMATE, x + SkillState.ULTIMATE * (SLOT + 1) + 3, y);
         }
     }
 }
