@@ -24,6 +24,9 @@ import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.village.Capital;
+import rpg.medievalrpg.village.RandomStart;
+import rpg.medievalrpg.village.StartPlace;
 import rpg.medievalrpg.village.StarterSettlement;
 
 import java.io.IOException;
@@ -38,11 +41,11 @@ public final class CharacterOnboarding {
     private static final Map<Connection, Session> SESSIONS = new WeakHashMap<>();
     private static Consumer<IPayloadContext> openScreen = ignored -> {};
     private final Map<Connection, Awaiting> awaitingSettlement = new HashMap<>();
-    /** New characters that appeared at the world spawn because their starting village could not be built. */
-    private static final java.util.Set<java.util.UUID> WITHOUT_STARTER = new java.util.HashSet<>();
+    /** New characters that appeared at the world spawn because the place they chose could not be prepared. */
+    private static final Map<java.util.UUID, StartPlace> WITHOUT_START = new HashMap<>();
 
-    /** A confirmed character waiting for the starting village of its race. */
-    private record Awaiting(IPayloadContext context, ResourceLocation race) {}
+    /** A confirmed character waiting for the place where it starts; {@code random} is null unless it is a random one. */
+    private record Awaiting(IPayloadContext context, ResourceLocation race, StartPlace start, RandomStart random) {}
     private final CharacterCatalog catalog;
     private final ProgressionService progression;
 
@@ -91,7 +94,7 @@ public final class CharacterOnboarding {
                 return;
             }
             synchronized (SESSIONS) {
-                SESSIONS.put(listener.getConnection(), new Session(this, null));
+                SESSIONS.put(listener.getConnection(), new Session(this, null, StartPlace.RACE_VILLAGE, null));
             }
             sender.accept(Prompt.INSTANCE);
         } catch (IOException | RuntimeException ex) {
@@ -141,11 +144,16 @@ public final class CharacterOnboarding {
                 return;
             }
             SESSIONS.put(context.connection(), new Session(this,
-                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance())));
+                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance()), packet.start(), null));
         }
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
-        if (server != null) StarterSettlement.requestStarter(server.overworld(), packet.race());
-        awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race()));
+        if (server != null) {
+            // Only what this character needs is built: its village if it starts there, or the capital.
+            if (packet.start() == StartPlace.RACE_VILLAGE) StarterSettlement.requestStarter(server.overworld(), packet.race());
+            else if (packet.start() == StartPlace.CAPITAL) Capital.want();
+        }
+        var random = packet.start() == StartPlace.RANDOM ? new RandomStart(catalog.races().get(packet.race()).standingScale()) : null;
+        awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race(), packet.start(), random));
     }
 
     public void onTick(ServerTickEvent.Post event) {
@@ -153,22 +161,32 @@ public final class CharacterOnboarding {
         var level = event.getServer().overworld();
         awaitingSettlement.entrySet().removeIf(entry -> {
             if (!entry.getKey().isConnected()) return true;
-            var race = entry.getValue().race();
-            if (StarterSettlement.preparing(level, race)) return false;
-            // Without a starting village (a superflat world has no slope for a dwarf hold) the character still joins:
-            // it appears at the world spawn and is told why.
+            var waiting = entry.getValue();
+            boolean ready = switch (waiting.start()) {
+                case RACE_VILLAGE -> !StarterSettlement.preparing(level, waiting.race());
+                case CAPITAL -> !Capital.pending(level);
+                case RANDOM -> waiting.random().advance(level);
+            };
+            if (!ready) return false;
+            if (waiting.random() != null && waiting.random().found() != null) {
+                synchronized (SESSIONS) {
+                    SESSIONS.computeIfPresent(entry.getKey(), (connection, session) ->
+                            new Session(session.onboarding, session.identity, session.start, waiting.random().found()));
+                }
+            }
+            // Without the place (a superflat world has no slope for a dwarf hold) the character still joins: it appears at the world spawn and is told why.
             entry.getValue().context().finishCurrentTask(TASK);
             return true;
         });
     }
 
-    /** Tells a new character that appeared at the world spawn why it is not in its starting village. */
+    /** Tells a new character that appeared at the world spawn why it is not where it chose to start. */
     public static void onLogin(ServerPlayer player) {
-        boolean fallback;
-        synchronized (WITHOUT_STARTER) {
-            fallback = WITHOUT_STARTER.remove(player.getUUID());
+        StartPlace missing;
+        synchronized (WITHOUT_START) {
+            missing = WITHOUT_START.remove(player.getUUID());
         }
-        if (fallback) player.sendSystemMessage(Component.translatable("creation.medievalrpg.starter_unavailable"));
+        if (missing != null) player.sendSystemMessage(Component.translatable("creation.medievalrpg.unavailable." + missing.key()));
     }
 
     public void onStopping(ServerStoppingEvent event) {
@@ -190,11 +208,19 @@ public final class CharacterOnboarding {
             return;
         }
         var race = session.onboarding.catalog.races().get(session.identity.race());
-        var start = StarterSettlement.spawn(player, session.identity.race(), race.standingScale());
-        start.ifPresent(pos -> player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+        var start = switch (session.start) {
+            case RACE_VILLAGE -> StarterSettlement.spawn(player, session.identity.race(), race.standingScale());
+            case CAPITAL -> StarterSettlement.spawnInCapital(player, race.standingScale());
+            case RANDOM -> java.util.Optional.ofNullable(session.place);
+        };
+        start.ifPresent(pos -> {
+            player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            // They also come back here when they die, until they sleep in a bed.
+            player.setRespawnPosition(player.level().dimension(), pos, player.getYRot(), true, false);
+        });
         if (start.isEmpty()) {
-            synchronized (WITHOUT_STARTER) {
-                WITHOUT_STARTER.add(player.getUUID());
+            synchronized (WITHOUT_START) {
+                WITHOUT_START.put(player.getUUID(), session.start);
             }
         }
         if (!RacialScale.applyAtSpawn(player, race.standingScale())) {
@@ -206,7 +232,9 @@ public final class CharacterOnboarding {
         session.onboarding.progression.applyCharacterAttributes(player);
     }
 
-    private record Session(CharacterOnboarding onboarding, CharacterIdentity identity) {}
+    /** {@code place} is where a random start was found, or null. */
+    private record Session(CharacterOnboarding onboarding, CharacterIdentity identity, StartPlace start,
+                           net.minecraft.core.BlockPos place) {}
 
     private record Prompt() implements CustomPacketPayload {
         private static final Prompt INSTANCE = new Prompt();

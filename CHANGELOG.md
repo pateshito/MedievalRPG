@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Elegir dónde empezar
+
+- **Lugar de inicio:** la carta de personaje tiene un selector nuevo con tres opciones: la capital, el pueblo de la raza (la opción marcada al abrir) o un lugar al azar, en tierra firme y a entre 500 y 5000 bloques del punto de aparición del mundo.
+- **Reaparición:** al morir se vuelve al lugar elegido, hasta dormir en una cama.
+- **Sin aldea humana en el inicio:** los mundos nuevos ya no la crean solos. Solo aparece si un humano elige empezar en su pueblo. Las aldeas humanas de exploración quedan a 640 bloques o más del punto de aparición del mundo.
+- Si el lugar elegido no se puede preparar, el personaje aparece en el punto de aparición del mundo con un aviso.
+- El protocolo de red pasa a la versión 22: cliente y servidor necesitan la misma versión del mod.
+
 ## La capital del mundo
 
 - **Una sola capital por mundo**, entre 1000 y 3200 bloques del punto de aparición, en el terreno más llano que se encuentre. Se construye sola en segundo plano, también en mundos ya empezados, y al terminar se anuncia en el chat con sus coordenadas. No se construye donde los jugadores hayan estado un rato ni sobre una aldea.

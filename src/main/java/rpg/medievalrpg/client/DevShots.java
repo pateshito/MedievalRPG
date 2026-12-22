@@ -42,6 +42,11 @@ final class DevShots {
         return (int) numbers("MEDIEVALRPG_DEVCLASS", "0")[0];
     }
 
+    /** Where the character starts, a name of StartPlace, from MEDIEVALRPG_DEVSTART; null for the default. */
+    static String start() {
+        return System.getenv("MEDIEVALRPG_DEVSTART");
+    }
+
     /** The colour whose free picker starts open, or -1, from MEDIEVALRPG_DEVPICKER. */
     static int picker() {
         return (int) numbers("MEDIEVALRPG_DEVPICKER", "-1")[0];
@@ -102,6 +107,16 @@ final class DevShots {
                     minecraft.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
                 }
                 case 180 -> grab(minecraft, "dev_w2.png");
+                case 185, 260 -> {
+                    // Where a character that chose its start stands, and where it comes back after dying.
+                    if (start() == null) return;
+                    com.mojang.logging.LogUtils.getLogger().info("DevShots start {}: at {}", worldTicks == 185 ? "before dying" : "after dying",
+                            player.blockPosition());
+                    if (worldTicks == 185) {
+                        player.connection.sendCommand("gamerule doImmediateRespawn true");
+                        player.connection.sendCommand("kill @s");
+                    }
+                }
                 default -> {}
             }
             if (worldTicks > 40) {

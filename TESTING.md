@@ -510,3 +510,9 @@ No probado en el cliente:
 - Reanudación simulada: con el sitio guardado pero sin la capital registrada, el arranque la volvió a construir sobre lo que había.
 - Paseo en supervivencia hacia la puerta de la Torre: el jugador no pasó de 17 bloques del centro, recibió los tres avisos, sumó notoriedad y los guardias lo atacaron.
 - Pendiente: probar en partida la entrada con élitros, perlas y túneles (solo comprobada como límite geométrico) y con varios jugadores.
+
+## Lugar de inicio
+
+- GameTests: 85 superadas, con las dos de `StartPlaceTests` (suelo firme para un gigante y distancia al punto de aparición del mundo).
+- Cliente integrado, en mundos sin explorar: elfo y enano en la capital, gigante en un lugar al azar y humano en su pueblo. Con el inicio al azar no se creó ninguna aldea. En la capital y en el pueblo, al morir se reaparece en el lugar elegido.
+- Pendiente: servidor dedicado con varios jugadores que eligen lugares distintos a la vez.

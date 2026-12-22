@@ -53,6 +53,8 @@ public final class Capital {
     private long started;
     private static BlockPos forced;
     private static Consumer<Settlement> reply;
+    /** Whether a new character is waiting to start in the capital. */
+    private static boolean wanted;
 
     public Capital(MedievalVillagers villagers) {
         this.villagers = villagers;
@@ -64,16 +66,30 @@ public final class Capital {
         reply = whenDone;
     }
 
+    /** Someone chose to start in the capital: it is not left for later. */
+    public static void want() {
+        wanted = true;
+    }
+
+    /** Whether the capital this world lacks is still going to be built. */
+    public static boolean pending(ServerLevel level) {
+        var settlements = Settlements.get(level);
+        return settlements.capital().isEmpty() && !settlements.capitalFailed()
+                && !(level.getChunkSource().getGenerator() instanceof FlatLevelSource);
+    }
+
     public void onTick(ServerTickEvent.Post event) {
         var level = event.getServer().overworld();
         if (event.getServer() instanceof net.minecraft.gametest.framework.GameTestServer) return;
         var settlements = Settlements.get(level);
         if (settlements.capital().isPresent()) {
+            wanted = false;
             answer(settlements.capital().get());
             return;
         }
         if (layout != null) {
-            if (layout.work(BUILD_NANOS)) finish(level);
+            // With nobody in the world yet there is no game to slow down.
+            if (layout.work(level.players().isEmpty() ? BUILD_NANOS * 3 : BUILD_NANOS)) finish(level);
             return;
         }
         if (!tickets.isEmpty()) {
@@ -87,7 +103,7 @@ public final class Capital {
             return;
         }
         if (origin == null) {
-            if (forced == null && (settlements.capitalFailed() || level.players().isEmpty() || level.getGameTime() < 400 || preparing(settlements)
+            if (forced == null && (settlements.capitalFailed() || !wanted && (level.players().isEmpty() || level.getGameTime() < 400) || preparing(settlements)
                     || level.getChunkSource().getGenerator() instanceof FlatLevelSource)) return;
             origin = forced != null ? forced : level.getSharedSpawnPos();
             ring = forced != null ? 0 : NEAREST / STEP;
@@ -111,7 +127,7 @@ public final class Capital {
 
     /** Rings of sites, nearest first; the best of a ring is taken if it is good enough, and worse ones farther out. */
     private void search(ServerLevel level, Settlements settlements) {
-        long until = System.nanoTime() + (forced != null ? PLAN_NANOS * 5 : PLAN_NANOS);
+        long until = System.nanoTime() + (forced != null || level.players().isEmpty() ? PLAN_NANOS * 5 : PLAN_NANOS);
         while (System.nanoTime() < until) {
             int side = Math.max(1, ring * 2);
             if (next < (ring == 0 ? 1 : side * 4)) {
@@ -292,6 +308,7 @@ public final class Capital {
         heights.clear();
         forced = null;
         reply = null;
+        wanted = false;
     }
 
     public int left() {

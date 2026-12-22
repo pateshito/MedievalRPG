@@ -261,3 +261,7 @@ La pantalla de creación (`CharacterCreationScreen`) muestra la raza, clase, cue
 `CapitalLayout` divide la obra en trabajos pequeños (terreno por trozos de 8×8, torreones, puertas, rebanadas de la torre, casas) que `Capital` ejecuta 14 ms por tick. Los tickets de los chunks se sueltan cuando termina su luz (`ProceduralSettlement.whenLit`); si se soltaban antes, algunos se guardaban a oscuras. Lo mismo se aplica ahora a las aldeas del mundo.
 
 El `Settlement` de la capital lleva `capital` y `sentries`. Un guardia cuyo puesto de trabajo está en `sentries` no patrulla ni descansa (`NpcGuards.keepPost`), y su sustituto hereda el puesto. `CapitalTower` expulsa a los jugadores del cilindro de la torre y aplica `NpcLaw.crime(..., "trespass")`. El estilo de las casas está en `VillageStyle.capital` y `RaceHouses.capital`; no depende de la raza salvo en la altura de techos y puertas.
+
+## Lugar de inicio
+
+`CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.

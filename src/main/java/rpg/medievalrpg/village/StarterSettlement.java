@@ -72,9 +72,8 @@ public final class StarterSettlement {
     }
 
     /**
-     * A new world starts preparing the human starting village at the world spawn, the most common choice, while the
-     * first character is being created. Starting villages of a race that were being prepared or had failed are tried
-     * again.
+     * Starting villages of a race that were being prepared or had failed are tried again. None is built until a
+     * character chooses to start in it.
      */
     public void onServerStarted(ServerStartedEvent event) {
         var server = event.getServer();
@@ -83,9 +82,6 @@ public final class StarterSettlement {
         }
         ServerLevel level = server.overworld();
         var settlements = Settlements.get(level);
-        if (settlements.starter(Culture.HUMAN).isEmpty() && level.getGameTime() == 0) {
-            settlements.setStarterState(Culture.HUMAN, Settlements.StarterState.PREPARING);
-        }
         for (var race : Culture.all().keySet()) {
             if (settlements.starter(race).isEmpty() && settlements.starterState(race).isPresent()) {
                 settlements.setStarterState(race, Settlements.StarterState.PREPARING);
@@ -214,20 +210,31 @@ public final class StarterSettlement {
         if (player.serverLevel() != player.getServer().overworld()) {
             return Optional.empty();
         }
-        return Settlements.get(player.serverLevel()).starter(race).map(Settlement::spawn).flatMap(center -> {
-            for (var candidate : BlockPos.withinManhattan(center, 8, 2, 8)) {
-                var floor = candidate.below();
-                if (player.serverLevel().getBlockState(floor).isFaceSturdy(player.serverLevel(), floor, Direction.UP)
-                        && player.serverLevel().getBlockState(candidate).isAir()
-                        && player.serverLevel().noCollision(player, EntityDimensions.scalable((float) (0.6 * scale + 0.15), (float) (1.8 * scale + 0.45))
-                                .makeBoundingBox(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5))) {
-                    return Optional.of(candidate.immutable());
-                }
-            }
-            // Never keep a player out of the world: they appear at the world spawn instead.
-            LogUtils.getLogger().warn("No safe first appearance position remains in the {} starter plaza at {}", race, center);
+        return Settlements.get(player.serverLevel()).starter(race).flatMap(village -> spawn(player, village, scale));
+    }
+
+    /** A free spot on the avenue of the capital where a new character can appear. */
+    public static Optional<BlockPos> spawnInCapital(ServerPlayer player, double scale) {
+        if (player.serverLevel() != player.getServer().overworld()) {
             return Optional.empty();
-        });
+        }
+        return Settlements.get(player.serverLevel()).capital().flatMap(capital -> spawn(player, capital, scale));
+    }
+
+    private static Optional<BlockPos> spawn(ServerPlayer player, Settlement village, double scale) {
+        var center = village.spawn();
+        for (var candidate : BlockPos.withinManhattan(center, 8, 2, 8)) {
+            var floor = candidate.below();
+            if (player.serverLevel().getBlockState(floor).isFaceSturdy(player.serverLevel(), floor, Direction.UP)
+                    && player.serverLevel().getBlockState(candidate).isAir()
+                    && player.serverLevel().noCollision(player, EntityDimensions.scalable((float) (0.6 * scale + 0.15), (float) (1.8 * scale + 0.45))
+                            .makeBoundingBox(candidate.getX() + 0.5, candidate.getY(), candidate.getZ() + 0.5))) {
+                return Optional.of(candidate.immutable());
+            }
+        }
+        // Never keep a player out of the world: they appear at the world spawn instead.
+        LogUtils.getLogger().warn("No safe first appearance position remains in the {} village at {}", village.race, center);
+        return Optional.empty();
     }
 
     /** Builds at once, in loaded chunks, the starting village of {@code race} near {@code origin}. */

@@ -24,6 +24,7 @@ import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.progression.RpgAttribute;
+import rpg.medievalrpg.village.StartPlace;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -37,7 +38,7 @@ import java.util.function.Supplier;
 import static rpg.medievalrpg.player.character.CharacterAppearance.*;
 
 /**
- * The character sheet: race, class and body on the left (the character takes the player's account name), the
+ * The character sheet: race, class, body and starting place on the left (the character takes the player's account name), the
  * character preview in the middle (drag to turn, scroll to zoom), and the look on the right, in tabs: every choice is a
  * grid of small heads to click, and every colour a row of swatches with a free colour picker behind the last one.
  * The clothes and initial dyes follow the race and class until the player chooses custom dyes.
@@ -72,6 +73,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private MedievalButton confirm;
     private int raceIndex;
     private int classIndex;
+    private StartPlace start = StartPlace.RACE_VILLAGE;
     private CharacterAppearance look = CharacterAppearance.DEFAULT;
     private boolean clothPicked;
     private int tab;
@@ -112,6 +114,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
         selector(x, top + 96, LEFT_COLUMN, () -> look = look.withFemale(!look.female()),
                 () -> look = look.withFemale(!look.female()),
                 () -> Component.translatable(KEY + (look.female() ? "female" : "male")));
+        selector(x, top + 130, LEFT_COLUMN, () -> pickStart(1), () -> pickStart(-1),
+                () -> Component.translatable(KEY + "start." + start.key()));
         int figureWidth = figureRight() - figureLeft();
         var random = button(Component.translatable(KEY + "random"), button -> randomize(), figureLeft() + 4,
                 top + panelHeight - 36, figureWidth - 8, 20);
@@ -173,6 +177,10 @@ public final class CharacterCreationScreen extends MedievalScreen {
         }
     }
 
+    private void pickStart(int step) {
+        start = StartPlace.values()[Math.floorMod(start.ordinal() + step, StartPlace.values().length)];
+    }
+
     /** Preview the race and class dyes until the player chooses their own. */
     private void classColours() {
         int[] colours = RaceTextures.classColours(races.get(raceIndex), classes.get(classIndex));
@@ -227,7 +235,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private void submit() {
         if (!submitted) {
             submitted = true;
-            connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), look));
+            connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), look, start));
             refreshControls();
         }
     }
@@ -244,6 +252,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             }
             tab = DevShots.tab();
             classIndex = Math.max(0, Math.min(classes.size() - 1, DevShots.archetype()));
+            if (DevShots.start() != null) start = StartPlace.valueOf(DevShots.start());
             classColours();
             if (DevShots.picker() >= 0) {
                 togglePicker(modelKey(), DevShots.picker());
@@ -272,7 +281,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             control.active = ready;
         }
         confirm.active = ready;
-        confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving")));
+        confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving." + start.key())));
     }
 
     @Override
@@ -445,6 +454,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         label(graphics, "race", x, top + 18, MedievalGui.INK);
         label(graphics, "class", x, top + 52, MedievalGui.INK);
         label(graphics, "body", x, top + 86, MedievalGui.INK);
+        label(graphics, "start", x, top + 120, MedievalGui.INK);
         drawTabs(graphics, mouseX, mouseY);
         drawContent(graphics, mouseX, mouseY);
         if (dragging == Drag.NONE && overFigure(mouseX, mouseY) && mouseY < figureTop()) {
@@ -842,7 +852,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     /** Height, attributes in two columns and the first skill, in small print so they fit under the selectors. */
     private void drawStats(GuiGraphics graphics) {
         int boxLeft = left + 12;
-        int boxTop = top + 124;
+        int boxTop = top + 156;
         int boxRight = boxLeft + LEFT_COLUMN + 4;
         int boxBottom = top + panelHeight - 12;
         MedievalGui.inset(graphics, boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop);
@@ -854,7 +864,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         pose.translate(boxLeft + 5, boxTop + 5, 0);
         pose.scale(small, small, 1);
         int width = Math.round((boxRight - boxLeft - 10) / small);
-        int line = 11;
+        int line = 10;
         int y = 0;
         var size = Component.translatable(KEY + "height", String.format(Locale.ROOT, "%.2f", race.standingHeight()));
         graphics.drawString(font, size, 0, y, MedievalGui.INK, false);
