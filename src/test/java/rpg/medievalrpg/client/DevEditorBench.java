@@ -67,7 +67,7 @@ final class DevEditorBench {
             // Every drag goes along its own height, so no colour comes back.
             int[] box = (int[]) get(screen, "svBox");
             double x = box[0] + 2 + (box[2] - box[0] - 4) * (Math.min(step, STEPS - 1) / (STEPS - 1.0));
-            double y = box[1] + 3 + drag * 5;
+            double y = box[1] + 1 + drag * 2; // the lower part of the square is out of view
             if (step == 0) screen.mouseClicked(x, y, 0);
             else if (step < STEPS) screen.mouseDragged(x, y, 0, 1, 0);
             else if (step == STEPS) {
