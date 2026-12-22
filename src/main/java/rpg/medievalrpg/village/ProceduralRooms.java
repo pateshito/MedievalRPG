@@ -2,22 +2,30 @@ package rpg.medievalrpg.village;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Rooms of the villages the mod builds without templates: a box with walls, floor and ceiling, a door in the wall that
- * faces {@code front}, and the furniture of its trade. On the surface a room is a house with a roof; underground it is
- * carved out of the rock and lined.
+ * faces {@code front}, and the furniture of its trade. {@link RaceHouses} builds the house around it.
  */
 final class ProceduralRooms {
     static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
@@ -60,102 +68,56 @@ final class ProceduralRooms {
     /** What a room became: its trade, its station, its beds and, for a farm, its crops. */
     record Building(StarterVillagePlan.Role role, Room room, BlockPos station, List<BlockPos> beds, List<BlockPos> crops) {}
 
+    /** Blocks placed since the last {@link #settle} whose shape depends on their neighbours. */
+    private static final List<BlockPos> JOINED = new ArrayList<>();
+
     static void set(ServerLevel level, int x, int y, int z, BlockState state) {
-        level.setBlock(new BlockPos(x, y, z), state, FLAGS);
+        set(level, new BlockPos(x, y, z), state);
     }
 
     static void set(ServerLevel level, BlockPos pos, BlockState state) {
         level.setBlock(pos, state, FLAGS);
-    }
-
-    /** A house on the ground: foundation down to the ground, floor, walls with windows, flat ceiling and a stepped roof. */
-    static void house(ServerLevel level, VillageStyle style, Room room, int lowestGround) {
-        int top = room.y() + style.height();
-        for (int x = room.x0(); x <= room.x1(); x++) {
-            for (int z = room.z0(); z <= room.z1(); z++) {
-                for (int y = Math.min(lowestGround, room.y() - 1) - 1; y < room.y() - 1; y++) {
-                    set(level, x, y, z, style.foundation());
-                }
-                set(level, x, room.y() - 1, z, room.wall(x, z) ? style.foundation() : style.floor());
-                boolean corner = (x == room.x0() || x == room.x1()) && (z == room.z0() || z == room.z1());
-                for (int y = room.y(); y < top; y++) {
-                    BlockState state;
-                    if (!room.wall(x, z)) state = Blocks.AIR.defaultBlockState();
-                    else if (corner) state = style.pillar();
-                    else if (y == room.y() + style.scale() && (x + z) % 3 == 0) state = style.window();
-                    else state = style.wall();
-                    set(level, x, y, z, state);
-                }
-            }
-        }
-        // Overhanging ceiling, then rings that step in to a ridge.
-        for (int x = room.x0() - 1; x <= room.x1() + 1; x++) {
-            for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
-                set(level, x, top, z, room.wall(x, z) || !room.inside(x, z) ? style.trim() : style.roof());
-            }
-        }
-        for (int k = 1; ; k++) {
-            int ax = room.x0() - 1 + k, bx = room.x1() + 1 - k, az = room.z0() - 1 + k, bz = room.z1() + 1 - k;
-            if (ax > bx || az > bz) break;
-            for (int x = ax; x <= bx; x++) {
-                for (int z = az; z <= bz; z++) {
-                    if (x == ax || x == bx || z == az || z == bz || bx - ax < 2 || bz - az < 2) {
-                        set(level, x, top + k, z, style.roof());
-                    }
-                }
-            }
-        }
-        // Clear what stood above: trees, snow.
-        for (int x = room.x0() - 1; x <= room.x1() + 1; x++) {
-            for (int z = room.z0() - 1; z <= room.z1() + 1; z++) {
-                int roofTop = top + Math.min(room.x1() - room.x0(), room.z1() - room.z0()) / 2 + 2;
-                for (int y = roofTop; y < roofTop + 12; y++) {
-                    var pos = new BlockPos(x, y, z);
-                    var state = level.getBlockState(pos);
-                    if (state.isAir()) continue;
-                    if (state.is(net.minecraft.tags.BlockTags.LOGS) || state.is(net.minecraft.tags.BlockTags.LEAVES)
-                            || state.canBeReplaced()) {
-                        set(level, pos, Blocks.AIR.defaultBlockState());
-                    }
-                }
-            }
+        var block = state.getBlock();
+        if (block instanceof StairBlock || block instanceof CrossCollisionBlock || block instanceof WallBlock) {
+            JOINED.add(pos.immutable());
         }
     }
 
-    /** The rock shell around a carved space: floor, walls and ceiling of {@code lining}. Call for all spaces first. */
-    static void line(ServerLevel level, VillageStyle style, int x0, int z0, int x1, int z1, int y, int height) {
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z <= z1; z++) {
-                set(level, x, y - 1, z, style.floor());
-                set(level, x, y + height, z, style.lining());
-                if (x == x0 || x == x1 || z == z0 || z == z1) {
-                    for (int dy = 0; dy < height; dy++) set(level, x, y + dy, z, style.lining());
-                }
-            }
+    /**
+     * Blocks are placed without telling their neighbours, so fences, walls, panes and the corners of stairs stay
+     * unjoined until this is called, once, when a village is finished.
+     */
+    static void settle(ServerLevel level) {
+        for (var pos : JOINED) {
+            var state = level.getBlockState(pos);
+            var joined = Block.updateFromNeighbourShapes(state, level, pos);
+            if (joined != state && !joined.isAir()) level.setBlock(pos, joined, FLAGS);
+        }
+        JOINED.clear();
+    }
+
+    /** Fills the chest or barrel at {@code pos} the first time someone opens it, from a table of the culture. */
+    static void loot(ServerLevel level, BlockPos pos, Culture.Habitat habitat, String kind, net.minecraft.util.RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity container) {
+            container.setLootTable(lootTable(habitat, kind), random.nextLong());
         }
     }
 
-    /** The air of a carved space, inside its lining. */
-    static void hollow(ServerLevel level, int x0, int z0, int x1, int z1, int y, int height) {
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z <= z1; z++) {
-                for (int dy = 0; dy < height; dy++) set(level, x, y + dy, z, Blocks.AIR.defaultBlockState());
-            }
-        }
+    static ResourceKey<LootTable> lootTable(Culture.Habitat habitat, String kind) {
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath("medievalrpg",
+                "chests/village/" + habitat.getSerializedName() + "/" + kind));
     }
 
-    /** A carved room: walls of the style, pillars in the corners and a lamp in the ceiling. Its air is already hollow. */
-    static void dress(ServerLevel level, VillageStyle style, Room room) {
-        int height = style.height();
-        for (int x = room.x0(); x <= room.x1(); x++) {
-            for (int z = room.z0(); z <= room.z1(); z++) {
-                if (!room.wall(x, z)) continue;
-                boolean corner = (x == room.x0() || x == room.x1()) && (z == room.z0() || z == room.z1());
-                for (int dy = 0; dy < height; dy++) {
-                    set(level, x, room.y() + dy, z, corner ? style.pillar() : style.wall());
-                }
-            }
-        }
+    /** What a building keeps in its chests. */
+    static String lootKind(StarterVillagePlan.Role role) {
+        return switch (role) {
+            case SMITHY -> "smithy";
+            case BARRACKS -> "armory";
+            case GUILD, TOWN_HALL -> "study";
+            case MARKET, STOREHOUSE -> "store";
+            case INN, FARM -> "pantry";
+            default -> "home";
+        };
     }
 
     /** The doorway in the front wall, with a door where the style is small enough to have one. */
@@ -243,22 +205,35 @@ final class ProceduralRooms {
     }
 
     /**
-     * A wheat field beside a farm: farmland watered from pools and wheat planted. Returns the crop positions.
+     * A wheat field beside a farm, {@code f} = {x0, z0, x1, z1}: a ditch down the middle, a border of logs and lamps so
+     * the wheat grows underground too. Returns the crop positions.
      */
-    static List<BlockPos> field(ServerLevel level, VillageStyle style, int x0, int z0, int x1, int z1, int y) {
+    static List<BlockPos> field(ServerLevel level, VillageStyle style, CavernLook look, int[] f, int y, net.minecraft.util.RandomSource random) {
+        int wetX = (f[0] + f[2]) / 2, wetZ = (f[1] + f[3]) / 2;
+        boolean alongX = f[2] - f[0] > f[3] - f[1];
         var crops = new ArrayList<BlockPos>();
-        for (int x = x0; x <= x1; x++) {
-            for (int z = z0; z <= z1; z++) {
-                boolean water = (x - x0) % 4 == 2 && (z - z0) % 4 == 2;
-                set(level, x, y - 2, z, style.foundation());
-                if (water) {
-                    set(level, x, y - 1, z, Blocks.WATER.defaultBlockState());
-                    set(level, x, y, z, Blocks.AIR.defaultBlockState());
+        for (int x = f[0] - 1; x <= f[2] + 1; x++) {
+            for (int z = f[1] - 1; z <= f[3] + 1; z++) {
+                boolean edge = x < f[0] || x > f[2] || z < f[1] || z > f[3];
+                if (edge) {
+                    // A low border of logs with a lamp in every corner and halfway.
+                    set(level, x, y - 1, z, look.post().defaultBlockState());
+                    boolean corner = (x < f[0] || x > f[2]) && (z < f[1] || z > f[3]);
+                    if (corner || (alongX ? x == wetX : z == wetZ)) {
+                        set(level, x, y, z, look.rail().defaultBlockState());
+                        set(level, x, y + 1, z, Blocks.LANTERN.defaultBlockState());
+                    }
                     continue;
                 }
-                set(level, x, y - 1, z, Blocks.FARMLAND.defaultBlockState()
-                        .setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7));
-                set(level, x, y, z, Blocks.WHEAT.defaultBlockState());
+                if (alongX ? z == wetZ : x == wetX) {
+                    boolean lit = Math.floorMod(alongX ? x - f[0] : z - f[1], 4) == 2;
+                    set(level, x, y - 2, z, style.foundation());
+                    set(level, x, y - 1, z, lit ? look.glow().defaultBlockState() : Blocks.WATER.defaultBlockState());
+                    continue;
+                }
+                set(level, x, y - 2, z, Blocks.DIRT.defaultBlockState());
+                set(level, x, y - 1, z, Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7));
+                set(level, x, y, z, Blocks.WHEAT.defaultBlockState().setValue(net.minecraft.world.level.block.CropBlock.AGE, random.nextInt(8)));
                 crops.add(new BlockPos(x, y, z));
             }
         }

@@ -150,11 +150,6 @@ public final class RpgCommands {
                                                     var c = settlement.center;
                                                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.built",
                                                             race.toString(), c.getX(), c.getY(), c.getZ()), true);
-                                                    // Development aid for screenshots of new villages: go there at once.
-                                                    if (System.getenv("MEDIEVALRPG_DEVVILLAGE") != null
-                                                            && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
-                                                        player.teleportTo(c.getX() + 0.5, c.getY(), c.getZ() + 0.5);
-                                                    }
                                                 }
                                             }));
                                     source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements.searching", race.toString()), false);

@@ -833,6 +833,21 @@ public final class StarterSettlement {
         return Settlements.get(level).at(village).map(Settlement::patrol).orElse(List.of());
     }
 
+    /** Chests and barrels of a template that hold nothing, or loot nobody defines, get what the trade of the house keeps. */
+    private static void stock(ServerLevel level, StructureTemplate template, TemplatePlacement placement, StructurePlaceSettings settings,
+                              StarterVillagePlan.Role role) {
+        for (var block : new Block[]{Blocks.CHEST, Blocks.BARREL}) {
+            for (var found : template.filterBlocks(placement.origin(), settings, block)) {
+                if (!(level.getBlockEntity(found.pos()) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity container)) continue;
+                var table = container.getLootTable();
+                boolean defined = table != null && level.getServer().reloadableRegistries().getLootTable(table)
+                        != net.minecraft.world.level.storage.loot.LootTable.EMPTY;
+                if (defined || table == null && !container.isEmpty()) continue;
+                ProceduralRooms.loot(level, found.pos(), Culture.Habitat.TOWNS, ProceduralRooms.lootKind(role), level.getRandom());
+            }
+        }
+    }
+
     private static void placeTemplate(ServerLevel level, BuildSite site, StarterVillagePlan.Plot plot, int y,
                                       StructureTemplate template) {
         var placement = TemplatePlacement.at(plot, y);
@@ -859,6 +874,7 @@ public final class StarterSettlement {
                 }
             }
         }
+        stock(level, template, placement, settings, plot.role());
         var definition = plot.template();
         if (definition.extraStation() != null) {
             place(level, placement.at(definition.assignment()), net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(definition.extraStation()));
