@@ -93,6 +93,16 @@ final class SkillText {
                     number(power(effect, player, "heal")), number(effect.value("radius")));
             case "buff" -> Component.translatable(KEY + "effect.buff", effectName(effect), number(effect.value("effect_seconds")),
                     number(effect.value("radius")));
+            case "robot_repair" -> Component.translatable(KEY + (effect.value("share") > 0 ? "effect.robot_repair_share" : "effect.robot_repair"),
+                    number(power(effect, player, "heal")), percent(effect.value("share")));
+            case "robot_pressure" -> Component.translatable(KEY + "effect.robot_pressure", number(effect.value("amount")));
+            case "robot_boost" -> Component.translatable(KEY + "effect.robot_boost." + effect.target().orElse(""),
+                    effect.target().filter("repair"::equals).isPresent() ? number(effect.value("amount")) : percent(effect.value("amount")),
+                    number(effect.value("seconds")));
+            case "robot_burst" -> Component.translatable(KEY + "effect.robot_burst", damage, number(effect.value("radius")));
+            case "robot_call" -> Component.translatable(KEY + "effect.robot_call");
+            case "robot_charge" -> Component.translatable(KEY + "effect.robot_charge", number(effect.value("distance")), damage);
+            case "robot_volley" -> Component.translatable(KEY + "effect.robot_volley", number(effect.value("shots")), damage);
             case "attribute" -> Component.translatable(KEY + "effect.attribute." + effect.target().orElse("").replace(':', '.'),
                     effect.value("multiply") > 0 ? percent(effect.value("amount")) : number(effect.value("amount")));
             case "bonus" -> Component.translatable(KEY + "bonus." + effect.target().orElse(""), percent(effect.value("amount")));

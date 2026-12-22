@@ -237,7 +237,7 @@ public final class SkillTests {
             if (effect.type().equals("attribute")) {
                 var attribute = ResourceLocation.tryParse(effect.target().orElseThrow());
                 check(attribute != null && BuiltInRegistries.ATTRIBUTE.containsKey(attribute), name + ": unknown attribute");
-            } else if (skill.active() && effect.target().isPresent()) {
+            } else if (skill.active() && effect.target().isPresent() && !effect.type().startsWith("robot_")) {
                 check(SkillService.mobEffect(effect.target().get()).isPresent(), name + ": unknown mob effect");
             }
             var objective = skill.quest().objective();
@@ -259,6 +259,8 @@ public final class SkillTests {
             for (var skill : catalog.of(archetype)) state = state.unlock(skill.id());
             player.setData(ModAttachments.SKILLS, state);
             skills.applyPassives(player);
+            // An engineer works on a robot: one with some damage and little steam, so that there is something to do.
+            var robot = archetype.getPath().equals("engineer") ? RobotTests.beside(helper, player) : null;
             for (var skill : catalog.of(archetype)) {
                 String name = skill.id().getPath();
                 if (skill.effect().type().equals("attribute")) {
@@ -270,6 +272,9 @@ public final class SkillTests {
                 }
                 if (!skill.active()) continue;
                 TestPlayers.moveTo(helper, player, 4, 2, 4);
+                if (robot != null) RobotTests.wearOut(robot, player);
+                // The whistle is for calling the robot from outside.
+                if (skill.effect().type().equals("robot_call")) player.stopRiding();
                 player.setYRot(0);
                 player.setXRot(0);
                 player.setData(ModAttachments.VITALS, rpg.medievalrpg.player.progression.Vitals.FULL);
@@ -285,6 +290,7 @@ public final class SkillTests {
                 check(skills.use(player, 0), name + " did not take effect");
                 zombie.discard();
             }
+            if (robot != null) robot.discard();
             TestPlayers.leave(player);
         }
         helper.succeed();

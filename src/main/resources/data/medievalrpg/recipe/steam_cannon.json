@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "isi",
+    "ipi",
+    "gbg"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "p": {
+      "item": "minecraft:piston"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:steam_cannon",
+    "count": 1
+  }
+}

@@ -384,7 +384,12 @@ public final class RoyalTests {
             var target = EntityType.ZOMBIE.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(6, 2, 4)), MobSpawnType.COMMAND);
             target.setNoAi(true);
             target.setBaby(false);
+            var robot = archetype.getPath().equals("engineer") ? rpg.medievalrpg.gametest.RobotTests.beside(helper, player) : null;
             check(Medievalrpg.skills().use(player, SkillState.ULTIMATE), skill.id() + " did not work");
+            if (robot != null) {
+                check(!robot.wrecked(), "the ultimate of the engineers did not mend the wreck");
+                robot.discard();
+            }
             for (var effect : skill.extra()) {
                 effect.target().filter(name -> effect.type().equals("buff")).flatMap(SkillService::mobEffect)
                         .ifPresent(holder -> check(player.hasEffect(holder), skill.id() + " did not give " + holder.key().location()));
