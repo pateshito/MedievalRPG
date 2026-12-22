@@ -26,18 +26,37 @@ public final class StrongholdPreview {
         var out = new File(args.length > 0 ? args[0] : "build/stronghold-preview");
         out.mkdirs();
         String[] plans = args.length > 1 ? java.util.Arrays.copyOfRange(args, 1, args.length) : new String[] {"orc", "goblin", "dark_elf", "troll", "fortress"};
-        java.util.Arrays.stream(plans).parallel().forEach(plan -> {
+        if (plans[0].startsWith("check")) {
+            // "check300" looks for faults in the fortresses of so many seeds, without drawing them.
+            var faults = java.util.stream.LongStream.range(0, Long.parseLong(plans[0].substring(5))).parallel().boxed().flatMap(seed -> {
+                try {
+                    var b = StrongholdPlans.draw(new StrongholdPlans.Key(StrongholdPlans.FORTRESS, seed));
+                    var found = new java.util.ArrayList<>(StrongholdChecks.problems(b));
+                    if (b.posts.size() < 120 || b.posts.size() > 200 || b.chests.size() < 40) found.add(b.posts.size() + " posts and " + b.chests.size() + " chests");
+                    return found.stream().map(problem -> seed + ": " + problem);
+                } catch (RuntimeException problem) {
+                    return java.util.stream.Stream.of(seed + ": " + problem);
+                }
+            }).toList();
+            System.out.println(faults.size() + " faults");
+            faults.stream().limit(40).forEach(System.out::println);
+            return;
+        }
+        java.util.Arrays.stream(plans).parallel().forEach(name -> {
+            // "fortress:133" draws the one of that seed.
+            String plan = name.split(":")[0];
+            long seed = name.contains(":") ? Long.parseLong(name.split(":")[1]) : 5;
             // This seed leaves the gate to the south.
             long start = System.nanoTime();
-            var b = StrongholdPlans.draw(new StrongholdPlans.Key(plan, 5));
-            var report = new StringBuilder(String.format("%s: %d ms, height %d..%d, %d posts, %d chests%n", plan, (System.nanoTime() - start) / 1_000_000,
+            var b = StrongholdPlans.draw(new StrongholdPlans.Key(plan, seed));
+            var report = new StringBuilder(String.format("%s: %d ms, height %d..%d, %d posts, %d chests%n", name, (System.nanoTime() - start) / 1_000_000,
                     b.bottom, b.top, b.posts.size(), b.chests.size()));
             for (var problem : StrongholdChecks.problems(b)) report.append("  ").append(problem).append('\n');
             System.out.print(report);
             int scale = plan.equals("fortress") ? 5 : 12;
-            write(view(b, scale, false), new File(out, plan + ".png"));
-            write(view(b, scale, true), new File(out, plan + "-cut.png"));
-            write(top(b, plan.equals("fortress") ? 5 : 14), new File(out, plan + "-top.png"));
+            write(view(b, scale, false), new File(out, name.replace(':', '-') + ".png"));
+            write(view(b, scale, true), new File(out, name.replace(':', '-') + "-cut.png"));
+            write(top(b, plan.equals("fortress") ? 5 : 14), new File(out, name.replace(':', '-') + "-top.png"));
         });
     }
 

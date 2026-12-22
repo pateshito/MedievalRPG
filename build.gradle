@@ -280,7 +280,7 @@ tasks.register('strongholdPreview', JavaExec) {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     systemProperty 'java.awt.headless', 'true'
     args layout.buildDirectory.dir('stronghold-preview').get().asFile.path
-    if (project.hasProperty('plan')) args project.property('plan')
+    if (project.hasProperty('plan')) args project.property('plan').toString().split(',')
 }
 
 tasks.named('check') {

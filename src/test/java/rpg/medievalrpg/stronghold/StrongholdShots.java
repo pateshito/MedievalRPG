@@ -28,9 +28,9 @@ import java.util.concurrent.CompletableFuture;
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class StrongholdShots {
     private static final int[][] FORT = {{0, 16, 66, 0, 8, 0}, {46, 38, 46, 0, 6, 0}, {-46, 30, -46, 0, 6, 0}, {0, 4, 22, 0, 6, -8}, {12, 12, 12, -4, 4, -8}};
-    private static final int[][] FORTRESS = {{0, 50, 185, 0, 30, 0}, {120, 100, 120, 0, 20, 0}, {-130, 90, -110, 0, 20, 0}, {0, 4, 128, 0, 12, 100}, {20, 30, 85, 55, 5, 45},
-            {-15, 32, 88, -50, 8, 45}, {-14, 36, -88, -50, 12, -45}, {14, 34, -88, 52, 4, -45}, {0, 6, 36, 0, 40, 0}, {0, 7, 13, 0, 5, -16}, {6, 6, -4, 0, 5, -15},
-            {12, 21, 12, -8, 18, -8}, {12, 31, 12, -8, 28, -8}, {12, 42, 12, -4, 39, -14}, {0, -9, 12, 0, -12, 17}, {12, -9, 0, -8, -11, 0}, {0, 100, 70, 0, 88, 0}};
+    private static final int[][] FORTRESS = {{0, 40, 175, 0, 25, 0}, {120, 100, 120, 0, 20, 0}, {-110, 90, -120, 0, 20, 0}, {0, 4, 128, 0, 12, 100}, {10, 34, 88, 60, 3, 45},
+            {-10, 34, 88, -60, 3, 45}, {-10, 34, -88, -60, 3, -45}, {10, 34, -88, 60, 3, -45}, {0, 3, 88, 0, 14, 40}, {86, 3, 0, 40, 10, 0}, {-86, 3, 0, -40, 10, 0},
+            {30, 3, 62, 70, 6, 40}, {-30, 3, 62, -70, 6, 40}, {-62, 3, -30, -40, 6, -70}, {62, 3, -30, 40, 6, -70}, {0, 6, 36, 0, 40, 0}, {0, 100, 70, 0, 88, 0}};
     private static final List<String> QUEUE = new ArrayList<>();
     private static CompletableFuture<StrongholdPiece> search;
     private static StrongholdPiece piece;
@@ -65,7 +65,10 @@ final class StrongholdShots {
             since = 0;
             piece = null;
             var level = minecraft.getSingleplayerServer().overworld();
-            if (!plan.equals("troops")) search = CompletableFuture.supplyAsync(() -> find(level, plan));
+            // "fortress:1" is the second nearest one.
+            int skip = plan.contains(":") ? Integer.parseInt(plan.split(":")[1]) : 0;
+            String kind = plan.split(":")[0];
+            if (!plan.equals("troops")) search = CompletableFuture.supplyAsync(() -> find(level, kind, skip));
         }
         since++;
         if (plan.equals("troops")) {
@@ -78,8 +81,8 @@ final class StrongholdShots {
             LogUtils.getLogger().info("Shots of {} at {}", plan, piece.centre());
             since = 0;
         }
-        int[][] views = plan.equals("fortress") ? FORTRESS : FORT;
-        int first = plan.equals("fortress") ? 500 : 160, each = 40, step = (since - first) / each;
+        int[][] views = plan.startsWith("fortress") ? FORTRESS : FORT;
+        int first = plan.startsWith("fortress") ? 500 : 160, each = 40, step = (since - first) / each;
         if (since == 1) view(minecraft, views[0]);
         if (since < first) return;
         if (step >= views.length) {
@@ -87,7 +90,7 @@ final class StrongholdShots {
             return;
         }
         if ((since - first) % each == 0) view(minecraft, views[step]);
-        if ((since - first) % each == each - 2) Screenshot.grab(minecraft.gameDirectory, "hold_" + plan + "_" + step + ".png", minecraft.getMainRenderTarget(), said -> {});
+        if ((since - first) % each == each - 2) Screenshot.grab(minecraft.gameDirectory, "hold_" + plan.replace(':', '-') + "_" + step + ".png", minecraft.getMainRenderTarget(), said -> {});
     }
 
     private static void view(Minecraft minecraft, int[] view) {
@@ -99,7 +102,7 @@ final class StrongholdShots {
                 Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));
     }
 
-    private static StrongholdPiece find(ServerLevel level, String plan) {
+    private static StrongholdPiece find(ServerLevel level, String plan, int skip) {
         for (var set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
             if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)
                     || set.structures().stream().noneMatch(entry -> entry.structure().value() instanceof StrongholdStructure one && one.plan().equals(plan))) continue;
@@ -114,7 +117,7 @@ final class StrongholdShots {
                     if (((StrongholdStructure) structure).plan().equals(plan) && structure.findValidGenerationPoint(context).isPresent()) {
                         // Another of the set may have been drawn for this place.
                         var piece = piece(level, at, plan);
-                        if (piece != null) return piece;
+                        if (piece != null && skip-- == 0) return piece;
                     }
                 }
             }
