@@ -73,7 +73,7 @@ public final class WorldVillages {
                         continue;
                     }
                     cell = key;
-                    search = new ProceduralSettlement.Search(spot, culture, ProceduralSettlement.Size.WORLD, SEARCH_RANGE);
+                    search = new ProceduralSettlement.Search(spot, culture, ProceduralSettlement.Size.WORLD, SEARCH_RANGE, false);
                     return;
                 }
             }

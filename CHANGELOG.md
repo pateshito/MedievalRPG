@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Las aldeas iniciales aparecen siempre que hay sitio
+
+- **La aldea de los gigantes** podía tardar minutos y no aparecer: solo valían las cimas de más de 150 bloques que cayeran justo en una rejilla de 64. Ahora la búsqueda sube por la ladera hasta la cima y prefiere las anchas.
+- **Búsqueda más rápida:** los sitios se juzgan en varios hilos, sin frenar el servidor.
+- **Segunda opción:** si no hay un sitio ideal para la raza en todo el radio, la aldea inicial y la del comando usan el mejor de los demás (una montaña más baja, otro bioma) en vez de rendirse.
+- **Aldeas separadas:** una aldea nueva no se construye a menos de 240 bloques del centro de otra.
+
 ## Rendimiento: informe del commit 7c6700a
 
 - **Editor de personajes:** al arrastrar un color ya no se crea una textura por cada paso. Las vistas previas repintan las mismas, y solo la parte que cambia. Tras cinco arrastres hay 20 texturas (5 MiB) en vez de 3240 (810 MiB). Las imágenes son idénticas.

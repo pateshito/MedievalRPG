@@ -104,7 +104,7 @@ public final class StarterSettlement {
         var level = event.getServer().overworld();
         if (requested == null && !REQUESTS.isEmpty()) {
             request = REQUESTS.poll();
-            requested = new ProceduralSettlement.Search(request.origin(), Culture.of(request.race()), request.size(), 2048);
+            requested = new ProceduralSettlement.Search(request.origin(), Culture.of(request.race()), request.size(), 2048, true);
         }
         if (requested != null && requested.advance(level, villagers)) {
             request.reply().accept(requested.result());
@@ -124,7 +124,7 @@ public final class StarterSettlement {
                         search = new SiteSearch(level.getSharedSpawnPos(), race);
                     } else {
                         procedural = new ProceduralSettlement.Search(level.getSharedSpawnPos(), culture,
-                                ProceduralSettlement.Size.STARTER, STARTER_RANGE);
+                                ProceduralSettlement.Size.STARTER, STARTER_RANGE, true);
                     }
                     break;
                 }
@@ -399,6 +399,10 @@ public final class StarterSettlement {
                 return true;
             }
             var candidate = candidates.get(attempted);
+            if (planning == null && tickets.isEmpty() && beside(level, candidate.x(), candidate.z())) {
+                attempted++;
+                return false;
+            }
             var chunks = level.getChunkSource();
             if (tickets.isEmpty()) {
                 int x = candidate.x(), z = candidate.z();
@@ -460,6 +464,12 @@ public final class StarterSettlement {
             tickets = List.of();
         }
 
+        /** Whether the village of another race already stands there. */
+        private static boolean beside(ServerLevel level, int x, int z) {
+            return Settlements.get(level).all().stream().anyMatch(other ->
+                    Math.hypot(other.center.getX() - x, other.center.getZ() - z) < ProceduralSettlement.Search.CLEAR);
+        }
+
         private void score(ServerLevel level, int dx, int dz) {
             int spacing = switch (band) {
                 case 1 -> 48;
@@ -468,7 +478,7 @@ public final class StarterSettlement {
             };
             if (band == 4 && Math.max(Math.abs(dx), Math.abs(dz)) <= 2) return;
             int x = origin.getX() + dx * spacing, z = origin.getZ() + dz * spacing;
-            if (tried.contains(ChunkPos.asLong(x, z))) return;
+            if (tried.contains(ChunkPos.asLong(x, z)) || beside(level, x, z)) return;
             var generator = level.getChunkSource().getGenerator();
             int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
             int submerged = 0;

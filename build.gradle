@@ -75,7 +75,7 @@ neoForge {
         // A dedicated server in its own folder (run-trial), to try world generation without touching run/world.
         trialServer {
             server()
-            gameDirectory = project.file('run-trial')
+            gameDirectory = project.file(project.findProperty('trialDir') ?: 'run-trial')
             programArgument '--nogui'
         }
 

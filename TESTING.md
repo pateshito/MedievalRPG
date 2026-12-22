@@ -552,6 +552,8 @@ Hay tres medidores más, también de prueba:
 - `MEDIEVALRPG_DEVSIDES=1` (cliente, en un mundo con capital): compara píxel a píxel la imagen con y sin los lados ocultos en 16 vistas y cronometra el dibujo de entidades alternando un fotograma de cada.
 - `MEDIEVALRPG_BENCH_VILLAGES=etiqueta` (`runTrialServer`): construye una aldea por raza y la capital y escribe en `villages_{etiqueta}.txt` una huella de sus bloques y la duración de los ticks. El terreno natural no se decora igual dos veces: para comparar huellas, genera antes el mundo con `MEDIEVALRPG_BENCH_LAND=x,z;x,z…` y usa una copia en cada versión.
 
+Con `MEDIEVALRPG_BENCH_STARTERS=giant,elf…`, además de la etiqueta, el servidor prepara las aldeas iniciales de esas razas por el mismo camino que un personaje nuevo. `-PtrialDir=carpeta` usa otra carpeta de servidor, para probar cada semilla en la suya. Probado con las ocho razas en las semillas 11, 22, 33 y 6504: las 32 aldeas se crean. El gigante tarda entre 20 y 90 segundos con varios servidores a la vez; casi todo es generar terreno.
+
 ### Resultados del informe del commit 7c6700a
 
 En un Ryzen 7 5700G con una RX 580, no en el equipo del informe. Había otros programas abiertos y los fps variaron hasta el doble entre ejecuciones iguales, así que solo valen las comparaciones alternadas o hechas en la misma partida.

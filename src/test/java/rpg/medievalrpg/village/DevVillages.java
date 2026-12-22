@@ -27,11 +27,14 @@ import java.util.TreeSet;
  * before and after a change that should not alter it) and how long the ticks took while it was looked for and built.
  * Natural land is not decorated the same way twice, so both runs need a copy of the same world: with
  * MEDIEVALRPG_BENCH_LAND=x,z;x,z... the server only generates the land around those places, and stops.
+ * With MEDIEVALRPG_BENCH_STARTERS=race,race... it builds those races' starting villages instead, each from the world spawn as a
+ * new character's would be.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID)
 public final class DevVillages {
     private static final String LABEL = System.getenv("MEDIEVALRPG_BENCH_VILLAGES");
     private static final String LAND = System.getenv("MEDIEVALRPG_BENCH_LAND");
+    private static final String STARTERS = System.getenv("MEDIEVALRPG_BENCH_STARTERS");
     private static final int APART = 3_000;
     private static final ArrayDeque<String> LEFT = new ArrayDeque<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -41,7 +44,7 @@ public final class DevVillages {
     private static Settlement built;
     private static boolean answered;
     private static int trip, wait = 100;
-    private static long started;
+    private static long started, began;
 
     private DevVillages() {}
 
@@ -62,6 +65,10 @@ public final class DevVillages {
         var level = event.getServer().overworld();
         if (wait > 0) {
             if (--wait == 0 && REPORT.isEmpty() && LEFT.isEmpty()) {
+                if (STARTERS != null) {
+                    for (var race : STARTERS.split(",")) LEFT.add("medievalrpg:" + race);
+                    return;
+                }
                 new TreeSet<>(Culture.all().keySet()).forEach(race -> LEFT.add(race.toString()));
                 LEFT.add("capital");
             }
@@ -77,17 +84,26 @@ public final class DevVillages {
             now = LEFT.poll();
             answered = false;
             TICKS.clear();
+            began = System.nanoTime();
             var origin = new BlockPos(trip++ * APART, 0, 0);
+            if (STARTERS != null) {
+                StarterSettlement.requestStarter(level, net.minecraft.resources.ResourceLocation.parse(now));
+                return;
+            }
             if (now.equals("capital")) Capital.request(origin, DevVillages::answer);
             else StarterSettlement.request(new StarterSettlement.Request(origin, net.minecraft.resources.ResourceLocation.parse(now),
                     ProceduralSettlement.Size.WORLD, DevVillages::answer));
             return;
         }
         TICKS.add(ms);
+        if (STARTERS != null) {
+            var race = net.minecraft.resources.ResourceLocation.parse(now);
+            if (!StarterSettlement.preparing(level, race)) answer(Settlements.get(level).starter(race).orElse(null));
+        }
         if (!answered) return;
         var sorted = TICKS.stream().sorted().toList();
-        REPORT.add(built == null ? now + " none" : "%s at %s hash %016x residents %d | ticks %d, over 50 ms %d, worst %.0f ms".formatted(now,
-                built.center.toShortString(), hash(level, built), built.inhabitants, sorted.size(),
+        REPORT.add(built == null ? "%s none after %.1f s".formatted(now, (System.nanoTime() - began) / 1e9) : "%s at %s hash %016x residents %d in %.1f s | ticks %d, over 50 ms %d, worst %.0f ms".formatted(now,
+                built.center.toShortString(), hash(level, built), built.inhabitants, (System.nanoTime() - began) / 1e9, sorted.size(),
                 sorted.stream().filter(t -> t > 50).count(), sorted.getLast()));
         LogUtils.getLogger().info("VILLAGES {}", REPORT.getLast());
         now = null;
