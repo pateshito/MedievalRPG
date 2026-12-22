@@ -52,7 +52,7 @@ public final class NoPlainVillagersTests {
                 registries.lookupOrThrow(Registries.STRUCTURE_SET));
         helper.assertTrue(state.possibleStructureSets().stream().noneMatch(set -> set.value().structures().stream()
                 .anyMatch(entry -> NaturalVillages.is(entry.structure()))), "a world still counts a village among its structures");
-        helper.assertTrue(state.possibleStructureSets().stream().anyMatch(set -> set.is(ResourceLocation.parse("minecraft:pillager_outposts"))),
+        helper.assertTrue(state.possibleStructureSets().stream().anyMatch(set -> set.is(ResourceLocation.parse("minecraft:desert_pyramids"))),
                 "the other structures went too");
         helper.succeed();
     }

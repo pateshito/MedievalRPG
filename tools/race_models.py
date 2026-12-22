@@ -1,4 +1,5 @@
-"""Low-poly models of the eight races, for villagers and players, man and woman, with every look a player can choose.
+"""Low-poly models of the eight races, for villagers and players, man and woman, with every look a player can choose,
+and of the trolls of the evil strongholds, which nobody can play.
 
 Each model is boxes on the bones of a humanoid (head, body, arms, legs) plus pieces hung on them: ears, noses, tusks,
 tails, and every optional piece of the look as a group of bones the game shows or hides:
@@ -213,7 +214,7 @@ def toe(s, paint, material, part, *, layer=False):
     if material == 'paw':
         paint[part] = Spec(bands=['F', 'O', 'O'], front=grid('FoFo', 'ofOf', 'nOnO'), top='F', bottom='O')
     elif material == 'bare':
-        paint[part] = Spec(bands=['s', 'S'], front=grid('ssS', 'nSn'), top='s', bottom='S')
+        paint[part] = Spec(bands=['s', 'S'], front=grid('ssS', 'nSn') if w < 5 else grid('sssss', 'SsSsS', 'nSnSn'), top='s', bottom='S')
     else:
         rim, face, sole = {'plate': ('i', 'M', 'N'), 'fur': ('f', 'F', 'O'), 'hide': ('L', 'K', 'V')}[material]
         paint[part] = Spec(bands=[face] * (rise - 1) + [sole], top=[rim * w] + [face * w] * (depth - 1),
@@ -2707,10 +2708,11 @@ def portrait_noses(s, paint, race, female):
                   (1.85, 1.8, 1.37, -5), None],
         'giant': [None, (1.84, 1.34, .93, 0), (2.44, 1.27, 1.05, 0), (1.88, 1.88, 1.45, -6)],
         'orc': [None, (2.85, 1.06, 1.13, 0), (2.26, 1.56, 1.56, -5)],
+        'troll': [(2.7, 2.4, 3.3, 24), (2.2, 2.9, 3.6, 31), (3.1, 2.1, 2.9, 15)],
         'goblin': [(1.93, 1.51, 2.26, 5), (1.64, 1.54, 3.53, 9), (2.6, 1.49, 2.15, 4), (1.56, 1.13, 1.46, 4)],
     }
     _, hh, hd = s['head']
-    tip = {'goblin': 6.04, 'dwarf': 6.56, 'orc': 6.17}.get(race, 5.93)
+    tip = {'troll': 5.6, 'goblin': 6.04, 'dwarf': 6.56, 'orc': 6.17}.get(race, 5.93)
     for bone in s['bones']:
         if not bone.name.endswith('_nose'):
             continue
@@ -2760,7 +2762,7 @@ def portrait_ears(s, paint, race):
                 continue
             w, h, d = box.w, box.h, box.d
             bone.boxes[0] = detailed_box(box.x, box.y, box.z, w, h, d, part, 2)
-            if race == 'goblin':
+            if race in ('goblin', 'troll'):
                 mid = [';' * (w + 2), 's' + 'r' * w + 's'] + ['s' + 'l' * w + ':'] * (h - 2)
                 mid += [':' + 'r' * w + ':', 'S' * (w + 2)]
                 paint[part] = Spec(front=mid, bands=['s'] * h + [':', 'S'], top=';', bottom='S')
@@ -2827,8 +2829,8 @@ def finish_portrait(s, paint, race, sex, face):
     if race == 'dwarf' and sex == 'female':
         return  # The reference portrait already has a high-resolution head, nose and ears.
     female = sex == 'female'
-    portrait_stamps(race, female, face, *s['head'][:2])
-    portrait_head(s, paint, race, female)
+    portrait_stamps(KIN.get(race, race), female, face, *s['head'][:2])
+    portrait_head(s, paint, KIN.get(race, race), female)
     portrait_ears(s, paint, race)
     if race == 'beastfolk':
         animal_features(s, paint, female)
@@ -3177,6 +3179,45 @@ def giant(sex):
     return s, paint, face
 
 
+def troll(sex):
+    """Hunched, with arms down to the knees, a great drooping nose, tusks and stones growing out of the back."""
+    female = sex == 'female'
+    s = humanoid((8, 8, 8), (12, 13, 7), (5, 17, 5), (5, 11, 6), reach=3.1, drop=2.6, stance=3.1)
+    paint = {}
+    face = Face(8, 8, eye=4, brow=3, mouth=6)
+    paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
+    grooming(s, paint, face, KIN['troll'], female)
+    nose_library(s, paint, face, [(3, 3, 3, 14), (2, 4, 3, 20), (4, 2, 3, 6)])
+    ear_choices(s, [lambda n: goblin_ears(s, paint, n, 5, 3), lambda n: goblin_ears(s, paint, n, 7, 4, droop=8)])
+    jaw(s, 8, 3, 1, 6)
+    paint['jaw'] = Spec(bands=['s', 'S', 'X'], front=grid('SmmmmmmS', 'sSSssSSs', 'XSSSSSSX'), top='s', bottom='X')
+    tusks(s, 2.9, 3 if not female else 2, 7, 1.3)
+    paint['tusk'] = Spec(bands=['t', 'B', 'a'], top='t', bottom='a')
+    # Stones and moss down the bent back; they show through whatever the troll wears.
+    for n, (x, y, w, h, d, turn) in enumerate(((-2.6, 1.6, 4, 4, 3, 17), (2.7, 2.9, 4, 3, 3, -14), (-.4, 6.1, 5, 4, 2, 5))):
+        add(s, Bone('stone_%d' % n, (x, y, 3.1), [Box(-w / 2, -h / 2, 0, w, h, d, 'stone_%d' % n)], deg(-13, turn / 2, turn), 'body'))
+        paint['stone_%d' % n] = Spec(bands=['Q', 'M'] + ['M', 'N', 'N'][:h - 2], top='Q', bottom='N',
+                                     back=[('QqQMQ' if j == 0 else 'MqMNM' if j == 1 else 'NMMNM')[:w] for j in range(h)])
+    belt(s, 10)
+    skirt(s, 12, 4, 'kilt', flare=1)
+    paint['belt'] = Spec(bands=['R', 'K'], front=sym('RKRtBt', 'KRKBtB', w=12), top='K', bottom='V')
+    paint['kilt'] = Spec(bands=['F', 'F', 'O', 'O'], front=sym('FOFFLKL', 'OFFFKLK', 'FOFOLKK', 'O.O.KVK', w=14),
+                         back=sym('FFOFFOF', 'OFFFOFF', 'FOOFOFO', '.O.OO.O', w=14), top='F', bottom='O')
+    chest = ['SSssss', 'Ssssss', 'sSs;;s', 'ssSSSS', 'ss;;;;', 'sS;;;;', 'sSSSSS', 'ss;;;s', 'Sss;;;', 'KKKKKK', 'KKKKKK', 'SSSSSS', 'SSSSSS']
+    if female:
+        chest[1:6] = ['vLssss', 'KvLLLL', 'LLvLvL', 'KLLKLK', 'VKVVKV']
+    paint['body'] = Spec(bands=['s'] * 13, front=sym(*chest, w=12),
+                         back=sym('SSSssX', 'sSsssX', 'ssSssX', 'sssSsX', 'sssSsX', 'ssSssX', 'sSsssX', 'sssssX', 'ssssss',
+                                  'KKKKKK', 'KKKKKK', 'SSSSSS', 'SSSSSS', w=12), top='s')
+    paint['arm'] = Spec(bands=['S', 's', 's', 's', 'S', 's', 's', 'X', 's', 's', 's', 'R', 'K', 'R', 's', 's', 'S'], bottom='S')
+    paint['leg'] = Spec(bands=['s', 's', 's', 'S', 's', 's', 'S', 's', 's', 's', 'S'], bottom='S')
+    pauldrons(s, sides=('left',), grow=2, height=4)
+    paint['pauldron'] = Spec(bands=['t', 'B', 'L', 'V'], top='B', bottom='V', front=grid('tBtBtBt', 'BaBaBaB', 'LKvLvKL', 'V.V.V.V'))
+    s['bones'][-1].rotation = deg(0, 0, 10)
+    arm_guards(s, paint, ['K', 'R', 'K', 'V'], 9.2, part='hide')
+    return s, paint, face
+
+
 BUILDERS = {
     'human': human,
     'elf': lambda sex: elf(sex),
@@ -3186,7 +3227,10 @@ BUILDERS = {
     'orc': orc,
     'beastfolk': beastfolk,
     'giant': giant,
+    'troll': troll,
 }
+# A people that shares the hair, clothes and proportions of another.
+KIN = {'troll': 'giant'}
 
 # =====================================================================================================================
 # Palettes: two looks per race and sex. Keys not given fall back to DEFAULTS; colours are hex.
@@ -3259,6 +3303,12 @@ PALETTES = {
         'female': [palette(skin='#d8b898', hair='#e8e2d4', eye='#3a6a9a', cloth='#4a5a7a', cloth2='#4a4438', trim='#d8c08a', leather='#5a4030', fur='#ece6da', fur_light='#fbf8f0', gold='#d8c08a', gem='#5ab0e0'),
                    palette(skin='#b49880', hair='#9a6a3a', eye='#4a6a4a', cloth='#6a3a3a', cloth2='#4a4038', trim='#c8a85a', leather='#4a3528', fur='#8a6a4a', fur_light='#c0a07a', gold='#c8a85a', gem='#e06a4a')],
     },
+    'troll': {
+        'male': [palette(skin='#6f8578', hair='#2e3a2c', eye='#e8b030', sclera='#d8cf9a', cloth='#4a4436', cloth2='#3a3428', trim='#8a7a52', leather='#54402c',
+                         fur='#5c4c3a', fur_light='#8f8068', metal='#7d817a', cloak='#5c7a3c', mouth='#2c2a24')],
+        'female': [palette(skin='#7d8f7c', hair='#4a3a2a', eye='#e8b030', sclera='#d8cf9a', cloth='#4a4436', cloth2='#3a3428', trim='#8a7a52', leather='#54402c',
+                           fur='#5c4c3a', fur_light='#8f8068', metal='#7d817a', cloak='#5c7a3c', mouth='#2c2a24')],
+    },
 }
 
 # =====================================================================================================================
@@ -3319,6 +3369,8 @@ DEFAULT_LOOKS = {
                   'female': dict(colours=(1, 1, 0, 3, 0, 0), style='short', accessory='earrings')},
     'giant': {'male': dict(colours=(0, 0, 0, 5, 6, 0), style='short', beard='long', brows='thick'),
               'female': dict(colours=(1, 1, 0, 0, 6, 0), style='braids', mouth='lips', marks='blush')},
+    'troll': {'male': dict(colours=(0, 0, 0, 6, 4, 0), style='mohawk', eyes='glow', brows='angry'),
+              'female': dict(colours=(1, 1, 0, 6, 4, 0), style='dreads', eyes='glow', brows='angry')},
 }
 
 
@@ -3352,7 +3404,7 @@ def portrait_presets(race, sex):
     else:
         calm, brave, happy, mystic, scar = {
             'human': (3, 4, 1, 0, 5), 'elf': (1, 3, 0, 1, 2), 'dark_elf': (0, 2, 1, 0, 3),
-            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3)
+            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3), 'troll': (1, 2, 0, 1, 2)
         }[race]
         female = sex == 'female'
         variants = (preset('clear', 'soft', calm, 'gentle', 'sun_kissed' if female else 'freckles'),
@@ -3884,16 +3936,17 @@ def sheet(rows, background=BACKGROUND):
 
 def build(race, sex):
     s, paint, face = BUILDERS[race](sex)
+    kin = KIN.get(race, race)
     finish_portrait(s, paint, race, sex, face)
     s['elf_circlet'] = race in ('elf', 'dark_elf')
     s['face_eye'] = face.eye
-    material = {'beastfolk': 'paw', 'goblin': 'bare', 'dwarf': 'plate', 'giant': 'fur'}.get(race, 'hide')
+    material = {'beastfolk': 'paw', 'goblin': 'bare', 'dwarf': 'plate', 'giant': 'fur', 'troll': 'bare'}.get(race, 'hide')
     toe(s, paint, material, 'toe')
     tag_existing(s, 'outfit', EVERYDAY)
     if sex == 'female':
-        s['fitted'] = FITTED_CUTS[race]
-    outfit_library(s, paint, race)
-    articulate(s, paint, race)
+        s['fitted'] = FITTED_CUTS[kin]
+    outfit_library(s, paint, kin)
+    articulate(s, paint, kin)
     share_clothing(s, paint)
     accessory_library(s, paint, face)
     model = Model('%s_%s' % (race, sex), s, paint, face)

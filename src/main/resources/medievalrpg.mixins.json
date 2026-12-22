@@ -18,6 +18,8 @@
     "NearestBedSensorMixin",
     "MoveToTargetSinkMixin",
     "VillagerThoughtMixin",
+    "ReplacedSetsMixin",
+    "ReplacedGenerationMixin",
     "VillageSetsMixin",
     "VillageGenerationMixin"
   ],

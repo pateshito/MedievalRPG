@@ -20,7 +20,8 @@ final class RaceMotion {
         GOBLIN      (1.58F, .76F, 1.22F,.169F, .072F, .75F, .172F, .084F, .148F),
         ORC         ( .93F, .78F, .89F, .130F, .123F, .87F, .202F, .079F, .085F),
         GIANT       ( .70F, .80F, .71F, .043F, .083F, .67F, .104F, .065F, .054F),
-        BEASTFOLK   (1.07F, .74F, 1.18F,.123F, .066F, .76F, .160F, .060F, .116F);
+        BEASTFOLK   (1.07F, .74F, 1.18F,.123F, .066F, .76F, .160F, .060F, .116F),
+        TROLL       ( .74F, .80F, .72F, .165F, .120F, .92F, .190F, .092F, .058F);
 
         final float cadence, stride, lift, lean, stance, arc, twist, roll, breath;
 
@@ -133,13 +134,13 @@ final class RaceMotion {
         float spring = switch (gait) {
             case BEASTFOLK -> .25F + .34F * run;
             case GOBLIN -> .35F;
-            case DWARF, GIANT -> 0;
+            case DWARF, GIANT, TROLL -> 0;
             default -> .05F;
         };
         float bend = (model.crouching ? .41F : 0) + (stance == Stance.ASSASSIN ? .18F : 0)
                 + switch (gait) {
                     case GOBLIN, BEASTFOLK -> .23F;
-                    case DARK_ELF -> .14F;
+                    case DARK_ELF, TROLL -> .14F;
                     case ORC, DWARF -> .10F;
                     default -> .025F;
                 };
@@ -149,7 +150,7 @@ final class RaceMotion {
         step(model.leftLeg, model.leftKnee, -stride * path, bend, -kneeLift * lift, -spread);
 
         // Anchor the lower of the two soles to the floor. Recoil is strongest on heavy frames.
-        float impact = gait == Gait.DWARF || gait == Gait.ORC || gait == Gait.GIANT ? .27F : .09F;
+        float impact = gait == Gait.DWARF || gait == Gait.ORC || gait == Gait.GIANT || gait == Gait.TROLL ? .27F : .09F;
         float ground = Math.max(sole(model.rightLeg, model.rightKnee), sole(model.leftLeg, model.leftKnee));
         float drop = 24 - ground + speed * (impact * path * lift - spring * (1 - load));
         float shift = speed * lift * (.16F + gait.roll * 4) * balance * width;
@@ -227,13 +228,20 @@ final class RaceMotion {
                 lean += .066F * speed * (2 * load - 1);
                 guard = .24F;
             }
+            case TROLL -> {
+                head.xRot -= .12F - .03F * breath;
+                head.zRot += .05F * idle * wave;
+                roll += .04F * idle * wave;
+                lean += .03F * breath;
+                guard = .10F;
+            }
         }
         if (stance == Stance.RANGER || stance == Stance.ARCHER) head.yRot += hand * .105F * idle * wave;
         if (stance == Stance.DRUID) roll += .048F * idle * wave;
         if (model.crouching) lean *= .38F;
         float inhale = breath * (.15F + gait.roll) * (1 - .72F * speed);
         torso(lean - .059F * inhale, turn, roll, inhale);
-        float pendulum = drive + sway * (gait == Gait.GIANT ? .37F : .10F);
+        float pendulum = drive + sway * (gait == Gait.GIANT || gait == Gait.TROLL ? .37F : .10F);
         float swingArm = pendulum * gait.arc * (stance.freedom + (1 - stance.freedom) * run) * reach;
         float flex = guard + .12F + .35F * speed + .27F * run;
         arm(model.rightArm, model.rightElbow, 1, hand > 0, swingArm, flex, speed, breath, idle);

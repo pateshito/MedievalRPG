@@ -581,3 +581,17 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 `./gradlew --offline build` termina bien y `./gradlew --offline runGameTestServer` pasa los 99 casos obligatorios. Los nuevos están en `src/test/java/rpg/medievalrpg/npc/NoPlainVillagersTests.java`: ninguna aldea entre las estructuras del mundo, aldeanos sin identidad rechazados y aldeanos zombis sin cura.
 
 Además se comparó un mundo nuevo con la misma semilla (`medievalrpg-trial`) en un servidor dedicado. Antes había aldeas de Towns and Towers en (2960, 544) y (-496, -3136), con 12 y 11 aldeanos. Con el cambio no hay ninguna aldea ni aldeano en esos sitios, `/locate structure #minecraft:village` no encuentra nada y el puesto de saqueadores más cercano sigue en (2272, 1088). `/summon minecraft:villager` responde que lo ha creado, pero el aldeano no llega a entrar en el mundo.
+
+## Fortines y fortalezas
+
+`./gradlew runGameTestServer` pasa los 109 casos obligatorios con los mods de `run/mods` (Towns and Towers 1.13.11, CTOV 3.6.3, Lithostitched y Cristel Lib) y `foundationChecks` también pasa. Los nuevos están en `src/test/java/rpg/medievalrpg/stronghold/StrongholdTests.java`: planos, sustitución de torres y mansiones (incluidas las de otros mods), papeles y guardado, tropas que no se hieren, llamadas del caudillo y tablas de botín.
+
+Herramientas de desarrollo:
+
+- `./gradlew strongholdPreview` dibuja los planos en `build/stronghold-preview` sin abrir el juego. `-Pplan=orc,fortress:7` elige planos y semilla. `-Pplan=check200` revisa 200 fortalezas: todos los puestos tienen suelo y sitio, los cofres se abren y todo se alcanza a pie. Resultado: 0 fallos.
+- `MEDIEVALRPG_SURVEY=9000 ./gradlew runTrialServer -PtrialDir=<carpeta>` cuenta las fortalezas de un mundo hasta esa distancia sin generar terreno. Con dos semillas: una fortaleza por cada cuadrado de unos 2.330 bloques de lado, con la vecina más cercana a unos 1.270 de media, y un fortín por cada uno de 1.720–1.820.
+- `MEDIEVALRPG_DEVSTRONGHOLDS=troops,orc,fortress,fortress:1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` va a cada una y guarda capturas (`fortress:1` es la segunda más cercana).
+
+Con esas capturas se vieron en el cliente las tropas, los cuatro fortines y varias fortalezas generadas en un mundo normal.
+
+No probado: un combate entero contra el caudillo o un capitán jugando, ni un recorrido completo en supervivencia.

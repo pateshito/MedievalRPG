@@ -1,0 +1,18 @@
+{
+  "values": [
+    "minecraft:taiga",
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_forest",
+    "minecraft:windswept_gravelly_hills",
+    "#minecraft:is_jungle",
+    "minecraft:snowy_plains",
+    "minecraft:ice_spikes",
+    "minecraft:snowy_slopes",
+    {
+      "id": "#c:is_swamp",
+      "required": false
+    }
+  ]
+}

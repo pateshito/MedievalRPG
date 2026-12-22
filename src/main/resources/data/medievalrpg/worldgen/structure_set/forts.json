@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:orc_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:goblin_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:dark_elf_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:troll_fort",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 770151301,
+    "exclusion_zone": {
+      "other_set": "medievalrpg:fortresses",
+      "chunk_count": 16
+    }
+  }
+}

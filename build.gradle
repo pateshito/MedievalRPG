@@ -273,6 +273,16 @@ tasks.register('villagePreview', JavaExec) {
     args layout.buildDirectory.dir('village-preview').get().asFile.path
 }
 
+// Development aid: ./gradlew strongholdPreview draws the strongholds of the evil peoples to build/stronghold-preview.
+tasks.register('strongholdPreview', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'rpg.medievalrpg.stronghold.StrongholdPreview'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    systemProperty 'java.awt.headless', 'true'
+    args layout.buildDirectory.dir('stronghold-preview').get().asFile.path
+    if (project.hasProperty('plan')) args project.property('plan').toString().split(',')
+}
+
 tasks.named('check') {
     dependsOn foundationChecks
 }

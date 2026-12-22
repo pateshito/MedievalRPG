@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:dark_fortress",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 56,
+    "separation": 28,
+    "salt": 770151302
+  }
+}

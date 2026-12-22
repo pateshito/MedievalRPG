@@ -288,6 +288,20 @@ La inmortalidad son dos eventos: `LivingIncomingDamageEvent` cancela todo golpe 
 
 Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of` no las devuelve; se piden con `SkillCatalog.ultimate(clase)`. Un efecto principal y varios `extra` se aplican en orden. No se equipan: `SkillState.ULTIMATE` es la posición de su tecla. Su recarga es la única que se guarda.
 
+## Fortines y fortalezas
+
+El paquete `stronghold` cambia las torres de saqueadores y las mansiones por estructuras propias. `StrongholdStructure` (`medievalrpg:stronghold`) es un tipo de estructura normal: biomas, frecuencia y aparición de tropas están en `worldgen/structure` y `worldgen/structure_set`, y `/locate` las encuentra. `plan` dice qué se construye, `from_origin` la distancia mínima al origen y `steepest` el desnivel admitido. La puerta mira al lado con mejor acceso.
+
+`StrongholdPlans` dibuja cada plano en memoria (`Blueprint`) a partir de su clave (plan y semilla) y guarda los seis últimos. `FortPlans` tiene los cuatro fortines, `FortressPlan` las murallas y el torreón de la fortaleza, `DarkCity` los barrios y su estilo, y `Buildings` las piezas comunes. `DarkCity` da a cada barrio un oficio (`Trade`), coloca primero su edificio principal y luego casas, torres y adornos en rectángulos libres, con calles de al menos dos bloques entre ellos; por eso todo se alcanza a pie. Un edificio nuevo se añade ahí, con `place` y los pinceles `stone`, `roof`, `trim` y `glass`. `StrongholdPiece` copia en cada chunk la parte que le toca, con sus cofres y sus tropas. Una estructura no puede pasar de 8 chunks desde su inicio: la fortaleza ocupa justo ese límite (135 bloques).
+
+`Faction` define razas, papeles y atuendos. `Renegade` es la entidad común y `Warlord` el jefe. El papel y el puesto se guardan en el NBT; quien aparece después de la guarnición nunca es capitán. `RenegadeRenderer` usa los modelos de raza de `tools/race_models.py`.
+
+La etiqueta `medievalrpg:replaced_by_strongholds` lista lo sustituido. `ReplacedSetsMixin` quita los conjuntos que solo contienen eso y `ReplacedGenerationMixin` lo impide en los mezclados. Hace falta porque Cristel Lib y Lithostitched cambian los conjuntos al arrancar. `StrongholdStructure.near` calcula desde la semilla si habrá una fortaleza cerca, sin generar terreno; lo consultan `Capital`, `ProceduralSettlement` y `WorldVillages`.
+
+Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/structure_placement_config.json5` la primera vez y desde entonces manda esa copia: si se cambian en el JSON, hay que borrar ese archivo.
+
+Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
+
 ## Lugar de inicio
 
 `CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.
