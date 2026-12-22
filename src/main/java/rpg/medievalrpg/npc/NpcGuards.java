@@ -124,7 +124,7 @@ public final class NpcGuards {
             if (guard.tickCount % 20 == 0) {
                 var weapon = guard.getMainHandItem();
                 guard.swing(InteractionHand.MAIN_HAND);
-                if (threat.hurt(level.damageSources().mobAttack(guard), weapon.is(Items.IRON_SWORD) ? 6 : 2)) {
+                if (threat.hurt(level.damageSources().mobAttack(guard), weapon.is(Items.IRON_SWORD) && !rpg.medievalrpg.item.Unusable.is(weapon) ? 6 : 2)) {
                     weapon.hurtAndBreak(1, guard, EquipmentSlot.MAINHAND);
                 }
             }

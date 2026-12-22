@@ -147,7 +147,8 @@ public final class Gadgets {
 
     /** Whether {@code wearer} wears {@code gadget}, whoever it is. Known on both sides. */
     public static boolean wears(LivingEntity wearer, Gadget gadget) {
-        return in(wearer.getItemBySlot(gadget.slot())) == gadget;
+        var worn = wearer.getItemBySlot(gadget.slot());
+        return in(worn) == gadget && !rpg.medievalrpg.item.Unusable.is(worn);
     }
 
     /** Whether {@code gadget} works for {@code player}: only gnomes know how to use them. */

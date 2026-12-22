@@ -1,4 +1,7 @@
 {
+  "item.medievalrpg.unusable": "Inutilizable",
+  "item.medievalrpg.unusable.hint": "Repáralo para volver a usarlo",
+  "item.medievalrpg.unusable.now": "%s: sin usos, inutilizable hasta que lo repares",
   "block.medievalrpg.example_block": "Bloque de ejemplo",
   "item.medievalrpg.example_item": "Objeto de ejemplo",
   "command.medievalrpg.profile.info": "Perfil de Medieval RPG. Primer ingreso (UTC): %s",

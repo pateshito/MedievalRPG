@@ -256,7 +256,7 @@ final class DevShots {
                 case 380 -> {
                     minecraft.options.hideGui = false;
                     minecraft.options.setCameraType(front);
-                    for (String command : new String[]{"gamemode survival", "tp @s 5003.5 220 5003.5 0 0", "give @s coal 8",
+                    for (String command : new String[]{"gamemode survival", "tp @s 5003.5 220 5003.5 0 0", "give @s coal 8", "give @s diamond_pickaxe[damage=1561,medievalrpg:unusable={}]", "give @s bow[damage=384,medievalrpg:unusable={}]",
                             "setblock 5004 220 5005 medievalrpg:gadget_bench"}) player.connection.sendCommand(command);
                 }
                 case 400 -> minecraft.gameMode.useItemOn(player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(

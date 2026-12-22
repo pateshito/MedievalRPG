@@ -108,6 +108,7 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.ErrandPackets::register);
 
         var gameBus = NeoForge.EVENT_BUS;
+        rpg.medievalrpg.item.Unusable.register(gameBus);
         gameBus.addListener((ServerAboutToStartEvent event) -> {
             settings.loadAtStartup();
             skinSettings.reload();

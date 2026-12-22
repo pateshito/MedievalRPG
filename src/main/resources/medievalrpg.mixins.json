@@ -22,7 +22,13 @@
     "ReplacedGenerationMixin",
     "VillageSetsMixin",
     "VillageGenerationMixin",
-    "FlyingTicksAccess"
+    "FlyingTicksAccess",
+    "ItemStackWearMixin",
+    "SunHelmetMixin",
+    "WolfArmorMixin",
+    "UnusableWeaponMixin",
+    "UnusableToolDropsMixin",
+    "UnusableDispenserMixin"
   ],
   "client": [
     "ToastComponentMixin",

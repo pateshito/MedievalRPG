@@ -16,7 +16,7 @@ public final class WeaponEffects {
             return;
         }
         Long until = player.getMainHandItem().get(ModComponents.SHARPENED_UNTIL.get());
-        if (until != null && until > player.level().getGameTime()) {
+        if (until != null && until > player.level().getGameTime() && !Unusable.is(player.getMainHandItem())) {
             event.setAmount(event.getAmount() + WhetstoneItem.BONUS_DAMAGE);
         }
     }

@@ -23,6 +23,11 @@ public final class ModComponents {
             TYPES.registerComponentType("sharpened_until", builder -> builder
                     .persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
 
+    /** On what ran out of uses and waits to be repaired. See {@link rpg.medievalrpg.item.Unusable}. */
+    public static final java.util.function.Supplier<net.minecraft.core.component.DataComponentType<net.minecraft.util.Unit>> UNUSABLE =
+            TYPES.registerComponentType("unusable", builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
+                    .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
+
     private ModComponents() {}
 
     public static void register(IEventBus bus) {

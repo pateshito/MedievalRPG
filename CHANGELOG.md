@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## Nada se rompe: queda inutilizable hasta que lo repares
+
+- **Al gastar el último uso, las cosas ya no desaparecen.** Se quedan donde estaban, en la mano o puestas, marcadas como «Inutilizable» y con un velo rojo sobre el icono. Conservan los encantamientos, el nombre y los gadgets.
+- Vale para todo lo que tiene durabilidad: herramientas, armas, arcos, escudos, armaduras y armadura de lobo, sean del juego, de este mod o de otros mods.
+- **Mientras está inutilizable no sirve para nada:** la herramienta pica como la mano vacía, el arma no suma daño, la armadura no protege, los encantamientos no actúan y el clic derecho no hace nada. Los dispensadores tampoco pueden usarla.
+- **Se repara como siempre:** yunque, muela, juntando dos iguales, el encantamiento Reparación, el kit de reparación o el herrero.
+- Los élitros ya dejaban de volar con un uso; ahora también lo avisan.
+- Un mod que destruya sus objetos con un sistema propio, sin usar el del juego, los seguirá destruyendo.
+
+## Los gnomos viven bajo tierra, junto a la lava
+
+- **Las aldeas de gnomos están ahora en una caverna** bajo desiertos y tierras baldías, ya no en las colinas. Un canal de lava las cruza y las paredes tienen vetas de carbón y de cobre. Desde fuera solo se ven la entrada de la mina, con su castillete y sus raíles, y las chimeneas de las calderas.
+- **Las casas ya no son de cobre.** Son de ladrillo, adobe, toba y pizarra. Solo queda algún adorno de cobre (contraventanas, rejillas, tubos y lámparas). Tampoco hay bloques de carbón, de hierro ni pistones para llevarse: el metal se saca de las vetas o se compra.
+- **Lugares nuevos bajo tierra:** el coloso a medio hacer, la gran caldera con la chimenea hasta el techo, el montón de desechos con su grúa, el circuito de vías, una excavación en una veta y una fragua de lava.
+- El túnel es lo bastante ancho para entrar montado en el robot.
+- En la capital, las casas de los gnomos también cambian. Las aldeas y capitales ya generadas se quedan como estaban.
+
 ## El robot por piezas, la armadura de chatarra y los gadgets
 
 - **El robot se arma por piezas.** El armazón es ahora solo el tronco. En el suelo se le ponen con clic derecho una caldera, dos brazos y dos piernas, en cualquier orden, y se ve crecer. Después se repara con la llave y chatarra, como antes. Agachado con la llave, un robot a medio montar se desmonta y devuelve las piezas.

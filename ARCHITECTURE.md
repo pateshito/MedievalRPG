@@ -227,7 +227,7 @@ Tipos: `gather` y `craft` (se entregan objetos), `hunt` (cuentan las muertes en 
 `ProceduralSettlement.Size` fija los edificios: la inicial tiene ayuntamiento, mercado, herrería, posada, cuartel, gremio, almacén, dos granjas y 28 casas (8 los gigantes); la del mundo, mercado, herrería, posada, gremio, cuartel, granja y 9 casas (4). `VillageStyle` da los bloques y la escala de cada hábitat, y su `Stature` la altura de las salas y las puertas según el tamaño de sus habitantes: `SMALL` (enanos y goblins: techo de 3, puerta de 2), `NORMAL`, `TALL` (orcos y hombres bestia: techo de 5, puerta de 3) y `GIANT` (techo de 8, puerta de 4 de alto y 3 de ancho, sin hoja de puerta). `RaceHouses` levanta las casas de superficie con uno de los cuatro diseños de cada cultura (`Design`: muros, zócalo, franja, esquinas, tejado `GABLE`, `HIP`, `CONE`, `FLAT` o `TENT` y detalles como tronco, chimenea, calaveras, enredaderas, flores, antorchas y estandartes), decora los interiores (`decorate`: alfombra y muebles del oficio, lejos de la puerta, el puesto y las camas) y da acabados distintos a las salas excavadas (`dressCarved`). `ProceduralRooms` levanta casas y salas excavadas, puertas, camas, puestos de trabajo (`stationBlock`) y campos de trigo.
 
 - `SurfaceLayout` (arboleda, campamento, chozas y cumbre): plaza redonda, de 2 a 5 calles que buscan el camino más llano hasta el borde (Dijkstra) y casas a lo largo de ellas, mirándolas. Usa el mismo mapa de alturas que las cavernas (`CavernPlan`): plaza, calles y parcelas fijan su altura y el terreno de alrededor se nivela para no subir más de un bloque por bloque. Nada se toca hasta que cabe la aldea entera. `SurfacePlaces` pone el centro de la plaza, los lugares con botín, árboles, farolas y arcos.
-- `CavernLayout` (fortaleza, madriguera y caverna): planifica en un `CavernPlan` (columnas abiertas, suelo, techo, fluidos, caminos y zonas ocupadas) el contorno, la entrada (túnel con puerta o escalera de caracol), río, caminos, parcelas y lugares especiales (`CavernPlaces`); si no cabe, crece hasta un 34 % y vuelve a probar, y después excava. La roca de alrededor se recubre para que el agua y las cuevas vecinas no entren. `CavernLook` elige entre tres paletas por cultura.
+- `CavernLayout` (fortaleza, madriguera, caverna y ciudad gnoma): planifica en un `CavernPlan` (columnas abiertas, suelo, techo, fluidos, caminos y zonas ocupadas) el contorno, la entrada (túnel con puerta o escalera de caracol), río, caminos, parcelas y lugares especiales (`CavernPlaces`); si no cabe, crece hasta un 34 % y vuelve a probar, y después excava. La roca de alrededor se recubre para que el agua y las cuevas vecinas no entren. `CavernLook` elige entre tres paletas por cultura.
 - Las casas salen de `RaceHouses` (`Design`: forma del tejado y bloques). Los bloques se ponen sin avisar a los vecinos y `ProceduralRooms.settle` une al final escaleras, vallas y muros. El botín lo asigna `ProceduralRooms.loot`; las tablas las genera `tools/village_loot.py`.
 
 `WorldVillages` reparte aldeas medianas al explorar: el Overworld se divide en celdas de 640 bloques y cada una tiene un punto fijo según la semilla (`spot`), con un margen de 1/5. Cuando un jugador se acerca a 320 bloques del punto de una celda sin visitar, se busca sitio en 192 bloques alrededor para la cultura sorteada por peso entre las que viven en ese bioma (humanos si no encaja ninguna; nada en océanos, ríos y playas), a 360 bloques como mínimo de otra aldea. Las caravanas viajan a la aldea del mod más cercana entre 160 bloques y su alcance.
@@ -309,6 +309,12 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
+## Objetos inutilizables
+
+`item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.
+
+El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y los encantamientos se quitan con los eventos `ItemAttributeModifierEvent` y `GetEnchantmentLevelEvent` (quedan Reparación y las maldiciones). El resto son casos que el juego trata aparte: `SunHelmetMixin`, `WolfArmorMixin`, `UnusableWeaponMixin` (maza), `UnusableToolDropsMixin` (botín del bloque) y `UnusableDispenserMixin`. `client/UnusableOverlay` dibuja el velo rojo. El código propio que mire un objeto equipado sin pasar por esos métodos debe preguntar a `Unusable.is`.
+
 ## Gnomos y robot de vapor
 
 `catalog.json` marca la clase Ingeniero con `only_race`. `CharacterCatalog.allows(raza, clase)` exige que esa clase y esa raza vayan juntas en los dos sentidos: lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
@@ -338,7 +344,7 @@ El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
 El modelo del gnomo solo tiene dos atuendos, el de diario y el del Ingeniero. `RaceModelLayers.OUTFITS` lista todos los del juego y `Looks.wardrobe` los traduce por nombre a los de cada modelo; el que falta se cambia por la ropa de diario. Las tiendas de `TradeCatalog` admiten una versión por raza con el nombre `<raza>_<oficio>` (`gnome_smithy`).
 
-El hábitat `WORKSHOP` usa el trazado de superficie. Sus casas están en `RaceHouses` y sus lugares en `SurfacePlaces`.
+El hábitat `WORKSHOP` es subterráneo: usa `CavernLayout`, siempre con canal de lava, y se busca en desiertos y tierras baldías (`cultures.json`). `rockAt` pone las vetas de carbón y cobre con ruido, `mineHead` construye la entrada y `chimneys` las chimeneas de la superficie. El túnel mide 5 de ancho para que quepa el robot. Sus casas están en `RaceHouses` y sus lugares en `CavernPlaces.workshop`. No deben llevar bloques que devuelvan lingotes, carbón o piezas; lo vigila `gnomeBuildingsAreNoMine`.
 
 ## Lugar de inicio
 
