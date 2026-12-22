@@ -1,5 +1,4 @@
 {
-  "itemGroup.medievalrpg": "Example Mod Tab",
   "block.medievalrpg.example_block": "Example Block",
   "item.medievalrpg.example_item": "Example Item",
   "command.medievalrpg.profile.info": "Medieval RPG profile. First login (UTC): %s",
