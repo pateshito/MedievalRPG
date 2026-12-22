@@ -32,22 +32,36 @@ public final class RaceTextures {
     private static final String OPTIONS = "/assets/medievalrpg/race_appearance.json";
     private static final int CREAM = 0xF2E6CC;
     private static final int CACHE = 160;
+    /** A skin drawn this recently is never dropped: a crowd larger than the cache would repaint them all every frame. */
+    private static final long KEEP_NANOS = 10_000_000_000L;
 
     private static Map<String, int[][]> raceColours;
     private static int[][] shared;
     private static Map<String, int[]> classColours;
     private static final Map<String, Map<String, int[]>> outfitColours = new HashMap<>();
-    private static final Map<String, NativeImage[]> SOURCES = new HashMap<>();
-    private static final LinkedHashMap<String, ResourceLocation> MADE = new LinkedHashMap<>(64, 0.75F, true) {
+    private static final Map<String, Sheet[]> SOURCES = new HashMap<>();
+    private static final LinkedHashMap<String, Made> MADE = new LinkedHashMap<>(64, 0.75F, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<String, ResourceLocation> eldest) {
-            if (size() > CACHE) {
-                Minecraft.getInstance().getTextureManager().release(eldest.getValue());
+        protected boolean removeEldestEntry(Map.Entry<String, Made> eldest) {
+            if (size() > CACHE && System.nanoTime() - eldest.getValue().used > KEEP_NANOS) {
+                Minecraft.getInstance().getTextureManager().release(eldest.getValue().texture);
                 return true;
             }
             return false;
         }
     };
+
+    /** The pixels (ABGR) of a texture the skins are painted from. */
+    private record Sheet(int width, int height, int[] pixels) {}
+
+    private static final class Made {
+        final ResourceLocation texture;
+        long used = System.nanoTime();
+
+        Made(ResourceLocation texture) {
+            this.texture = texture;
+        }
+    }
 
     private RaceTextures() {}
 
@@ -95,6 +109,11 @@ public final class RaceTextures {
 
     /** The skin of model {@code key} painted with {@code look}. */
     public static ResourceLocation texture(String key, CharacterAppearance look) {
+        return texture(key, look, id(key, look));
+    }
+
+    /** The name of the skin of {@code look}, the same for every look painted alike. */
+    public static String id(String key, CharacterAppearance look) {
         load();
         int[] colours = channels(key, look);
         int[] stamps = Looks.stamps(key, look);
@@ -107,18 +126,23 @@ public final class RaceTextures {
         for (int stamp : stamps) {
             name.append('_').append(stamp);
         }
-        String id = name.toString();
+        return name.toString();
+    }
+
+    /** As {@link #texture(String, CharacterAppearance)}, for who already has the {@link #id} of the look. */
+    public static ResourceLocation texture(String key, CharacterAppearance look, String id) {
         var made = MADE.get(id);
         if (made != null) {
-            return made;
+            made.used = System.nanoTime();
+            return made.texture;
         }
         var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dynamic/race/" + id);
-        var image = paint(key, colours, stamps);
+        var image = paint(key, channels(key, look), Looks.stamps(key, look));
         if (image == null) {
             return ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
         }
         Minecraft.getInstance().getTextureManager().register(location, new DynamicTexture(image));
-        MADE.put(id, location);
+        MADE.put(id, new Made(location));
         return location;
     }
 
@@ -127,20 +151,12 @@ public final class RaceTextures {
         if (sources == null) {
             return null;
         }
-        NativeImage base = sources[0];
-        NativeImage mask = sources[1];
-        NativeImage atlas = sources[2];
-        NativeImage atlasMask = sources[3];
-        int w = base.getWidth();
-        int h = base.getHeight();
-        int[] texels = new int[w * h];
-        int[] masks = new int[w * h];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                texels[y * w + x] = base.getPixelRGBA(x, y);
-                masks[y * w + x] = mask.getPixelRGBA(x, y);
-            }
-        }
+        int w = sources[0].width();
+        int h = sources[0].height();
+        int[] texels = sources[0].pixels().clone();
+        int[] masks = sources[1].pixels().clone();
+        Sheet atlas = sources[2];
+        Sheet atlasMask = sources[3];
         int[] face = RaceModelLayers.FACES.get(key);
         int fu = face[0], fv = face[1], fw = face[2], fh = face[3];
         for (int kind = 0; kind < stamps.length; kind++) {
@@ -148,15 +164,15 @@ public final class RaceTextures {
                 for (int i = 0; i < fw; i++) {
                     int sx = stamps[kind] * fw + i;
                     int sy = kind * fh + j;
-                    int texel = atlas.getPixelRGBA(sx, sy);
+                    int texel = atlas.pixels()[sy * atlas.width() + sx];
                     if ((texel >>> 24) != 0) {
                         texels[(fv + j) * w + fu + i] = texel;
-                        masks[(fv + j) * w + fu + i] = atlasMask.getPixelRGBA(sx, sy);
+                        masks[(fv + j) * w + fu + i] = atlasMask.pixels()[sy * atlasMask.width() + sx];
                     }
                 }
             }
         }
-        var out = new NativeImage(w, h, true);
+        var out = new NativeImage(w, h, false);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int texel = texels[y * w + x]; // ABGR
@@ -204,15 +220,15 @@ public final class RaceTextures {
         return rgb(r, g, bl);
     }
 
-    private static NativeImage[] read(String key) {
+    private static Sheet[] read(String key) {
         var resources = Minecraft.getInstance().getResourceManager();
         try {
             String[] names = {"_base", "_mask", "_face", "_face_mask"};
-            NativeImage[] images = new NativeImage[names.length];
+            Sheet[] images = new Sheet[names.length];
             for (int i = 0; i < names.length; i++) {
                 var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/race/" + key + names[i] + ".png");
-                try (var stream = resources.open(location)) {
-                    images[i] = NativeImage.read(stream);
+                try (var stream = resources.open(location); var image = NativeImage.read(stream)) {
+                    images[i] = new Sheet(image.getWidth(), image.getHeight(), image.getPixelsRGBA());
                 }
             }
             return images;

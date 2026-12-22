@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Rendimiento con muchos aldeanos
+
+- **Dibujo de los modelos de raza:** cada caja transforma sus 8 esquinas en vez de 24 vértices, y las normales se calculan una vez por pieza. Una comprobación exige que los vértices sean idénticos a los del juego, así que la imagen no cambia.
+- **Aspecto de los aldeanos:** se calcula una vez por aldeano en lugar de varias veces por fotograma. Si hay más de 160 aspectos distintos a la vista, sus texturas ya no se descartan y repintan sin parar.
+- **Búsqueda de camas y campanas:** los residentes que no encuentran una esperan de 10 a 12 segundos antes de volver a buscar (antes, uno o dos). Los niños solo buscan camas en las que saltar durante la hora de juego, cada 5 segundos.
+- Medido en la capital, con unos 30 aldeanos dibujados por fotograma: de 147 a 169 fps, un 16 % menos de CPU por fotograma y el tick del servidor de 19,5 a 15,1 ms. Los primeros segundos tras cargar un mundo siguen siendo lentos: los ocupan la carga de chunks, el mapa y el arranque de Java.
+
 ## Elegir dónde empezar
 
 - **Lugar de inicio:** la carta de personaje tiene un selector nuevo con tres opciones: la capital, el pueblo de la raza (la opción marcada al abrir) o un lugar al azar, en tierra firme y a entre 500 y 5000 bloques del punto de aparición del mundo.

@@ -16,9 +16,19 @@ import rpg.medievalrpg.client.model.Looks;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
 /** Draws the mod's villagers with the low-poly model of their race and sex. */
 public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>> {
+    /** Above this many remembered villagers the looks are forgotten and worked out again. */
+    private static final int REMEMBERED = 1_024;
     private final String key;
+    private final Map<UUID, Outward> adults = new HashMap<>(), children = new HashMap<>();
+
+    /** What never changes in how a villager looks, worked out from its UUID once instead of several times a frame. */
+    private record Outward(CharacterAppearance look, String skin) {}
 
     public NpcRenderer(EntityRendererProvider.Context context, String key) {
         super(context, new RaceModel<>(context.bakeLayer(RaceModels.layer(key)), key), 0.45F);
@@ -39,13 +49,27 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
 
     @Override
     public ResourceLocation getTextureLocation(Villager villager) {
-        return RaceTextures.texture(key, look(villager));
+        var outward = outward(villager);
+        return RaceTextures.texture(key, outward.look(), outward.skin());
     }
 
     /** Each villager's own look, picked from its UUID. Children have no beard; it grows when they come of age. */
+    private Outward outward(Villager villager) {
+        boolean child = villager.isBaby();
+        var known = child ? children : adults;
+        var found = known.get(villager.getUUID());
+        if (found == null) {
+            var look = RaceTextures.villager(villager.getUUID(), key);
+            if (child) look = look.withChoice(CharacterAppearance.BEARD, 0);
+            found = new Outward(look, RaceTextures.id(key, look));
+            if (known.size() >= REMEMBERED) known.clear();
+            known.put(villager.getUUID(), found);
+        }
+        return found;
+    }
+
     private CharacterAppearance look(Villager villager) {
-        var look = RaceTextures.villager(villager.getUUID(), key);
-        return villager.isBaby() ? look.withChoice(CharacterAppearance.BEARD, 0) : look;
+        return outward(villager).look();
     }
 
     @Override

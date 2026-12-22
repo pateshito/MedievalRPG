@@ -49,6 +49,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private float hips = 1;
     private float armourWidth = 1;
     private final Cut[] cuts;
+    private final BakedParts baked;
 
     /** Resolve the tailoring pivots once when baking a model. Everyday NPC clothes have no cut. */
     private record Cut(ModelPart jacket, ModelPart waist, ModelPart hips, ModelPart bodice, ModelPart robe) {
@@ -123,6 +124,14 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.motion = new RaceMotion(this, boxes);
         this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
         for (int i = 1; i < cuts.length; i++) cuts[i] = Cut.of(body, i);
+        this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat));
+    }
+
+    /** The same picture as the vanilla method, in the same order, with less work: see {@link BakedParts}. */
+    @Override
+    public void renderToBuffer(PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer buffer, int light, int overlay, int colour) {
+        if (young) super.renderToBuffer(pose, buffer, light, overlay, colour);
+        else baked.render(pose, buffer, light, overlay, colour);
     }
 
     /** Hides what would poke through the armour shown: call after {@link #setLook}. */

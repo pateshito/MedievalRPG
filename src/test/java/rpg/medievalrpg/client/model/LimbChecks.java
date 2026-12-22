@@ -22,6 +22,7 @@ public final class LimbChecks {
             var outer = armour(model, false);
             var look = CharacterAppearance.DEFAULT.withFemale(key.endsWith("_female"));
             MotionChecks.check(model, look, outer);
+            BakedPartsChecks.check(model);
             var right = model.rightArm.getChild("right_elbow");
             var left = model.leftArm.getChild("left_elbow");
             var knee = model.rightLeg.getChild("right_knee");
