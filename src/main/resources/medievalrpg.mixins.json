@@ -22,7 +22,8 @@
   "client": [
     "ToastComponentMixin",
     "LegacySkinAccess",
-    "NpcRendererMixin"
+    "NpcRendererMixin",
+    "FirstPersonBlowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

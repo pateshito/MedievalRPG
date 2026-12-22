@@ -79,12 +79,14 @@ public final class NpcClient {
                 race -> VILLAGERS.get(RaceModels.key(race, identity.female())));
     }
 
+    /** The race model of a player, or null for one without a character. */
+    public static String modelKey(AbstractClientPlayer player) {
+        return RaceLooks.look(player.getId()).map(look -> RaceModels.key(look.race(), look.appearance().female())).orElse(null);
+    }
+
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
-        var look = RaceLooks.look(player.getId()).orElse(null);
-        if (look == null) {
-            return null;
-        }
-        return PLAYERS.get(RaceModels.key(look.race(), look.appearance().female()));
+        String key = modelKey(player);
+        return key == null ? null : PLAYERS.get(key);
     }
 
     @SubscribeEvent

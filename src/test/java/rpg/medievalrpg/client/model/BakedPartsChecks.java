@@ -3,7 +3,6 @@ package rpg.medievalrpg.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
 import rpg.medievalrpg.player.character.CharacterAppearance;
@@ -21,7 +20,7 @@ final class BakedPartsChecks {
             model.setLook(look, i % RaceModelLayers.OUTFITS.length);
             model.wearing(i % 3 == 1, i % 4 == 1);
             model.standStill();
-            if (i % 2 == 1) model.finishPose(i * .7F, .8F, i * 3, false, false, HumanoidArm.RIGHT);
+            if (i % 2 == 1) model.pose(MotionChecks.walking(i % 4 == 1), MotionChecks.midway(i));
             var pose = new PoseStack();
             pose.translate(3.7F, -1.2F, 8.1F);
             pose.scale(.93F, .93F, .93F);
@@ -45,7 +44,7 @@ final class BakedPartsChecks {
         for (int i = 0; i < 2 * RaceModelLayers.OUTFITS.length; i++) {
             model.setLook(CharacterAppearance.random(i * 7919L, model.key().endsWith("_female")), i % RaceModelLayers.OUTFITS.length);
             model.standStill();
-            model.finishPose(i * .7F, .8F, i * 3, false, false, HumanoidArm.RIGHT);
+            model.pose(MotionChecks.walking(i % 4 == 1), MotionChecks.midway(i));
             var pose = new PoseStack();
             pose.mulPose(new Quaternionf().rotationY(i * 1.3F));
             pose.translate(0, i % 5 - 2, 2 + i);

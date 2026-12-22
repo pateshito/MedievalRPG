@@ -66,8 +66,8 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
     }
 
     void copyBends(ModelPart rightArmJoint, ModelPart leftArmJoint, ModelPart rightLegJoint, ModelPart leftLegJoint) {
-        rightElbow.xRot = rightArmJoint.xRot;
-        leftElbow.xRot = leftArmJoint.xRot;
+        rightElbow.setRotation(rightArmJoint.xRot, rightArmJoint.yRot, 0);
+        leftElbow.setRotation(leftArmJoint.xRot, leftArmJoint.yRot, 0);
         rightKnee.xRot = rightLegJoint.xRot;
         leftKnee.xRot = leftLegJoint.xRot;
     }

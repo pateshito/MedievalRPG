@@ -3,9 +3,10 @@ package rpg.medievalrpg.client.model;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
@@ -13,21 +14,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A race's low-poly model on the humanoid bones. The vanilla humanoid animation moves the bones to human positions;
- * this puts them back at the race's own pivots, keeping the animation's offsets (crouching, swinging the arms). Every
+ * A race's low-poly model on the humanoid bones. It does not use the vanilla humanoid animation, made for people without
+ * elbows or knees: {@link RaceMotion} poses the bones from the race's own pivots. Every
  * choice of the look (hair style, beard, nose, ears, accessory, outfit) is a group of bones; only the chosen ones are
  * drawn, and the build widens or narrows the body, arms and legs.
  */
 public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
-    /** Where the vanilla animation puts each bone when standing: head, body, right arm, left arm, right leg, left leg. */
-    private static final float[][] HUMAN = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
     /** Width of the body for each build, from slimmest to stoutest. */
     private static final float[] BUILDS = {0.86F, 0.93F, 1, 1.08F, 1.16F};
     private final String key;
     private final float[][] pivots;
     private final ModelPart[] parts;
-    final ModelPart rightElbow, leftElbow, rightKnee, leftKnee;
+    final ModelPart rightElbow, leftElbow, rightHand, leftHand, rightKnee, leftKnee;
     private final RaceMotion motion;
+    private final Actor actor = new Actor();
     /** How much longer than a human arm (12 pixels) this race's arm is, in blocks: held items go to the hand. */
     private final float extraReach;
     /** Half the body's width, in pixels: how far the arms move out when the body widens. */
@@ -83,6 +83,8 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.parts = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
         this.rightElbow = rightArm.getChild("right_elbow");
         this.leftElbow = leftArm.getChild("left_elbow");
+        this.rightHand = rightElbow.getChild("right_hand");
+        this.leftHand = leftElbow.getChild("left_hand");
         this.rightKnee = rightLeg.getChild("right_knee");
         this.leftKnee = leftLeg.getChild("left_knee");
         this.extraReach = (RaceModelLayers.ARM_LENGTHS.get(key) - 12) / 16F;
@@ -263,7 +265,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
         rightArm.zRot = 0.06F;
         leftArm.zRot = -0.06F;
-        bendLimbs(0, 0, false, false, HumanoidArm.RIGHT);
+        for (boolean right : new boolean[]{true, false}) {
+            (right ? rightElbow : leftElbow).setRotation(-.1F, 0, 0);
+            (right ? rightArm : leftArm).xRot = .042F;
+            (right ? rightKnee : leftKnee).xRot = 0;
+        }
         applyBuild();
         hat.copyFrom(head);
     }
@@ -297,12 +303,16 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         // about the elbow, then account for the race's arm length and palm centre.
         float offset = (boxes[6] - 4) * (side == HumanoidArm.RIGHT ? -.5F : .5F);
         pose.translate(offset / 16, extraReach - elbow.y / 16, -elbow.z / 16);
+        float grip = side == HumanoidArm.RIGHT ? motion.rightGrip : motion.leftGrip;
+        if (grip != 0) {
+            pose.rotateAround(com.mojang.math.Axis.XP.rotation(grip), 0, .56F, 0);
+        }
     }
 
     /** First-person items are positioned by the game's camera, independently of the walking cycle. */
     public ModelPart firstPersonArm(boolean right) {
         var arm = right ? rightArm : leftArm;
-        (right ? rightElbow : leftElbow).xRot = 0;
+        (right ? rightElbow : leftElbow).setRotation(0, 0, 0);
         arm.xScale = arm.zScale = 1;
         arm.setPos(right ? -6 : 6, 2, 0);
         arm.setRotation(0, 0, 0);
@@ -318,71 +328,37 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     @Override
     public void setupAnim(T entity, float swing, float intensity, float age, float yaw, float pitch) {
         young = false; // The synchronized scale attribute already accounts for the life stage.
-        for (int i = 0; i < parts.length; i++) {
-            // The animation never sets the legs' x nor the head's z, so start every bone from the human position;
-            // otherwise the race's offset is added again every frame and the bone drifts away.
-            parts[i].x = HUMAN[i][0];
-            parts[i].y = HUMAN[i][1];
-            parts[i].z = HUMAN[i][2];
+        attackTime = 0;
+        Actors.read(actor, entity, swing, intensity, age, yaw, pitch, swimAmount, riding);
+        pose(actor, Actors.state(entity));
+        // Items of other mods may bring a pose of their own for the arm that holds them.
+        for (var hand : InteractionHand.values()) {
+            var stack = entity.getItemInHand(hand);
+            if (stack.isEmpty()) continue;
+            var custom = IClientItemExtensions.of(stack).getArmPose(entity, hand, stack);
+            if (custom == null) continue;
+            var arm = hand == InteractionHand.MAIN_HAND ? entity.getMainArm() : entity.getMainArm().getOpposite();
+            custom.applyTransform(this, entity, arm);
         }
-        head.zRot = body.zRot = 0;
-        super.setupAnim(entity, swing, intensity, age, yaw, pitch);
-        for (int i = 0; i < parts.length; i++) {
-            var part = parts[i];
-            part.x += pivots[i][0] - HUMAN[i][0];
-            part.y += pivots[i][1] - HUMAN[i][1];
-            part.z += pivots[i][2] - HUMAN[i][2];
-        }
-        boolean fixed = swimAmount > 0 || entity.isFallFlying() || entity.isSleeping() || entity.isAutoSpinAttack();
-        // Offset only the idle clock, never the foot cycle. Nearby NPCs should not breathe in unison.
-        float ticks = age + (entity.getId() & 255) * 13.7F;
-        finishPose(swing, intensity, ticks, fixed, entity.isUsingItem(), entity.getMainArm());
     }
 
-    /** Apply the race's gait after vanilla has posed and located the roots. */
-    void finishPose(float swing, float intensity, float ticks, boolean fixed, boolean usingItem, HumanoidArm mainArm) {
+    /** Poses the bones for what {@code who} is doing. */
+    void pose(Actor who, MotionState state) {
+        for (int i = 0; i < parts.length; i++) parts[i].setPos(pivots[i][0], pivots[i][1], pivots[i][2]);
         applyBuild();
-        boolean handsBusy = usingItem || rightArmPose != ArmPose.EMPTY || leftArmPose != ArmPose.EMPTY;
-        if (fixed || riding) {
-            motion.resetDetails();
-            bendLimbs(swing, intensity, fixed, fixed || handsBusy, mainArm);
-        } else {
-            boolean action = handsBusy || attackTime > 0;
-            if (action) bendLimbs(swing, intensity, true, handsBusy, mainArm);
-            motion.animate(swing, intensity, ticks, mainArm, action);
-        }
+        motion.animate(who, state);
         hat.copyFrom(head);
     }
 
-    /** Called after the vanilla pose. The returning foot folds during the forward half of its stride.
-     * Always write all four angles: the same renderer may draw a stationary character next. */
-    void bendLimbs(float swing, float intensity, boolean fixedLegs, boolean fixedArms, HumanoidArm mainArm) {
-        float speed = Mth.clamp(intensity, 0, 1);
-        float phase = swing * .6662F;
-        float lift = Mth.sin(phase);
-        float reach = Mth.cos(phase);
-        float strike = attackTime > 0 ? .44F * Mth.sin(attackTime * Mth.PI) : 0;
-        elbow(rightArm, rightElbow, fixedArms, speed, reach, mainArm == HumanoidArm.RIGHT ? strike : 0);
-        elbow(leftArm, leftElbow, fixedArms, speed, -reach, mainArm == HumanoidArm.LEFT ? strike : 0);
-        knee(rightLeg, rightKnee, fixedLegs, speed, lift);
-        knee(leftLeg, leftKnee, fixedLegs, speed, -lift);
+    /** Height of the lowest foot, in model pixels: the ground is at 24. */
+    float lowestSole() {
+        return motion.lowestSole();
     }
 
-    private void elbow(ModelPart arm, ModelPart elbow, boolean fixed, float speed, float reach, float strike) {
-        float flex = .1F + (riding ? .3F : speed * (.46F + .32F * reach)) + strike;
-        elbow.xRot = fixed ? 0 : -Math.min(1.05F, flex);
-        arm.xRot -= elbow.xRot * .42F;
-    }
-
-    private void knee(ModelPart thigh, ModelPart knee, boolean fixed, float speed, float lift) {
-        if (fixed) {
-            knee.xRot = 0;
-        } else if (riding) {
-            knee.xRot = 1.22F;
-        } else {
-            float flex = (crouching ? .36F : 0) + speed * (.06F + .91F * Math.max(0, lift));
-            knee.xRot = Math.min(1.06F, flex);
-            thigh.xRot = thigh.xRot * .72F - knee.xRot * .48F;
-        }
+    /** A gesture at its height, for {@code MotionPreview}. */
+    void previewGesture(Gesture gesture, Actor who, MotionState state) {
+        motion.shown = gesture;
+        pose(who, state);
+        motion.shown = null;
     }
 }

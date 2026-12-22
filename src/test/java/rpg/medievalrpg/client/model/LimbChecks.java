@@ -41,10 +41,6 @@ public final class LimbChecks {
                     }
                 }
                 float rest = right.xRot;
-                model.bendLimbs(1.1F, 1, false, false, HumanoidArm.RIGHT);
-                if (!(knee.xRot > other.xRot && other.xRot >= 0 && right.xRot < left.xRot && left.xRot < 0)) {
-                    throw new AssertionError(key + " wrong bend direction");
-                }
                 grip(model, HumanoidArm.RIGHT, right);
                 grip(model, HumanoidArm.LEFT, left);
                 model.wearing(true, true);
@@ -55,18 +51,14 @@ public final class LimbChecks {
                     aligned(knee, target.rightLeg.getChild("right_knee"));
                     aligned(other, target.leftLeg.getChild("left_knee"));
                 }
-                model.riding = true;
-                model.bendLimbs(0, 0, false, false, HumanoidArm.LEFT);
+                var rider = new Actor();
+                rider.riding = true;
+                model.pose(rider, new MotionState());
                 if (knee.xRot < 1 || knee.xRot != other.xRot) throw new AssertionError(key + " seated pose");
                 model.standStill();
                 if (right.xRot != rest || left.xRot != rest || knee.xRot != 0 || other.xRot != 0) {
                     throw new AssertionError(key + " stale joints");
                 }
-                model.crouching = true;
-                model.bendLimbs(0, 0, false, true, HumanoidArm.LEFT);
-                if (knee.xRot <= 0 || right.xRot != 0 || left.xRot != 0) throw new AssertionError(key + " item use");
-                model.bendLimbs(2, 1, true, true, HumanoidArm.LEFT);
-                if (knee.xRot != 0 || other.xRot != 0) throw new AssertionError(key + " swimming");
                 model.standStill();
                 model.firstPersonArm(true);
                 if (right.xRot != 0 || left.xRot != rest) throw new AssertionError(key + " first-person arm");
@@ -80,7 +72,7 @@ public final class LimbChecks {
     }
 
     private static void aligned(ModelPart limb, ModelPart plate) {
-        if (limb.xRot != plate.xRot || limb.y != plate.y || limb.z != plate.z) {
+        if (limb.xRot != plate.xRot || limb.yRot != plate.yRot || limb.y != plate.y || limb.z != plate.z) {
             throw new AssertionError("Armour hinge differs from limb");
         }
     }
