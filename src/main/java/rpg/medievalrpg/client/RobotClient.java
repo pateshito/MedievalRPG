@@ -45,6 +45,13 @@ final class RobotClient {
         event.register(Robots.MENU.get(), RobotScreen::new);
     }
 
+    /** From outside, the camera of a gnome is as near as the gnome is small: it would see nothing but the robot's back. */
+    @SubscribeEvent
+    static void camera(net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent event) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.getVehicle() instanceof SteamRobot) event.setDistance(5.5F / event.getEntityScalingFactor());
+    }
+
     @SubscribeEvent
     static void hud(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.FOOD_LEVEL, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "steam_robot"),

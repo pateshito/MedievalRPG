@@ -20,8 +20,10 @@ public final class BodyShapeChecks {
             var model = new RaceModel<LivingEntity>(root, key);
             var base = CharacterAppearance.DEFAULT.withFemale(female);
             var body = root.getChild("body");
-            for (int i = 1; i < RaceModelLayers.OUTFITS.length; i++) {
-                String prefix = "o" + i + "_";
+            int[] wardrobe = Looks.wardrobe(key);
+            for (int i = 1; i < wardrobe.length; i++) {
+                if (wardrobe[i] == 0) continue; // Not one of this race's outfits.
+                String prefix = "o" + wardrobe[i] + "_";
                 var jacket = body.getChild(prefix + "jacket");
                 var waist = body.getChild(prefix + "waist");
                 var hips = body.getChild(prefix + "hips");

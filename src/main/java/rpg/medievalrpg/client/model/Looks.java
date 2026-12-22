@@ -79,6 +79,14 @@ public final class Looks {
                 && choice(key, look, CharacterAppearance.MARKS) == preset.marks();
     }
 
+    /** For every outfit of {@link RaceModelLayers#OUTFITS}, its place in model {@code key}: 0, everyday clothes, if it has none. */
+    public static int[] wardrobe(String key) {
+        var own = java.util.List.of(RaceModelLayers.NAMES.get(key)[OUTFIT]);
+        int[] found = new int[RaceModelLayers.OUTFITS.length];
+        for (int i = 0; i < found.length; i++) found[i] = Math.max(0, own.indexOf(RaceModelLayers.OUTFITS[i]));
+        return found;
+    }
+
     /** The outfit a class wears: its own, or the everyday clothes for no class. */
     public static int outfit(ResourceLocation archetype) {
         if (archetype != null) {

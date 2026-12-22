@@ -25,7 +25,11 @@ final class MotionChecks {
     static void check(RaceModel<LivingEntity> model, CharacterAppearance base, RaceArmorModel<LivingEntity> armour) {
         Set<Pose> stances = new HashSet<>();
         String key = model.key();
-        for (int job = 0; job < RaceModelLayers.OUTFITS.length; job++) {
+        int[] wardrobe = Looks.wardrobe(key);
+        int raised = 0;
+        for (int job = 0; job < wardrobe.length; job++) {
+            if (job > 0 && wardrobe[job] == 0) continue; // Not one of this race's outfits.
+            if (raised == 0 || RaceModelLayers.OUTFITS[job].equals("mage")) raised = job;
             model.setLook(base, job);
             Pose rest = sample(model, 0, 0, 13);
             if (!stances.add(rest)) throw new AssertionError(key + " duplicate class guard " + job);
@@ -58,8 +62,8 @@ final class MotionChecks {
             model.setLook(base, job);
             if (!walk.equals(sample(model, 1.5F, .62F, 14))) throw new AssertionError(key + " pose drift");
         }
-        // Raise a mage's palm on the actual dominant side. Both elbows release when aiming.
-        model.setLook(base, Looks.outfit(net.minecraft.resources.ResourceLocation.parse("medievalrpg:mage")));
+        // Raise a mage's palm, or an engineer's tool, on the actual dominant side. Both elbows release when aiming.
+        model.setLook(base, raised);
         Pose right = sample(model, 0, 0, 14);
         reset(model);
         model.finishPose(0, 0, 14, false, false, HumanoidArm.LEFT);
