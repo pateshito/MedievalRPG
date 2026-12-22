@@ -25,6 +25,8 @@ import java.util.Set;
  */
 public record SkillCatalog(List<Skill> list) {
     private static final String RESOURCE = "/data/medievalrpg/skills/skills.json";
+    /** One more skill per class, taught by the king (rpg.medievalrpg.king) instead of a class quest. */
+    private static final String ULTIMATES = "/data/medievalrpg/skills/ultimates.json";
     public static final Set<String> ACTIVE_EFFECTS = Set.of("strike", "cleave", "bolt", "dash", "heal", "buff", "nova");
     public static final Set<String> PASSIVE_EFFECTS = Set.of("attribute", "bonus");
     public static final Set<String> BONUSES = Set.of("damage_taken", "arrow_damage", "technique_damage", "spell_damage",
@@ -45,21 +47,23 @@ public record SkillCatalog(List<Skill> list) {
 
     public static synchronized SkillCatalog get() {
         if (builtIn == null) {
-            builtIn = load();
+            var all = new java.util.ArrayList<>(load(RESOURCE).list());
+            for (var skill : load(ULTIMATES).list()) all.add(skill.asUltimate());
+            builtIn = validate(new SkillCatalog(all)).getOrThrow(IllegalStateException::new);
         }
         return builtIn;
     }
 
-    private static SkillCatalog load() {
-        var stream = SkillCatalog.class.getResourceAsStream(RESOURCE);
+    private static SkillCatalog load(String resource) {
+        var stream = SkillCatalog.class.getResourceAsStream(resource);
         if (stream == null) {
-            throw new IllegalStateException("Missing " + RESOURCE);
+            throw new IllegalStateException("Missing " + resource);
         }
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             return CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
-                    .getOrThrow(message -> new IllegalStateException(RESOURCE + ": " + message));
+                    .getOrThrow(message -> new IllegalStateException(resource + ": " + message));
         } catch (IOException ex) {
-            throw new IllegalStateException("Cannot read " + RESOURCE, ex);
+            throw new IllegalStateException("Cannot read " + resource, ex);
         }
     }
 
@@ -67,9 +71,14 @@ public record SkillCatalog(List<Skill> list) {
         return list.stream().filter(skill -> skill.id().equals(id)).findFirst();
     }
 
-    /** The skills of a class, in board order. */
+    /** The skills of a class learnt with class quests, in board order. */
     public List<Skill> of(ResourceLocation archetype) {
-        return list.stream().filter(skill -> skill.archetype().equals(archetype)).toList();
+        return list.stream().filter(skill -> !skill.ultimate() && skill.archetype().equals(archetype)).toList();
+    }
+
+    /** The ultimate skill of a class: its quest is part of the last one the king gives. */
+    public Optional<Skill> ultimate(ResourceLocation archetype) {
+        return list.stream().filter(skill -> skill.ultimate() && skill.archetype().equals(archetype)).findFirst();
     }
 
     private static DataResult<SkillCatalog> validate(SkillCatalog catalog) {
@@ -149,7 +158,7 @@ public record SkillCatalog(List<Skill> list) {
     }
 
     public record Objective(String type, Optional<String> target, int count, int minDistance, int maxDistance) {
-        static final Codec<Objective> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+        public static final Codec<Objective> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("type").forGetter(Objective::type),
                 Codec.STRING.optionalFieldOf("target").forGetter(Objective::target),
                 Codec.intRange(1, 1000).optionalFieldOf("count", 1).forGetter(Objective::count),
@@ -171,6 +180,18 @@ public record SkillCatalog(List<Skill> list) {
         public boolean tag() {
             return target.orElse("").startsWith("#");
         }
+
+        /** Why the objective is unusable, or null if it is fine. */
+        public String problem() {
+            if (!OBJECTIVES.contains(type)) return "unknown objective " + type;
+            boolean visit = type.equals("visit");
+            if (!visit && target.isEmpty()) return "the objective needs a target";
+            if (visit && (minDistance < 32 || maxDistance < minDistance)) return "a visit needs 32 <= min_distance <= max_distance";
+            if (!visit && target.filter(ANY_MONSTER::equals).isEmpty() && ResourceLocation.tryParse(targetId()) == null) {
+                return "bad objective target";
+            }
+            return null;
+        }
     }
 
     public record Quest(int minLevel, Optional<ResourceLocation> after, Objective objective, int xp, long copper) {
@@ -183,8 +204,9 @@ public record SkillCatalog(List<Skill> list) {
         ).apply(instance, Quest::new));
     }
 
+    /** {@code extra} are effects that follow the main one, with its own numbers each. */
     public record Skill(ResourceLocation id, ResourceLocation archetype, Kind kind, ResourceLocation icon,
-                        Optional<Cost> cost, double cooldown, Effect effect, Quest quest) {
+                        Optional<Cost> cost, double cooldown, Effect effect, Quest quest, List<Effect> extra, boolean ultimate) {
         static final Codec<Kind> KIND = Codec.STRING.comapFlatMap(name -> switch (name) {
             case "active" -> DataResult.success(Kind.ACTIVE);
             case "passive" -> DataResult.success(Kind.PASSIVE);
@@ -198,8 +220,14 @@ public record SkillCatalog(List<Skill> list) {
                 Cost.CODEC.optionalFieldOf("cost").forGetter(Skill::cost),
                 Codec.doubleRange(0, 3600).optionalFieldOf("cooldown", 0.0).forGetter(Skill::cooldown),
                 Effect.CODEC.fieldOf("effect").forGetter(Skill::effect),
-                Quest.CODEC.fieldOf("quest").forGetter(Skill::quest)
-        ).apply(instance, Skill::new));
+                Quest.CODEC.fieldOf("quest").forGetter(Skill::quest),
+                Effect.CODEC.listOf().optionalFieldOf("extra", List.of()).forGetter(Skill::extra)
+        ).apply(instance, (id, archetype, kind, icon, cost, cooldown, effect, quest, extra) ->
+                new Skill(id, archetype, kind, icon, cost, cooldown, effect, quest, extra, false)));
+
+        Skill asUltimate() {
+            return new Skill(id, archetype, kind, icon, cost, cooldown, effect, quest, extra, true);
+        }
 
         public boolean active() {
             return kind == Kind.ACTIVE;
@@ -211,10 +239,21 @@ public record SkillCatalog(List<Skill> list) {
 
         /** Why the definition is unusable, or null if it is fine. */
         String problem() {
+            if (ultimate && !active()) return "an ultimate is an active skill";
+            if (active() && (cost.isEmpty() || cooldown <= 0)) return "an active skill needs a cost and a cooldown";
+            if (!active() && !extra.isEmpty()) return "a passive has a single effect";
+            for (var each : extra) {
+                String problem = problem(each);
+                if (problem != null) return problem;
+            }
+            String problem = problem(effect);
+            return problem != null ? problem : quest.objective().problem();
+        }
+
+        private String problem(Effect effect) {
             var type = effect.type();
             if (active()) {
                 if (!ACTIVE_EFFECTS.contains(type)) return "unknown active effect " + type;
-                if (cost.isEmpty() || cooldown <= 0) return "an active skill needs a cost and a cooldown";
                 if (Set.of("strike", "cleave", "bolt", "heal", "nova").contains(type) && effect.stat().isEmpty()) {
                     return type + " needs a stat";
                 }
@@ -230,17 +269,6 @@ public record SkillCatalog(List<Skill> list) {
                 if (type.equals("bonus") && (effect.value("amount") <= 0 || effect.value("amount") >= 1)) {
                     return "a bonus is a fraction between 0 and 1";
                 }
-            }
-            var objective = quest.objective();
-            if (!OBJECTIVES.contains(objective.type())) return "unknown objective " + objective.type();
-            if (!objective.type().equals("visit") && objective.target().isEmpty()) return "the objective needs a target";
-            if (objective.type().equals("visit")
-                    && (objective.minDistance() < 32 || objective.maxDistance() < objective.minDistance())) {
-                return "a visit needs 32 <= min_distance <= max_distance";
-            }
-            if (!objective.type().equals("visit") && objective.target().filter(ANY_MONSTER::equals).isEmpty()
-                    && ResourceLocation.tryParse(objective.targetId()) == null) {
-                return "bad objective target";
             }
             return null;
         }

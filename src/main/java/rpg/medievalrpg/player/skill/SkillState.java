@@ -20,6 +20,8 @@ import java.util.Set;
 public record SkillState(Set<ResourceLocation> unlocked, List<Optional<ResourceLocation>> slots,
                          Set<ResourceLocation> disabled, Map<ResourceLocation, QuestProgress> quests) {
     public static final int SLOTS = 3;
+    /** The place after the slots: the ultimate skill, which has a key of its own and needs no equipping. */
+    public static final int ULTIMATE = SLOTS;
     public static final int MAX_QUESTS = 3;
     public static final SkillState EMPTY = new SkillState(Set.of(), emptySlots(), Set.of(), Map.of());
 
