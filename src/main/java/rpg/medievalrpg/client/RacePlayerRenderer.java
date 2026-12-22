@@ -1,7 +1,6 @@
 package rpg.medievalrpg.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -12,6 +11,7 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import rpg.medievalrpg.client.model.RaceArmorModel;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.Looks;
@@ -26,8 +26,8 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     public RacePlayerRenderer(EntityRendererProvider.Context context, String key) {
         super(context, new RaceModel<>(context.bakeLayer(RaceModels.layer(key)), key), 0.5F);
         this.key = key;
-        addLayer(new RaceArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
-                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager(),
+        addLayer(new RaceArmorLayer<>(this, new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), getModel(), true),
+                new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), getModel(), false), context.getModelManager(),
                 RacePlayerRenderer::hides));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
@@ -40,12 +40,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         model.crouching = false;
         model.swimAmount = 0;
         model.setupAnim(player, 0, 0, 0, 0, 0);
-        var arm = right ? model.rightArm : model.leftArm;
-        arm.xScale = arm.zScale = 1; // the build does not change the arm seen in first person
-        arm.x = right ? -6 : 6;
-        arm.y = 2;
-        arm.z = 0;
-        arm.xRot = 0;
+        var arm = model.firstPersonArm(right);
         arm.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY);
     }
 

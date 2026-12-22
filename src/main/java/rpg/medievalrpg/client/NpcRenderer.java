@@ -1,7 +1,6 @@
 package rpg.medievalrpg.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -10,6 +9,7 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.npc.Villager;
+import rpg.medievalrpg.client.model.RaceArmorModel;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.Looks;
@@ -23,8 +23,8 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
     public NpcRenderer(EntityRendererProvider.Context context, String key) {
         super(context, new RaceModel<>(context.bakeLayer(RaceModels.layer(key)), key), 0.45F);
         this.key = key;
-        addLayer(new RaceArmorLayer<>(this, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
-                new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR)), context.getModelManager(),
+        addLayer(new RaceArmorLayer<>(this, new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), getModel(), true),
+                new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), getModel(), false), context.getModelManager(),
                 (villager, slot) -> false));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }

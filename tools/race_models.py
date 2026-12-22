@@ -8,8 +8,8 @@ tails, and every optional piece of the look as a group of bones the game shows o
   nose       noses (the beastfolk's muzzles)
   ears       ears
   accessory  earrings, headband, eye patch, circlet, necklace, scarf, horns...
-  outfit     clothes: the race's everyday clothes (villagers) and one outfit per class, a layer over the body, arms
-             and legs a quarter of a pixel larger, plus the class's own piece (a mage's hat, an archer's quiver...)
+  outfit     clothes: everyday clothes (villagers) and one outfit per class. Each outfit follows the same elbows
+             and knees. The palms, fingers and thumbs are shared across all eleven outfits.
 
 The face is painted in the game from stamps: eyes, brows, mouth and marks (scars, freckles, paint) drawn over the
 bare face of the head. Every texel whose colour the player chooses (skin, hair, eyes, both cloths, the colour of
@@ -1236,7 +1236,7 @@ def tailored_jacket(s, paint, prefix, body, job):
     """Cut a jacket along the ribs and belt. Each band can be resized without moving the neckline."""
     bw, bh, bd = s['body']
     fitted = s.get('fitted')
-    shoulder, middle, hem, angle, lift, margin = fitted or (.25, .43, .25, 0, 0, 0)
+    shoulder, middle, hem, angle, lift, margin = fitted or (.33, .27, .31, 0, 0, 0)
     belt = round(bh * .72)
     ribs = min(belt - 2, 6)
     front = body.face('front', bw, bh)
@@ -1252,12 +1252,28 @@ def tailored_jacket(s, paint, prefix, body, job):
         part = prefix + '_' + name
         w, d = bw - inset, bd - inset
         panel = resize(front[start:end], w)
+        lining = resize(back[start:end], w)
+        if name == 'jacket':
+            # Pick out the collar, shoulder blades and the seam below the arms in the fabric's
+            # existing dye channels. Leave metal trim and the embroidered crest intact.
+            shade = str.maketrans('CYDZL', 'cCdDK')
+            highlight = str.maketrans('CDL', 'YZv')
+            for j, row in enumerate(lining):
+                ridge = 1 if j <= 1 else 2
+                lining[j] = ''.join(
+                    token.translate(shade) if min(i, w - 1 - i) == 0 or (j == 0 and abs(i - (w-1)/2) < 2)
+                    else token.translate(highlight) if j < 4 and min(i, w - 1 - i) == ridge
+                    else token for i, token in enumerate(row))
+            if fitted:
+                row = math.ceil(ribs - lift)
+                if row < len(panel):
+                    panel[row] = panel[row][0] + panel[row][1:-1].translate(shade) + panel[row][-1]
         if fitted and name == 'waist':
             # Tapered seams and a contrasting sash picked out in the second dye.
             for j in range(len(panel) - 1):
                 edge = 'N' if job in ('knight', 'paladin') else 'K' if job in ('archer', 'warrior') else 'd'
                 panel[j] = edge + panel[j][1:-1] + edge
-        paint[part] = Spec(front=panel, back=resize(back[start:end], w), side=resize(side[start:end], d),
+        paint[part] = Spec(front=panel, back=lining, side=resize(side[start:end], d),
                            top=body.top if start == 0 else side[start][0],
                            bottom=body.bottom if end == bh else side[end - 1][0])
         add(s, Bone(name, (0, start, 0), [Box(-w / 2, 0, -d / 2, w, end-start, d, part, grow)], parent='body'))
@@ -1732,7 +1748,7 @@ def outfit_library(s, paint, race):
         if job == 'druid':
             length = min(length, lh // 2 + 1)
         flare = 0 if heavy or race == 'goblin' else 1
-        width, depth = bw + 2 * flare, bd + 2 * flare
+        width, depth = bw + 2 * flare + bw % 2, bd + 2 * flare
         cloth, fold, accent = ('D', 'd', 'C') if job in ('druid', 'sorcerer') else ('C', 'c', 'D')
         def panel(w, front=False):
             def pixel(i, j):
@@ -1761,11 +1777,27 @@ def outfit_library(s, paint, race):
                     return fold
                 return trim if edge == 1 and race != 'giant' else cloth
             return cells(w, length, pixel)
+        # Keep the waistband on the body. Below the hips the two halves of the
+        # embroidered robe move with the thighs and fold at the knees.
+        front, back, edge = panel(width, True), panel(width), panel(depth)
+        band = bh - top
         part = p + '_robe'
-        paint[part] = Spec(front=panel(width, True), back=panel(width), side=panel(depth), top=fold, bottom=dark)
-        skirt(s, top, length, part, flare=flare, name='robe')
-        if not flare:
-            s['bones'][-1].boxes[0].inflate = .62
+        paint[part] = Spec(front=front[:band], back=back[:band], side=edge[:band], top=fold, bottom=dark)
+        add(s, Bone('robe', (0, top, 0),
+                    [Box(-width/2, 0, -depth/2, width, band, depth, part, .08 if flare else .52)], parent='body'))
+        half = width // 2
+        for side, sign in SIDES:
+            name = p + '_fold_' + side
+            start = 0 if sign < 0 else half
+            paint[name] = Spec(front=[row[start:start+half] for row in front[band:]],
+                               back=[row[half-start:width-start] for row in back[band:]],
+                               side=edge[band:], top=fold, bottom=dark)
+            leg = next(b for b in s['bones'] if b.name == side + '_leg')
+            x = sign * half/2 - leg.pivot[0] - half/2
+            # A tiny offset prevents coplanar panels along the centre seam.
+            fold_box = Box(x, 0, -depth/2 + sign * .025, half, length-band, depth, name, .2 if flare else .42)
+            pants = next(b for b in reversed(s['bones']) if b.name == 'pants_' + side)
+            pants.boxes.append(fold_box)
 
     def cuffs(p, job):
         cloth, fold = ('D', 'd') if job == 'sorcerer' else ('C', 'c')
@@ -1906,17 +1938,150 @@ def outfit_library(s, paint, race):
                 mantle_piece(p)
                 antlers(p)
 
-    first_piece = len(s['bones'])
     for n, job in enumerate(CLASSES, 1):
         group(s, 'outfit', lambda job=job, n=n: make_outfit(job, n))
 
+
+def share_clothing(s, paint):
     # Share UV space for identical lining, trousers, sleeves and trims, including all colour channels.
     patterns = {}
-    for bone in s['bones'][first_piece:]:
+    clothing = {name for layer in s['groups']['outfit'] for name in layer}
+    for bone in s['bones']:
+        if bone.name not in clothing:
+            continue
         for box in bone.boxes:
             spec = paint[box.part]
             pattern = tuple(tuple(spec.face(name, w, h)) for name, _, _, w, h in faces_of(box))
             box.part = patterns.setdefault((box_size(box), pattern), box.part)
+
+
+# =====================================================================================================================
+# The arm and leg pivots stay where the humanoid animator expects them. Bend everything distal to
+# each joint together: cloth, the everyday limb, bracelets, hands, boot tops and toes.
+
+def limb_panel(paint, box, start, stop):
+    """Cut the texture at a whole row. Give the two inside faces fabric from the seam, not empty UVs."""
+    source = paint[box.part]
+    faces = {}
+    for face, _, _, w, h in faces_of(box):
+        rows = source.face(face, w, h)
+        if face == 'top':
+            if start:
+                rows = [source.face('front', box.w, box.h)[start]] * h
+        elif face == 'bottom':
+            if stop < box.h:
+                rows = [source.face('front', box.w, box.h)[stop - 1]] * h
+        else:
+            rows = rows[start:stop]
+        faces[face] = rows
+    part = '%s_%d_%d' % (box.part, start, stop)
+    paint[part] = Spec(**faces)
+    return part
+
+
+def hand(s, paint, race, side, sign, joint):
+    """A palm, a single row of curled fingers and an opposed thumb. The wrist belongs to the forearm."""
+    aw, ah, ad = s['arm']
+    paw = race == 'beastfolk'
+    heavy = race in ('dwarf', 'orc', 'giant')
+    height = 4 if ah >= 14 else 3
+    w = aw - 1
+    d = ad - (ad > 3)
+    base, shade, high, nail = ('F', 'O', 'f', 'n') if paw else ('s', 'S', ';', ':')
+    if race in ('orc', 'goblin'):
+        nail = 'n'
+    knuckles = ''.join(high if i % 2 == 0 else base for i in range(d))
+    fingers = ''.join(nail if i % 2 == 0 else shade for i in range(d))
+    paint['palm'] = Spec(bands=[shade, base], side=[base * d] * (height - 2) + [knuckles], top=shade, bottom=shade)
+    paint['fingers'] = Spec(bands=[base], side=[fingers], top=shade, bottom=shade)
+    paint['thumb'] = Spec(bands=[base, shade], front=[high, nail], top=high, bottom=shade)
+    grow = .22 if heavy else .12
+    wrist = (arm_centre(s, side), ah - 2 - height - joint.pivot[1] - .12, -joint.pivot[2])
+    name = side + '_hand'
+    add(s, Bone(name, wrist, [
+        Box(-w/2, 0, -d/2, w, height - 1, d, 'palm', grow),
+        Box(-w/2, height - 1, -d/2 + .08, w, 1, d, 'fingers', -.025),
+    ], parent=joint.name))
+    add(s, Bone(side + '_thumb', (-sign * (w/2 - .12), .33, -d/2 + .03),
+                [Box(-.5, 0, -.5, 1, 2, 1, 'thumb', .07 if heavy else -.055)],
+                deg(-19, 0, sign * 13), name))
+
+
+def articulate(s, paint, race):
+    # A short neck bridges the jaw and shoulders, including the forward head posture of goblins and orcs.
+    by_name = {b.name: b for b in s['bones']}
+    lift = {'human': .75, 'elf': .95, 'dark_elf': .9, 'dwarf': .45, 'goblin': .4,
+            'orc': .45, 'beastfolk': .7, 'giant': .8}[race]
+    for part in ('head', 'hat'):
+        x, y, z = by_name[part].pivot
+        by_name[part].pivot = (x, y - lift, z)
+    w = 5 if race in ('orc', 'giant', 'dwarf') else 3 if race in ('elf', 'dark_elf', 'goblin') else 4
+    depth = min(4, w)
+    tones = ['O', 'F', 'O'] if race == 'beastfolk' else ['X', 'S', ':']
+    paint['neck'] = Spec(bands=tones)
+    reach = by_name['head'].pivot[2]
+    add(s, Bone('neck', (0, 0, reach * .55), [Box(-w/2, -2, -depth/2, w, 3, depth, 'neck', -.18)], parent='body'))
+
+    # Build the hinges before their children so Blockbench and the Java layer have the same hierarchy.
+    for side, sign in SIDES:
+        for arm in (True, False):
+            limb = 'arm' if arm else 'leg'
+            parent = side + '_' + limb
+            _, length, depth = s[limb]
+            top = -2 if arm else 0
+            cut = length // 2 + 1 if arm else (length + 1) // 2
+            wrist = length - (4 if length >= 14 else 3) if arm else length
+            # Overlap one row, with the axis towards the outside of the bend. The lower
+            # section is a little slimmer so the two surfaces never fight when straight.
+            axis = (0, top + cut - .5, depth * (.22 if arm else -.22))
+            joint = Bone(side + ('_elbow' if arm else '_knee'), axis, [], parent=parent)
+            s['bones'].insert(s['bones'].index(by_name[parent]) + 1, joint)
+            for i, names in enumerate(s['groups']['outfit']):
+                prefix = 'o%d_' % i
+                layer = prefix + ('sleeve_' if arm else 'pants_') + side
+                upper = by_name[layer if i else parent]
+                box, *extras = upper.boxes
+                above = limb_panel(paint, box, 0, cut)
+                below = limb_panel(paint, box, cut - 1, wrist)
+                upper.boxes = [Box(box.x, top, box.z, box.w, cut, box.d, above, box.inflate)]
+                lower = [Box(box.x, -.5, box.z - axis[2], box.w, wrist - cut + 1, box.d,
+                             below, box.inflate - (.16 if arm else .11))]
+                for extra in extras:
+                    if '_fold_' in extra.part:
+                        # A long robe completely replaces the hidden trouser box above the knee.
+                        if extra.h >= cut:
+                            upper.boxes.clear()
+                        if extra.h > cut:
+                            part = limb_panel(paint, extra, cut - 1, extra.h)
+                            lower.append(Box(extra.x, -.5, extra.z - axis[2], extra.w, extra.h - cut + 1,
+                                             extra.d, part, extra.inflate + .09))
+                            extra.part = limb_panel(paint, extra, 0, cut)
+                            extra.h = cut
+                        upper.boxes.append(extra)
+                    else:
+                        extra.y -= axis[1]
+                        extra.z -= axis[2]
+                        lower.append(extra)
+                name = prefix + ('forearm_' if arm else 'shin_') + side
+                add(s, Bone(name, (0, 0, 0), lower, parent=joint.name))
+                names.append(name)
+
+            for piece in by_name.values():
+                if piece.parent != parent or not any(t in piece.name for t in ('_guard_', '_bracer_', '_boot_')):
+                    continue
+                x, y, z = piece.pivot
+                if arm:
+                    # Long caster cuffs start above the old elbow. Keep the decorated wrist end.
+                    box = piece.boxes[0]
+                    trim = max(0, round(axis[1] - .5 - y))
+                    if trim:
+                        box.part = limb_panel(paint, box, trim, box.h)
+                        box.h -= trim
+                        y += trim
+                piece.parent = joint.name
+                piece.pivot = (x, y - axis[1], z - axis[2])
+            if arm:
+                hand(s, paint, race, side, sign, joint)
 
 
 # =====================================================================================================================
@@ -3728,6 +3893,8 @@ def build(race, sex):
     if sex == 'female':
         s['fitted'] = FITTED_CUTS[race]
     outfit_library(s, paint, race)
+    articulate(s, paint, race)
+    share_clothing(s, paint)
     accessory_library(s, paint, face)
     model = Model('%s_%s' % (race, sex), s, paint, face)
     model.names = {
