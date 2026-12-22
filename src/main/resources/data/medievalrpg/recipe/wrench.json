@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "s s",
+    " s ",
+    " i "
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:wrench",
+    "count": 1
+  }
+}

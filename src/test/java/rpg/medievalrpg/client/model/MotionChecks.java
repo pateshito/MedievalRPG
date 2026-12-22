@@ -35,7 +35,9 @@ final class MotionChecks {
     static void check(RaceModel<LivingEntity> model, CharacterAppearance base, RaceArmorModel<LivingEntity> armour) {
         String key = model.key();
         Set<List<Float>> stances = new HashSet<>();
-        for (int job = 0; job < RaceModelLayers.OUTFITS.length; job++) {
+        int[] wardrobe = Looks.wardrobe(key);
+        for (int job = 0; job < wardrobe.length; job++) {
+            if (job > 0 && wardrobe[job] == 0) continue; // Not one of this race's outfits.
             model.setLook(base, job);
             float[] rest = at(model, new Actor(), 13);
             if (!stances.add(list(rest))) throw new AssertionError(key + " duplicate class guard " + job);
@@ -219,8 +221,9 @@ final class MotionChecks {
 
     private static void hands(RaceModel<LivingEntity> model, CharacterAppearance base) {
         String key = model.key();
-        // Raise a mage's palm on the actual dominant side.
-        model.setLook(base, Looks.outfit(net.minecraft.resources.ResourceLocation.parse("medievalrpg:mage")));
+        // Raise a mage's palm, or a gnome engineer's tool, on the actual dominant side.
+        int mage = Looks.outfit(net.minecraft.resources.ResourceLocation.parse("medievalrpg:mage"));
+        model.setLook(base, Looks.wardrobe(key)[mage] > 0 ? mage : Looks.outfit(net.minecraft.resources.ResourceLocation.parse("medievalrpg:engineer")));
         float[] right = at(model, new Actor(), 14);
         var lefty = new Actor();
         lefty.leftHanded = true;

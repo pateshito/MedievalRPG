@@ -212,7 +212,7 @@ public final class MotionPreview {
         }
     }
 
-    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk", "troll"};
+    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk", "troll", "gnome"};
 
     private static void gaits(File folder, String sex) throws IOException {
         var sheet = sheet(12, RACES.length);
@@ -272,7 +272,7 @@ public final class MotionPreview {
         var g = sheet.createGraphics();
         g.setColor(Color.WHITE);
         for (int i = 0; i < all.length; i++) {
-            String key = RACES[i % 8] + (i % 2 == 0 ? "_male" : "_female");
+            String key = RACES[i % RACES.length] + (i % 2 == 0 ? "_male" : "_female");
             for (var style : MotionStyle.values()) {
                 if (Arrays.asList(style.gestures).contains(all[i])) key = style.name().toLowerCase(java.util.Locale.ROOT);
             }

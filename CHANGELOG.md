@@ -4,17 +4,32 @@
 
 - Antes medían 0,9. Ahora la estatura elegida al crear el personaje decide la altura real, colisiones incluidas: 1,20, 1,28, 1,35, 1,43 o 1,50. Los aldeanos enanos se reparten entre las mismas cinco.
 - Los personajes y aldeanos enanos ya creados cambian de tamaño solos al cargar el mundo.
-- **Ya no caben de pie en un túnel de un bloque de alto:** necesitan dos, como los humanos. Los duendes siguen cabiendo.
+- **Ya no caben de pie en un túnel de un bloque de alto:** necesitan dos, como los humanos. Los duendes y los gnomos sí caben.
 
 ## Animaciones propias para cada raza y sexo
 
-- **Dieciocho formas de moverse:** cada raza camina, corre, respira y espera a su manera, y dentro de ella el hombre y la mujer también se distinguen. El duende corre con los brazos en alto, el elfo oscuro va agachado, el gigante pisa despacio y pesado.
+- **Veinte formas de moverse:** cada raza camina, corre, respira y espera a su manera, y dentro de ella el hombre y la mujer también se distinguen. El duende corre con los brazos en alto, el elfo oscuro va agachado, el gigante pisa despacio y pesado.
 - **Caminar y correr ya no se parecen:** al correr el cuerpo se inclina, la zancada se alarga, las rodillas suben y los brazos bombean doblados.
 - **Golpes nuevos, sin los del juego base:** unos treinta movimientos que usan codos, rodillas, muñecas y tronco: tajos, estocadas, barridos, ganchos, patadas, cabezazos, zarpazos. Dependen de la raza, el sexo y el arma, y se encadenan en combos al golpear seguido.
 - **También en primera persona:** la mano propia da el mismo golpe que ven los demás.
 - **Trabajos:** picar, talar, cavar y arar tienen su propio movimiento continuo.
 - **El resto de acciones:** saltar, caer, aterrizar, agacharse, trepar, nadar, montar, planear, apuntar con arco o ballesta, cubrirse con el escudo, comer y beber. Los cambios entre unas y otras son suaves.
 - Es solo visual: ni el daño, ni el alcance, ni la velocidad de ataque cambian.
+
+## Los gnomos, el Ingeniero y el robot de vapor
+
+- **Raza nueva: gnomos.** Miden 0,90 bloques, tienen poca fuerza y poca vida, y mucha inteligencia y destreza. **No sirven para pelear con armas:** sus golpes, flechas y virotes hacen solo un 20 % del daño. Tienen modelo, caras, voz y gestos propios.
+- **Clase nueva: Ingeniero,** exclusiva de los gnomos, que siempre lo son. Sus 20 habilidades arreglan, llaman y fuerzan el robot. La definitiva, «Coloso de hierro», lo levanta aunque esté hecho pedazos.
+- **El robot de vapor.** Es una máquina de chatarra, cobre y remaches a la que el gnomo se sube. Cada gnomo empieza con las piezas del primero: un armazón, una llave inglesa, 16 de chatarra, 12 de carbón y un puño de hierro. Se coloca el armazón en el suelo, se monta con la llave y la chatarra, se le echa carbón y se sube. Los golpes los recibe el robot, no quien lo conduce.
+- **Combustible y presión:** quema cualquier cosa que arda en un horno. El depósito tiene 9 huecos. El fuego levanta presión, y andar o usar las herramientas la gasta. Sin presión, el robot apenas se arrastra. El fuego solo arde con alguien dentro.
+- **Módulos:** 16 piezas que se ponen y se quitan en el panel. Brazos (dos): puño de hierro, sierra que tala árboles enteros, taladro de 3 × 3, cosechadora que vuelve a sembrar, cañón y chorro de vapor. Además blindaje de hierro o con pinchos, caldera grande o economizador, patas de muelle, de zancada o flotadores, y en la espalda baúl de 27 huecos, farol o brazo reparador.
+- **Chasis:** chatarra, cobre, hierro y acero, de 40 a 120 de vida. Cada mejora también da daño, velocidad y un taladro que llega a minerales más duros.
+- **Nunca se pierde:** al quedarse sin vida expulsa al gnomo y se queda averiado en el sitio, con sus módulos y su combustible, hasta que se repara. La llave dice dónde está y el «Silbato de vapor» lo llama si aún funciona.
+- **Chatarra:** se saca de los enemigos, de deshacer armas y armaduras viejas, y se compra.
+- **Controles:** clic izquierdo y derecho mueven un brazo cada uno, salto usa las patas y el inventario abre el panel. Al conducir, la vida, la presión y el combustible salen encima de la barra rápida.
+- **Aldeas de gnomos:** talleres de cobre y ladrillo con chimeneas humeantes en colinas y montes. Tienen un coloso a medio hacer, una gran caldera, un montón de chatarra con grúa, un circuito de vías y una torre. Su herrería vende las piezas del robot. En la capital comparten barrio con los enanos.
+- El protocolo de red pasa a la versión 24: cliente y servidor necesitan la misma versión del mod.
+- **Mundos ya creados:** las aldeas de gnomos solo aparecen en terreno que nadie haya visitado. Los personajes ya creados conservan su raza y su clase; para jugar con un gnomo hay que crear el personaje en un mundo donde aún no se tenga.
 
 ## Fortines y fortalezas de las razas malvadas
 

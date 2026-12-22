@@ -579,7 +579,7 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 
 ## Animaciones de las razas
 
-- `./gradlew foundationChecks` (`MotionChecks`): en los 18 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona dentro de la vista.
+- `./gradlew foundationChecks` (`MotionChecks`): en los 20 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona dentro de la vista.
 - `./gradlew motionPreview` dibuja las posturas sin abrir el juego en `build/motion-preview/*.png`. Con `-Ponly=gaits` (`front`, `moves`, `idles`, `other`, `close:<modelo>`) hace solo una hoja y con `-PpreviewScale=2` la agranda.
 - `DevMotion` (código de prueba, no va en el JAR) crea un mundo plano, pone en fila a un jugador de cada raza y saca capturas `motion_*.png` caminando, corriendo, con espada, con hacha y con los puños, y luego los golpes en primera persona y al jugador real andando y corriendo:
 
@@ -611,3 +611,19 @@ Herramientas de desarrollo:
 Con esas capturas se vieron en el cliente las tropas, los cuatro fortines y varias fortalezas generadas en un mundo normal.
 
 No probado: un combate entero contra el caudillo o un capitán jugando, ni un recorrido completo en supervivencia.
+
+## Gnomos y robot de vapor
+
+`./gradlew --offline runGameTestServer` pasa los 121 casos obligatorios y `foundationChecks` también pasa. Los nuevos están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: las piezas iniciales, montar y reparar el robot, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, las recetas y la herrería. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
+
+`run/mods` necesita CTOV y Lithostitched: sin ellos fallan dos pruebas de la aldea humana que no tienen que ver con esto.
+
+Capturas en el cliente:
+
+- `MEDIEVALRPG_DEVROBOT=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` crea una plataforma con un robot de cada chasis, uno averiado y seis vecinos, y guarda `robot_0.png` a `robot_7.png`. **Cambia el personaje del mundo por un gnomo**: usar una copia.
+- `MEDIEVALRPG_DEVVILLAGE=gnome` hace lo mismo con una aldea.
+- `MEDIEVALRPG_DEVSHOTS=gnome` abre la pantalla de creación con la raza elegida.
+
+Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación.
+
+No probado: una partida seguida con el robot (ritmo de gasto del combustible, dificultad de conseguir los módulos, uso del ratón con las herramientas) ni con varios jugadores a la vez.

@@ -2,7 +2,8 @@
 pitch-shifted murmur. The game plays one blip per letter and shifts its pitch to give each villager their voice.
 
 Every race has its own timbre: a base pitch, formants scaled for the size of its throat and a texture (a giant's
-rumble, an orc's growl, a goblin's nasal buzz, an elf's breath, a dwarf's gravel, a dark elf's whisper...).
+rumble, an orc's growl, a goblin's nasal buzz, a gnome's quick chirp, an elf's breath, a dwarf's gravel, a dark elf's
+whisper...).
 
 Writes src/main/resources/assets/medievalrpg/sounds/voice/<race>/*.ogg and sounds.json.
 Needs only the standard library and ffmpeg with libvorbis. Run from the project root:
@@ -45,6 +46,7 @@ TIMBRES = {
     'orc': Timbre(125, formant=0.84, rolloff=0.85, sub=0.35, drive=0.6, growl=(0.35, 30), length=0.09),
     'beastfolk': Timbre(140, formant=0.88, rolloff=1.0, sub=0.2, growl=(0.45, 24), breath=0.12, vibrato=0.02),
     'goblin': Timbre(245, formant=1.22, rolloff=0.75, nasal=1.2, jitter=0.02, length=0.07, decay=40),
+    'gnome': Timbre(230, formant=1.14, rolloff=1.0, nasal=0.45, vibrato=0.03, jitter=0.012, length=0.07, decay=36),
     'giant': Timbre(95, formant=0.76, rolloff=1.05, sub=0.5, length=0.12, echo=0.35, decay=20, growl=(0.12, 16)),
 }
 

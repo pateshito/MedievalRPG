@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "cbc",
+    "sgs",
+    "cbc"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:large_boiler",
+    "count": 1
+  }
+}

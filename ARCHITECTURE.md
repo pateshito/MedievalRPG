@@ -244,7 +244,7 @@ El generador crea un codo dentro de cada brazo y una rodilla dentro de cada pier
 
 Una postura es un `float[30]` (`Joints`: brazos con codo, giro del antebrazo y muñeca; piernas con rodilla; tronco, cadera, cabeza y desplazamiento). `RaceMotion` la compone por capas: marcha, gesto de reposo, situación (aire, escalada, agua, nado, montura, planeo, sueño), lo que lleva en las manos, uso del objeto, golpe y daño. Después la mezcla con la última postura mostrada, para que ningún cambio salte, y coloca la cadera según la suela más baja.
 
-- `MotionStyle` tiene un estilo por raza y sexo (18, con los trolls de los fortines): peso, respiración, tres filas de marcha (quieto, caminar, correr), ritmo de los golpes, golpes con hoja, con arma pesada y con los puños, y gestos. Los valores de las filas se explican en el propio archivo. Entre caminar y correr se decide por la velocidad real y no por la intensidad del juego, que apenas cambia (0,86 y 1).
+- `MotionStyle` tiene un estilo por raza y sexo (20, con los trolls de los fortines): peso, respiración, tres filas de marcha (quieto, caminar, correr), ritmo de los golpes, golpes con hoja, con arma pesada y con los puños, y gestos. Los valores de las filas se explican en el propio archivo. Entre caminar y correr se decide por la velocidad real y no por la intensidad del juego, que apenas cambia (0,86 y 1).
 - `Move` define los golpes y las faenas como posturas clave de una persona diestra; `Joints.mirror` da las de una zurda. El daño se aplica al pulsar, así que ningún golpe tarda más de 3,8 ticks en llegar, tampoco los de las razas pesadas.
 - `MotionState` guarda, por entidad y con claves débiles, lo que una postura no puede deducir de un instante: el combo, el golpe en curso, el tiempo en el aire y la última postura. Si la mano se mueve sin pausa (picar, talar, cavar) pasa a un movimiento continuo.
 - `Actor` es la entrada del cálculo y no depende del mundo; `Actors` la rellena desde la entidad. Las pruebas usan `Actor` directamente.
@@ -263,7 +263,7 @@ En primera persona, `FirstPersonBlowMixin` sustituye el balanceo del juego por `
 
 Como los jugadores no usan su skin, la apariencia se elige al crear el personaje y queda fija. `CharacterAppearance` guarda el cuerpo (hombre o mujer), la complexión y la estatura (0–4), las proporciones de hombros, cintura, caderas y busto (`shape`, 0–4), seis colores RGB (piel, pelo, ojos, ropa, ropa 2 y color de las marcas) y nueve elecciones (peinado, barba, nariz, orejas, accesorio, ojos, cejas, boca y marcas, 0–63). El valor −1 en un color o una elección significa «lo de la raza», así que una apariencia vale para cualquier raza. Se guarda dentro de `CharacterIdentity` (campo `appearance`, con `colours` y `looks`; de los personajes guardados antes solo se conserva el sexo). Viaja en `CharacterPackets.Create`, que el servidor rechaza si algo se sale de rango, y en `RaceLooks.Look`, que ahora lleva también la clase para dibujar su ropa. El protocolo 21 añade cuatro bytes para las proporciones. Los perfiles anteriores sin `shape` usan el nivel central de su raza para cada medida.
 
-`tools/race_models.py` genera para cada modelo grupos de huesos opcionales con prefijo: peinados `s<n>_`, barbas `b<n>_`, narices `n<n>_`, orejas `e<n>_`, accesorios `a<n>_` y atuendos `o<n>_` (0 es la ropa de diario, 1–10 las clases en el orden de `RaceModelLayers.OUTFITS`, con piezas de ropa adaptadas a la raza y al cuerpo). Las barbas son cajas apiladas sin texels transparentes. La cara se pinta sin rasgos en la textura base. Una hoja de sellos (`<modelo>_face.png` y su máscara) tiene una fila por tipo (marcas, cejas, ojos, boca) y una columna por variante, cada celda del tamaño del frente de la cabeza. `RaceModelLayers` publica cuántas opciones tiene cada grupo (`GROUPS`), dónde está la cara y cuántos sellos hay (`FACES`), sus nombres (`NAMES`), la apariencia por defecto de cada modelo (`DEFAULTS`) y las rutas de los huesos opcionales (`OPTIONAL_PARTS`).
+`tools/race_models.py` genera para cada modelo grupos de huesos opcionales con prefijo: peinados `s<n>_`, barbas `b<n>_`, narices `n<n>_`, orejas `e<n>_`, accesorios `a<n>_` y atuendos `o<n>_` (0 es la ropa de diario y después las clases, con los nombres de `RaceModelLayers.NAMES`, con piezas de ropa adaptadas a la raza y al cuerpo). Las barbas son cajas apiladas sin texels transparentes. La cara se pinta sin rasgos en la textura base. Una hoja de sellos (`<modelo>_face.png` y su máscara) tiene una fila por tipo (marcas, cejas, ojos, boca) y una columna por variante, cada celda del tamaño del frente de la cabeza. `RaceModelLayers` publica cuántas opciones tiene cada grupo (`GROUPS`), dónde está la cara y cuántos sellos hay (`FACES`), sus nombres (`NAMES`), la apariencia por defecto de cada modelo (`DEFAULTS`) y las rutas de los huesos opcionales (`OPTIONAL_PARTS`).
 
 Cada combinación de raza y clase tiene un patrón de pecho de siete columnas por seis filas en `CHEST_PANELS`. La función `outfit_library` adapta el patrón, las mangas, las botas y los adornos en relieve al cuerpo de cada modelo. Al cambiar de atuendo, `RaceModel.setLook` oculta el pelo y los accesorios que atraviesan la capucha o el sombrero sin alterar la selección del jugador. En `race_appearance.json`, `races.<raza>.classes.<clase>` define los dos tintes iniciales de cada conjunto. Si se omite la entrada, se usa el par de `classes.<clase>`.
 
@@ -308,6 +308,25 @@ La etiqueta `medievalrpg:replaced_by_strongholds` lista lo sustituido. `Replaced
 Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/structure_placement_config.json5` la primera vez y desde entonces manda esa copia: si se cambian en el JSON, hay que borrar ese archivo.
 
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
+
+## Gnomos y robot de vapor
+
+`catalog.json` marca la clase Ingeniero con `only_race`. `CharacterCatalog.allows(raza, clase)` exige que esa clase y esa raza vayan juntas en los dos sentidos: lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
+
+El paquete `robot` contiene todo lo demás:
+
+- `SteamRobot` es un `Mob` sin IA que lleva a su dueño y que mueve el cliente de quien lo conduce. Sincroniza dueño, avería, chasis, módulos, presión, fuego, combustible y brazos en marcha. Los módulos de `FITTED` van empaquetados, cinco bits por hueco (`RobotSlot`). `refit` calcula los atributos a partir del chasis (`RobotChassis`) y los módulos (`RobotModule`). Si se mueve al robot desde el servidor con alguien dentro, hay que mandar `ClientboundMoveVehiclePacket` a su cliente.
+- `breakDown` sustituye a la muerte: expulsa al conductor y deja el robot averiado e invulnerable, sin tocar su contenido. `RobotLedger` (datos guardados) recuerda dónde está el robot de cada jugador, y `RobotCalls` lo trae al silbar cargando su chunk un momento.
+- `RobotArms` hace el trabajo de cada herramienta en el servidor. El cliente solo manda qué brazos mantiene pulsados (`RobotPackets.Arm`); la presión se comprueba y se gasta en el servidor. Romper y plantar respetan la protección de las aldeas porque pasan por los eventos de bloque del jugador.
+- `RobotMenu` es el panel: módulos, 9 huecos de combustible, los 27 del baúl si está puesto, y los botones de reparar y mejorar. El baúl no se puede quitar con cosas dentro.
+- `RobotSkills` aplica los efectos `robot_*` de `skills.json`. Las pasivas son bonificaciones que el robot lee de su dueño.
+- `Gnomes` reduce el daño de las armas, desvía al robot los golpes que recibe quien lo conduce, reparte la chatarra de los enemigos y entrega las piezas iniciales una sola vez (attachment `ROBOT_KIT`).
+
+En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos, aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
+
+El modelo del gnomo solo tiene dos atuendos, el de diario y el del Ingeniero. `RaceModelLayers.OUTFITS` lista todos los del juego y `Looks.wardrobe` los traduce por nombre a los de cada modelo; el que falta se cambia por la ropa de diario. Las tiendas de `TradeCatalog` admiten una versión por raza con el nombre `<raza>_<oficio>` (`gnome_smithy`).
+
+El hábitat `WORKSHOP` usa el trazado de superficie. Sus casas están en `RaceHouses` y sus lugares en `SurfacePlaces`.
 
 ## Lugar de inicio
 

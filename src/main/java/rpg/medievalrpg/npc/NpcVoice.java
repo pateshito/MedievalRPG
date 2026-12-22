@@ -46,7 +46,7 @@ public enum NpcVoice {
 
     /** Races with their own syllable samples, made by tools/villager_voice.py. */
     public static final java.util.Set<String> RACES =
-            java.util.Set.of("human", "elf", "dark_elf", "dwarf", "orc", "beastfolk", "goblin", "giant");
+            java.util.Set.of("human", "elf", "dark_elf", "dwarf", "orc", "beastfolk", "goblin", "giant", "gnome");
 
     public static boolean knownRace(String race) {
         return RACES.contains(race);
@@ -60,6 +60,7 @@ public enum NpcVoice {
             case "dark_elf" -> 0.9F;
             case "elf", "beastfolk" -> 0.95F;
             case "goblin" -> 1.25F;
+            case "gnome" -> 1.18F;
             default -> 1F;
         };
     }

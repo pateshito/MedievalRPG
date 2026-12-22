@@ -40,7 +40,7 @@ final class RaceHouses {
      * loft and a needle on top. */
     enum Roof { GABLE, HIP, PAGODA, VAULT, CONE, MUSHROOM, KEEP, SPIRE }
 
-    enum Feature { CHIMNEY, SKULLS, VINES, FLOWERS, BANNERS, TUSKS, CRYSTALS, HORNS, TREE }
+    enum Feature { CHIMNEY, SKULLS, VINES, FLOWERS, BANNERS, TUSKS, CRYSTALS, HORNS, TREE, STACKS, PIPES }
 
     /**
      * Blocks of a house. {@code walls} are mixed at random (repeat one to have more of it); {@code post} stands in the
@@ -206,6 +206,24 @@ final class RaceHouses {
                             Blocks.DEEPSLATE_BRICK_STAIRS, Blocks.POLISHED_BASALT, Blocks.CHISELED_POLISHED_BLACKSTONE,
                             of(Blocks.PURPUR_BLOCK, Blocks.PURPUR_STAIRS), of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS),
                             Blocks.MAGENTA_STAINED_GLASS_PANE, Blocks.CRIMSON_TRAPDOOR, Feature.CRYSTALS));
+            case WORKSHOP -> List.of(
+                    // Gnomes: low houses of brick and patched copper, each with its steam stacks and pipes.
+                    new Design(Roof.VAULT, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.GRANITE), Blocks.POLISHED_TUFF,
+                            Blocks.POLISHED_TUFF_STAIRS, Blocks.WAXED_EXPOSED_CHISELED_COPPER, Blocks.STRIPPED_DARK_OAK_LOG,
+                            of(Blocks.WAXED_CUT_COPPER, Blocks.WAXED_CUT_COPPER_STAIRS), of(Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.WAXED_EXPOSED_CUT_COPPER_STAIRS),
+                            Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.WAXED_COPPER_TRAPDOOR, Feature.STACKS, Feature.PIPES),
+                    new Design(Roof.GABLE, of(Blocks.SPRUCE_PLANKS, Blocks.SPRUCE_PLANKS, Blocks.WAXED_EXPOSED_CUT_COPPER, Blocks.OAK_PLANKS), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.STRIPPED_DARK_OAK_LOG, Blocks.DARK_OAK_LOG,
+                            of(Blocks.WAXED_WEATHERED_CUT_COPPER, Blocks.WAXED_WEATHERED_CUT_COPPER_STAIRS), of(Blocks.DARK_OAK_PLANKS, Blocks.DARK_OAK_STAIRS),
+                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.WAXED_WEATHERED_COPPER_TRAPDOOR, Feature.STACKS, Feature.FLOWERS),
+                    new Design(Roof.CONE, of(Blocks.TUFF_BRICKS, Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF), Blocks.BRICKS,
+                            Blocks.BRICK_STAIRS, Blocks.WAXED_CHISELED_COPPER, Blocks.WAXED_CUT_COPPER,
+                            of(Blocks.WAXED_EXPOSED_CUT_COPPER), of(Blocks.WAXED_CUT_COPPER),
+                            Blocks.ORANGE_STAINED_GLASS_PANE, Blocks.SPRUCE_TRAPDOOR, Feature.STACKS, Feature.PIPES, Feature.FLOWERS),
+                    new Design(Roof.HIP, of(Blocks.BRICKS, Blocks.BRICKS, Blocks.WAXED_WEATHERED_CUT_COPPER), Blocks.COBBLESTONE,
+                            Blocks.COBBLESTONE_STAIRS, Blocks.STRIPPED_SPRUCE_LOG, Blocks.STRIPPED_DARK_OAK_LOG,
+                            of(Blocks.DEEPSLATE_TILES, Blocks.DEEPSLATE_TILE_STAIRS), of(Blocks.WAXED_CUT_COPPER, Blocks.WAXED_CUT_COPPER_STAIRS),
+                            Blocks.YELLOW_STAINED_GLASS_PANE, Blocks.WAXED_EXPOSED_COPPER_TRAPDOOR, Feature.STACKS, Feature.PIPES, Feature.BANNERS));
             case TOWNS -> List.of(
                     // Humans: timber frames with plaster, brick and stone, under tiled roofs.
                     new Design(Roof.GABLE, of(Blocks.WHITE_TERRACOTTA, Blocks.WHITE_TERRACOTTA, Blocks.CALCITE), Blocks.COBBLESTONE,
@@ -751,6 +769,7 @@ final class RaceHouses {
             case CAVERN -> of(Blocks.PURPLE_WALL_BANNER, Blocks.MAGENTA_WALL_BANNER, Blocks.BLACK_WALL_BANNER);
             case GROVE -> of(Blocks.GREEN_WALL_BANNER, Blocks.WHITE_WALL_BANNER, Blocks.CYAN_WALL_BANNER);
             case LODGE -> of(Blocks.ORANGE_WALL_BANNER, Blocks.YELLOW_WALL_BANNER);
+            case WORKSHOP -> of(Blocks.ORANGE_WALL_BANNER, Blocks.BROWN_WALL_BANNER, Blocks.CYAN_WALL_BANNER);
             case PEAK -> of(Blocks.LIGHT_BLUE_WALL_BANNER, Blocks.WHITE_WALL_BANNER);
             default -> of(Blocks.RED_WALL_BANNER, Blocks.BLACK_WALL_BANNER);
         };
@@ -772,6 +791,29 @@ final class RaceHouses {
             for (var d : Direction.Plane.HORIZONTAL) {
                 free(level, foot.atY(peak + 1).relative(d), Blocks.SPRUCE_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, d)
                         .setValue(TrapDoorBlock.OPEN, true));
+            }
+        }
+        if (design.has(Feature.STACKS)) {
+            // Copper stacks up the back wall, of different heights, all smoking.
+            for (int sign : new int[]{-1, 1}) {
+                if (sign > 0 && (width(room) < 8 || random.nextBoolean())) continue;
+                int up = peak + 1 + random.nextInt(3);
+                stack(level, room.door().relative(back, depth(room) + 1).relative(side, sign * 2), room.y() - 1, up);
+            }
+        }
+        if (design.has(Feature.PIPES)) {
+            // A pipe under the eaves of a side wall, with a lamp halfway, that comes down at the front corner.
+            var out = random.nextBoolean() ? side : side.getOpposite();
+            int across = out == side ? width(room) / 2 : width(room) - width(room) / 2;
+            int y = room.y() + style.height() - 1, length = depth(room) - 1;
+            for (int d = 1; d <= length; d++) {
+                var pos = room.door().relative(back, d).relative(out, across + 1).atY(y);
+                if (!level.getBlockState(pos.relative(out.getOpposite())).isSolid()) continue;
+                free(level, pos, d == length / 2 ? Blocks.WAXED_COPPER_BULB.defaultBlockState().setValue(BlockStateProperties.LIT, true)
+                        : Blocks.LIGHTNING_ROD.defaultBlockState().setValue(BlockStateProperties.FACING, back));
+            }
+            for (int down = room.y() + 1; down < y; down++) {
+                free(level, room.door().relative(back).relative(out, across + 1).atY(down), b(Blocks.LIGHTNING_ROD));
             }
         }
         if (design.has(Feature.BANNERS)) {
@@ -845,6 +887,18 @@ final class RaceHouses {
         }
     }
 
+    /** A copper stack with a fire in its mouth, from {@code from} to {@code top}. */
+    static void stack(ServerLevel level, BlockPos foot, int from, int top) {
+        for (int y = from; y <= top; y++) {
+            set(level, foot.atY(y), b(y <= from + 1 ? Blocks.BRICKS : (y - from) % 4 == 0 ? Blocks.WAXED_CHISELED_COPPER : Blocks.WAXED_EXPOSED_CUT_COPPER));
+        }
+        set(level, foot.atY(top + 1), Blocks.CAMPFIRE.defaultBlockState());
+        for (var d : Direction.Plane.HORIZONTAL) {
+            free(level, foot.atY(top + 1).relative(d), Blocks.WAXED_COPPER_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.FACING, d)
+                    .setValue(TrapDoorBlock.OPEN, true));
+        }
+    }
+
     /** Clears trees and snow standing where the house goes and a little around it. */
     static void clearAbove(ServerLevel level, Room room, int from) {
         for (int x = room.x0() - 3; x <= room.x1() + 3; x++) {
@@ -882,6 +936,7 @@ final class RaceHouses {
             case HOLD -> new Block[][]{{Blocks.RED_CARPET, Blocks.YELLOW_CARPET}, {Blocks.BLUE_CARPET, Blocks.GRAY_CARPET}, {Blocks.GRAY_CARPET, Blocks.ORANGE_CARPET}};
             case WARREN -> new Block[][]{{Blocks.GREEN_CARPET, Blocks.BROWN_CARPET}, {Blocks.BROWN_CARPET, Blocks.LIME_CARPET}, {Blocks.MOSS_CARPET, Blocks.GREEN_CARPET}};
             case CAVERN -> new Block[][]{{Blocks.PURPLE_CARPET, Blocks.BLACK_CARPET}, {Blocks.MAGENTA_CARPET, Blocks.PURPLE_CARPET}, {Blocks.CYAN_CARPET, Blocks.BLACK_CARPET}};
+            case WORKSHOP -> new Block[][]{{Blocks.ORANGE_CARPET, Blocks.GRAY_CARPET}, {Blocks.BROWN_CARPET, Blocks.ORANGE_CARPET}, {Blocks.CYAN_CARPET, Blocks.BROWN_CARPET}};
             default -> new Block[][]{{Blocks.LIGHT_BLUE_CARPET, Blocks.WHITE_CARPET}, {Blocks.WHITE_CARPET, Blocks.GRAY_CARPET}};
         };
         return options[random.nextInt(options.length)];

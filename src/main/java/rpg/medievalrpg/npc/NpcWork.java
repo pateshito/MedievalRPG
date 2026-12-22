@@ -185,7 +185,7 @@ final class NpcWork {
 
     /** Runs the first recipe of the resident's shop that has its inputs, space for the output and room in its stock. */
     static boolean produce(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
-        var shop = NpcTrade.catalog().shops().get(resident.role);
+        var shop = NpcTrade.catalog().shop(resident.role, resident.identity.race());
         if (shop == null || !ready(level, villager)) return false;
         var inventory = villager.getInventory();
         for (var recipe : shop.production()) {

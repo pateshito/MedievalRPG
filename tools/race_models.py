@@ -1,4 +1,4 @@
-"""Low-poly models of the eight races, for villagers and players, man and woman, with every look a player can choose,
+"""Low-poly models of the nine races, for villagers and players, man and woman, with every look a player can choose,
 and of the trolls of the evil strongholds, which nobody can play.
 
 Each model is boxes on the bones of a humanoid (head, body, arms, legs) plus pieces hung on them: ears, noses, tusks,
@@ -10,7 +10,8 @@ tails, and every optional piece of the look as a group of bones the game shows o
   ears       ears
   accessory  earrings, headband, eye patch, circlet, necklace, scarf, horns...
   outfit     clothes: everyday clothes (villagers) and one outfit per class. Each outfit follows the same elbows
-             and knees. The palms, fingers and thumbs are shared across all eleven outfits.
+             and knees. The palms, fingers and thumbs are shared across all the outfits. The gnomes only have two,
+             everyday clothes and the engineer's, which nobody else wears.
 
 The face is painted in the game from stamps: eyes, brows, mouth and marks (scars, freckles, paint) drawn over the
 bare face of the head. Every texel whose colour the player chooses (skin, hair, eyes, both cloths, the colour of
@@ -44,6 +45,12 @@ CATEGORIES = ('style', 'beard', 'nose', 'ears', 'accessory', 'outfit')
 PREFIX = dict(style='s', beard='b', nose='n', ears='e', accessory='a', outfit='o')
 # Outfit 0 is the race's everyday clothes; then one per class, in the catalogue's order.
 CLASSES = ('warrior', 'knight', 'archer', 'ranger', 'assassin', 'mage', 'sorcerer', 'paladin', 'cleric', 'druid')
+# The class of the gnomes. The game numbers it after the others; a model without it keeps its everyday clothes.
+ENGINEER = 'engineer'
+
+
+def outfit_names(race):
+    return ('commoner', ENGINEER) if race == 'gnome' else ('commoner',) + CLASSES
 
 # =====================================================================================================================
 # Geometry. Minecraft model space: pixels, y down, the model faces -z. The neck is at y = neck, the feet at y = 24.
@@ -621,7 +628,7 @@ HAIRLINES = {
 # Highlight, body and shade of the bindings used at the nape and in the beard.
 BINDINGS = {
     'human': 'wgU', 'elf': 'wgU', 'dark_elf': 'ijN', 'dwarf': 'wgU',
-    'giant': 'BgU', 'goblin': 'BRK', 'orc': 'tBa', 'beastfolk': 'TuK',
+    'giant': 'BgU', 'goblin': 'BRK', 'orc': 'tBa', 'beastfolk': 'TuK', 'gnome': 'wgU',
 }
 
 
@@ -892,10 +899,9 @@ def beard_library(s, paint, face, race):
 
     def stubble(sides_only=False):
         # A shallow shell allows small gaps between hairs without spending UV space on the scalp.
-        if sides_only:
-            front = sym('b.....', 'Hh....', 'yH....', 'Hhb...', 'hHh...', 'bhyh..', w=w + 3)
-        else:
-            front = sym('h.....', '.b....', 'bh....', 'H.b...', 'hh.b..', 'bHhhbh', w=w + 3)
+        rows = (('b.....', 'Hh....', 'yH....', 'Hhb...', 'hHh...', 'bhyh..') if sides_only else
+                ('h.....', '.b....', 'bh....', 'H.b...', 'hh.b..', 'bHhhbh'))
+        front = sym(*(row + row[-1] * ((w + 4) // 2 - 6) for row in rows), w=w + 3)
         side = grid('....h', '...bh', '...hH', '..hbh', '.hhHb', 'hbhhb')
         p = part('cheeks' if sides_only else 'stubble', Spec(front=front, side=side, bottom='b'))
         add(s, Bone('stubble', (0, 0, 0), [Box(-w / 2 - 1.5, -4.5, -d / 2 - 1.5, w + 3, 6, 5, p, -1.4)],
@@ -1230,6 +1236,7 @@ FITTED_CUTS = {
     'orc':       (.18, .10, .46, 18, 0,   1),
     'beastfolk': (.09, .04, .42, 16, 1,   .5),
     'giant':     (.15, .09, .48, 19, 0,   1),
+    'gnome':     (.10, .07, .42, 16, 1,   .5),
 }
 
 
@@ -1943,6 +1950,104 @@ def outfit_library(s, paint, race):
         group(s, 'outfit', lambda job=job, n=n: make_outfit(job, n))
 
 
+def engineer_outfit(s, paint):
+    """The working clothes of the gnomes: a dyed shirt under a leather apron, thick gloves, a belt of tools, a small
+    pressure tank on the back and a pair of brass goggles over the hair."""
+    hw, hh, hd = s['head']
+    bw, bh, bd = s['body']
+    aw, ah, ad = s['arm']
+    lw, lh, ld = s['leg']
+    waist = round(bh * .72)
+    wrist = ah - 3
+
+    def make():
+        p = 'o1'
+
+        def torso(width, face):
+            def pixel(i, j):
+                edge = min(i, width - 1 - i)
+                if j == waist:
+                    return 'g' if face == 'front' and abs(i - (width - 1) / 2) < 1 else 'v' if i % 3 == 1 else 'L'
+                if j == waist + 1:
+                    return 'U' if face == 'front' and abs(i - (width - 1) / 2) < 1 else 'K'
+                if j > waist:
+                    return 'd' if edge == 0 or j == bh - 1 else 'D'
+                if face == 'front' and edge >= 1:
+                    # The bib of the apron, riveted at the corners and sewn round a pocket.
+                    if edge == 1:
+                        return 'g' if j in (1, waist - 1) else 'K'
+                    if j == 0:
+                        return 'C'
+                    return 'v' if j == 1 else 'K' if j == waist - 2 else 'L'
+                if face == 'back' and (i == j or i == width - 1 - j):
+                    return 'K' if j else 'v'  # Crossed braces.
+                return 'c' if edge == 0 or j == 0 or i % 4 == 2 else 'Y' if i == 1 else 'C'
+            return cells(width, bh, pixel)
+
+        def sleeve(width):
+            def pixel(i, j):
+                if j >= wrist:
+                    return '.'
+                if j >= wrist - 3:
+                    return 'v' if j == wrist - 3 else 'L' if i % 2 else 'K'
+                if j == wrist - 4:
+                    return 'u'
+                return 'c' if i == 0 or j in (0, 4) else 'Y' if i == 1 else 'C'
+            return cells(width, ah, pixel)
+
+        def trousers(width):
+            boot = lh - 5
+            def pixel(i, j):
+                if j < boot:
+                    if 3 <= j <= 4:
+                        return 'L' if 0 < i < width - 1 else 'K'  # Knee patches.
+                    return 'd' if i == 0 or j == 0 else 'Z' if i == 1 and j < 3 else 'D'
+                if j == boot:
+                    return 'g' if i == width // 2 else 'v'
+                if j == lh - 1:
+                    return 'V'
+                return 'N' if j == lh - 2 else 'v' if i == 1 and j == boot + 1 else 'K' if i % 2 == 0 else 'L'
+            return cells(width, lh, pixel)
+
+        body = Spec(front=torso(bw, 'front'), back=torso(bw, 'back'), side=torso(bd, 'side'), top='C', bottom='d')
+        arm = Spec(front=sleeve(aw), back=sleeve(aw), side=sleeve(ad), top='C', bottom='.')
+        leg = Spec(front=trousers(lw), back=trousers(lw), side=trousers(ld), top='d', bottom='V')
+        outfit_layers(s, paint, p, body, arm, leg, ENGINEER)
+        toe(s, paint, 'plate', 'outfit_toe_plate', layer=True)
+        # The skirt of the apron.
+        width = bw - 2
+        paint[p + '_drop'] = Spec(front=cells(width, 6, lambda i, j: 'K' if min(i, width - 1 - i) == 0 or j == 5 else
+                                              'g' if j == 1 and i in (1, width - 2) else 'v' if j == 0 else 'V' if (i, j) in ((2, 3), (3, 4)) else 'L'),
+                                  bands=['K'], bottom='V')
+        add(s, Bone('tabard_front', (0, waist + 1.7, -bd / 2 - .34), [Box(-width / 2, 0, -.75, width, 6, 1, p + '_drop')],
+                    deg(-7, 0, 0), 'body'))
+        # Gloves for red-hot iron.
+        arm_guards(s, paint, ['v', 'L', 'L', 'K'], wrist - 3.5, grow=1, part=p + '_glove', name='guard')
+        # A pouch on one hip, a spanner through the belt on the other.
+        paint[p + '_pouch'] = Spec(bands=['v', 'K', 'L'], front=grid('vvv', 'KgK', 'LLL'), bottom='V')
+        add(s, Bone('pouch', (-bw / 2 + .6, waist + .2, -bd / 2 - .2), [Box(-1.5, 0, -1.6, 3, 3, 2, p + '_pouch')], deg(-4, 14, 6), 'body'))
+        paint[p + '_spanner'] = Spec(bands=['i', 'M', 'M', 'N', 'M', 'N'], top='i', bottom='z')
+        paint[p + '_jaw'] = Spec(bands=['i', 'N'], front=grid('i.i', 'MNM'), back=grid('i.i', 'MNM'), top='i', bottom='N')
+        add(s, Bone('spanner_pouch', (bw / 2 + .5, waist - 1.6, -.4),
+                    [Box(-.5, 0, -.5, 1, 6, 1, p + '_spanner'), Box(-1.5, -2, -.5, 3, 2, 1, p + '_jaw')], deg(12, 90, 0), 'body'))
+        # The tank: copper hoops, a gauge and a bent pipe up to the shoulder.
+        paint[p + '_tank'] = Spec(bands=['g', 'M', 'M', 'N', 'M', 'g'], front=grid('gggg', 'iMMN', 'iMMN', 'NNNN', 'iMMN', 'gggg'),
+                                  back=grid('UggU', 'iMMN', 'MwwN', 'NWWN', 'iMMN', 'UggU'), top='N', bottom='z')
+        paint[p + '_pipe'] = Spec(bands=['g', 'U'], top='k', bottom='U')
+        add(s, Bone('tank_pouch', (0, 1.4, bd / 2 + .3), [Box(-2, 0, 0, 4, 6, 3, p + '_tank'), Box(.8, -3, .8, 1, 3, 1, p + '_pipe')],
+                    deg(3, 0, 0), 'body'))
+        # Goggles pushed up over the forehead.
+        strap = cells(hw, 2, lambda i, j: 'v' if j == 0 else 'K')
+        paint[p + '_strap'] = Spec(bands=['v', 'K'], front=strap, back=strap, top='.', bottom='.')
+        paint[p + '_lens'] = Spec(front=grid('UggU', 'gj@g', 'gjjg', 'UggU'), bands=['U', 'g', 'g', 'U'], top='g', bottom='U')
+        boxes = [Box(-hw / 2, -hh + .1, -hd / 2, hw, 2, hd, p + '_strap', .72)]
+        for _, sign in SIDES:
+            boxes.append(Box(sign * 2.25 - 2, -hh - 1, -hd / 2 - 1.75, 4, 4, 1, p + '_lens', -.25))
+        add(s, Bone('goggles', (0, 0, 0), boxes, parent='head'))
+
+    group(s, 'outfit', make)
+
+
 def share_clothing(s, paint):
     # Share UV space for identical lining, trousers, sleeves and trims, including all colour channels.
     patterns = {}
@@ -2012,11 +2117,11 @@ def articulate(s, paint, race):
     # A short neck bridges the jaw and shoulders, including the forward head posture of goblins and orcs.
     by_name = {b.name: b for b in s['bones']}
     lift = {'human': .75, 'elf': .95, 'dark_elf': .9, 'dwarf': .45, 'goblin': .4,
-            'orc': .45, 'beastfolk': .7, 'giant': .8}[race]
+            'orc': .45, 'beastfolk': .7, 'giant': .8, 'gnome': .4}[race]
     for part in ('head', 'hat'):
         x, y, z = by_name[part].pivot
         by_name[part].pivot = (x, y - lift, z)
-    w = 5 if race in ('orc', 'giant', 'dwarf') else 3 if race in ('elf', 'dark_elf', 'goblin') else 4
+    w = 5 if race in ('orc', 'giant', 'dwarf') else 3 if race in ('elf', 'dark_elf', 'goblin', 'gnome') else 4
     depth = min(4, w)
     tones = ['O', 'F', 'O'] if race == 'beastfolk' else ['X', 'S', ':']
     paint['neck'] = Spec(bands=tones)
@@ -2217,7 +2322,7 @@ def face_atlas(model, palette, custom):
 
 EVERYDAY = {'belt', 'skirt', 'cloak', 'hood', 'mantle', 'pauldron_right', 'pauldron_left', 'bracer_right', 'bracer_left',
             'boot_right', 'boot_left', 'cape', 'cowl', 'brooch', 'tasset', 'shoulder_right', 'shoulder_left',
-            'apron', 'spike', 'guard_right', 'guard_left'}
+            'apron', 'spike', 'guard_right', 'guard_left', 'felt_hat', 'felt_fold', 'felt_tip', 'pocket'}
 
 
 def ear_choices(s, makers):
@@ -2574,6 +2679,24 @@ def portrait_stamps(race, female, face, width, height):
         brows('thick', '...hbbh..', '..9bbbbh.', shift=-1)
         lips('normal', '......m77', '.......::')
         mark('forehead', 2, '......ggg', '........p', '.......g+', '........p')
+    elif race == 'gnome':
+        # Big, wide awake eyes, tufted brows and always some colour in the cheeks.
+        eyes('normal', '...6kkk6..' if female else '...6666...', '..W@11W...', '..W1PPW...', '..W2EGW...', shift=-1)
+        eyes('big', '..6kkkk6..', '..W@11PW..', '..W1PPEW..', '..W2EGGW..', '...W2GW...', shift=-1)
+        eyes('dark', '...kkkk...', '..1@PP1...', '..1PPP1...', '...1ee....', shift=-1)
+        eyes('clear', '...6kk6...', '..W@11W...', '..W2PEW...', '..W2GGW...', shift=-1)
+        eyes('round', '...6666...', '...@PP1...', '...1PP1...', '....11....', shift=-1)
+        brows('normal', '...hbbh...' if female else '..bbbbh...', shift=-1)
+        brows('thick', '..hbb.....', '.hbbbbbh..', '..h...b...', shift=-2)
+        brows('light', '...hHHh...', shift=-1)
+        brows('arched', '...hbbh...', '..b....h..', shift=-2)
+        brows('worried', '.....hbh..', '...hb.....', '..h.......', shift=-2)
+        lips('normal', '......7777', '........::')
+        lips('smile', '.....7....', '......7777', '........44', shift=-1)
+        lips('grin', '....7.....', '.....7tttt', '......7777', shift=-1)
+        mark('blush', 10, '..4rr4....', '..rrrr....', '...44.....')
+        mark('forehead', 2, '.........p', '........p.', '.......p.g', '........p.', '.........+')
+        mark('war_paint', 10, '..pp+.....', '...+pp....', '..-.......')
     elif race == 'goblin':
         features['eyes'], features['mouth'] = {}, {}
         eyes('normal', '..66kkk...' if female else '...66kk...', '...G@P1e..' if female else '...e1PGe..', '...E2Pe...' if female else '...GEPG...', '....eG....')
@@ -2708,11 +2831,12 @@ def portrait_noses(s, paint, race, female):
                   (1.85, 1.8, 1.37, -5), None],
         'giant': [None, (1.84, 1.34, .93, 0), (2.44, 1.27, 1.05, 0), (1.88, 1.88, 1.45, -6)],
         'orc': [None, (2.85, 1.06, 1.13, 0), (2.26, 1.56, 1.56, -5)],
+        'gnome': [(2.9, 2.1, 2.1, 0), (2.4, 1.7, 1.7, 0), (2.6, 1.9, 2.9, 8), (3.4, 1.8, 1.9, 0), (1.8, 1.4, 1.2, 0)],
         'troll': [(2.7, 2.4, 3.3, 24), (2.2, 2.9, 3.6, 31), (3.1, 2.1, 2.9, 15)],
         'goblin': [(1.93, 1.51, 2.26, 5), (1.64, 1.54, 3.53, 9), (2.6, 1.49, 2.15, 4), (1.56, 1.13, 1.46, 4)],
     }
     _, hh, hd = s['head']
-    tip = {'troll': 5.6, 'goblin': 6.04, 'dwarf': 6.56, 'orc': 6.17}.get(race, 5.93)
+    tip = {'troll': 5.6, 'goblin': 6.04, 'dwarf': 6.56, 'orc': 6.17, 'gnome': 6.5}.get(race, 5.93)
     for bone in s['bones']:
         if not bone.name.endswith('_nose'):
             continue
@@ -2735,6 +2859,10 @@ def portrait_noses(s, paint, race, female):
         front = {3: ['r4r', 'SrS'], 4: [':44:', 'S::S'], 5: [':s4s:', ':X:X:']}[tw]
         if race in ('goblin', 'orc'):
             front = {3: ['s;s', 'XsX'], 4: [':;;:', 'XssX'], 5: [':s;s:', 'SXsXS']}[tw]
+        elif race == 'gnome':
+            # A ruddy bulb with its light on one side.
+            bridge = {3: 's;s', 4: '4;;4', 5: '4;;s4'}[tw]
+            front = {3: ['r;r', 'SrS'], 4: ['r;4r', 'SrrS'], 5: ['r;44r', 'SrrrS']}[tw]
         paint[part] = Spec(front=[bridge] * (th - 2) + front, bands=['s'] * (th - 1) + [':'], top=';', bottom='S')
 
 
@@ -2770,7 +2898,7 @@ def portrait_ears(s, paint, race):
                 edge = 'S' if race == 'dark_elf' else ':'
                 inner = [';' * (d + 2), ':s' + 'r' * (d - 1) + 's', edge + 'l' * (d - 1) + '4s']
                 if h == 3:
-                    inner.append(':r4s')
+                    inner.append(':' + 'r' * (d - 1) + '4s')
                 inner.append(':' * (d + 2))
                 paint[part] = Spec(side=inner, bands=[';', 's', 'r', ':', 'S'], top=';', bottom='S')
 
@@ -2986,6 +3114,60 @@ def goblin(sex):
     add(s, Bone('tasset', (2.3, 6 if female else 6.9, -2.6), [Box(-2, 0, -1.7, 4, 4, 2, 'satchel')],
                 deg(-5, 0, -9), 'body'))
     paint['leg'] = Spec(bands=['D', 'd', 'D', 'D', 'K', 'v', 'S', 's', 'S', 's', 'L', 'K', 'S'], bottom='S')
+    return s, paint, face
+
+
+def gnome(sex):
+    """Half the height of a person, a good part of it head: a bulb of a nose, ears like handles and hair standing up."""
+    female = sex == 'female'
+    s = humanoid((10, 9, 8), (8, 12, 5), (3, 11, 3), (4, 11, 4), reach=.5, drop=.5, stance=2.1)
+    paint = {}
+    face = Face(10, 9, eye=4, brow=2, mouth=7)
+    paint['head'] = head_spec(bare_face(10, 9, 6, shade_row=False), 10, 9, 8)
+    grooming(s, paint, face, 'gnome', female)
+    for v in [(3, 2, 2, 0), (2, 2, 2, 0), (3, 2, 3, 0), (4, 2, 2, 0), (2, 2, 2, 0)]:
+        n = len(s['groups']['nose'])
+        group(s, 'nose', lambda v=v, n=n: nose(s, paint, n, v[0], v[1], v[2], face.eye + 1, v[3]))
+    ear_choices(s, [lambda n: pointed_ears(s, paint, n, 4, 3, 24, 62, row=6),
+                    lambda n: pointed_ears(s, paint, n, 3, 3, 10, 70, row=6),
+                    lambda n: pointed_ears(s, paint, n, 6, 3, 30, 56, row=6),
+                    lambda n: side_ears(s, paint, n, face.eye)])
+    # Everyday clothes: a coat with odd buttons, or a pinafore, thick socks and the pointed cap everybody wears.
+    belt(s, 8)
+    paint['belt'] = Spec(bands=['L', 'K'], front=grid('vLgwwgLv', 'KKUggUKK'), top='L')
+    if female:
+        skirt(s, 9.6, 5, 'dress', flare=1)
+        paint['body'] = Spec(bands=['T', 'C', 'C', 'c', 'C', 'C', 'c', 'C', 'L', 'K', 'c', 'c'],
+                             front=grid('CTssssTC', 'CKTssTKC', 'cKATTAKc', 'CKAAAAKC', 'CKAggAKC', 'cKAAAAKc', 'CKaAAaKC', 'cKaaaaKc',
+                                        'LLLLLLLL', 'KKKKKKKK', 'cccccccc', 'cccccccc'),
+                             back=grid('CCTTTTCC', 'KCCCCCCK', 'CKCccCKC', 'CCKccKCC', 'cCCKKCCc', 'CCKccKCC', 'CKCCCCKC', 'KccccccK',
+                                       'LLLLLLLL', 'KKKKKKKK', 'cccccccc', 'cccccccc'), top='C')
+        paint['dress'] = Spec(bands=['c', 'C', 'C', 'u', 'T'], front=grid('ccAAAAAAcc', 'CYAAaAAAYC', 'CCAaAAaACC', 'uuAAAAAAuu', 'TTaaaaaaTT'),
+                              top='C', bottom='c')
+    else:
+        skirt(s, 9.6, 3, 'coat', flare=1)
+        paint['body'] = Spec(bands=['C', 'C', 'Y', 'C', 'C', 'c', 'C', 'c', 'L', 'K', 'c', 'c'],
+                             front=grid('TTssssTT', 'CTTssTTC', 'CcTTTTcC', 'CCcgxCCC', 'YCCcxCCY', 'CCCgxcCC', 'CcCcxCcC', 'cCCgxCCc',
+                                        'LLLLLLLL', 'KKKKKKKK', 'cccxxccc', 'cccxxccc'),
+                             back=grid('TTTTTTTT', 'CCCccCCC', 'YCCccCCY', 'CCCccCCC', 'CLLccCCC', 'CLvccCCC', 'CCCccCCC', 'cCCccCCc',
+                                       'LLLLLLLL', 'KKKKKKKK', 'cccccccc', 'cccccccc'), top='C')
+        paint['coat'] = Spec(bands=['c', 'C', 'T'], front=grid('ccccxxcccc', 'CYCCxxCCYC', 'TuTTxxTTuT'), top='C', bottom='c')
+    paint['arm'] = Spec(bands=['Y', 'C', 'C', 'c', 'C', 'C', 'u', 'T', 'S', 's', 's'], bottom='S')
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'D', 'T', 'R', 'T', 'v', 'L', 'K', 'V'], bottom='V')
+    boots(s, 4)
+    paint['boot'] = Spec(bands=['v', 'K'], front=['vLLv', 'KggK'], top='L')
+    # A rolled brim, then three pieces that fall over to one side.
+    brim = cells(10, 2, lambda i, j: 'T' if j == 0 else 'u' if i % 2 else 'T')
+    paint['felt_brim'] = Spec(bands=['T', 'u'], front=brim, back=brim, top='D', bottom='.')
+    paint['felt_low'] = Spec(bands=['D', 'D', 'd'], top='D', bottom='d')
+    paint['felt_mid'] = Spec(bands=['D', 'Z', 'D', 'd'], top='D', bottom='d')
+    paint['felt_end'] = Spec(bands=['Z', 'D', 'd'], top='Z', bottom='d')
+    paint['felt_bob'] = Spec(bands=['w', 'g'], top='w', bottom='U')
+    add(s, Bone('felt_hat', (0, -9, 0), [Box(-5, -.9, -4, 10, 2, 8, 'felt_brim', 1.3), Box(-4, -3.6, -3, 8, 3, 6, 'felt_low', .45)],
+                deg(-5, 0, 3), 'head'))
+    add(s, Bone('felt_fold', (0, -3.6, .4), [Box(-2.5, -4, -2, 5, 4, 4, 'felt_mid', .3)], deg(-14, 0, 14), 'felt_hat'))
+    add(s, Bone('felt_tip', (0, -3.8, .2), [Box(-1, -3, -1, 2, 3, 2, 'felt_end', .2), Box(-1, -5, -1, 2, 2, 2, 'felt_bob', -.2)],
+                deg(-30, 0, 34), 'felt_fold'))
     return s, paint, face
 
 
@@ -3228,6 +3410,7 @@ BUILDERS = {
     'beastfolk': beastfolk,
     'giant': giant,
     'troll': troll,
+    'gnome': gnome,
 }
 # A people that shares the hair, clothes and proportions of another.
 KIN = {'troll': 'giant'}
@@ -3303,6 +3486,12 @@ PALETTES = {
         'female': [palette(skin='#d8b898', hair='#e8e2d4', eye='#3a6a9a', cloth='#4a5a7a', cloth2='#4a4438', trim='#d8c08a', leather='#5a4030', fur='#ece6da', fur_light='#fbf8f0', gold='#d8c08a', gem='#5ab0e0'),
                    palette(skin='#b49880', hair='#9a6a3a', eye='#4a6a4a', cloth='#6a3a3a', cloth2='#4a4038', trim='#c8a85a', leather='#4a3528', fur='#8a6a4a', fur_light='#c0a07a', gold='#c8a85a', gem='#e06a4a')],
     },
+    'gnome': {
+        'male': [palette(skin='#e8b896', hair='#e8e4dc', eye='#3f8a8a', cloth='#a8452a', cloth2='#4a5a50', trim='#d8b46a', leather='#7a4a26', metal='#b8794a',
+                         gold='#d9a441', gem='#7fe0d0', wool='#c9a24a')],
+        'female': [palette(skin='#f0c8a8', hair='#d0702a', eye='#5a8a3a', cloth='#3f7a6a', cloth2='#5a4636', trim='#e8d090', leather='#7a4a26', metal='#b8794a',
+                           gold='#d9a441', gem='#7fe0d0', wool='#c9a24a')],
+    },
     'troll': {
         'male': [palette(skin='#6f8578', hair='#2e3a2c', eye='#e8b030', sclera='#d8cf9a', cloth='#4a4436', cloth2='#3a3428', trim='#8a7a52', leather='#54402c',
                          fur='#5c4c3a', fur_light='#8f8068', metal='#7d817a', cloak='#5c7a3c', mouth='#2c2a24')],
@@ -3369,6 +3558,8 @@ DEFAULT_LOOKS = {
                   'female': dict(colours=(1, 1, 0, 3, 0, 0), style='short', accessory='earrings')},
     'giant': {'male': dict(colours=(0, 0, 0, 5, 6, 0), style='short', beard='long', brows='thick'),
               'female': dict(colours=(1, 1, 0, 0, 6, 0), style='braids', mouth='lips', marks='blush')},
+    'gnome': {'male': dict(colours=(0, 0, 0, 0, 12, 0), style='short', beard='chops', brows='thick', mouth='smile', marks='blush'),
+              'female': dict(colours=(1, 1, 1, 4, 0, 0), style='pigtails', brows='normal', mouth='smile', marks='blush')},
     'troll': {'male': dict(colours=(0, 0, 0, 6, 4, 0), style='mohawk', eyes='glow', brows='angry'),
               'female': dict(colours=(1, 1, 0, 6, 4, 0), style='dreads', eyes='glow', brows='angry')},
 }
@@ -3404,7 +3595,7 @@ def portrait_presets(race, sex):
     else:
         calm, brave, happy, mystic, scar = {
             'human': (3, 4, 1, 0, 5), 'elf': (1, 3, 0, 1, 2), 'dark_elf': (0, 2, 1, 0, 3),
-            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3), 'troll': (1, 2, 0, 1, 2)
+            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3), 'troll': (1, 2, 0, 1, 2), 'gnome': (4, 3, 1, 2, 0)
         }[race]
         female = sex == 'female'
         variants = (preset('clear', 'soft', calm, 'gentle', 'sun_kissed' if female else 'freckles'),
@@ -3695,8 +3886,9 @@ def java(models, looks):
                            (model.key, ',\n                    '.join(items)))
     w(',\n'.join(entries) + ');')
     w('')
-    w('    /** Outfit n of every model: the everyday clothes first, then one per class. */')
-    w('    public static final String[] OUTFITS = %s;' % jstrings(('commoner',) + CLASSES))
+    w('    /** The clothes a figure may be asked to wear: the everyday ones first, then one per class. Not every model has')
+    w('     * them all: {@link #NAMES} lists its own. */')
+    w('    public static final String[] OUTFITS = %s;' % jstrings(('commoner',) + CLASSES + (ENGINEER,)))
     w('')
     w('    /** Head, body, right arm, left arm, right leg and left leg pivots (x, y, z) of each model. */')
     w('    public static final Map<String, float[][]> PIVOTS = Map.ofEntries(')
@@ -3945,7 +4137,10 @@ def build(race, sex):
     tag_existing(s, 'outfit', EVERYDAY)
     if sex == 'female':
         s['fitted'] = FITTED_CUTS[kin]
-    outfit_library(s, paint, kin)
+    if race == 'gnome':
+        engineer_outfit(s, paint)
+    else:
+        outfit_library(s, paint, kin)
     articulate(s, paint, kin)
     share_clothing(s, paint)
     accessory_library(s, paint, face)
@@ -3956,7 +4151,7 @@ def build(race, sex):
         'nose': [str(n) for n in range(model.count('nose'))],
         'ears': [str(n) for n in range(model.count('ears'))],
         'accessory': list(ACCESSORIES),
-        'outfit': ['commoner'] + list(CLASSES),
+        'outfit': list(outfit_names(race)),
     }
     names = [b.name for b in model.bones]
     assert len(names) == len(set(names)), (model.key, sorted(n for n in names if names.count(n) > 1))
@@ -3990,11 +4185,13 @@ def previews(race):
     rows, heads = [], []
     for sex in ('male', 'female'):
         model, look, images = textures(race, sex)
+        if race == 'gnome':
+            look['outfit'] = 1  # Their everyday cap would hide the hair on the sheet of heads.
         front, back = [], []
         for n in range(model.count('outfit')):
             v = default_look(model, race, sex)
             if n:
-                job = CLASSES[n - 1]
+                job = model.names['outfit'][n]
                 dyes = APPEARANCE['races'][race].get('classes', {}).get(job, APPEARANCE['classes'][job])
                 v['colours'].update(cloth=hexc(dyes[0]), cloth2=hexc(dyes[1]))
             v['outfit'] = n

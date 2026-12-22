@@ -64,7 +64,10 @@ public final class XpRewards {
         }
         boolean melee = source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK);
         boolean arrow = source.getDirectEntity() instanceof AbstractArrow;
-        if ((melee || arrow) && award(player, sources.get().monsterXp(mob.getMaxHealth()))) {
+        // The blows and shots of a steam robot are its rider's work.
+        boolean robot = source.getDirectEntity() instanceof rpg.medievalrpg.robot.SteamRobot
+                || source.getDirectEntity() instanceof rpg.medievalrpg.robot.ScrapShot;
+        if ((melee || arrow || robot) && award(player, sources.get().monsterXp(mob.getMaxHealth()))) {
             mob.getPersistentData().putBoolean(MONSTER_AWARDED, true);
         }
     }

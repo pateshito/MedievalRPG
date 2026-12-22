@@ -559,6 +559,86 @@
       }
     ]
   },
+  "voice.gnome.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.gnome.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/gnome/u1",
+        "preload": true
+      }
+    ]
+  },
   "voice.giant.a0": {
     "sounds": [
       {

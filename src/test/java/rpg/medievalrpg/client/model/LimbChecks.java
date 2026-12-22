@@ -28,15 +28,16 @@ public final class LimbChecks {
             var left = model.leftArm.getChild("left_elbow");
             var knee = model.rightLeg.getChild("right_knee");
             var other = model.leftLeg.getChild("left_knee");
-            for (int job = 0; job < RaceModelLayers.OUTFITS.length; job++) {
+            int[] wardrobe = Looks.wardrobe(key);
+            for (int job = 0; job < wardrobe.length; job++) {
                 model.setLook(look.withBuild(job % 5), job);
                 model.standStill();
-                for (int i = 0; i < RaceModelLayers.OUTFITS.length; i++) {
+                for (int i = 0; i < RaceModelLayers.NAMES.get(key)[Looks.OUTFIT].length; i++) {
                     String prefix = "o" + i + "_";
-                    if (right.getChild(prefix + "forearm_right").visible != (job == i)
-                            || left.getChild(prefix + "forearm_left").visible != (job == i)
-                            || knee.getChild(prefix + "shin_right").visible != (job == i)
-                            || other.getChild(prefix + "shin_left").visible != (job == i)) {
+                    if (right.getChild(prefix + "forearm_right").visible != (wardrobe[job] == i)
+                            || left.getChild(prefix + "forearm_left").visible != (wardrobe[job] == i)
+                            || knee.getChild(prefix + "shin_right").visible != (wardrobe[job] == i)
+                            || other.getChild(prefix + "shin_left").visible != (wardrobe[job] == i)) {
                         throw new AssertionError(key + " stale clothing " + job);
                     }
                 }

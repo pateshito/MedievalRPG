@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "medievalrpg:wrench"
+    },
+    {
+      "tag": "medievalrpg:scrappable"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:scrap",
+    "count": 4
+  }
+}

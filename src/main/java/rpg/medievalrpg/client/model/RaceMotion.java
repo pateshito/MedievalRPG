@@ -25,7 +25,8 @@ final class RaceMotion {
         SORCERER (.83F, .70F,-.070F, .013F,   0,    0,   .19F),
         PALADIN  (.64F, .61F, .103F,-.040F,   0,    .24F, 0),
         CLERIC   (.65F, .65F, 0,    -.003F,  .50F,  .50F, 0),
-        DRUID    (.16F, .37F,-.115F, .008F,   0,    0,   .10F);
+        DRUID    (.16F, .37F,-.115F, .008F,   0,    0,   .10F),
+        ENGINEER (.52F, .36F, .040F, .046F,   0,    0,   .03F);
 
         final float weapon, support, turn, lean, weaponIn, supportIn, open;
 
@@ -275,6 +276,8 @@ final class RaceMotion {
                 p[RIGHT_ARM + GRIP] += move * .45F * Mth.sin(s.phase - 1.1F);
                 p[LEFT_ARM + GRIP] -= move * .45F * Mth.sin(s.phase - 1.1F);
             }
+            // Forever wondering how things are made: the head tilts to one side, then to the other.
+            case GNOME_MALE, GNOME_FEMALE -> p[HEAD_Z] += .13F * (1 - move) * Mth.sin((a.ticks + a.seed * 13.7F) * .7F * style.breath);
             case ORC_MALE, GIANT_MALE, TROLL_MALE -> p[HEAD_Y] += .30F * p[TURN] * move;
             default -> { }
         }
@@ -412,7 +415,7 @@ final class RaceMotion {
                 legs(Mth.lerp(up, -.75F, -1.45F), Mth.lerp(up, .95F, 2.0F), Mth.lerp(up, .05F, -.75F), Mth.lerp(up, .60F, 1.75F), .03F);
                 q[LEAN] = Mth.lerp(up, .20F, .42F);
             }
-            case DWARF_MALE, DWARF_FEMALE -> {
+            case DWARF_MALE, DWARF_FEMALE, GNOME_MALE, GNOME_FEMALE -> {
                 // Not made for this: the arms go round and the feet look for the ground.
                 float spin = a.ticks * .95F;
                 arms(-.95F, 0, .85F, -.45F, 0);
@@ -458,7 +461,7 @@ final class RaceMotion {
     private void swim(MotionState s) {
         float t = s.waterPhase * 1.5F, kick = Mth.sin(t * 2.6F);
         switch (style) {
-            case DWARF_MALE, DWARF_FEMALE, GOBLIN_MALE, GOBLIN_FEMALE, BEASTFOLK_MALE, BEASTFOLK_FEMALE -> {
+            case DWARF_MALE, DWARF_FEMALE, GNOME_MALE, GNOME_FEMALE, GOBLIN_MALE, GOBLIN_FEMALE, BEASTFOLK_MALE, BEASTFOLK_FEMALE -> {
                 // Paddles with the hands under the chin.
                 float c = Mth.cos(t * 1.7F), d = Mth.sin(t * 1.7F);
                 arms(-2.05F, -.12F, .16F, -.95F, 0);

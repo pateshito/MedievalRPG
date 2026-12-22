@@ -27,10 +27,13 @@ public record SkillCatalog(List<Skill> list) {
     private static final String RESOURCE = "/data/medievalrpg/skills/skills.json";
     /** One more skill per class, taught by the king (rpg.medievalrpg.king) instead of a class quest. */
     private static final String ULTIMATES = "/data/medievalrpg/skills/ultimates.json";
-    public static final Set<String> ACTIVE_EFFECTS = Set.of("strike", "cleave", "bolt", "dash", "heal", "buff", "nova");
+    public static final Set<String> ACTIVE_EFFECTS = Set.of("strike", "cleave", "bolt", "dash", "heal", "buff", "nova",
+            "robot_repair", "robot_pressure", "robot_boost", "robot_burst", "robot_call", "robot_charge", "robot_volley");
     public static final Set<String> PASSIVE_EFFECTS = Set.of("attribute", "bonus");
     public static final Set<String> BONUSES = Set.of("damage_taken", "arrow_damage", "technique_damage", "spell_damage",
-            "healing", "cost", "cooldown");
+            "healing", "cost", "cooldown", "robot_damage", "robot_armor", "robot_fuel", "robot_repair", "robot_pressure", "scrap_find");
+    /** What {@code robot_boost} can raise for a while. */
+    public static final Set<String> ROBOT_BOOSTS = Set.of("damage", "speed", "armor", "repair");
     public static final Set<String> OBJECTIVES = Set.of("kill", "gather", "visit");
     /** Kill target that counts every hostile creature. */
     public static final String ANY_MONSTER = "monster";
@@ -123,7 +126,7 @@ public record SkillCatalog(List<Skill> list) {
 
     /**
      * What a skill does. {@code target} is a mob effect for active skills, a vanilla attribute for {@code attribute}
-     * passives and a bonus name for {@code bonus} passives. {@code stat} is the attribute that scales the power.
+     * passives, what to raise for {@code robot_boost} and a bonus name for {@code bonus} passives. {@code stat} is the attribute that scales the power.
      */
     public record Effect(String type, Optional<RpgAttribute> stat, Optional<String> target, Map<String, Double> values) {
         static final Codec<Effect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -254,12 +257,15 @@ public record SkillCatalog(List<Skill> list) {
             var type = effect.type();
             if (active()) {
                 if (!ACTIVE_EFFECTS.contains(type)) return "unknown active effect " + type;
-                if (Set.of("strike", "cleave", "bolt", "heal", "nova").contains(type) && effect.stat().isEmpty()) {
+                if (Set.of("strike", "cleave", "bolt", "heal", "nova", "robot_repair", "robot_burst", "robot_charge", "robot_volley").contains(type) && effect.stat().isEmpty()) {
                     return type + " needs a stat";
                 }
                 if (Set.of("buff").contains(type) && effect.target().isEmpty()) return "buff needs a mob effect";
                 if (Set.of("strike", "bolt").contains(type) && effect.value("range") <= 0) return type + " needs a range";
-                if (Set.of("cleave", "nova").contains(type) && effect.value("radius") <= 0) return type + " needs a radius";
+                if (Set.of("cleave", "nova", "robot_burst").contains(type) && effect.value("radius") <= 0) return type + " needs a radius";
+                if (type.equals("robot_boost") && (effect.target().filter(ROBOT_BOOSTS::contains).isEmpty()
+                        || effect.value("amount") <= 0 || effect.value("seconds") <= 0)) return "robot_boost needs what to raise, an amount and seconds";
+                if (type.equals("robot_pressure") && effect.value("amount") <= 0) return "robot_pressure needs an amount";
                 if (type.equals("dash") && effect.value("distance") == 0) return "dash needs a distance";
             } else {
                 if (!PASSIVE_EFFECTS.contains(type)) return "unknown passive effect " + type;

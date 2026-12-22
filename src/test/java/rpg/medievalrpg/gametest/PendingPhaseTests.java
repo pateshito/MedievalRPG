@@ -114,6 +114,7 @@ public final class PendingPhaseTests {
         var heights = new java.util.TreeSet<Integer>();
         for (int i = 0; i < 40; i++) {
             var dwarf = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            dwarf.setUUID(new UUID(0x5EED, i)); // Their looks come from it: always the same forty.
             dwarf.setData(ModAttachments.NPC_IDENTITY, java.util.Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Test",
                     ResourceLocation.parse("medievalrpg:dwarf"), "reserved", i % 2 == 0, 40, java.util.Optional.empty())));
             var scale = dwarf.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE);

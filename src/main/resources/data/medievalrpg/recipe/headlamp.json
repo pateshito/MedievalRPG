@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " s ",
+    "glg",
+    " s "
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "l": {
+      "item": "minecraft:lantern"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:headlamp",
+    "count": 1
+  }
+}

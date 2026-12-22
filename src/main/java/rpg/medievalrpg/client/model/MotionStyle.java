@@ -137,7 +137,21 @@ enum MotionStyle {
             new Gait(.76F, .50F, .05F, .54F,  .22F, .10F,1.2F, .050F, .12F,  .22F, .035F, .20F,-.070F,-.07F, .42F, .40F, .54F, .18F, .19F, .22F, .16F),
             new Gait(.90F, .96F, .26F,1.24F,  .28F,2.20F,.80F, .045F, .06F,  .54F, .080F, .28F,-.060F,-.05F, .74F, .20F, .95F, .34F, .30F, .12F, .24F),
             1.18F, blows(SWEEP, CLEAVE, CUT_RISING), blows(SWEEP, CLEAVE), blows(CLAW, BACKFIST, SHOVE),
-            SNIFF, SCRATCH_HEAD, LOOK_AROUND, STRETCH);
+            SNIFF, SCRATCH_HEAD, LOOK_AROUND, STRETCH),
+    /** Toddles in a hurry, rocking from foot to foot with the belly ahead. Runs with the knees up to the beard. */
+    GNOME_MALE(.8F, .066F, .9F,
+            new Gait(  0,    0,    0,    0,  .10F,    0,   0, .075F, .24F, -.03F,    0,    0,    0, .05F,     0,    0, .62F,    0, .17F, .10F, .18F),
+            new Gait(1.36F,.50F, .12F, .84F,  .10F, .90F,1.0F, .060F, .22F,  .02F, .030F, .16F, .115F, .05F, .40F, .15F, .70F, .22F, .20F, .10F, .16F),
+            new Gait(1.52F,.88F, .40F,1.56F,  .14F,3.20F,.70F, .055F, .10F,  .22F, .060F, .26F, .090F, .02F, .60F, .05F,1.42F, .36F, .38F,-.05F, .18F),
+            .84F, blows(STAB_LOW, CUT_DOWN, UPSWING), blows(UPSWING, CHOP), blows(JAB, KICK, HEADBUTT),
+            BEARD, SCRATCH_HEAD, LOOK_AROUND, RUB_HANDS),
+    /** Quick, tidy steps on the toes, the hands before the belt as if holding a tool. */
+    GNOME_FEMALE(.7F, .070F, .85F,
+            new Gait(  0,    0,    0,    0,  .06F,    0,   0, .020F, .12F,  .02F,    0,    0,    0, .04F,     0,    0, .98F,    0, .13F, .20F, .26F),
+            new Gait(1.42F,.48F, .08F, .92F,  .07F,1.10F,.75F, .010F, .10F,  .05F, .020F, .14F,-.065F, .04F, .24F, .15F,1.06F, .16F, .14F, .20F, .24F),
+            new Gait(1.56F,.90F, .34F,1.60F,  .10F,3.40F,.50F, .012F, .03F,  .27F, .040F, .24F,-.050F, .02F, .70F, .05F,1.58F, .32F, .24F, .02F, .28F),
+            .80F, blows(CUT_FLAT, STAB_LOW, CUT_BACK), blows(CHOP, CUT_BACK), blows(CROSS, KICK, SHOVE),
+            BELT, SCRATCH_HEAD, HANDS_ON_HIPS, PEEK);
 
     /**
      * One way of moving. {@code cadence}: steps for the distance covered. {@code stride}: how far the thighs swing, and

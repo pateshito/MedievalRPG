@@ -480,6 +480,15 @@
           "count": 1
         }
       }
-    }
+    },
+    {"id": "medievalrpg:iron_colossus", "class": "medievalrpg:engineer", "kind": "active", "icon": "medievalrpg:robot_frame",
+     "cost": {"resource": "stamina", "amount": 16}, "cooldown": 200,
+     "effect": {"type": "robot_repair", "stat": "dexterity", "values": {"heal": 20, "per_point": 0.8, "share": 0.5, "always": 1}},
+     "extra": [{"type": "robot_pressure", "values": {"amount": 4000, "always": 1}},
+               {"type": "robot_boost", "target": "damage", "values": {"amount": 0.8, "seconds": 20}},
+               {"type": "robot_boost", "target": "speed", "values": {"amount": 0.4, "seconds": 20}},
+               {"type": "robot_boost", "target": "armor", "values": {"amount": 0.5, "seconds": 20}},
+               {"type": "robot_burst", "stat": "intelligence", "values": {"radius": 7, "damage": 14, "per_point": 0.6, "knockback": 2, "fire_seconds": 4, "always": 1}}],
+     "quest": {"min_level": 30, "objective": {"type": "kill", "target": "minecraft:blaze", "count": 15}}}
   ]
 }

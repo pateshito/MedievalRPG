@@ -88,6 +88,7 @@ public final class Medievalrpg {
         var villagers = new MedievalVillagers(catalog, skinSettings);
         ModItems.register(modBus, villagers);
         rpg.medievalrpg.stronghold.Strongholds.register(modBus);
+        rpg.medievalrpg.robot.Robots.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
         ModAttachments.register(modBus);
         modBus.addListener(ProfileSnapshot::register);

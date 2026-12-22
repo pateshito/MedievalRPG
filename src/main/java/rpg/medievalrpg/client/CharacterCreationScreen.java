@@ -62,7 +62,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private static final float MAX_ZOOM = 5;
 
     private final List<ResourceLocation> races = CATALOG.races().keySet().stream().sorted().toList();
-    private final List<ResourceLocation> classes = CATALOG.classes().keySet().stream().sorted().toList();
+    /** Those the chosen race can have. */
+    private List<ResourceLocation> classes = CATALOG.classesFor(races.getFirst());
     private final double tallest = CATALOG.races().values().stream().mapToDouble(race -> race.standingHeight()).max().orElse(1);
     private final Map<String, RaceModel<LivingEntity>> models = new HashMap<>();
     private final PreviewSkins skins = new PreviewSkins();
@@ -167,9 +168,17 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     private void pickRace(int step) {
         raceIndex = Math.floorMod(raceIndex + step, races.size());
+        raceClasses();
         if (!clothPicked) {
             classColours();
         }
+    }
+
+    /** Keeps the chosen class if the race can have it. */
+    private void raceClasses() {
+        var chosen = classes.get(classIndex);
+        classes = CATALOG.classesFor(races.get(raceIndex));
+        classIndex = Math.max(0, classes.indexOf(chosen));
     }
 
     private void pickClass(int step) {
@@ -248,6 +257,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             for (int i = 0; i < races.size(); i++) {
                 if (races.get(i).getPath().equals(DevShots.race())) raceIndex = i;
             }
+            raceClasses();
             int[] wanted = DevShots.look();
             for (int i = 0; i < Math.min(wanted.length, CHOICES); i++) {
                 look = look.withChoice(i, wanted[i]);

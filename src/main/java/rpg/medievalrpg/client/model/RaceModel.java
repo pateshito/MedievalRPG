@@ -48,6 +48,8 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private float shoulders = 1;
     private float hips = 1;
     private float armourWidth = 1;
+    /** The place of every outfit among this model's own. */
+    private final int[] wardrobe;
     private final Cut[] cuts;
     private BakedParts baked;
 
@@ -125,6 +127,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.boxes = RaceModelLayers.BONE_SIZES.get(key);
         this.motion = new RaceMotion(this, boxes);
         this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
+        this.wardrobe = Looks.wardrobe(key);
         for (int i = 1; i < cuts.length; i++) cuts[i] = Cut.of(body, i);
         this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), null);
     }
@@ -200,10 +203,13 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         return key;
     }
 
-    /** Shows the choices of {@code look} and the clothes of outfit {@code outfit}, and takes its build. */
+    /**
+     * Shows the choices of {@code look} and the clothes of outfit {@code outfit} of {@link RaceModelLayers#OUTFITS} (the
+     * everyday ones if this race has none for it), and takes its build.
+     */
     public void setLook(CharacterAppearance look, int outfit) {
         int[] chosen = Looks.groups(key, look);
-        chosen[Looks.OUTFIT] = Math.floorMod(outfit, groups.get(Looks.OUTFIT).size());
+        chosen[Looks.OUTFIT] = wardrobe[outfit];
         // Keep the pivots, joints and hands active. Outfit groups own the lower sleeves, shins and feet.
         boolean dressed = chosen[Looks.OUTFIT] != 0;
         body.skipDraw = dressed;
@@ -234,7 +240,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         hips = 1 + (shape.hips() - BodyShape.CENTRE) * .06F;
         float waist = 1 + (shape.waist() - BodyShape.CENTRE) * .08F;
         armourWidth = Math.max(shoulders, Math.max(waist, hips));
-        motion.fit(chosen[Looks.OUTFIT], width, shoulders, hips, Looks.height(look));
+        motion.fit(dressed ? outfit : 0, width, shoulders, hips, Looks.height(look));
         if (dressed) cuts[chosen[Looks.OUTFIT]].apply(shoulders, waist, hips, shape.bust());
     }
 

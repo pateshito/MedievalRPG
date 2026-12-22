@@ -138,7 +138,7 @@ public final class CharacterOnboarding {
             if (session == null || session.identity != null) {
                 return;
             }
-            if (!catalog.races().containsKey(packet.race()) || !catalog.classes().containsKey(packet.archetype())
+            if (!catalog.allows(packet.race(), packet.archetype())
                     || !packet.appearance().valid()) {
                 context.reply(Prompt.INSTANCE);
                 return;

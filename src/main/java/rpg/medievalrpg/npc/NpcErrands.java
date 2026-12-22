@@ -488,7 +488,7 @@ public final class NpcErrands {
                         || !people(population, giver, definition.target()).isEmpty())
                 .toList();
         if (options.isEmpty()) return null;
-        var shop = NpcTrade.catalog().shops().get(giver.role);
+        var shop = NpcTrade.catalog().shop(giver.role, giver.identity.race());
         var entity = level.getEntity(giver.id) instanceof Villager villager ? villager : null;
         int[] weights = new int[options.size()];
         int total = 0;

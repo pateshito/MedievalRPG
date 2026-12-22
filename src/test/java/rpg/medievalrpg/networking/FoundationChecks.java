@@ -336,7 +336,7 @@ public final class FoundationChecks {
 
     private static void checkCharacterCatalog() {
         var catalog = CharacterCatalog.loadBuiltIn();
-        require(catalog.races().size() == 8 && catalog.classes().size() == 10, "Incomplete character catalog");
+        require(catalog.races().size() == 9 && catalog.classes().size() == 11, "Incomplete character catalog");
         var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
@@ -347,8 +347,13 @@ public final class FoundationChecks {
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:mining")) == 1.5
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:woodcutting")) == 1.4,
                 "Dwarf affinities changed");
+        var gnome = ResourceLocation.parse("medievalrpg:gnome");
+        var engineer = ResourceLocation.parse("medievalrpg:engineer");
+        require(catalog.classesFor(gnome).equals(java.util.List.of(engineer)), "A gnome must be an engineer and nothing else");
+        require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)
+                && (race.equals(gnome) || catalog.classesFor(race).size() == 10)), "The engineer must be only for gnomes");
         var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
-        require(catalog.skills().size() == 10, "Incomplete skill catalog");
+        require(catalog.skills().size() == 11, "Incomplete skill catalog");
         var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
         require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 2,
                 "Mage skill or level requirement was not loaded");
@@ -359,7 +364,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 210, "The four batches have twenty skills per class, and the king teaches one more");
+        require(skills.list().size() == 231, "The four batches have twenty skills per class, and the king teaches one more");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -369,7 +374,7 @@ public final class FoundationChecks {
         }
         // With no points invested, every race and class combination can pay for each of its class's skills.
         for (var race : characters.races().keySet()) {
-            for (var archetype : characters.classes().keySet()) {
+            for (var archetype : characters.classesFor(race)) {
                 var identity = new rpg.medievalrpg.player.character.CharacterIdentity("Check", race, archetype);
                 var pools = rpg.medievalrpg.player.progression.DerivedAttributes.calculate(attribute ->
                         RpgAttribute.BASE * characters.multiplier(identity, attribute) - RpgAttribute.BASE);

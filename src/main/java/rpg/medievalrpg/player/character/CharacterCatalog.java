@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.List;
+import java.util.Optional;
 
 public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLocation, Archetype> classes, Map<ResourceLocation, Skill> skills) {
     private static final String RESOURCE = "/data/medievalrpg/character/catalog.json";
@@ -37,6 +38,9 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
             if (skills.stream().distinct().count() != skills.size() || !catalog.skills.keySet().containsAll(skills)) {
                 return DataResult.error(() -> "Duplicate or unknown skill in " + entry.getKey());
             }
+            if (entry.getValue().onlyRace().filter(race -> !catalog.races.containsKey(race)).isPresent()) {
+                return DataResult.error(() -> "Unknown race of " + entry.getKey());
+            }
         }
         return DataResult.success(catalog);
     });
@@ -45,6 +49,19 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
         races = Map.copyOf(races);
         classes = Map.copyOf(classes);
         skills = Map.copyOf(skills);
+    }
+
+    /** A class of a single race is only for it, and that race has no other. */
+    public boolean allows(ResourceLocation race, ResourceLocation archetype) {
+        var chosen = classes.get(archetype);
+        if (chosen == null || !races.containsKey(race)) return false;
+        return chosen.onlyRace().map(race::equals).orElseGet(() ->
+                classes.values().stream().noneMatch(other -> other.onlyRace().filter(race::equals).isPresent()));
+    }
+
+    /** The classes a character of {@code race} can have, in the order of their names. */
+    public List<ResourceLocation> classesFor(ResourceLocation race) {
+        return classes.keySet().stream().filter(archetype -> allows(race, archetype)).sorted().toList();
     }
 
     public double multiplier(CharacterIdentity identity, RpgAttribute attribute) {
@@ -113,10 +130,11 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
         }
     }
 
-    public record Archetype(Map<RpgAttribute, Double> multipliers, List<ResourceLocation> skills) {
+    public record Archetype(Map<RpgAttribute, Double> multipliers, List<ResourceLocation> skills, Optional<ResourceLocation> onlyRace) {
         static final Codec<Archetype> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Archetype::multipliers),
-                ResourceLocation.CODEC.listOf().fieldOf("skills").forGetter(Archetype::skills)
+                ResourceLocation.CODEC.listOf().fieldOf("skills").forGetter(Archetype::skills),
+                ResourceLocation.CODEC.optionalFieldOf("only_race").forGetter(Archetype::onlyRace)
         ).apply(instance, Archetype::new));
 
         public Archetype {
