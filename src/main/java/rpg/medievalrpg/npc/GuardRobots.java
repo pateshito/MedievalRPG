@@ -66,7 +66,7 @@ final class GuardRobots {
             return false;
         }
         if (guard.distanceToSqr(robot) > 3 * 3) {
-            guard.getNavigation().moveTo(robot, 0.6);
+            GuardMarch.of(guard).go(level, guard, robot.blockPosition(), 0, 0.6, true);
             int lost = tag.getInt(LOST) + 1;
             tag.putInt(LOST, lost);
             if (lost > PATIENCE) {
@@ -76,7 +76,7 @@ final class GuardRobots {
             return true;
         }
         tag.remove(LOST);
-        guard.getNavigation().stop();
+        GuardMarch.of(guard).hold(level, guard);
         guard.getLookControl().setLookAt(robot);
         if (robot.wrecked()) {
             if (guard.tickCount % 20 == 0) {

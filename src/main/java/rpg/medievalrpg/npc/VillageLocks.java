@@ -16,7 +16,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.memory.WalkTarget;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -482,7 +481,7 @@ public final class VillageLocks {
             heard = true;
             look(villager, player);
             if (NpcLaw.guard(villager)) {
-                villager.getBrain().setMemoryWithExpiry(MemoryModuleType.WALK_TARGET, new WalkTarget(attempt.pos, 0.5F, 2), 200);
+                GuardMarch.hear(level, villager, attempt.pos);
             }
         }
         // A noise alone gives nobody away: somebody has to see them.

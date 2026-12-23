@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Los guardias ya no se quedan trabados y acuden cuando los llaman
+
+- **Un guardia atascado busca otra salida.** Si pasa unos segundos sin moverse o sin acercarse, da un rodeo. Si algo lo tiene enganchado, se aparta uno o dos bloques de golpe. Si no tiene ninguna salida, reaparece en otro punto de la aldea, pero solo cuando ningún jugador lo ve.
+- **Los guardias gnomos se bajan del robot** cuando no cabe por una puerta y siguen a pie. Al volver la calma regresan a él.
+- **El robot de guardia busca su camino tan lejos como un aldeano,** no a 16 bloques. Tampoco se sube ya a los pretiles de los puentes, de donde caía al río o a la lava.
+- **Los guardias a pie abren las puertas** cuando hacen la ronda o persiguen a alguien.
+- **Responde toda la aldea.** Antes solo acudía quien estuviera a menos de 48 bloques. En la capital se mantiene esa distancia. Además siguen buscando 30 segundos más después de la alarma, y se levantan si dormían.
+- **La ronda no se para.** Descansan entre 3 y 6 segundos en cada punto, en vez de casi un minuto, y pasan también por delante de las casas.
+- Si te oyen forzar una cerradura, van de verdad a mirar.
+
 ## El brazo izquierdo del robot ya no se queda bloqueado
 
 - **El clic derecho mueve el brazo aunque tengas pulsada la tecla de correr.** Antes esa tecla lo cambiaba por usar lo que llevabas en la mano, y con las manos vacías no hacía nada.

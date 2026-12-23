@@ -38,8 +38,8 @@ import java.util.UUID;
 /**
  * Village guards: they patrol by day, fight monsters in the district and arrest wanted players ({@link NpcLaw}).
  * A guard that sees a threat, a resident hurt by a monster or a crime raises an alert for the whole village: every
- * guard within {@value #ALERT_RANGE} blocks of the target joins in, and the other residents run home until the alert
- * has been quiet for {@value #ALERT_TICKS} ticks. They stand in for the iron golems, and each race fights its own way
+ * guard of the village joins in (in the capital, those within {@value #CAPITAL_RANGE} blocks), and the other residents
+ * run home until the alert has been quiet for {@value #ALERT_TICKS} ticks. {@link GuardMarch} gets them there. They stand in for the iron golems, and each race fights its own way
  * ({@link GuardKit}).
  */
 public final class NpcGuards {
@@ -47,9 +47,13 @@ public final class NpcGuards {
     private static final double ROBOT_REACH = 1.6, ARROW_SPEED = 1.8;
     /** Ticks until somebody takes the place of a guard who fell. */
     static final int RECRUIT_TICKS = 24_000;
+    /** Ticks more the guards go on after a quiet alert: from the far end of a village it takes a while to come. */
+    private static final int PURSUIT_TICKS = 600;
     private static final int PATROL_OFFSET = StarterVillagePlan.PARCEL / 2;
+    /** How long a guard stays at each stop of the round, up to twice as much. */
+    private static final int REST_TICKS = 60;
     static final int ALERT_TICKS = 600;
-    static final int ALERT_RANGE = 48;
+    static final int CAPITAL_RANGE = 48;
     /** Alerts by village, kept in memory: an alert that outlives a restart would only send people home for nothing. */
     private static final Map<Long, Alert> ALERTS = new HashMap<>();
 
@@ -68,12 +72,12 @@ public final class NpcGuards {
         if (alert != null && alert.target().equals(target)) ALERTS.remove(village.asLong());
     }
 
-    /** The target of the village's alert while it lasts and is alive, or null. */
+    /** The target of the village's alert while the guards look for it and it is alive, or null. */
     static net.minecraft.world.entity.LivingEntity alertTarget(ServerLevel level, BlockPos village) {
         if (village == null) return null;
         var alert = ALERTS.get(village.asLong());
         if (alert == null) return null;
-        if (level.getGameTime() > alert.until()
+        if (level.getGameTime() > alert.until() + PURSUIT_TICKS
                 || !(level.getEntity(alert.target()) instanceof net.minecraft.world.entity.LivingEntity target)
                 || !target.isAlive() || target instanceof net.minecraft.server.level.ServerPlayer player
                 && !NpcLaw.wanted(level, village, player)) {
@@ -85,7 +89,7 @@ public final class NpcGuards {
 
     /** Whether the residents of {@code village} should be indoors because of an alert. */
     public static boolean alerted(ServerLevel level, BlockPos village) {
-        return alertTarget(level, village) != null;
+        return alertTarget(level, village) != null && level.getGameTime() <= ALERTS.get(village.asLong()).until();
     }
 
     /** The nearest monster in the district, or wanted player, that the guard can see; null if none. */
@@ -93,7 +97,7 @@ public final class NpcGuards {
         var monster = level.getEntitiesOfClass(Mob.class, guard.getBoundingBox().inflate(14),
                 mob -> mob.isAlive() && mob instanceof Enemy
                         && StarterSettlement.isWithinDistrict(level, resident.village, mob.blockPosition())
-                        && mob.blockPosition().distSqr(resident.work) <= 64 * 64 && guard.hasLineOfSight(mob))
+                        && (nearPost(resident, mob) || wholeVillage(level, resident)) && guard.hasLineOfSight(mob))
                 .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
         var outlaw = level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
                         guard.getBoundingBox().inflate(14),
@@ -105,12 +109,34 @@ public final class NpcGuards {
         return guard.distanceToSqr(monster) <= guard.distanceToSqr(outlaw) ? monster : outlaw;
     }
 
+    private static boolean nearPost(NpcPopulation.Resident resident, LivingEntity target) {
+        return target.blockPosition().distSqr(resident.work) <= 64 * 64;
+    }
+
+    /** Whether the guard answers for all of the village. The capital is too large: there each keeps to their part. */
+    private static boolean wholeVillage(ServerLevel level, NpcPopulation.Resident resident) {
+        return Settlements.get(level).at(resident.village).filter(village -> !village.capital()).isPresent();
+    }
+
+    /** Whether a guard goes where the alert calls. */
+    static boolean answers(ServerLevel level, Villager guard, NpcPopulation.Resident resident, LivingEntity called) {
+        if (wholeVillage(level, resident)) {
+            return nearPost(resident, called) || StarterSettlement.isWithinDistrict(level, resident.village, called.blockPosition());
+        }
+        return nearPost(resident, called) && guard.distanceToSqr(called) <= CAPITAL_RANGE * CAPITAL_RANGE;
+    }
+
     public static void onTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof Villager guard) || !(guard.level() instanceof ServerLevel level)
                 || guard.isBaby() || guard.tickCount % 10 != 0
                 || !guard.getPersistentData().getString(NpcLife.ROLE).equals("barracks")) return;
         var resident = NpcPopulation.get(level).residents.get(guard.getUUID());
         if (resident == null || !resident.alive || !resident.adult() || resident.work == null) return;
+        act(level, guard, resident);
+        GuardMarch.of(guard).settle(level, guard);
+    }
+
+    private static void act(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
         var kit = GuardKit.of(guard);
         kit.issue(guard);
         var threat = threat(level, guard, resident);
@@ -118,22 +144,26 @@ public final class NpcGuards {
             alert(level, resident.village, threat);
         } else {
             var called = alertTarget(level, resident.village);
-            if (called != null && guard.distanceToSqr(called) <= ALERT_RANGE * ALERT_RANGE
-                    && called.blockPosition().distSqr(resident.work) <= 64 * 64) {
-                threat = called;
-            }
+            if (called != null && answers(level, guard, resident, called)) threat = called;
         }
         if (threat != null) {
             defend(level, guard, kit, threat);
             return;
         }
         if (guard.tickCount % 40 == 0) guard.heal(1);
+        // Whoever talks to a guard has them standing there; NpcSocial sees to it.
+        if (NpcSocial.talking(guard) || guard.isTrading()) return;
+        var noise = GuardMarch.of(guard).noise(level);
+        if (noise != null) {
+            GuardMarch.of(guard).go(level, guard, noise, 3, 0.5, true);
+            return;
+        }
         if (GuardRobots.rider(guard) && GuardRobots.tend(level, guard, resident)) return;
         patrol(level, guard, resident);
     }
 
     static void defend(ServerLevel level, Villager guard, GuardKit kit, LivingEntity threat) {
-        guard.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
+        var march = GuardMarch.of(guard);
         guard.getLookControl().setLookAt(threat);
         var robot = GuardRobots.ridden(guard);
         var body = robot == null ? guard : robot;
@@ -143,19 +173,22 @@ public final class NpcGuards {
         if (robot != null) {
             // Fists up close; scrap from the cannon on the way there.
             if (gap <= ROBOT_REACH && sees) {
-                guard.getNavigation().stop();
+                march.hold(level, guard);
                 if (ready(level, guard, 20)) robot.guardBlow(guard, threat);
                 return;
             }
-            guard.getNavigation().moveTo(threat, chase);
-            if (sees && gap > 5 && gap < 16 && ready(level, guard, 50)) robot.guardShot(guard, threat);
+            // Out of reach of the fists but not of the cannon: it shoots from as near as it gets.
+            boolean closest = march.atDeadEnd(guard);
+            if (sees && closest && gap < 16) march.busy(level);
+            march.go(level, guard, threat.blockPosition(), 0, chase, true);
+            if (sees && (gap > 5 || closest) && gap < 16 && ready(level, guard, 50)) robot.guardShot(guard, threat);
             return;
         }
         if (gap > kit.reach || !sees) {
-            guard.getNavigation().moveTo(threat, chase);
+            march.go(level, guard, threat.blockPosition(), 0, chase, true);
             return;
         }
-        guard.getNavigation().stop();
+        march.hold(level, guard);
         if (!ready(level, guard, kit.interval)) return;
         guard.swing(InteractionHand.MAIN_HAND);
         if (kit == GuardKit.ELF) {
@@ -283,13 +316,12 @@ public final class NpcGuards {
     private static boolean keepPost(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
         var village = rpg.medievalrpg.village.Settlements.get(level).at(resident.village).orElse(null);
         if (village == null || !village.sentry(resident.work)) return false;
-        guard.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET);
         var post = resident.work;
         if (guard.distanceToSqr(post.getX() + 0.5, guard.getY(), post.getZ() + 0.5) > 1.2) {
-            guard.getNavigation().moveTo(post.getX() + 0.5, post.getY(), post.getZ() + 0.5, 0.5);
+            GuardMarch.of(guard).go(level, guard, post, 0, 0.5, true);
             return true;
         }
-        guard.getNavigation().stop();
+        GuardMarch.of(guard).hold(level, guard);
         if (level.getNearestPlayer(guard, 8) == null) {
             double dx = post.getX() - village.center.getX(), dz = post.getZ() - village.center.getZ();
             guard.getLookControl().setLookAt(guard.getX() + dx, guard.getEyeY(), guard.getZ() + dz);
@@ -299,35 +331,50 @@ public final class NpcGuards {
 
     private static void patrol(ServerLevel level, Villager guard, NpcPopulation.Resident resident) {
         if (keepPost(level, guard, resident)) return;
-        if (guard.tickCount % 40 != 0) return;
         // Half of them keep the night, and each is at another point of the round.
         int number = Math.floorMod(guard.getUUID().hashCode(), 1_024);
         long time = Math.floorMod(level.getDayTime() + (number % 2 == 0 ? 0 : 12_000), 24_000L);
+        var march = GuardMarch.of(guard);
         // A robot does not go through the door of the barracks.
-        boolean atBarracks = (time < 3_000 || time >= 20_000) && GuardRobots.ridden(guard) == null;
-        var circuit = StarterSettlement.patrolPoints(level, resident.village);
-        int leg = (int) (time / 1_200) + number / 2;
-        BlockPos target;
-        if (atBarracks) {
-            target = resident.work;
-        } else if (!circuit.isEmpty()) {
-            target = circuit.get(leg % circuit.size());
+        if ((time < 3_000 || time >= 20_000) && GuardRobots.ridden(guard) == null) {
+            march.stop = null;
+            // Off duty: to bed if they have one and it is time, or else to the barracks.
+            var brain = guard.getBrain();
+            if (guard.isSleeping() || brain.isActive(net.minecraft.world.entity.schedule.Activity.REST)
+                    && brain.hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.HOME)) return;
+            if (level.hasChunkAt(resident.work) && resident.work.distSqr(guard.blockPosition()) > 9) {
+                march.go(level, guard, resident.work, 2, 0.5, true);
+            }
+            return;
+        }
+        if (level.getGameTime() < march.restUntil) return;
+        if (march.stop == null) {
+            var round = GuardMarch.round(level, resident.village);
+            march.leg = march.leg < 0 ? number : march.leg + 1;
+            march.stop = round.isEmpty() ? switch (march.leg % 4) {
+                case 0 -> resident.village.offset(-PATROL_OFFSET, 0, -PATROL_OFFSET);
+                case 1 -> resident.village.offset(PATROL_OFFSET, 0, -PATROL_OFFSET);
+                case 2 -> resident.village.offset(PATROL_OFFSET, 0, PATROL_OFFSET);
+                default -> resident.village.offset(-PATROL_OFFSET, 0, PATROL_OFFSET);
+            } : round.get(march.leg % round.size());
+            if (!level.hasChunkAt(march.stop)) {
+                march.stop = null;
+                return;
+            }
+            var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, march.stop);
+            // Under a mountain or in a cavern the round is at its own height, not at that of the land above; nor does it
+            // go over the roof of a door.
+            int apart = march.leg % Math.max(1, round.size()) < StarterSettlement.patrolPoints(level, resident.village).size() ? 8 : 2;
+            if (round.isEmpty() || Math.abs(surface.getY() - march.stop.getY()) <= apart) march.stop = surface;
+        }
+        if (!level.hasChunkAt(march.stop)) {
+            march.stop = null;
         } else {
-            target = switch (leg % 4) {
-            case 0 -> resident.village.offset(-PATROL_OFFSET, 0, -PATROL_OFFSET);
-            case 1 -> resident.village.offset(PATROL_OFFSET, 0, -PATROL_OFFSET);
-            case 2 -> resident.village.offset(PATROL_OFFSET, 0, PATROL_OFFSET);
-            default -> resident.village.offset(-PATROL_OFFSET, 0, PATROL_OFFSET);
-            };
-        }
-        if (!level.hasChunkAt(target)) return;
-        if (!atBarracks) {
-            var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, target);
-            // Under a mountain or in a cavern the round is at its own height, not at that of the land above.
-            if (circuit.isEmpty() || Math.abs(surface.getY() - target.getY()) <= 8) target = surface;
-        }
-        if (target.distSqr(guard.blockPosition()) > 9) {
-            guard.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.5);
+            var step = march.go(level, guard, march.stop, 3, 0.5, false);
+            if (step == GuardMarch.Step.WALKING) return;
+            march.stop = null;
+            // A look around, and on to the next.
+            if (step != GuardMarch.Step.ASTRAY) march.restUntil = level.getGameTime() + REST_TICKS + level.random.nextInt(REST_TICKS);
         }
     }
 
