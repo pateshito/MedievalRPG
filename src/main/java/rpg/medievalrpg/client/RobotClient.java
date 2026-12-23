@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -49,6 +50,9 @@ final class RobotClient {
     private static boolean told;
     /** Whether the right button was pressed for the arm and not for something in front. */
     private static boolean leftArm;
+
+    /** While the panel draws its picture of the robot, which is always whole. */
+    static boolean pictured;
 
     private RobotClient() {}
 
@@ -138,9 +142,20 @@ final class RobotClient {
 
     /** Whether the barrel of {@code robot} is left out, because the camera is in it. Its arms and legs are still seen. */
     static boolean within(SteamRobot robot) {
+        return !pictured && ridden() == robot && throughItsEyes();
+    }
+
+    /** Whether the local player is looking through the eyes of the robot they ride. */
+    private static boolean throughItsEyes() {
         var game = Minecraft.getInstance();
-        return game.screen == null && game.options.getCameraType().isFirstPerson() && game.getCameraEntity() == game.player
-                && ridden() == robot && robot.seenThroughBy(game.player);
+        var robot = ridden();
+        return robot != null && game.options.getCameraType().isFirstPerson() && game.getCameraEntity() == game.player && robot.seenThroughBy(game.player);
+    }
+
+    /** The hands of the rider, and what is in them, are up in the cockpit: they are not seen from the eyes of the robot. */
+    @SubscribeEvent
+    static void hands(RenderHandEvent event) {
+        if (throughItsEyes()) event.setCanceled(true);
     }
 
     private static void hold(int arm, boolean down) {

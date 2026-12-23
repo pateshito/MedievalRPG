@@ -584,9 +584,15 @@ final class DevShots {
                         gnome.teleportTo(gnome.serverLevel(), 5018, 220, 5014, 0, 0);
                         var near = gnome.serverLevel().getEntitiesOfClass(rpg.medievalrpg.robot.SteamRobot.class, gnome.getBoundingBox().inflate(3));
                         if (!near.isEmpty()) gnome.startRiding(near.getFirst(), true);
+                        gnome.getInventory().selected = 0;
+                        gnome.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.CABLE_HOOK.get()));
+                        gnome.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
                     });
                 }
-                case 500 -> player.setXRot(20);
+                case 500 -> {
+                    minecraft.options.hideGui = false; // It would hide the hands too.
+                    player.setXRot(20);
+                }
                 case 505 -> grab(minecraft, "gadget_9.png");
                 case 510 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
                 case 530 -> grab(minecraft, "gadget_10.png");
@@ -603,9 +609,20 @@ final class DevShots {
                     press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
                 }
                 case 575 -> grab(minecraft, "gadget_13.png");
-                case 580 -> minecraft.stop();
+                // Again through its eyes, with the chat and with the panel open.
+                case 580 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+                case 590 -> minecraft.setScreen(new net.minecraft.client.gui.screens.ChatScreen(""));
+                case 600 -> grab(minecraft, "gadget_15.png");
+                case 602 -> {
+                    minecraft.setScreen(null);
+                    player.sendOpenInventory();
+                }
+                case 615 -> grab(minecraft, "gadget_16.png");
+                case 620 -> minecraft.stop();
                 default -> {}
             }
+            // MEDIEVALRPG_DEVGADGETS=robot shows only the views from the robot.
+            if (worldTicks == 170 && System.getenv("MEDIEVALRPG_DEVGADGETS").equals("robot")) worldTicks = 479;
         }
 
         private static void engineer(net.minecraft.server.level.ServerPlayer player) {

@@ -356,7 +356,7 @@ El paquete `robot` contiene todo lo demás:
 
 En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos (con la tecla de correr, el derecho usa lo que hay en la mano), aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
 
-La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`). `RobotEyesMixin` cambia `getEyePosition` del jinete en los dos lados, así que la mira, el alcance y los disparos coinciden con la cámara, que coloca `RobotCameraMixin`. `RobotClient.within` oculta el tronco solo en esa vista.
+La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`). `RobotEyesMixin` cambia `getEyePosition` del jinete en los dos lados, así que la mira, el alcance y los disparos coinciden con la cámara, que coloca `RobotCameraMixin`. `RobotClient.within` oculta el tronco solo en esa vista, menos en el dibujo del panel (`pictured`), y `RobotClient.hands` oculta las manos del jinete.
 
 El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
