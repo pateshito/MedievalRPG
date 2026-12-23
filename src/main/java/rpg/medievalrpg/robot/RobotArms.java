@@ -159,8 +159,12 @@ public final class RobotArms {
     }
 
     private static List<LivingEntity> enemies(ServerLevel level, ServerPlayer rider, AABB area) {
-        return level.getEntitiesOfClass(LivingEntity.class, area, entity -> mayHurt(rider, entity) && !(entity instanceof Player)
-                && (entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() == rider));
+        return level.getEntitiesOfClass(LivingEntity.class, area, entity -> isEnemy(rider, entity));
+    }
+
+    /** Whether {@code target} is a monster, or something that is after {@code player}. */
+    public static boolean isEnemy(ServerPlayer player, LivingEntity target) {
+        return mayHurt(player, target) && !(target instanceof Player) && (target instanceof Enemy || target instanceof Mob mob && mob.getTarget() == player);
     }
 
     private static void jet(ServerLevel level, SteamRobot robot, ServerPlayer rider) {

@@ -89,6 +89,10 @@ final class DevShots {
                 guards(minecraft);
                 return;
             }
+            if (System.getenv("MEDIEVALRPG_DEVGADGETS") != null) {
+                gadgets(minecraft);
+                return;
+            }
             if (System.getenv("MEDIEVALRPG_DEVROBOT") != null) {
                 robot(minecraft);
                 return;
@@ -424,6 +428,184 @@ final class DevShots {
             if (step == 8) grab(minecraft, "manual_g" + page + ".png");
             if (step == 10) minecraft.screen.mouseScrolled(0, 0, 0, -1000);
             if (step == 18) grab(minecraft, "manual_g" + page + "_end.png");
+        }
+
+        private static void press(int key) {
+            net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(key, 0));
+        }
+
+        private static void wear(net.minecraft.server.level.ServerPlayer player, rpg.medievalrpg.gadget.Gadget... gadgets) {
+            for (var gadget : gadgets) {
+                var piece = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(gadget.slot()));
+                piece.set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), gadget);
+                player.setItemSlot(gadget.slot(), piece);
+            }
+        }
+
+        /**
+         * With MEDIEVALRPG_DEVGADGETS set: the same gnome with the inventions that came later, and saves gadget_{n}.png of
+         * them worn, of the backpack, of the turret, the mine and the stove, of the cable and the blowtorch, of a climb with
+         * the claws (which it logs, like the pull of the cable) and of the robot seen by its rider, from their eyes and its own.
+         */
+        private static void gadgets(Minecraft minecraft) {
+            var player = minecraft.player;
+            var server = minecraft.getSingleplayerServer();
+            if (player == null || server == null) return;
+            if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
+            worldTicks++;
+            var front = net.minecraft.client.CameraType.THIRD_PERSON_FRONT;
+            var back = net.minecraft.client.CameraType.THIRD_PERSON_BACK;
+            var own = net.minecraft.client.CameraType.FIRST_PERSON;
+            var log = com.mojang.logging.LogUtils.getLogger();
+            java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> there =
+                    action -> server.execute(() -> action.accept(server.getPlayerList().getPlayer(player.getUUID())));
+            switch (worldTicks) {
+                case 40 -> {
+                    minecraft.options.pauseOnLostFocus = false;
+                    for (String command : new String[]{"gamemode creative", "time set noon", "weather clear", "gamerule doMobSpawning false",
+                            "tp @s 5015.5 221 5015.5 0 0"}) player.connection.sendCommand(command);
+                    player.getAbilities().flying = true;
+                }
+                case 100 -> {
+                    for (String command : new String[]{"fill 5000 219 5000 5030 219 5030 minecraft:smooth_stone", "fill 5003 220 5012 5007 227 5012 minecraft:stone_bricks",
+                            "tp @s 5015.5 220 5015.5 0 0"}) player.connection.sendCommand(command);
+                }
+                case 110 -> there.accept(InWorld::engineer);
+                case 120 -> there.accept(gnome -> wear(gnome, rpg.medievalrpg.gadget.Gadget.DIVING_HELMET, rpg.medievalrpg.gadget.Gadget.BACKPACK,
+                        rpg.medievalrpg.gadget.Gadget.LEG_POCKETS, rpg.medievalrpg.gadget.Gadget.CLIMBING_CLAWS));
+                case 130 -> {
+                    minecraft.options.hideGui = true;
+                    minecraft.options.setCameraType(front);
+                }
+                case 150 -> grab(minecraft, "gadget_0.png");
+                case 155 -> minecraft.options.setCameraType(back);
+                case 170 -> grab(minecraft, "gadget_1.png");
+                case 175 -> {
+                    minecraft.options.hideGui = false;
+                    player.connection.sendCommand("gamemode survival");
+                    player.connection.sendCommand("give @s coal 40");
+                    player.connection.sendCommand("give @s medievalrpg:scrap 20");
+                    press(org.lwjgl.glfw.GLFW.GLFW_KEY_N);
+                }
+                case 195 -> {
+                    log.info("DevShots backpack: {}", minecraft.screen);
+                    if (minecraft.screen != null) for (int i = 0; i < player.containerMenu.slots.size(); i++) {
+                        if (player.containerMenu.getSlot(i).container == player.getInventory() && player.containerMenu.getSlot(i).getItem().is(net.minecraft.world.item.Items.COAL)) {
+                            minecraft.gameMode.handleInventoryMouseClick(player.containerMenu.containerId, i, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
+                        }
+                    }
+                }
+                case 210 -> grab(minecraft, "gadget_2.png");
+                case 215 -> {
+                    player.closeContainer();
+                    minecraft.options.hideGui = true;
+                    there.accept(gnome -> {
+                        wear(gnome, rpg.medievalrpg.gadget.Gadget.SAFETY_VALVE);
+                        gnome.getInventory().clearOrCountMatchingItems(stack -> !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem), -1, gnome.inventoryMenu.getCraftSlots());
+                        gnome.teleportTo(gnome.serverLevel(), 5010.5, 220, 5004.5, 0, 0);
+                    });
+                    minecraft.options.setCameraType(front);
+                }
+                case 235 -> grab(minecraft, "gadget_3.png");
+                // Down on the floor: a turret, a mine and a stove, lit.
+                case 240 -> {
+                    minecraft.options.setCameraType(own);
+                    there.accept(gnome -> {
+                        gnome.getInventory().selected = 0;
+                        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                        var items = new net.minecraft.world.item.Item[]{rpg.medievalrpg.gadget.Gadgets.RIVET_TURRET.get(), rpg.medievalrpg.gadget.Gadgets.STEAM_MINE.get(),
+                                rpg.medievalrpg.gadget.Gadgets.STOVE.get().asItem()};
+                        for (int i = 0; i < 3; i++) {
+                            gnome.setItemInHand(hand, new net.minecraft.world.item.ItemStack(items[i]));
+                            var pos = new net.minecraft.core.BlockPos(5012 - i * 2, 219, 5007);
+                            gnome.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(gnome, hand, new net.minecraft.world.phys.BlockHitResult(
+                                    net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, 0.5, 0), net.minecraft.core.Direction.UP, pos, false)));
+                        }
+                        gnome.setItemInHand(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 8));
+                        var stove = new net.minecraft.core.BlockPos(5008, 220, 5007);
+                        gnome.serverLevel().getBlockState(stove).useItemOn(gnome.getMainHandItem(), gnome.serverLevel(), gnome, hand,
+                                new net.minecraft.world.phys.BlockHitResult(stove.getCenter(), net.minecraft.core.Direction.UP, stove, false));
+                        for (var turret : gnome.serverLevel().getEntitiesOfClass(rpg.medievalrpg.gadget.RivetTurret.class, gnome.getBoundingBox().inflate(9))) {
+                            gnome.interactOn(turret, hand);
+                            gnome.setItemInHand(hand, new net.minecraft.world.item.ItemStack(rpg.medievalrpg.robot.Robots.SCRAP.get(), 30));
+                            gnome.interactOn(turret, hand);
+                        }
+                        gnome.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
+                        gnome.teleportTo(gnome.serverLevel(), 5010.5, 220, 5004, 0, 22);
+                    });
+                }
+                case 265 -> grab(minecraft, "gadget_4.png");
+                case 270 -> player.connection.sendCommand("summon husk 5012.5 220 5011.5 {NoAI:1b}");
+                case 300 -> grab(minecraft, "gadget_5.png");
+                // The blowtorch, and the cable up the wall.
+                case 305 -> {
+                    there.accept(gnome -> {
+                        gnome.getInventory().setItem(9, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 8));
+                        gnome.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.BLOWTORCH.get()));
+                        gnome.teleportTo(gnome.serverLevel(), 5012.5, 220, 5009.4, 0, -5);
+                    });
+                    minecraft.options.hideGui = false;
+                }
+                case 320 -> minecraft.options.keyUse.setDown(true);
+                case 332 -> grab(minecraft, "gadget_6.png");
+                case 340 -> {
+                    minecraft.options.keyUse.setDown(false);
+                    there.accept(gnome -> {
+                        gnome.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.CABLE_HOOK.get()));
+                        gnome.teleportTo(gnome.serverLevel(), 5005.5, 220, 5002.5, 0, -30);
+                    });
+                }
+                case 360 -> minecraft.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                case 367 -> {
+                    grab(minecraft, "gadget_7.png");
+                    minecraft.options.setCameraType(back);
+                }
+                case 374 -> grab(minecraft, "gadget_14.png");
+                case 364, 372, 380, 400 -> log.info("DevShots cable {}: {}", worldTicks, player.position());
+                case 405 -> {
+                    minecraft.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                    there.accept(gnome -> {
+                        gnome.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                        gnome.teleportTo(gnome.serverLevel(), 5005.5, 220, 5011.6, 0, 0);
+                    });
+                }
+                case 425 -> {
+                    minecraft.options.keyUp.setDown(true);
+                    minecraft.options.keyJump.setDown(true);
+                }
+                case 429 -> minecraft.options.keyJump.setDown(false);
+                case 440 -> grab(minecraft, "gadget_8.png");
+                case 430, 445, 460, 475 -> log.info("DevShots claws {}: {}", worldTicks, player.position());
+                case 480 -> {
+                    minecraft.options.keyUp.setDown(false);
+                    minecraft.options.setCameraType(own);
+                    player.connection.sendCommand("gamemode creative");
+                    there.accept(gnome -> {
+                        gnome.teleportTo(gnome.serverLevel(), 5018, 220, 5014, 0, 0);
+                        var near = gnome.serverLevel().getEntitiesOfClass(rpg.medievalrpg.robot.SteamRobot.class, gnome.getBoundingBox().inflate(3));
+                        if (!near.isEmpty()) gnome.startRiding(near.getFirst(), true);
+                    });
+                }
+                case 500 -> player.setXRot(20);
+                case 505 -> grab(minecraft, "gadget_9.png");
+                case 510 -> press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+                case 530 -> grab(minecraft, "gadget_10.png");
+                case 535 -> player.setXRot(50);
+                case 545 -> grab(minecraft, "gadget_11.png");
+                case 546 -> {
+                    player.setXRot(0);
+                    minecraft.options.keyAttack.setDown(true);
+                }
+                case 556 -> grab(minecraft, "gadget_12.png");
+                case 560 -> {
+                    minecraft.options.keyAttack.setDown(false);
+                    log.info("DevShots eyes: robot {}, eyes {}", player.getVehicle(), player.getEyePosition());
+                    press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+                }
+                case 575 -> grab(minecraft, "gadget_13.png");
+                case 580 -> minecraft.stop();
+                default -> {}
+            }
         }
 
         private static void engineer(net.minecraft.server.level.ServerPlayer player) {

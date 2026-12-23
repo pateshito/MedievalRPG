@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    " c ",
+    "sFs",
+    "ici"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "F": {
+      "item": "minecraft:furnace"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:camp_stove",
+    "count": 1
+  }
+}

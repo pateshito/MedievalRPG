@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "lgl",
+    "lhl",
+    "sws"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "l": {
+      "item": "minecraft:leather"
+    },
+    "h": {
+      "item": "minecraft:chest"
+    },
+    "w": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:backpack",
+    "count": 1
+  }
+}

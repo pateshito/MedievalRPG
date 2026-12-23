@@ -100,6 +100,11 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     /** Belongs to the guards of a village: it needs no fuel and only they ride it. */
     private static final EntityDataAccessor<Boolean> GUARDED = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BOOLEAN);
+    /** The rider looks, aims and works from the eyes of the machine and not from their own, over the barrel. */
+    private static final EntityDataAccessor<Boolean> EYES = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BOOLEAN);
+    /** Where those eyes are: how high, and how far ahead without leaving its own body, which could be against a wall. */
+    private static final double EYES_HEIGHT = 1.62;
+    private static final double EYES_AHEAD = 0.58;
     /** Speed of one of those, which moves by itself: that of a villager. */
     private static final double GUARD_SPEED = 0.5;
     private static final double GUARD_DAMAGE = 10;
@@ -226,6 +231,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         builder.define(FUEL, 0);
         builder.define(WORKING, (byte) 0);
         builder.define(GUARDED, false);
+        builder.define(EYES, false);
     }
 
     // ---- what it is made of
@@ -417,6 +423,20 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     }
 
     // ---- riding
+
+    public void lookThrough(boolean eyes) {
+        entityData.set(EYES, eyes);
+    }
+
+    /** Whether {@code rider} looks through the eyes of the robot. Known on both sides. */
+    public boolean seenThroughBy(Entity rider) {
+        return entityData.get(EYES) && !wrecked() && getFirstPassenger() == rider && rider instanceof Player;
+    }
+
+    /** The eyes of the robot when it is at {@code at} and looks to {@code yaw}. */
+    public static Vec3 eyes(Vec3 at, float yaw) {
+        return at.add(-Mth.sin(yaw * Mth.DEG_TO_RAD) * EYES_AHEAD, EYES_HEIGHT, Mth.cos(yaw * Mth.DEG_TO_RAD) * EYES_AHEAD);
+    }
 
     @Override
     @Nullable
@@ -638,9 +658,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return true;
     }
 
+    /** One piece of scrap out of {@code inventory}, or else out of the backpack or the pockets of its owner. */
     public static boolean takeScrap(Inventory inventory) {
         int slot = inventory.findSlotMatchingItem(new ItemStack(Robots.SCRAP.get()));
-        if (slot < 0) return false;
+        if (slot < 0) return rpg.medievalrpg.gadget.GadgetStorage.take(inventory.player, stack -> stack.is(Robots.SCRAP.get()));
         inventory.removeItem(slot, 1);
         return true;
     }
@@ -895,6 +916,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         }
         shine(level);
         if (guarded()) serveGuard();
+        if (getPassengers().isEmpty() && entityData.get(EYES)) lookThrough(false);
         if (wrecked()) {
             if (tickCount % 30 == 0) level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.4, getZ(), 3, 0.3, 0.1, 0.3, 0.01);
             return;

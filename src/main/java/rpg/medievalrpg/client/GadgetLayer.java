@@ -34,6 +34,7 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
     static final ModelLayerLocation LAYER = new ModelLayerLocation(id("gadgets"), "main");
     private static final ResourceLocation TEXTURE = id("textures/entity/gadgets.png");
     private final HumanoidModel<T> figure;
+    private final List<ModelPart> pockets;
     private final Map<Gadget, ModelPart> shown = new EnumMap<>(Gadget.class);
     private final BiPredicate<T, EquipmentSlot> hidden;
 
@@ -41,8 +42,11 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
         super(parent);
         figure = new HumanoidModel<>(root);
         this.hidden = hidden;
-        for (var gadget : List.of(Gadget.HELMET_LAMP, Gadget.SPY_GOGGLES)) shown.put(gadget, figure.head.getChild(gadget.getSerializedName()));
-        for (var gadget : List.of(Gadget.JETPACK, Gadget.REINFORCED_PLATES, Gadget.MENDING_ARM)) shown.put(gadget, figure.body.getChild(gadget.getSerializedName()));
+        for (var gadget : List.of(Gadget.HELMET_LAMP, Gadget.SPY_GOGGLES, Gadget.DIVING_HELMET)) shown.put(gadget, figure.head.getChild(gadget.getSerializedName()));
+        for (var gadget : List.of(Gadget.JETPACK, Gadget.REINFORCED_PLATES, Gadget.MENDING_ARM, Gadget.SAFETY_VALVE, Gadget.BACKPACK)) {
+            shown.put(gadget, figure.body.getChild(gadget.getSerializedName()));
+        }
+        pockets = List.of(figure.rightLeg.getChild("pocket"), figure.leftLeg.getChild("pocket"));
     }
 
     private static ResourceLocation id(String path) {
@@ -52,11 +56,18 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
     static LayerDefinition create() {
         var mesh = new MeshDefinition();
         var root = mesh.getRoot();
-        for (var part : List.of("hat", "right_arm", "left_arm", "right_leg", "left_leg")) root.addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO);
+        for (var part : List.of("hat", "right_arm", "left_arm")) root.addOrReplaceChild(part, CubeListBuilder.create(), PartPose.ZERO);
         var head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
         head.addOrReplaceChild("helmet_lamp", CubeListBuilder.create().texOffs(28, 4).addBox(-1.5F, -8, -7, 3, 3, 2), PartPose.ZERO);
         head.addOrReplaceChild("spy_goggles", CubeListBuilder.create().texOffs(28, 10).addBox(-3.5F, -5.5F, -6, 3, 3, 1).addBox(0.5F, -5.5F, -6, 3, 3, 1)
                 .texOffs(38, 10).addBox(-0.5F, -4.5F, -5.8F, 1, 1, 1), PartPose.ZERO);
+        head.addOrReplaceChild("diving_helmet", CubeListBuilder.create().texOffs(0, 18).addBox(-3.5F, -6, -6, 7, 5, 1)
+                .texOffs(16, 18).addBox(-2, -5, 5, 4, 4, 2), PartPose.ZERO);
+        // One pocket at the side of each leg, over the knee.
+        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.ZERO)
+                .addOrReplaceChild("pocket", CubeListBuilder.create().texOffs(50, 18).addBox(-3.9F, 0.5F, -1.5F, 1, 4, 3), PartPose.ZERO);
+        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.ZERO)
+                .addOrReplaceChild("pocket", CubeListBuilder.create().texOffs(50, 18).addBox(2.9F, 0.5F, -1.5F, 1, 4, 3), PartPose.ZERO);
         var body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         body.addOrReplaceChild("jetpack", CubeListBuilder.create().texOffs(0, 0).addBox(-3.5F, 1.5F, 3.1F, 3, 8, 3).addBox(0.5F, 1.5F, 3.1F, 3, 8, 3)
                 .texOffs(0, 12).addBox(-3, 9.5F, 3.6F, 2, 2, 2).addBox(1, 9.5F, 3.6F, 2, 2, 2)
@@ -64,7 +75,11 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
         body.addOrReplaceChild("reinforced_plates", CubeListBuilder.create().texOffs(12, 4).addBox(-3, 1.5F, -3.7F, 6, 6, 1), PartPose.ZERO);
         body.addOrReplaceChild("mending_arm", CubeListBuilder.create().texOffs(40, 0).addBox(2.5F, -4, 3.1F, 1, 8, 1)
                 .texOffs(46, 0).addBox(2, -5.5F, 1.2F, 2, 2, 3), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 32);
+        body.addOrReplaceChild("safety_valve", CubeListBuilder.create().texOffs(30, 18).addBox(1, 2, -4, 2, 5, 2)
+                .texOffs(40, 18).addBox(0, 0.5F, -4.4F, 4, 4, 1), PartPose.ZERO);
+        body.addOrReplaceChild("backpack", CubeListBuilder.create().texOffs(0, 26).addBox(-3.5F, 1, 3.1F, 7, 9, 4)
+                .texOffs(24, 26).addBox(-2.5F, 5, 7, 5, 4, 2).texOffs(24, 34).addBox(-4, -1.2F, 3.4F, 8, 2, 2), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override
@@ -77,7 +92,9 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
             each.getValue().visible = worn;
             any |= worn;
         }
-        if (!any) return;
+        boolean pocketed = Gadgets.wears(entity, Gadget.LEG_POCKETS) && !hidden.test(entity, EquipmentSlot.LEGS);
+        for (var pocket : pockets) pocket.visible = pocketed;
+        if (!any && !pocketed) return;
         getParentModel().copyPropertiesTo(figure);
         figure.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
     }

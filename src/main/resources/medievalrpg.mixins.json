@@ -31,14 +31,17 @@
     "UnusableDispenserMixin",
     "LockedChestHopperMixin",
     "VillageGolemMixin",
-    "FearlessGuardMixin"
+    "FearlessGuardMixin",
+    "RobotEyesMixin"
   ],
   "client": [
     "ToastComponentMixin",
     "LegacySkinAccess",
     "NpcRendererMixin",
     "FirstPersonBlowMixin",
-    "GogglesMixin"
+    "GogglesMixin",
+    "RobotCameraMixin",
+    "DivingVisionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -16,6 +16,18 @@ public final class ScrapArmorItem extends ArmorItem {
         super(material, type, properties);
     }
 
+    /** Two pieces joined in the crafting grid come out as a new one: not if something would be lost with them. */
+    @Override
+    public boolean isRepairable(ItemStack stack) {
+        return super.isRepairable(stack) && !GadgetStorage.holdsAnything(stack);
+    }
+
+    /** With things in the backpack it is a container. */
+    @Override
+    public boolean canFitInsideContainerItems(ItemStack stack) {
+        return !GadgetStorage.holdsAnything(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         var gadget = Gadgets.in(stack);
@@ -26,5 +38,6 @@ public final class ScrapArmorItem extends ArmorItem {
         var item = Gadgets.item(gadget);
         tooltip.add(Component.literal("⚙ ").append(item.getDescription()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(item.getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
+        GadgetItem.holds(stack, gadget, tooltip);
     }
 }

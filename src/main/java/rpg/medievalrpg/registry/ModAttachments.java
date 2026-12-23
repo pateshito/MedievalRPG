@@ -93,6 +93,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<rpg.medievalrpg.gadget.JetpackPackets.State>> CLIENT_JETPACK = TYPES.register("client_jetpack",
             () -> AttachmentType.builder(() -> rpg.medievalrpg.gadget.JetpackPackets.State.NONE).build());
 
+    /** The turret each gnome set up or touched last: the only one of theirs that shoots. Kept on death. */
+    public static final Supplier<AttachmentType<Optional<java.util.UUID>>> TURRET = TYPES.register("turret",
+            () -> AttachmentType.<Optional<java.util.UUID>>builder(Optional::empty)
+                    .serialize(net.minecraft.core.UUIDUtil.CODEC.optionalFieldOf("turret").codec(), Optional::isPresent).copyOnDeath().build());
+
     /** The pass to the tower, the king's trust and his quests. Kept on death. */
     public static final Supplier<AttachmentType<rpg.medievalrpg.king.RoyalState>> ROYAL =
             TYPES.register("royal", () -> AttachmentType.<rpg.medievalrpg.king.RoyalState>builder(

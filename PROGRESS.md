@@ -69,6 +69,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Verificar razas grandes en espacios estrechos y la escala tras un cambio de dimensión.
 - [x] Razas goblin y gigante, jugables y NPC (ocho razas en el catálogo).
 - [x] Raza gnomo y clase Ingeniero, exclusivas entre sí: robot de vapor con combustible, módulos, chasis, averías y panel, 20 habilidades y una definitiva, aldea propia, modelo y voz (paquete `robot`). GameTests `RobotTests`.
+- [x] Más inventos del gnomo (mochila y bolsillos, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y vista desde los ojos del robot. GameTests `GadgetTests` y `RobotTests`.
+- [ ] Ajustar jugando el daño, el gasto y las recetas de los inventos.
 - [ ] Jugar una partida con el robot para ajustar el gasto de combustible, el daño y el precio de los módulos.
 
 ## Fase 4 — Reinicio de atributos · En verificación

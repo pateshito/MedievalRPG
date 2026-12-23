@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## Más inventos para el gnomo y la vista desde el robot
+
+- **Ver desde los ojos del robot:** montado, la tecla R cambia entre tus ojos y los suyos, y su cuerpo deja de taparte. También se apunta, se golpea y se dispara desde ahí. Al bajar vuelves a tu vista. La tecla se cambia en Controles.
+- **Mochila y bolsillos,** para la pechera (18 huecos) y los pantalones (9) de chatarra. Se abren con la tecla N. Los inventos y el brazo remendón gastan también el carbón y la chatarra que haya dentro. Lo guardado va con el gadget si lo desmontas. No admiten otras mochilas ni cajas de shulker, y una pieza con cosas dentro no se puede gastar para reparar otra.
+- **Más gadgets para la armadura de chatarra:**
+    - Escafandra (casco): respiras y ves bien bajo el agua mientras quede carbón.
+    - Válvula de seguridad (pechera): con menos del 30 % de vida suelta vapor que quema y aparta a los enemigos. Gasta un carbón y tarda 45 segundos en recargarse.
+    - Garras de escalada (botas): salta y avanza contra una pared para trepar; agáchate para quedarte agarrado.
+- **Herramientas nuevas:** gancho de cable, que tira de ti hasta un bloque a 24 de distancia; soplete, que quema de cerca a quien tengas delante; inyector de tónico, que te cura a ti o a quien apuntes; y mina de vapor, que salta cuando la pisa un enemigo y no rompe bloques.
+- **Torreta de remaches:** dispara sola a los enemigos con la chatarra y el carbón que le cargues. Solo funciona la última que hayas usado. Si la destruyen, cae inutilizable junto con su carga y se puede reparar.
+- **Estufa de campaña:** quema carbón y cura poco a poco a los jugadores que estén a 6 bloques.
+- Todo se fabrica con cobre, chatarra y materiales corrientes, y solo lo sabe usar un gnomo. La estufa sí cura a cualquiera.
+
 ## Cofres con cerradura y guardias de cada raza
 
 - **Los cofres y barriles de las aldeas están cerrados con llave.** No se abren, no se rompen, no los revienta una explosión y una tolva no los vacía. Los que coloca un jugador son suyos y se abren como siempre.

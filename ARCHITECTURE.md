@@ -356,12 +356,19 @@ El paquete `robot` contiene todo lo demás:
 
 En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos (con la tecla de correr, el derecho usa lo que hay en la mano), aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
 
+La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`). `RobotEyesMixin` cambia `getEyePosition` del jinete en los dos lados, así que la mira, el alcance y los disparos coinciden con la cámara, que coloca `RobotCameraMixin`. `RobotClient.within` oculta el tronco solo en esa vista.
+
 El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
 - `Gadgets` registra la armadura, los gadgets, la mesa y las herramientas, y cada tick aplica lo que hace cada gadget con modificadores que no se guardan. El gadget montado es un componente (`FITTED`) de la propia pieza de armadura. `Gadgets.works` exige que la lleve un gnomo.
 - `GadgetMenu` es la mesa: los huecos de gadget no guardan nada, leen y escriben ese componente.
 - `Jetpack` lleva el calor y el carbón en el servidor y dice al cliente si puede empujar (`JetpackPackets`). El empuje lo hace `GadgetClient`, porque el movimiento de un jugador es de su cliente. `FlyingTicksAccess` evita que un servidor sin vuelo expulse a quien lo usa.
 - `GogglesMixin` marca a los enemigos solo en la pantalla de quien lleva las gafas.
+- `GadgetStorage` guarda el contenido de la mochila y los bolsillos en otro componente (`STORED`) de la pieza, que `GadgetMenu` mueve con el gadget. Quien gaste carbón o chatarra debe pedirlo a `Gadgets.takeCoal` o `SteamRobot.takeScrap`, que miran también ahí. `StorageMenu` es su ventana.
+- `GnomeTool` es la base de las herramientas nuevas. `Steam` hace las explosiones de vapor de la bomba, la mina y la válvula, y decide a quién atacan solas las máquinas.
+- `CableHook` y las garras siguen el reparto del jetpack: el cliente mueve al jugador y el servidor olvida la caída.
+- `RivetTurret` es una entidad sin IA que busca, apunta y dispara en su propio tick. `ModAttachments.TURRET` apunta cuál es la única que funciona de cada jugador. `CampStoveBlock` y `CampStoveEntity` son la estufa.
+- `MachineRenderers` dibuja el gancho, la mina y la torreta.
 - `GadgetLayer` dibuja los gadgets sobre la armadura. Sus cajas y las de `tools/gadget_art.py`, que pinta la armadura, los gadgets, los iconos y la mesa, tienen que coincidir.
 
 `starting_health` en `catalog.json` fija la vida de un personaje nuevo de esa raza, sea cual sea su clase; los puntos de vitalidad suman a partir de ahí.

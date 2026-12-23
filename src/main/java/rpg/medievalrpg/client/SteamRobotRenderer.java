@@ -56,6 +56,12 @@ final class SteamRobotRenderer extends LivingEntityRenderer<SteamRobot, SteamRob
         });
     }
 
+    @Override
+    public void render(SteamRobot robot, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        getModel().showBody(!RobotClient.within(robot));
+        super.render(robot, yaw, partial, pose, buffers, light);
+    }
+
     private static ResourceLocation texture(String name) {
         return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/robot/" + name + ".png");
     }
