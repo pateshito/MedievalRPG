@@ -31,11 +31,12 @@ import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.robot.RobotPackets;
 import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.robot.SteamRobot;
+import rpg.medievalrpg.robot.WrenchItem;
 
 /**
  * While riding a robot the buttons of the mouse move its arms: left the right one, right the left one, as they look from
  * the cockpit, whatever the rider carries. Doors, chests and talking still work with the right button, and what is in the
- * hands is used with the sprint key held down.
+ * hands is used with a key of its own held down.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class RobotClient {
@@ -44,12 +45,19 @@ final class RobotClient {
     /** Changes between the eyes of the gnome and those of the robot. */
     private static final KeyMapping VIEW = new KeyMapping("key.medievalrpg.robot_view", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_R, "key.categories.medievalrpg");
+    /** With it held down, the right button uses what the rider carries. Not the sprint key: many hold it all the time. */
+    static final KeyMapping HANDS = new KeyMapping("key.medievalrpg.robot_hands", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_LEFT_ALT, "key.categories.medievalrpg");
     /** What the player chose last: kept from one ride to the next. */
     private static boolean eyes;
     /** Whether the server already knows, for this ride. */
     private static boolean told;
     /** Whether the right button was pressed for the arm and not for something in front. */
     private static boolean leftArm;
+    /** Whether the right button was already down in the last tick. */
+    private static boolean pressed;
+    /** The arms whose button was pressed since the last tick, even if it is up again: right, left. */
+    private static final boolean[] tapped = new boolean[2];
 
     /** While the panel draws its picture of the robot, which is always whole. */
     static boolean pictured;
@@ -59,6 +67,7 @@ final class RobotClient {
     @SubscribeEvent
     static void keys(RegisterKeyMappingsEvent event) {
         event.register(VIEW);
+        event.register(HANDS);
     }
 
     @SubscribeEvent
@@ -88,19 +97,33 @@ final class RobotClient {
     static void click(InputEvent.InteractionKeyMappingTriggered event) {
         if (ridden() == null) return;
         if (event.isAttack()) {
+            tapped[0] = true;
             event.setCanceled(true);
             event.setSwingHand(false);
         } else if (event.isUseItem()) {
-            if (!leftArm && forTheHands(Minecraft.getInstance())) return;
-            leftArm = true;
+            if (!leftArm && forTheHands(Minecraft.getInstance())) {
+                serve(event);
+                return;
+            }
+            leftArm = tapped[1] = true;
             event.setCanceled(true);
             event.setSwingHand(false);
         }
     }
 
+    /** With nothing in front, fuel and the wrench are for the robot itself. */
+    private static void serve(InputEvent.InteractionKeyMappingTriggered event) {
+        var game = Minecraft.getInstance();
+        var stack = game.player.getItemInHand(event.getHand());
+        if (game.hitResult != null && game.hitResult.getType() != net.minecraft.world.phys.HitResult.Type.MISS
+                || !(stack.getItem() instanceof WrenchItem) && !SteamRobot.isFuel(stack)) return;
+        game.gameMode.interact(game.player, ridden(), event.getHand());
+        event.setCanceled(true);
+    }
+
     /** Whether the right button should do what it does on foot. */
     private static boolean forTheHands(Minecraft game) {
-        if (game.options.keySprint.isDown()) return true;
+        if (HANDS.isDown() && !(game.player.getMainHandItem().isEmpty() && game.player.getOffhandItem().isEmpty())) return true;
         if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager
                 || hit.getEntity() instanceof SteamRobot robot && robot.guard() != null;
         if (game.hitResult instanceof BlockHitResult hit && hit.getType() == BlockHitResult.Type.BLOCK) {
@@ -115,16 +138,22 @@ final class RobotClient {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
-        if (!game.options.keyUse.isDown()) leftArm = false;
         if (game.getConnection() == null || ridden() == null) {
-            held[0] = held[1] = told = false;
+            held[0] = held[1] = told = leftArm = pressed = tapped[0] = tapped[1] = false;
             while (VIEW.consumeClick()) {}
             return;
         }
         look(game);
         boolean playing = game.screen == null;
-        hold(0, playing && game.options.keyAttack.isDown());
-        hold(1, playing && leftArm && game.options.keyUse.isDown());
+        boolean down = playing && game.options.keyUse.isDown();
+        // The game tells of no click while it believes that something is being used or dug: the button itself decides.
+        // What was begun with the hands goes on until it is let go.
+        if (!down) leftArm = false;
+        else if (!leftArm && !(pressed && game.player.isUsingItem())) leftArm = !forTheHands(game);
+        pressed = down;
+        hold(0, playing && (tapped[0] || game.options.keyAttack.isDown()));
+        hold(1, playing && (tapped[1] || leftArm));
+        tapped[0] = tapped[1] = false;
     }
 
     /** From outside, the key goes straight to the eyes of the robot. */

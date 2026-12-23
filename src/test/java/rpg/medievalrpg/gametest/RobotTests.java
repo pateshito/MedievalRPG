@@ -355,6 +355,33 @@ public final class RobotTests {
         });
     }
 
+    /** A click that ends before the arm moves still counts, also just before the arm has rested, but only once. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void shortClicksMoveTheArm(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-clicker");
+        var robot = robot(helper, gnome);
+        int[] before = {robot.pressure()};
+        robot.hold(RobotSlot.LEFT_ARM, true);
+        robot.hold(RobotSlot.LEFT_ARM, false);
+        helper.runAfterDelay(3, () -> {
+            check(robot.pressure() < before[0] - 3, "a short click did nothing");
+            before[0] = robot.pressure();
+        });
+        helper.runAfterDelay(12, () -> { // The claw rests for 16 ticks.
+            robot.hold(RobotSlot.LEFT_ARM, true);
+            robot.hold(RobotSlot.LEFT_ARM, false);
+        });
+        helper.runAfterDelay(14, () -> check(robot.pressure() >= before[0], "the arm did not rest"));
+        helper.runAfterDelay(20, () -> {
+            check(robot.pressure() < robot.capacity() - 3, "a click just before the arm had rested was lost");
+            before[0] = robot.pressure();
+        });
+        helper.runAfterDelay(50, () -> {
+            check(robot.pressure() >= before[0], "the arm goes on by itself");
+            end(helper, gnome, robot);
+        });
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 100)
     public static void drillSawAndHarvesterWork(GameTestHelper helper) {
         var gnome = gnome(helper, "rpg-worker");

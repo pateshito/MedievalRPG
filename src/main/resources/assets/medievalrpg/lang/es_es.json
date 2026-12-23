@@ -174,6 +174,7 @@
   "key.medievalrpg.pouch": "Abrir bolsa equipada",
   "key.medievalrpg.gadget_storage": "Abrir mochila y bolsillos de gnomo",
   "key.medievalrpg.robot_view": "Ver desde los ojos del robot",
+  "key.medievalrpg.robot_hands": "Usar lo de la mano en el robot (mantener)",
   "pouch.medievalrpg.amount": "Cantidad",
   "pouch.medievalrpg.withdraw_button": "Retirar",
   "pouch.medievalrpg.equip_first": "Ponte una bolsa de monedas en la ranura de cinturón (clic derecho con ella en la mano).",

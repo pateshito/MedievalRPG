@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## El brazo izquierdo del robot ya no se queda bloqueado
+
+- **El clic derecho mueve el brazo aunque tengas pulsada la tecla de correr.** Antes esa tecla lo cambiaba por usar lo que llevabas en la mano, y con las manos vacías no hacía nada.
+- **Tampoco se bloquea si el juego cree que estás usando un objeto,** como un escudo o comida.
+- **Los clics rápidos ya no se pierden,** en ninguno de los dos brazos. Si haces clic justo antes de que el brazo termine de descansar, golpea en cuanto puede.
+- **Para usar lo que llevas en la mano sin bajarte,** mantén pulsada Alt izquierda. Con carbón o la llave inglesa y nada delante, sirve para alimentar o reparar tu robot. La tecla se cambia en Controles y sale en el panel del robot.
+- **Montado ya se pueden usar cofres, puertas y botones y hablar con los vecinos** con clic derecho. Antes el juego creía que siempre apuntabas a tu propio robot.
+
 ## Más inventos para el gnomo y la vista desde el robot
 
 - **Ver desde los ojos del robot:** montado, la tecla R cambia entre tus ojos y los suyos, y su cuerpo deja de taparte. También se apunta, se golpea y se dispara desde ahí. Al bajar vuelves a tu vista. La tecla se cambia en Controles.

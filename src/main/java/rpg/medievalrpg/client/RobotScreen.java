@@ -137,7 +137,7 @@ final class RobotScreen extends AbstractContainerScreen<RobotMenu> {
             if (place.accepts(module)) lines.add(Component.literal("· ").append(Robots.item(module).getDescription()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
         if (place == rpg.medievalrpg.robot.RobotSlot.LEFT_ARM) {
-            lines.add(Component.translatable(KEY + "hands", net.minecraft.client.Minecraft.getInstance().options.keySprint.getTranslatedKeyMessage())
+            lines.add(Component.translatable(KEY + "hands", RobotClient.HANDS.getTranslatedKeyMessage())
                     .withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         }
         return lines;
