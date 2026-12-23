@@ -28,7 +28,10 @@
     "WolfArmorMixin",
     "UnusableWeaponMixin",
     "UnusableToolDropsMixin",
-    "UnusableDispenserMixin"
+    "UnusableDispenserMixin",
+    "LockedChestHopperMixin",
+    "VillageGolemMixin",
+    "FearlessGuardMixin"
   ],
   "client": [
     "ToastComponentMixin",

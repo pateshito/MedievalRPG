@@ -21,7 +21,7 @@ public enum ManualChapter {
     ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p()),
     CHARACTER(p("key.medievalrpg.progression"), p(), p(), p("key.medievalrpg.hud")),
     SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),
-    VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p()),
+    VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p(), p()),
     ERRANDS(p(), p("key.medievalrpg.errands"), p(), p()),
     PROFESSIONS(p(), p(), p()),
     DANGERS(p(), p(), p()),

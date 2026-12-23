@@ -36,6 +36,7 @@ import net.minecraft.world.entity.PlayerRideableJumping;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -97,6 +98,14 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     /** Bit 0 and 1: arms at work. Bit 2: overpressure. */
     private static final EntityDataAccessor<Byte> WORKING = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BYTE);
 
+    /** Belongs to the guards of a village: it needs no fuel and only they ride it. */
+    private static final EntityDataAccessor<Boolean> GUARDED = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.BOOLEAN);
+    /** Speed of one of those, which moves by itself: that of a villager. */
+    private static final double GUARD_SPEED = 0.5;
+    private static final double GUARD_DAMAGE = 10;
+    /** Ticks without its guard until it is taken away. */
+    private static final int ABANDONED = 24_000;
+
     /** Passing bonuses from the skills of the engineer. */
     public enum Boost { DAMAGE, SPEED, ARMOR, REPAIR }
 
@@ -146,6 +155,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     public final float[] spin = new float[2];
     public final float[] oldSpin = new float[2];
     private float jumpScale;
+    private int unattended;
 
     private final class Store extends SimpleContainer {
         Store(int size) {
@@ -186,6 +196,22 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return robot;
     }
 
+    /** Puts a working robot for a guard of a village at {@code at}; null if there is no room for it. */
+    @Nullable
+    public static SteamRobot forGuard(ServerLevel level, Vec3 at, float yaw) {
+        var robot = Robots.ROBOT.get().create(level);
+        if (robot == null) return null;
+        robot.moveTo(at.x, at.y, at.z, yaw, 0);
+        if (!level.noCollision(robot)) return null;
+        robot.yBodyRot = robot.yHeadRot = yaw;
+        robot.entityData.set(GUARDED, true);
+        robot.setChassis(RobotChassis.IRON);
+        robot.modules.setItem(RobotSlot.RIGHT_ARM.ordinal(), new ItemStack(Robots.item(RobotModule.IRON_FIST)));
+        robot.modules.setItem(RobotSlot.LEFT_ARM.ordinal(), new ItemStack(Robots.item(RobotModule.STEAM_CANNON)));
+        robot.setHealth(robot.getMaxHealth());
+        return level.addFreshEntity(robot) ? robot : null;
+    }
+
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
@@ -199,6 +225,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         builder.define(FIRE, 0);
         builder.define(FUEL, 0);
         builder.define(WORKING, (byte) 0);
+        builder.define(GUARDED, false);
     }
 
     // ---- what it is made of
@@ -299,7 +326,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         var chassis = chassis();
         base(Attributes.MAX_HEALTH, chassis.health);
         base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 4 : has(RobotModule.SPIKED_PLATING) ? 2 : 0));
-        base(Attributes.MOVEMENT_SPEED, chassis.speed);
+        base(Attributes.MOVEMENT_SPEED, guarded() ? GUARD_SPEED : chassis.speed);
         base(Attributes.SAFE_FALL_DISTANCE, has(RobotModule.SPRING_LEGS) ? 1000 : 5);
         modifier(MODULE_ID, has(RobotModule.STRIDE_LEGS) ? 0.25 : 0);
         if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
@@ -338,11 +365,63 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return isAlive() && !isRemoved() && mayUse(player) && (player.getVehicle() == this || player.canInteractWithEntity(this, 4));
     }
 
+    // ---- the guards of the gnomes
+
+    public boolean guarded() {
+        return entityData.get(GUARDED);
+    }
+
+    /** The guard that rides it, or null. */
+    @Nullable
+    public Villager guard() {
+        return guarded() && getFirstPassenger() instanceof Villager guard ? guard : null;
+    }
+
+    /** Its guard hits {@code target} with the fist. */
+    public void guardBlow(Villager guard, LivingEntity target) {
+        level().broadcastEntityEvent(this, ARM_EVENT);
+        playSound(SoundEvents.IRON_GOLEM_ATTACK, 0.9F, 1);
+        if (target.hurt(damageSources().mobAttack(guard), (float) GUARD_DAMAGE)) target.knockback(1, getX() - target.getX(), getZ() - target.getZ());
+    }
+
+    /** Its guard fires the cannon at {@code target}. */
+    public void guardShot(Villager guard, LivingEntity target) {
+        if (!(level() instanceof ServerLevel level)) return;
+        level.broadcastEntityEvent(this, (byte) (ARM_EVENT + 1));
+        var shot = new ScrapShot(level, guard, (float) GUARD_DAMAGE / 2);
+        double x = target.getX() - shot.getX(), z = target.getZ() - shot.getZ();
+        shot.shoot(x, target.getY(0.5) - shot.getY() + Math.sqrt(x * x + z * z) * 0.03, z, 2.2F, 2);
+        level.addFreshEntity(shot);
+        playSound(SoundEvents.DISPENSER_LAUNCH, 1, 0.6F);
+        playSound(SoundEvents.FIRE_EXTINGUISH, 0.4F, 1.3F);
+    }
+
+    /** Whoever drives it sits facing where it goes, and only turns the head. */
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        if (passenger instanceof Villager guard && guarded()) {
+            guard.setYRot(getYRot());
+            guard.yBodyRot = yBodyRot;
+        }
+    }
+
+    /** One of a guard burns without fuel while they ride it, and is taken away if they never come back. */
+    private void serveGuard() {
+        boolean manned = guard() != null;
+        entityData.set(FIRE, manned ? 1000 : 0);
+        pressure = manned ? capacity() : 0;
+        show();
+        unattended = manned ? 0 : unattended + 1;
+        if (unattended > ABANDONED) discard();
+    }
+
     // ---- riding
 
     @Override
     @Nullable
     public LivingEntity getControllingPassenger() {
+        if (guarded()) return wrecked() ? null : guard();
         return !wrecked() && getFirstPassenger() instanceof Player player ? player : null;
     }
 
@@ -353,6 +432,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     @Override
     protected boolean canAddPassenger(Entity passenger) {
+        if (guarded()) return getPassengers().isEmpty() && !wrecked() && passenger instanceof Villager;
         return getPassengers().isEmpty() && !wrecked() && passenger instanceof Player player && (!(player instanceof ServerPlayer rider) || mayUse(rider) && Gnomes.is(rider));
     }
 
@@ -453,6 +533,11 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         var stack = player.getItemInHand(hand);
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer user)) return InteractionResult.PASS;
+        if (guarded()) {
+            // Talking to its guard is handled before this.
+            if (guard() == null) user.displayClientMessage(Component.translatable("robot.medievalrpg.guards"), true);
+            return InteractionResult.CONSUME;
+        }
         if (!Gnomes.is(user)) {
             user.displayClientMessage(Component.translatable("robot.medievalrpg.only_gnomes"), true);
             return InteractionResult.CONSUME;
@@ -809,6 +894,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             report();
         }
         shine(level);
+        if (guarded()) serveGuard();
         if (wrecked()) {
             if (tickCount % 30 == 0) level.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.4, getZ(), 3, 0.3, 0.1, 0.3, 0.01);
             return;
@@ -999,6 +1085,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         super.addAdditionalSaveData(tag);
         if (getOwnerUUID() != null) tag.putUUID("Owner", getOwnerUUID());
         tag.putBoolean("Wreck", wrecked());
+        if (guarded()) tag.putBoolean("Guarded", true);
         tag.putInt("Parts", entityData.get(PARTS));
         tag.putString("Chassis", chassis().name());
         tag.putDouble("Pressure", pressure);
@@ -1025,6 +1112,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         loading = true;
         entityData.set(OWNER, tag.hasUUID("Owner") ? Optional.of(tag.getUUID("Owner")) : Optional.empty());
         entityData.set(WRECK, tag.getBoolean("Wreck"));
+        entityData.set(GUARDED, tag.getBoolean("Guarded"));
         // Robots from before the pieces were whole.
         entityData.set(PARTS, tag.contains("Parts", Tag.TAG_ANY_NUMERIC) ? tag.getInt("Parts") & RobotPart.ALL : RobotPart.ALL);
         for (var chassis : RobotChassis.values()) {

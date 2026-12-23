@@ -85,6 +85,10 @@ final class DevShots {
                 manual(minecraft);
                 return;
             }
+            if (System.getenv("MEDIEVALRPG_DEVGUARDS") != null) {
+                guards(minecraft);
+                return;
+            }
             if (System.getenv("MEDIEVALRPG_DEVROBOT") != null) {
                 robot(minecraft);
                 return;
@@ -284,6 +288,102 @@ final class DevShots {
             if (worldTicks == 560) {
                 minecraft.options.keyJump.setDown(false);
                 minecraft.stop();
+            }
+        }
+
+        private static net.minecraft.core.BlockPos lock;
+
+        /**
+         * With MEDIEVALRPG_DEVGUARDS set: a row of guards of every race on a platform high in the air, at rest and fighting
+         * (guards_{n}.png); then goes to the nearest village, logs who lives there and tries the pick at every angle of the
+         * lock of a chest until it opens (lock_{n}.png), or until somebody catches the thief.
+         */
+        private static void guards(Minecraft minecraft) {
+            var player = minecraft.player;
+            var server = minecraft.getSingleplayerServer();
+            if (player == null || server == null) return;
+            minecraft.options.pauseOnLostFocus = false;
+            if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
+            worldTicks++;
+            var log = com.mojang.logging.LogUtils.getLogger();
+            var where = net.minecraft.core.BlockPos.containing(5003, 220, 5010);
+            switch (worldTicks) {
+                case 40 -> {
+                    for (String command : new String[]{"gamemode spectator", "time set noon", "weather clear", "gamerule doMobSpawning false",
+                            "gamerule doDaylightCycle false", "tp @s 5015.5 222 5022.5 180 15"}) player.connection.sendCommand(command);
+                    minecraft.options.hideGui = true;
+                }
+                case 100 -> player.connection.sendCommand("fill 5000 219 4996 5030 219 5024 minecraft:smooth_stone");
+                case 110 -> server.execute(() -> rpg.medievalrpg.npc.NpcGuards.parade(server.overworld(), where));
+                case 135 -> grab(minecraft, "guards_0.png");
+                case 140 -> player.connection.sendCommand("tp @s 5009.5 221.2 5016.5 180 8");
+                case 150 -> grab(minecraft, "guards_1.png");
+                case 155 -> player.connection.sendCommand("tp @s 5021.5 221.2 5016.5 180 8");
+                case 165 -> grab(minecraft, "guards_2.png");
+                case 170 -> player.connection.sendCommand("tp @s 5015.5 226 5022.5 180 30");
+                case 400 -> grab(minecraft, "guards_3.png");
+                case 405 -> {
+                    for (int i = 0; i < 8; i++) player.connection.sendCommand("summon husk " + (5004 + i * 3) + " 220 4999");
+                }
+                case 440 -> grab(minecraft, "guards_4.png");
+                case 470 -> grab(minecraft, "guards_5.png");
+                case 540 -> {
+                    grab(minecraft, "guards_6.png");
+                    server.execute(() -> {
+                        var level = server.overworld();
+                        log.info("DevShots guards: {} husks left", level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                                new net.minecraft.world.phys.AABB(where).inflate(60)).size());
+                        var village = rpg.medievalrpg.village.Settlements.get(level).nearest(level.getSharedSpawnPos(), null).orElseThrow();
+                        log.info("DevShots village: {} at {}", village.race, village.center);
+                        server.getPlayerList().getPlayer(player.getUUID()).teleportTo(level, village.center.getX(), village.center.getY() + 12, village.center.getZ(), 0, 40);
+                    });
+                }
+                case 840, 1_000 -> server.execute(() -> {
+                    var level = server.overworld();
+                    var village = rpg.medievalrpg.village.Settlements.get(level).nearest(level.getSharedSpawnPos(), null).orElseThrow();
+                    var around = new net.minecraft.world.phys.AABB(village.center).inflate(80);
+                    log.info("DevShots village: {} golems, {} guards", level.getEntitiesOfClass(net.minecraft.world.entity.animal.IronGolem.class, around).size(),
+                            level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, around, villager -> villager.getPersistentData()
+                                    .getString("medievalrpg:village_role").equals("barracks")).stream().map(guard -> guard.blockPosition() + " " + guard.getMainHandItem()
+                                    + " " + guard.getHealth()).toList());
+                    if (worldTicks < 900) return;
+                    var chests = rpg.medievalrpg.npc.VillageLocks.near(level, village.center, 60);
+                    log.info("DevShots locks: {}", chests);
+                    for (var chest : chests) {
+                        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                            var foot = chest.relative(side);
+                            if (lock != null || !level.getBlockState(foot).isAir() || !level.getBlockState(foot.above()).isAir()) continue;
+                            lock = chest;
+                            var thief = server.getPlayerList().getPlayer(player.getUUID());
+                            thief.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                            thief.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.registry.ModItems.lockpick(), 40));
+                            thief.teleportTo(level, foot.getX() + 0.5, foot.getY(), foot.getZ() + 0.5, side.getOpposite().toYRot(), 35);
+                        }
+                    }
+                });
+                case 1_030 -> {
+                    minecraft.options.hideGui = false;
+                    if (lock != null) minecraft.gameMode.useItemOn(player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                            net.minecraft.world.phys.Vec3.atCenterOf(lock), net.minecraft.core.Direction.UP, lock, false));
+                }
+                case 1_045 -> grab(minecraft, "lock_0.png");
+                default -> {}
+            }
+            if (worldTicks > 3_010) minecraft.stop();
+            if (worldTicks <= 1_050 || worldTicks >= 3_000) return;
+            int turn = (worldTicks - 1_050) / 25, step = (worldTicks - 1_050) % 25;
+            if (minecraft.screen instanceof LockpickScreen screen) {
+                double way = Math.toRadians(180 - Math.min(180, turn * 9));
+                double x = screen.width / 2.0 + Math.cos(way) * 60, y = screen.height / 2.0 - 20 - Math.sin(way) * 60;
+                if (step == 2) {
+                    screen.mouseMoved(x, y);
+                    screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0);
+                }
+                if (step == 9) grab(minecraft, "lock_turn_" + turn + ".png");
+            } else if (step == 20) {
+                log.info("DevShots lock ended after {} turns with {}", turn, minecraft.screen);
+                grab(minecraft, "lock_end.png");
+                worldTicks = 3_000;
             }
         }
 

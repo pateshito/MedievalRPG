@@ -35,6 +35,11 @@ public final class Gnomes {
             event.setCanceled(true);
             rider.clearFire();
             robot.hurt(event.getSource(), event.getAmount());
+        } else if (event.getEntity() instanceof net.minecraft.world.entity.npc.Villager guard && guard.getVehicle() instanceof SteamRobot robot
+                && robot.guarded() && takes(event.getSource())) {
+            event.setCanceled(true);
+            guard.clearFire();
+            robot.hurt(event.getSource(), event.getAmount());
         }
     }
 

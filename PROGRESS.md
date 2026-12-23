@@ -234,6 +234,12 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Edificio propio para cada gremio temático (sede, emblema y mobiliario), con jefes y mazmorras propios: pendiente de arte.
 - [ ] Probar en el cliente el nombre del gremio temático en el diario y el contador de grupo de las cacerías compartidas.
 
+## Robos y guardias · Implementación jugable probada
+
+- [x] Cofres de aldea con cerradura, ganzúas y minijuego; testigos, sospecha, delito, enfado y aviso a los guardias.
+- [x] Guardias propios de cada raza en lugar de gólems, con gnomos en robot, y relevo de los caídos.
+- [ ] Ajustar jugando la sospecha, la dificultad de las cerraduras y la fuerza de los guardias.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

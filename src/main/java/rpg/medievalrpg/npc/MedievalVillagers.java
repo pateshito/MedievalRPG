@@ -260,9 +260,14 @@ public final class MedievalVillagers {
         }
     }
 
+    /** A guard on a robot is hard to reach: talking to the robot is talking to them. */
+    private static net.minecraft.world.entity.Entity clicked(net.minecraft.world.entity.Entity target) {
+        return target instanceof rpg.medievalrpg.robot.SteamRobot robot && robot.guard() != null ? robot.guard() : target;
+    }
+
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
-                || !(event.getTarget() instanceof AbstractVillager target)) {
+                || !(clicked(event.getTarget()) instanceof AbstractVillager target)) {
             return;
         }
         if (target instanceof Villager villager && rpg.medievalrpg.king.King.is(villager)) {

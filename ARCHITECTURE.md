@@ -106,7 +106,7 @@ Cada 20 ticks se procesan hasta ocho residentes del registro. Cerca del jugador 
 
 Los primeros oficios usan el inventario persistente de la entidad. La herrería comprueba distancia, mesa, insumos y capacidad antes de fabricar. La granja obtiene las posiciones autorizadas de la plantilla CTOV original y comprueba que conserven tierra de cultivo. Aplica el evento de NeoForge que decide si una entidad puede modificar bloques. El trabajo agrícola vanilla se desactiva para los residentes del asentamiento para que usen esa misma autorización. Las actividades de trabajo requieren chunks cargados y respetan el descanso y el peligro.
 
-El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías y descansa en el cuartel. Tiene un equipo inicial asignado una sola vez. La búsqueda de objetivos se limita a monstruos hostiles visibles dentro del distrito y de su radio de persecución.
+El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías y descansa en el cuartel. Tiene un equipo asignado una sola vez, según su raza (ver «Guardias de cada raza»). La búsqueda de objetivos se limita a monstruos hostiles visibles dentro del distrito y de su radio de persecución.
 
 ## Comercio
 
@@ -320,6 +320,24 @@ Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 `item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.
 
 El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y los encantamientos se quitan con los eventos `ItemAttributeModifierEvent` y `GetEnchantmentLevelEvent` (quedan Reparación y las maldiciones). El resto son casos que el juego trata aparte: `SunHelmetMixin`, `WolfArmorMixin`, `UnusableWeaponMixin` (maza), `UnusableToolDropsMixin` (botín del bloque) y `UnusableDispenserMixin`. `client/UnusableOverlay` dibuja el velo rojo. El código propio que mire un objeto equipado sin pasar por esos métodos debe preguntar a `Unusable.is`.
+
+## Cerraduras y robos
+
+`npc/VillageLocks` decide qué cofres están cerrados: `owner` pide un cofre o barril del Overworld dentro de un `Settlement` y que no esté en `PLAYER_BUILT`, la lista de bloques puestos por jugadores. Un cofre doble es de la aldea si lo es una de sus mitades. `sealed` corta la rotura, las explosiones y las tolvas (`LockedChestHopperMixin`); `locked` añade a quién se lo abre. El modo creativo no tiene cerraduras.
+
+`Attempt` es un intento en curso y vive solo en memoria. El ángulo bueno (`sweet`) no sale del servidor: `LockPackets.Turn` manda el ángulo elegido y `Turned` responde cuánto ha girado, así que un cliente modificado no puede leerlo. El servidor limita además el ritmo de giros. La dificultad (`Tier`) sale de la tabla de botín del cofre.
+
+`watch` corre cada 10 ticks mientras se fuerza o se vacía un cofre y suma lo que nota cada vecino despierto (`notices`: distancia, hacia dónde mira, línea de visión y luz). Al llegar a 100, `caught` baja la amistad, registra el delito `theft` en `NpcLaw` y tira si el testigo llama a los guardias (`calls`). Las cerraduras forzadas se guardan por jugador en `medievalrpg_locks`, con el día en que caducan y un mínimo de 2 minutos.
+
+`LockpickScreen` dibuja las piezas que pinta `tools/lock_art.py`.
+
+## Guardias de cada raza
+
+`GuardKit` tiene una entrada por raza con tamaño de la guarnición, vida, daño, velocidad, ritmo, alcance, empuje y equipo. `NpcGuards.defend` pelea con esos valores. `NpcGuards.recruit`, cada 200 ticks, completa la guarnición de cada cuartel cargado: de golpe la primera vez y después un guardia por día. Una aldea habitada sin guardias ni cuartel los apuesta en la puerta del cuartel o en la plaza. Los centinelas de la capital quedan fuera.
+
+`GuardRobots` lleva el robot de los guardias gnomos: construirlo, ir a buscarlo, montarlo y repararlo. Es un `SteamRobot` con la marca `GUARDED`, sincronizada y guardada: no gasta combustible, solo lo monta su guardia y desaparece con él. El daño al jinete pasa al robot (`Gnomes`).
+
+`VillageGolemMixin` impide que los vecinos del mod invoquen gólems, y `NpcGuards.onJoin` quita los que ya estaban en una aldea salvo los de jugadores. `FearlessGuardMixin` evita que un guardia huya presa del pánico.
 
 ## Gnomos y robot de vapor
 

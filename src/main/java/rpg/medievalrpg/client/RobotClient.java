@@ -79,7 +79,8 @@ final class RobotClient {
     /** Whether the right button should do what it does on foot. */
     private static boolean forTheHands(Minecraft game) {
         if (game.options.keySprint.isDown()) return true;
-        if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager;
+        if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager
+                || hit.getEntity() instanceof SteamRobot robot && robot.guard() != null;
         if (game.hitResult instanceof BlockHitResult hit && hit.getType() == BlockHitResult.Type.BLOCK) {
             var state = game.level.getBlockState(hit.getBlockPos());
             var block = state.getBlock();

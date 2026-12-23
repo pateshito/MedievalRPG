@@ -622,6 +622,16 @@ No probado: un combate entero contra el caudillo o un capitán jugando, ni un re
 
 No probado: con otros mods de equipo instalados, los dispensadores, la maza, ni el texto del objeto al pasar el ratón.
 
+## Cofres con cerradura y guardias
+
+`src/test/java/rpg/medievalrpg/npc/LocksAndGuardsTests.java`: un cofre de aldea no se abre, no se rompe ni lo vacía una tolva, y el de un jugador sí; ganzúas que se parten, ángulo bueno, guardado de la cerradura forzada; testigos, notoriedad, enfado y aviso a los guardias; equipo y golpe de las nueve razas; un guardia con espada y otro con arco que matan solos a un zombi; el gnomo que monta su robot, lo pierde y lo repara; y las guarniciones, también sin cuartel. `TestSettlement` crea una aldea que solo existe durante la prueba.
+
+`MEDIEVALRPG_DEVGUARDS=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` pone en fila a un guardia de cada raza, los hace pelear (`guards_0.png` a `guards_6.png`), viaja a la aldea más cercana, cuenta gólems y guardias en el registro y fuerza un cofre probando todos los ángulos (`lock_*.png`). **Deja a los guardias en el mundo:** conviene usar una copia.
+
+Visto así: los nueve guardias, el gnomo en su robot, la pantalla de la cerradura y un cofre forzado de verdad en una aldea humana que ya existía y que recibió sus dos guardias.
+
+No probado: que te pillen jugando en una aldea llena (solo en GameTest), el equilibrio de la sospecha y de los guardias contra un jugador, una aldea gnoma entera con sus robots por los túneles, ni varios ladrones a la vez.
+
 ## Gnomos y robot de vapor
 
 `./gradlew --offline runGameTestServer` pasa los 140 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `gnomeBuildingsAreNoMine` (`ProceduralBuildTests`) comprueba que las casas y los lugares de los gnomos no llevan metal ni carbón que se pueda recuperar. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.

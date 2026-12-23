@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## Cofres con cerradura y guardias de cada raza
+
+- **Los cofres y barriles de las aldeas están cerrados con llave.** No se abren, no se rompen, no los revienta una explosión y una tolva no los vacía. Los que coloca un jugador son suyos y se abren como siempre.
+- **Ganzúa:** un objeto nuevo, 4 con un lingote de hierro y uno de cobre. Sin ella no se puede intentar.
+- **Minijuego:** se inclina la ganzúa con el ratón (o las flechas) y se gira con clic (o espacio). La cerradura gira más cuanto más cerca estás del ángulo bueno. Cada fallo hace ruido y gasta la ganzúa hasta que se parte. Hay cerraduras simples, firmes y maestras; las de la armería y el tesoro son las más finas. La Destreza da más margen.
+- **Si te ven, sube la sospecha.** Cuentan los vecinos despiertos que miran hacia ti, y menos si están lejos, de espaldas o a oscuras. El ruido hace que los cercanos se giren. También te pueden ver mientras vacías el cofre ya abierto.
+- **Si te pillan:** se cierra el cofre, sube tu notoriedad en la aldea y quien te ha visto se enfada contigo. Además puede llamar a los guardias, y entonces quedas en busca y captura. Depende de su carácter y de vuestra amistad; un guardia siempre actúa y un niño nunca los llama.
+- Un cofre forzado sigue abierto solo para ti hasta el día siguiente. No se vuelve a llenar.
+- **Ya no hay gólems de hierro en las aldeas: las defienden guardias de su raza.** Son dos por cuartel (cuatro si son goblins) y se turnan para que siempre haya alguien de ronda. Si uno cae, llega otro al día siguiente.
+    - Humanos: espada y escudo. Elfos: arqueros. Elfos oscuros: rápidos y con veneno. Enanos: hacha y armadura completa, lentos.
+    - Orcos: hachazos lentos y muy fuertes. Bestias: rápidos, con una lanza que alcanza más. Goblins: débiles, pero en banda. Gigantes: una maza que te lanza por los aires.
+    - **Gnomos: van montados en un robot de vapor,** con puño y cañón. El robot recibe los golpes por ellos; si se avería, el gnomo lo repara, y si lo pierde, construye otro. Nadie más puede montarlo ni abrirlo, y atacarlo es un delito.
+- Las aldeas que ya existían también cambian: pierden el gólem y reciben los guardias que les falten cuando estás cerca, tengan o no cuartel. Los gólems que construye un jugador se quedan.
+
 ## Manual del aventurero
 
 - **Cada personaje recibe un libro al empezar.** Se abre con clic derecho y tiene un índice con capítulos cortos: tu personaje, habilidades, aldeas y comercio, encargos y gremio, oficios, peligros y el rey.

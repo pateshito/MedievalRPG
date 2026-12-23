@@ -106,6 +106,7 @@ public final class Medievalrpg {
         modBus.addListener(FamilySnapshot::register);
         modBus.addListener(rpg.medievalrpg.networking.DialoguePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.ErrandPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.LockPackets::register);
 
         var gameBus = NeoForge.EVENT_BUS;
         rpg.medievalrpg.item.Unusable.register(gameBus);
@@ -171,6 +172,16 @@ public final class Medievalrpg {
         gameBus.addListener(life::onVillagerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcSocial::onConversationTick);
         gameBus.addListener(NpcGuards::onTick);
+        gameBus.addListener(NpcGuards::onJoin);
+        gameBus.addListener(NpcGuards::onIncomingDamage);
+        gameBus.addListener(NpcGuards::onDamage);
+        gameBus.addListener(EventPriority.LOWEST, NpcGuards::onDeath);
+        gameBus.addListener(EventPriority.HIGH, rpg.medievalrpg.npc.VillageLocks::onUse);
+        gameBus.addListener(EventPriority.HIGH, rpg.medievalrpg.npc.VillageLocks::onBreak);
+        gameBus.addListener(rpg.medievalrpg.npc.VillageLocks::onExplosion);
+        gameBus.addListener(rpg.medievalrpg.npc.VillageLocks::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.npc.VillageLocks::onLogout);
+        gameBus.addListener(rpg.medievalrpg.npc.VillageLocks::onStopped);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onPlace);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcLaw::onBreak);
         gameBus.addListener(EventPriority.LOWEST, life::onDeath);
