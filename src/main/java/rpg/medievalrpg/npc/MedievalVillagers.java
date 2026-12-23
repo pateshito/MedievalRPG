@@ -338,6 +338,7 @@ public final class MedievalVillagers {
         }
         if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) actions |= DialoguePackets.ROYAL_PASS;
         NpcSocial.startConversation(target, player);
+        rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TALK);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
                 NpcVoice.of(uuid, female).ordinal(),
                 identity.map(found -> found.race().getPath()).filter(NpcVoice::knownRace).orElse("human"), actions,

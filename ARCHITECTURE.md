@@ -309,6 +309,12 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
+## Manual del aventurero
+
+`manual/Manual` da el libro en `PlayerLoggedInEvent` a quien tenga personaje y no lo haya recibido, y guarda en el attachment `medievalrpg:manual` si se entregó y qué pasos están hechos. El attachment se copia al morir y solo se envía a su dueño. `Manual.done(jugador, paso)` marca un paso; lo llaman la conversación, la tienda, los encargos, el gremio, el reparto de atributos, las habilidades, el kit, el herrero, el yunque y el robot.
+
+`ManualChapter` es el índice: cuántos párrafos tiene cada capítulo y qué teclas nombra cada uno. El texto está en los archivos de idioma (`manual.medievalrpg.<capítulo>.<n>`) y las teclas se insertan con `Component.keybind`. Para añadir un párrafo hay que declararlo ahí y escribirlo en los dos idiomas; `foundationChecks` falla si falta o si no nombra las mismas teclas. Una raza o clase nueva necesita su texto (`manual.medievalrpg.race.*`, `manual.medievalrpg.class.*`). `client/ManualScreen` dibuja el libro y calcula los atributos fuertes y débiles desde el catálogo de personajes. El icono sale de `tools/manual_art.py`.
+
 ## Objetos inutilizables
 
 `item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.

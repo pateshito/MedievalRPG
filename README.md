@@ -38,6 +38,10 @@ Si tu perfil aún no tiene personaje, el menú se abre durante la conexión y el
 
 El servidor aplica la escala racial y los multiplicadores de raza y clase al confirmar. La actualización del protocolo requiere el mismo build en el cliente y el servidor.
 
+## Manual del aventurero
+
+Al empezar recibes el **Manual del aventurero**. Ábrelo con clic derecho: explica tu raza y tu clase, los sistemas del mod con tus propias teclas y una lista de primeros pasos que se marca sola. Si lo pierdes, fabrica otro con 2 de papel y un palo.
+
 ## Progresión
 
 Pulsa **P** para abrir el menú del personaje: Resumen, Atributos, Estadísticas y Habilidades. En Atributos, los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.

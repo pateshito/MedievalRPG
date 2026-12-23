@@ -95,6 +95,7 @@ public final class SkillTests {
         float health = target.getHealth();
         double stamina = Medievalrpg.vitals().current(player).stamina();
         check(skills.use(player, 0), "power strike did not work on a zombie in front");
+        check(player.getData(rpg.medievalrpg.registry.ModAttachments.MANUAL).done().contains(rpg.medievalrpg.manual.FirstStep.SKILL), "the manual did not tick the skill");
         check(target.getHealth() < health || !target.isAlive(), "power strike did no damage");
         check(Math.abs(Medievalrpg.vitals().current(player).stamina() - (stamina - 6)) < 1e-6, "power strike did not cost 6 stamina");
         check(!skills.use(player, 0), "power strike ignored its cooldown");

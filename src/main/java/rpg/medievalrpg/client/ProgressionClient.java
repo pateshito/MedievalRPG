@@ -66,6 +66,7 @@ public final class ProgressionClient {
                 game.setScreen(new DialogueScreen(open));
             }
         });
+        rpg.medievalrpg.item.ManualItem.setScreenHandler(() -> Minecraft.getInstance().setScreen(new ManualScreen()));
         RebirthPackets.setPromptHandler(prompt -> Minecraft.getInstance().setScreen(new RebirthScreen(prompt)));
         CharacterOnboarding.setScreenHandler(context -> {
             var game = Minecraft.getInstance();

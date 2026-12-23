@@ -213,6 +213,7 @@ public final class NpcTrade {
             String result = request.buy() ? sell(player, villager, counter, offer, quantity)
                     : buy(player, villager, counter, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
+            if (result.equals("bought") || result.equals("sold")) rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TRADE);
             if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null
                     && Medievalrpg.xpRewards().onTrade(player) && Medievalrpg.training() != null) {
                 Medievalrpg.training().onTrade(player);
@@ -239,6 +240,7 @@ public final class NpcTrade {
             var result = NpcServices.perform(player, villager, service,
                     base -> purchasePrice(player, villager, base));
             if (result.problem() == null) {
+                if (service.id().equals("repair")) rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.REPAIR);
                 long paid = result.price();
                 counter.capital(Math.min(Currency.MAX_BALANCE, Math.max(0, counter.capital()) + paid));
                 counter.changed();

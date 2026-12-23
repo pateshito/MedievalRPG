@@ -105,6 +105,7 @@ public final class ProgressionService {
                 player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(updated));
                 applyAttributes(player, updated);
                 synchronize(player, updated);
+                rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.ATTRIBUTE);
             } else {
                 synchronize(player, state);
                 player.displayClientMessage(Component.translatable("progression.medievalrpg.rejected"), true);

@@ -38,6 +38,8 @@ public final class ModItems {
     private static final DeferredItem<CoinPouchItem> COIN_POUCH =
             ITEMS.registerItem("coin_pouch", CoinPouchItem::new, new Item.Properties().stacksTo(1));
 
+    private static final DeferredItem<rpg.medievalrpg.item.ManualItem> MANUAL = ITEMS.registerItem("adventurers_manual",
+            rpg.medievalrpg.item.ManualItem::new, new Item.Properties().stacksTo(1));
     private static final DeferredItem<WhetstoneItem> WHETSTONE = ITEMS.registerItem("whetstone", WhetstoneItem::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
     private static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", RepairKitItem::new,
@@ -102,6 +104,10 @@ public final class ModItems {
         return LOST_KEEPSAKE.get();
     }
 
+    public static Item manual() {
+        return MANUAL.get();
+    }
+
     public static CoinPouchItem coinPouch() {
         return COIN_POUCH.get();
     }
@@ -127,6 +133,7 @@ public final class ModItems {
 
     private static void addCreative(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(MANUAL);
             event.accept(REBIRTH_SCROLL);
             event.accept(COPPER);
             event.accept(SILVER);

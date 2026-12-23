@@ -251,6 +251,7 @@ public final class NpcGuilds {
         guild.members.put(player.getUUID(), 0);
         Data.get(player.server).setDirty();
         player.displayClientMessage(Component.translatable("guild.medievalrpg.joined"), false);
+        rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.GUILD);
         return true;
     }
 

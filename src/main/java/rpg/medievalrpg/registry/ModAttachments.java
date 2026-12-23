@@ -35,6 +35,13 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> HIDDEN_ARMOR = TYPES.register("hidden_armor",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
 
+    /** Whether the player has had the adventurer's manual and which first steps are done. Kept on death; only its owner is told. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.manual.Manual.State>> MANUAL = TYPES.register("manual",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.manual.Manual.State.EMPTY)
+                    .serialize(rpg.medievalrpg.manual.Manual.State.CODEC, state -> !state.equals(rpg.medievalrpg.manual.Manual.State.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.manual.Manual.State.CODEC))
+                    .copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> CLIENT_FIRST_LOGIN = TYPES.register("client_first_login",
             () -> AttachmentType.builder(() -> 0L).build());
 

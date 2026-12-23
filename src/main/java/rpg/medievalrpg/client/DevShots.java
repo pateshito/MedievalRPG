@@ -81,6 +81,10 @@ final class DevShots {
                 village(minecraft, System.getenv("MEDIEVALRPG_DEVVILLAGE"));
                 return;
             }
+            if (System.getenv("MEDIEVALRPG_DEVMANUAL") != null) {
+                manual(minecraft);
+                return;
+            }
             if (System.getenv("MEDIEVALRPG_DEVROBOT") != null) {
                 robot(minecraft);
                 return;
@@ -281,6 +285,45 @@ final class DevShots {
                 minecraft.options.keyJump.setDown(false);
                 minecraft.stop();
             }
+        }
+
+        /**
+         * With MEDIEVALRPG_DEVMANUAL set: saves every chapter of the manual as a gnome engineer reads it (manual_g*), from
+         * its top and from its end.
+         */
+        private static void manual(Minecraft minecraft) {
+            var player = minecraft.player;
+            var server = minecraft.getSingleplayerServer();
+            if (player == null || server == null) return;
+            minecraft.options.pauseOnLostFocus = false;
+            if (minecraft.screen instanceof net.minecraft.client.gui.screens.PauseScreen) minecraft.setScreen(null);
+            worldTicks++;
+            if (worldTicks == 30) player.connection.sendCommand("give @s medievalrpg:adventurers_manual");
+            if (worldTicks == 50) grab(minecraft, "manual_hand.png");
+            if (worldTicks == 55) minecraft.gameMode.useItem(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (worldTicks == 65) grab(minecraft, "manual_own.png");
+            if (worldTicks == 70) server.execute(() -> {
+                var reader = server.getPlayerList().getPlayer(player.getUUID());
+                var gnome = net.minecraft.resources.ResourceLocation.parse("medievalrpg:gnome");
+                reader.setData(rpg.medievalrpg.registry.ModAttachments.PLAYER_PROFILE, rpg.medievalrpg.player.PlayerProfile.create(System.currentTimeMillis())
+                        .createCharacter(new rpg.medievalrpg.player.character.CharacterIdentity("Gnomo", gnome,
+                                net.minecraft.resources.ResourceLocation.parse("medievalrpg:engineer"))).orElseThrow());
+                rpg.medievalrpg.networking.CharacterPackets.synchronize(reader);
+                for (var step : new rpg.medievalrpg.manual.FirstStep[]{rpg.medievalrpg.manual.FirstStep.TALK, rpg.medievalrpg.manual.FirstStep.ROBOT}) {
+                    rpg.medievalrpg.manual.Manual.done(reader, step);
+                }
+            });
+            if (worldTicks < 90) return;
+            var chapters = rpg.medievalrpg.manual.ManualChapter.values();
+            int page = (worldTicks - 90) / 20, step = (worldTicks - 90) % 20;
+            if (page >= chapters.length) {
+                minecraft.stop();
+                return;
+            }
+            if (step == 1) minecraft.setScreen(ManualScreen.at(chapters[page]));
+            if (step == 8) grab(minecraft, "manual_g" + page + ".png");
+            if (step == 10) minecraft.screen.mouseScrolled(0, 0, 0, -1000);
+            if (step == 18) grab(minecraft, "manual_g" + page + "_end.png");
         }
 
         private static void engineer(net.minecraft.server.level.ServerPlayer player) {

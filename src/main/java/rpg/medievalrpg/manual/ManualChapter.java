@@ -1,0 +1,68 @@
+package rpg.medievalrpg.manual;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The chapters of the adventurer's manual, in order. The text of each is in the language files, a key for every
+ * paragraph ({@code manual.medievalrpg.<chapter>.<n>}, from 1). The keys to press are named here and shown as the reader
+ * has them set.
+ */
+public enum ManualChapter {
+    /** Written by the screen for the race and the class of the reader. */
+    YOU,
+    /** The list of {@link FirstStep}, after its introduction. */
+    STEPS(p()),
+    /** Only for gnomes. */
+    ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p()),
+    CHARACTER(p("key.medievalrpg.progression"), p(), p(), p("key.medievalrpg.hud")),
+    SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),
+    VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p()),
+    ERRANDS(p(), p("key.medievalrpg.errands"), p(), p()),
+    PROFESSIONS(p(), p(), p()),
+    DANGERS(p(), p(), p()),
+    KING(p(), p(), p("key.medievalrpg.ultimate"));
+
+    private final List<String[]> paragraphs;
+
+    ManualChapter(String[]... paragraphs) {
+        this.paragraphs = List.of(paragraphs);
+    }
+
+    private static String[] p(String... keys) {
+        return keys;
+    }
+
+    /** What a gnome, or anybody else, finds in the book. */
+    public static List<ManualChapter> of(boolean gnome) {
+        return Arrays.stream(values()).filter(chapter -> gnome || chapter != ROBOT).toList();
+    }
+
+    public String translationKey() {
+        return "manual.medievalrpg." + name().toLowerCase(Locale.ROOT);
+    }
+
+    public Component title() {
+        return Component.translatable(translationKey());
+    }
+
+    /** How many keys each paragraph names. */
+    public List<Integer> keys() {
+        return paragraphs.stream().map(keys -> keys.length).toList();
+    }
+
+    public List<Component> paragraphs() {
+        var out = new java.util.ArrayList<Component>();
+        for (var keys : paragraphs) out.add(text(translationKey() + "." + (out.size() + 1), keys));
+        return out;
+    }
+
+    static Component text(String translation, String... keys) {
+        return Component.translatable(translation, Arrays.stream(keys)
+                .map(key -> Component.keybind(key).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD)).toArray());
+    }
+}

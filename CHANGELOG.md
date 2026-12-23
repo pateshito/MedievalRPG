@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Manual del aventurero
+
+- **Cada personaje recibe un libro al empezar.** Se abre con clic derecho y tiene un índice con capítulos cortos: tu personaje, habilidades, aldeas y comercio, encargos y gremio, oficios, peligros y el rey.
+- **El primer capítulo habla de ti:** tu raza, tu clase, qué atributos se te dan bien y mal, y cuál es tu primera habilidad. Los gnomos tienen además un capítulo para conseguir chatarra y construir el robot.
+- **Primeros pasos:** una lista que se marca sola. Hablar con un aldeano, comprar o vender, aceptar un encargo, subir un atributo, inscribirse en un gremio, usar una habilidad y reparar algo; los gnomos, además, poner en marcha un robot. No da premios.
+- **Las teclas son las tuyas:** si las cambias en Controles, el manual muestra las nuevas.
+- **Si lo pierdes,** se fabrica otro con 2 de papel y un palo. La lista no se pierde, porque la guarda el personaje.
+- Los personajes que ya existían lo reciben una vez al entrar, con los pasos que se sabe que ya dieron marcados.
+
 ## Nada se rompe: queda inutilizable hasta que lo repares
 
 - **Al gastar el último uso, las cosas ya no desaparecen.** Se quedan donde estaban, en la mano o puestas, marcadas como «Inutilizable» y con un velo rojo sobre el icono. Conservan los encantamientos, el nombre y los gadgets.

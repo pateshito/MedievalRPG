@@ -32,6 +32,9 @@ public final class RepairKitItem extends Item {
             int repaired = Math.max(1, target.getMaxDamage() * REPAIR_PERCENT / 100);
             target.setDamageValue(Math.max(0, target.getDamageValue() - repaired));
             kit.shrink(1);
+            if (player instanceof net.minecraft.server.level.ServerPlayer owner) {
+                rpg.medievalrpg.manual.Manual.done(owner, rpg.medievalrpg.manual.FirstStep.REPAIR);
+            }
             slot.setChanged();
             player.level().playSound(null, player.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5F, 1.3F);
         }

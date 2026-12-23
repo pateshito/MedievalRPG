@@ -570,6 +570,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
                 level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 2.2, getZ(), 8, 0.2, 0.2, 0.2, 0.02);
             }
             tellOwner("robot.medievalrpg.working");
+            if (owner() instanceof ServerPlayer owner) rpg.medievalrpg.manual.Manual.done(owner, rpg.medievalrpg.manual.FirstStep.ROBOT);
             report();
         }
     }

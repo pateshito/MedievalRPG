@@ -92,6 +92,7 @@ public final class NpcTradeTests {
         var token = token(player);
         NpcTrade.request(player, new TradePackets.Request(token, true, 1, 1));
         check(player.getInventory().countItem(kit) == 1, "the repair kit was not delivered");
+        check(player.getData(rpg.medievalrpg.registry.ModAttachments.MANUAL).done().contains(rpg.medievalrpg.manual.FirstStep.TRADE), "the manual did not tick the purchase");
         check(pouch(player) == 240 && resident.capital == 560, "money did not move: pouch " + pouch(player) + ", capital " + resident.capital);
         check(villager.getInventory().countItem(kit) == 0, "the smith kept the repair kit");
 

@@ -361,6 +361,27 @@ public final class FoundationChecks {
                 "Mage strengths and weaknesses changed");
     }
 
+    /** Every page of the manual is written in both languages and names the keys it is given, no more and no less. */
+    private static void checkManual(java.util.List<com.google.gson.JsonObject> languages, CharacterCatalog characters) {
+        var keys = new java.util.HashMap<String, Integer>();
+        for (var chapter : rpg.medievalrpg.manual.ManualChapter.values()) {
+            keys.put(chapter.translationKey(), 0);
+            for (int i = 0; i < chapter.keys().size(); i++) keys.put(chapter.translationKey() + "." + (i + 1), chapter.keys().get(i));
+        }
+        for (var step : rpg.medievalrpg.manual.FirstStep.values()) {
+            keys.put(step.translationKey(), 0);
+            keys.put(step.translationKey() + ".how", step.keys());
+        }
+        for (var race : characters.races().keySet()) keys.put("manual.medievalrpg.race." + race.getPath(), 0);
+        for (var archetype : characters.classes().keySet()) keys.put("manual.medievalrpg.class." + archetype.getPath(), 0);
+        for (var language : languages) {
+            keys.forEach((key, count) -> {
+                require(language.has(key), "Missing translation " + key);
+                require(language.get(key).getAsString().split("%s", -1).length - 1 == count, key + " does not name " + count + " keys");
+            });
+        }
+    }
+
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
@@ -404,6 +425,7 @@ public final class FoundationChecks {
                         && skill.quest().minLevel() == listed.unlockLevel(), signature + " disagrees with the class catalog");
             }
         }
+        checkManual(languages, characters);
         var king = rpg.medievalrpg.king.KingCatalog.get();
         var royal = new java.util.ArrayList<>(king.quests());
         royal.add(king.pass());

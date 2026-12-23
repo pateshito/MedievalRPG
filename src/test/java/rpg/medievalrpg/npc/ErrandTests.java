@@ -55,6 +55,7 @@ public final class ErrandTests {
         String problem = NpcErrands.accept(player, data, errand);
         check(problem == null && errand.state.taken() && player.getUUID().equals(errand.player),
                 "the offer was not accepted: " + problem);
+        check(player.getData(rpg.medievalrpg.registry.ModAttachments.MANUAL).done().contains(rpg.medievalrpg.manual.FirstStep.ERRAND), "the manual did not tick the errand");
         check("taken".equals(NpcErrands.accept(rival, data, errand)) && player.getUUID().equals(errand.player),
                 "a second player took an accepted errand");
         check(!NpcErrands.marks(player, data).isEmpty(), "the giver shows no mark to its player");

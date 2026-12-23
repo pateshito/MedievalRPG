@@ -612,6 +612,10 @@ Con esas capturas se vieron en el cliente las tropas, los cuatro fortines y vari
 
 No probado: un combate entero contra el caudillo o un capitán jugando, ni un recorrido completo en supervivencia.
 
+## Manual del aventurero
+
+`src/test/java/rpg/medievalrpg/gametest/ManualTests.java`: el libro se da una sola vez y solo con personaje, no se pierde con el inventario lleno, se puede fabricar otro y los pasos se marcan y se guardan. Los pasos de encargo, gremio, compra y habilidad se comprueban en las pruebas de cada sistema. `foundationChecks` revisa que todos los textos existan en los dos idiomas. Con `MEDIEVALRPG_DEVMANUAL=1`, `runClient` guarda una captura de cada capítulo.
+
 ## Objetos inutilizables
 
 `src/test/java/rpg/medievalrpg/gametest/UnusableTests.java`: gasta hasta el final todos los objetos con durabilidad registrados y comprueba que ninguno se pierde; pico (velocidad, botín, encantamientos y Reparación), espada, armadura, arco, escudo y gadget; yunque y fabricación; armadura de lobo y cascos de zombi y esqueleto. El velo rojo se vio en `robot_8.png` (`MEDIEVALRPG_DEVROBOT=1`).
@@ -620,7 +624,7 @@ No probado: con otros mods de equipo instalados, los dispensadores, la maza, ni 
 
 ## Gnomos y robot de vapor
 
-`./gradlew --offline runGameTestServer` pasa los 136 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `gnomeBuildingsAreNoMine` (`ProceduralBuildTests`) comprueba que las casas y los lugares de los gnomos no llevan metal ni carbón que se pueda recuperar. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
+`./gradlew --offline runGameTestServer` pasa los 140 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `gnomeBuildingsAreNoMine` (`ProceduralBuildTests`) comprueba que las casas y los lugares de los gnomos no llevan metal ni carbón que se pueda recuperar. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
 
 `run/mods` necesita CTOV y Lithostitched: sin ellos fallan dos pruebas de la aldea humana que no tienen que ver con esto.
 

@@ -996,6 +996,7 @@ public final class NpcErrands {
         data.setDirty();
         player.displayClientMessage(Component.translatable("errand.medievalrpg.accepted", title(errand),
                 errand.giverName), false);
+        rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.ERRAND);
         return null;
     }
 
@@ -1013,6 +1014,7 @@ public final class NpcErrands {
         data.setDirty();
         var message = Component.translatable("guild.medievalrpg.party_joined", player.getDisplayName(), title(errand));
         for (var member : partyOnline(player.server, errand)) member.displayClientMessage(message, false);
+        rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.ERRAND);
         return null;
     }
 

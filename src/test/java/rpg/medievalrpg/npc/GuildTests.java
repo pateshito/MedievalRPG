@@ -57,6 +57,7 @@ public final class GuildTests {
         TestPlayers.moveTo(helper, player, 3, 2, 3);
         check("not_member".equals(NpcErrands.accept(player, data, wheat)), "a stranger took a contract");
         check(NpcGuilds.join(player, village), "joining failed");
+        check(player.getData(rpg.medievalrpg.registry.ModAttachments.MANUAL).done().contains(rpg.medievalrpg.manual.FirstStep.GUILD), "the manual did not tick the guild");
         check(!NpcGuilds.join(player, village), "joined twice");
         check("rank".equals(NpcErrands.accept(player, data, iron)), "rank E took a rank D contract");
         check(NpcErrands.accept(player, data, wheat) == null, "a member could not take a rank E contract");

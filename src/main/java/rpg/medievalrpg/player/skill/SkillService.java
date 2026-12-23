@@ -133,6 +133,7 @@ public final class SkillService {
         int duration = cooldownTicks(player, skill);
         cooldowns.put(skill.id(), now + duration);
         synchronize(player);
+        rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.SKILL);
         return true;
     }
 

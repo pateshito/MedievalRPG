@@ -109,6 +109,7 @@ public final class Medievalrpg {
 
         var gameBus = NeoForge.EVENT_BUS;
         rpg.medievalrpg.item.Unusable.register(gameBus);
+        rpg.medievalrpg.manual.Manual.register(gameBus);
         gameBus.addListener((ServerAboutToStartEvent event) -> {
             settings.loadAtStartup();
             skinSettings.reload();
@@ -201,6 +202,7 @@ public final class Medievalrpg {
                 rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
+                rpg.medievalrpg.manual.Manual.onLogin(player);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> {
