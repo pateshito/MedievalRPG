@@ -138,6 +138,9 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     private final Map<Boost, Boosted> boosts = new EnumMap<>(Boost.class);
     private final boolean[] held = new boolean[2];
     private final int[] cooldown = new int[2];
+    /** Ticks that a press of the button still waits for its arm: a short one, or one while the arm rests, is not lost. */
+    private final int[] pressed = new int[2];
+    private static final int PRESS = 10;
 
     private double pressure;
     private int burning;
@@ -548,6 +551,12 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return new Vec3(getX(), getY() + 1, getZ());
     }
 
+    /** The eyes of the rider are inside its box: they would point at their own robot and never at what is in front. */
+    @Override
+    public boolean isPickable() {
+        return super.isPickable() && !(getFirstPassenger() instanceof Player rider && rider.isLocalPlayer());
+    }
+
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
@@ -889,6 +898,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
 
     public void hold(RobotSlot arm, boolean held) {
         this.held[arm.ordinal()] = held;
+        if (held) pressed[arm.ordinal()] = PRESS;
     }
 
     @Override
@@ -975,9 +985,14 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         for (var arm : new RobotSlot[] {RobotSlot.RIGHT_ARM, RobotSlot.LEFT_ARM}) {
             int side = arm.ordinal();
             if (cooldown[side] > 0) cooldown[side]--;
-            if (rider == null) held[side] = false;
-            if (!held[side]) continue;
+            if (rider == null) {
+                held[side] = false;
+                pressed[side] = 0;
+            }
+            if (!held[side] && pressed[side] <= 0) continue;
+            if (pressed[side] > 0) pressed[side]--;
             if (cooldown[side] <= 0) {
+                pressed[side] = 0;
                 var module = module(arm);
                 if (!affords(module == null ? RobotArms.CLAW_COST : module.cost())) {
                     rider.displayClientMessage(Component.translatable("robot.medievalrpg.no_pressure"), true);

@@ -621,8 +621,69 @@ final class DevShots {
                 case 620 -> minecraft.stop();
                 default -> {}
             }
-            // MEDIEVALRPG_DEVGADGETS=robot shows only the views from the robot.
-            if (worldTicks == 170 && System.getenv("MEDIEVALRPG_DEVGADGETS").equals("robot")) worldTicks = 479;
+            // MEDIEVALRPG_DEVGADGETS=robot shows only the views from the robot, and =arms tries only its left arm.
+            String only = System.getenv("MEDIEVALRPG_DEVGADGETS");
+            if (worldTicks == 170 && (only.equals("robot") || only.equals("arms"))) worldTicks = 479;
+            if (worldTicks == 501 && only.equals("arms")) worldTicks = 1_000;
+            if (worldTicks > 1_000) arms(minecraft, player, there, log);
+        }
+
+        private static final String[] ARM_CASES = {"held", "held with the sprint key", "held with the sprint key and empty hands",
+                "held while an item is in use", "three quick clicks", "held with the key of the hands",
+                "coal with the key of the hands", "at a barrel", "at a barrel, through the eyes of the robot"};
+        private static int blows, swung;
+
+        /** Counts the blows of the left arm with the right button pressed in every way: the last four are not for it. */
+        private static void arms(Minecraft minecraft, net.minecraft.client.player.LocalPlayer player,
+                                 java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> there, org.slf4j.Logger log) {
+            if (!(player.getVehicle() instanceof rpg.medievalrpg.robot.SteamRobot robot)) {
+                log.info("DevShots arm: not on the robot");
+                minecraft.stop();
+                return;
+            }
+            var use = minecraft.options.keyUse;
+            var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+            var off = net.minecraft.world.InteractionHand.OFF_HAND;
+            int step = (worldTicks - 1_001) % 60, turn = (worldTicks - 1_001) / 60;
+            if (robot.swing[1] > swung) blows++;
+            swung = robot.swing[1];
+            if (turn == ARM_CASES.length) {
+                minecraft.stop();
+                return;
+            }
+            boolean quick = turn == 4;
+            if (step == 0) {
+                blows = 0;
+                player.setXRot(turn < 7 ? -60 : 10); // Away from the other robots: the hands would go to them.
+                if (turn == 7) player.connection.sendCommand("fill 5017 221 5018 5018 221 5018 minecraft:barrel");
+                if (turn == 8) press(org.lwjgl.glfw.GLFW.GLFW_KEY_R);
+                there.accept(gnome -> {
+                    robot(gnome).addPressure(5_000);
+                    gnome.setItemInHand(main, turn == 2 ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(turn == 6
+                            ? net.minecraft.world.item.Items.COAL : net.minecraft.world.item.Items.BREAD));
+                    gnome.setItemInHand(off, turn == 2 ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+                });
+            }
+            if (step == 8) {
+                minecraft.options.keySprint.setDown(turn == 1 || turn == 2);
+                if (turn == 3) player.startUsingItem(off);
+                RobotClient.HANDS.setDown(turn == 5 || turn == 6);
+                if (!quick) use.setDown(true);
+            }
+            if (quick && (step == 8 || step == 22 || step == 36)) net.minecraft.client.KeyMapping.click(use.getKey());
+            if (step == 25) log.info("DevShots arm {}: using {}, in front {}, fuel {}, screen {}", ARM_CASES[turn], player.getUseItem(),
+                    minecraft.hitResult == null ? null : minecraft.hitResult.getType(), robot.fuelLeft(), minecraft.screen == null ? null : minecraft.screen.getTitle().getString());
+            if (step == 45) {
+                use.setDown(false);
+                RobotClient.HANDS.setDown(false);
+                minecraft.options.keySprint.setDown(false);
+                if (minecraft.screen != null) player.closeContainer();
+            }
+            if (step == 59) log.info("DevShots arm {}: {} blows", ARM_CASES[turn], blows);
+        }
+
+        private static rpg.medievalrpg.robot.SteamRobot robot(net.minecraft.server.level.ServerPlayer rider) {
+            return (rpg.medievalrpg.robot.SteamRobot) rider.getVehicle();
         }
 
         private static void engineer(net.minecraft.server.level.ServerPlayer player) {
