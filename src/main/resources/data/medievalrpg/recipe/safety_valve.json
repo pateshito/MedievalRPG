@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "cgc",
+    "sbs",
+    " u "
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "u": {
+      "tag": "minecraft:coals"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:safety_valve",
+    "count": 1
+  }
+}

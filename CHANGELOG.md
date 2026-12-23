@@ -1,5 +1,32 @@
 # Historial de cambios
 
+## Más inventos para el gnomo y la vista desde el robot
+
+- **Ver desde los ojos del robot:** montado, la tecla R cambia entre tus ojos y los suyos, y su cuerpo deja de taparte. También se apunta, se golpea y se dispara desde ahí. Al bajar vuelves a tu vista. La tecla se cambia en Controles.
+- **Mochila y bolsillos,** para la pechera (18 huecos) y los pantalones (9) de chatarra. Se abren con la tecla N. Los inventos y el brazo remendón gastan también el carbón y la chatarra que haya dentro. Lo guardado va con el gadget si lo desmontas. No admiten otras mochilas ni cajas de shulker, y una pieza con cosas dentro no se puede gastar para reparar otra.
+- **Más gadgets para la armadura de chatarra:**
+    - Escafandra (casco): respiras y ves bien bajo el agua mientras quede carbón.
+    - Válvula de seguridad (pechera): con menos del 30 % de vida suelta vapor que quema y aparta a los enemigos. Gasta un carbón y tarda 45 segundos en recargarse.
+    - Garras de escalada (botas): salta y avanza contra una pared para trepar; agáchate para quedarte agarrado.
+- **Herramientas nuevas:** gancho de cable, que tira de ti hasta un bloque a 24 de distancia; soplete, que quema de cerca a quien tengas delante; inyector de tónico, que te cura a ti o a quien apuntes; y mina de vapor, que salta cuando la pisa un enemigo y no rompe bloques.
+- **Torreta de remaches:** dispara sola a los enemigos con la chatarra y el carbón que le cargues. Solo funciona la última que hayas usado. Si la destruyen, cae inutilizable junto con su carga y se puede reparar.
+- **Estufa de campaña:** quema carbón y cura poco a poco a los jugadores que estén a 6 bloques.
+- Todo se fabrica con cobre, chatarra y materiales corrientes, y solo lo sabe usar un gnomo. La estufa sí cura a cualquiera.
+
+## Cofres con cerradura y guardias de cada raza
+
+- **Los cofres y barriles de las aldeas están cerrados con llave.** No se abren, no se rompen, no los revienta una explosión y una tolva no los vacía. Los que coloca un jugador son suyos y se abren como siempre.
+- **Ganzúa:** un objeto nuevo, 4 con un lingote de hierro y uno de cobre. Sin ella no se puede intentar.
+- **Minijuego:** se inclina la ganzúa con el ratón (o las flechas) y se gira con clic (o espacio). La cerradura gira más cuanto más cerca estás del ángulo bueno. Cada fallo hace ruido y gasta la ganzúa hasta que se parte. Hay cerraduras simples, firmes y maestras; las de la armería y el tesoro son las más finas. La Destreza da más margen.
+- **Si te ven, sube la sospecha.** Cuentan los vecinos despiertos que miran hacia ti, y menos si están lejos, de espaldas o a oscuras. El ruido hace que los cercanos se giren. También te pueden ver mientras vacías el cofre ya abierto.
+- **Si te pillan:** se cierra el cofre, sube tu notoriedad en la aldea y quien te ha visto se enfada contigo. Además puede llamar a los guardias, y entonces quedas en busca y captura. Depende de su carácter y de vuestra amistad; un guardia siempre actúa y un niño nunca los llama.
+- Un cofre forzado sigue abierto solo para ti hasta el día siguiente. No se vuelve a llenar.
+- **Ya no hay gólems de hierro en las aldeas: las defienden guardias de su raza.** Son dos por cuartel (cuatro si son goblins) y se turnan para que siempre haya alguien de ronda. Si uno cae, llega otro al día siguiente.
+    - Humanos: espada y escudo. Elfos: arqueros. Elfos oscuros: rápidos y con veneno. Enanos: hacha y armadura completa, lentos.
+    - Orcos: hachazos lentos y muy fuertes. Bestias: rápidos, con una lanza que alcanza más. Goblins: débiles, pero en banda. Gigantes: una maza que te lanza por los aires.
+    - **Gnomos: van montados en un robot de vapor,** con puño y cañón. El robot recibe los golpes por ellos; si se avería, el gnomo lo repara, y si lo pierde, construye otro. Nadie más puede montarlo ni abrirlo, y atacarlo es un delito.
+- Las aldeas que ya existían también cambian: pierden el gólem y reciben los guardias que les falten cuando estás cerca, tengan o no cuartel. Los gólems que construye un jugador se quedan.
+
 ## Manual del aventurero
 
 - **Cada personaje recibe un libro al empezar.** Se abre con clic derecho y tiene un índice con capítulos cortos: tu personaje, habilidades, aldeas y comercio, encargos y gremio, oficios, peligros y el rey.

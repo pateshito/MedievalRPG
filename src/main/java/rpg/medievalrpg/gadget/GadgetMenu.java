@@ -101,13 +101,17 @@ public final class GadgetMenu extends AbstractContainerMenu {
         @Override
         public ItemStack getItem() {
             var gadget = Gadgets.in(worn(row));
-            return gadget == null ? ItemStack.EMPTY : new ItemStack(Gadgets.item(gadget));
+            if (gadget == null) return ItemStack.EMPTY;
+            var stack = new ItemStack(Gadgets.item(gadget));
+            GadgetStorage.copy(worn(row), stack);
+            return stack;
         }
 
         @Override
         public void set(ItemStack stack) {
             var piece = worn(row);
             if (!(piece.getItem() instanceof ScrapArmorItem)) return;
+            GadgetStorage.copy(stack, piece);
             if (stack.getItem() instanceof GadgetItem item && item.gadget().slot() == PIECES[row]) piece.set(Gadgets.FITTED.get(), item.gadget());
             else piece.remove(Gadgets.FITTED.get());
         }

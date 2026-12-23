@@ -57,6 +57,9 @@ public final class ScrapShot extends ThrowableItemProjectile {
         if (level() instanceof ServerLevel && hit.getEntity() instanceof LivingEntity target
                 && getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter && RobotArms.mayHurt(shooter, target)) {
             RobotArms.strike(shooter, this, target, damage, 0.6);
+        } else if (level() instanceof ServerLevel && hit.getEntity() instanceof LivingEntity target
+                && getOwner() instanceof net.minecraft.world.entity.npc.Villager guard) {
+            target.hurt(damageSources().mobProjectile(this, guard), damage);
         }
     }
 

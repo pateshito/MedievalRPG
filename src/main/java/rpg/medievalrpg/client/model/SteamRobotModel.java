@@ -78,6 +78,11 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
         fitted.put(RobotModule.FLOATS, List.of(legs[0].foot.getChild("right_floats"), legs[1].foot.getChild("left_floats")));
     }
 
+    /** Shows or leaves out the barrel with all that hangs from it, but not the arms or the legs. */
+    public void showBody(boolean shown) {
+        body.visible = shown;
+    }
+
     public static LayerDefinition layer() {
         return SteamRobotLayer.create();
     }

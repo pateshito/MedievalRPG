@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * Crimes against a village and what they cost. Hurting a resident, killing one or breaking what the village built
- * (doors, beds, chests, barrels, bells, workstations, banners) or forcing the way into the tower of the capital raises the player's notoriety in that village. It fades
+ * (doors, beds, chests, barrels, bells, workstations, banners), being caught at its locked chests or forcing the way into the tower of the capital raises the player's notoriety in that village. It fades
  * by one point a minute; at {@value #WANTED} or more the player is wanted: the guards attack on sight and no shop
  * trades. A wanted player can surrender to a guard and pay {@value #FINE_PER_POINT} copper per point to clear it.
  * Blocks a player placed in the village are theirs to break.
@@ -36,6 +36,8 @@ public final class NpcLaw {
     public static final int MURDER = 50;
     public static final int VANDALISM = 4;
     public static final int TRESPASS = 5;
+    /** Being caught at a locked chest of the village ({@link VillageLocks}). */
+    public static final int THEFT = 6;
     public static final int WANTED = 10;
     public static final int MAX = 200;
     public static final long FINE_PER_POINT = 10;

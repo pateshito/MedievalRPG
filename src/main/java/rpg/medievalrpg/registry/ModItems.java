@@ -40,6 +40,8 @@ public final class ModItems {
 
     private static final DeferredItem<rpg.medievalrpg.item.ManualItem> MANUAL = ITEMS.registerItem("adventurers_manual",
             rpg.medievalrpg.item.ManualItem::new, new Item.Properties().stacksTo(1));
+    private static final DeferredItem<rpg.medievalrpg.item.LockpickItem> LOCKPICK = ITEMS.registerItem("lockpick",
+            rpg.medievalrpg.item.LockpickItem::new, new Item.Properties().stacksTo(16));
     private static final DeferredItem<WhetstoneItem> WHETSTONE = ITEMS.registerItem("whetstone", WhetstoneItem::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
     private static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", RepairKitItem::new,
@@ -104,6 +106,10 @@ public final class ModItems {
         return LOST_KEEPSAKE.get();
     }
 
+    public static Item lockpick() {
+        return LOCKPICK.get();
+    }
+
     public static Item manual() {
         return MANUAL.get();
     }
@@ -141,6 +147,7 @@ public final class ModItems {
             event.accept(COIN_POUCH);
             event.accept(WHETSTONE);
             event.accept(REPAIR_KIT);
+            event.accept(LOCKPICK);
         } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
             event.accept(FIELD_RATION);
             event.accept(HEARTY_STEW);

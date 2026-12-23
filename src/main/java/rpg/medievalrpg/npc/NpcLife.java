@@ -315,6 +315,7 @@ public final class NpcLife {
         if (level.getGameTime() % 200 == 0) {
             NpcRoles.fillVacancies(population);
             if (level.getGameTime() % 1_200 == 0) NpcWork.lodgeWorkers(level, population);
+            NpcGuards.recruit(level, population, this::spawnGuard);
             for (var post : NpcRoles.missingInstructors(population)) {
                 spawnInstructor(level, post);
             }
@@ -363,6 +364,21 @@ public final class NpcLife {
             if (villagers.spawnResident(level, position.immutable(), post.village(), post.work(), NpcRoles.INSTRUCTOR, null,
                     0, NpcRoles.profession(NpcRoles.INSTRUCTOR), post.workArea(), null,
                     rpg.medievalrpg.village.Settlements.raceOf(level, post.village()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** One more guard for a village, next to their post. */
+    private boolean spawnGuard(ServerLevel level, NpcGuards.Garrison garrison) {
+        for (var position : BlockPos.withinManhattan(garrison.work(), 5, 2, 5)) {
+            if (!level.getBlockState(position).isAir() || !level.getBlockState(position.above()).isAir()
+                    || !level.getBlockState(position.below()).isFaceSturdy(level, position.below(), net.minecraft.core.Direction.UP)) {
+                continue;
+            }
+            if (villagers.spawnResident(level, position.immutable(), garrison.village(), garrison.work(), "barracks", null, 0,
+                    NpcRoles.profession("barracks"), garrison.workArea(), null, garrison.race())) {
                 return true;
             }
         }

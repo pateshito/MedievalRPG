@@ -106,7 +106,7 @@ Cada 20 ticks se procesan hasta ocho residentes del registro. Cerca del jugador 
 
 Los primeros oficios usan el inventario persistente de la entidad. La herrería comprueba distancia, mesa, insumos y capacidad antes de fabricar. La granja obtiene las posiciones autorizadas de la plantilla CTOV original y comprueba que conserven tierra de cultivo. Aplica el evento de NeoForge que decide si una entidad puede modificar bloques. El trabajo agrícola vanilla se desactiva para los residentes del asentamiento para que usen esa misma autorización. Las actividades de trabajo requieren chunks cargados y respetan el descanso y el peligro.
 
-El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías y descansa en el cuartel. Tiene un equipo inicial asignado una sola vez. La búsqueda de objetivos se limita a monstruos hostiles visibles dentro del distrito y de su radio de persecución.
+El guardia consulta amenazas a distancia limitada, patrulla cruces de las vías y descansa en el cuartel. Tiene un equipo asignado una sola vez, según su raza (ver «Guardias de cada raza»). La búsqueda de objetivos se limita a monstruos hostiles visibles dentro del distrito y de su radio de persecución.
 
 ## Comercio
 
@@ -321,6 +321,24 @@ Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y los encantamientos se quitan con los eventos `ItemAttributeModifierEvent` y `GetEnchantmentLevelEvent` (quedan Reparación y las maldiciones). El resto son casos que el juego trata aparte: `SunHelmetMixin`, `WolfArmorMixin`, `UnusableWeaponMixin` (maza), `UnusableToolDropsMixin` (botín del bloque) y `UnusableDispenserMixin`. `client/UnusableOverlay` dibuja el velo rojo. El código propio que mire un objeto equipado sin pasar por esos métodos debe preguntar a `Unusable.is`.
 
+## Cerraduras y robos
+
+`npc/VillageLocks` decide qué cofres están cerrados: `owner` pide un cofre o barril del Overworld dentro de un `Settlement` y que no esté en `PLAYER_BUILT`, la lista de bloques puestos por jugadores. Un cofre doble es de la aldea si lo es una de sus mitades. `sealed` corta la rotura, las explosiones y las tolvas (`LockedChestHopperMixin`); `locked` añade a quién se lo abre. El modo creativo no tiene cerraduras.
+
+`Attempt` es un intento en curso y vive solo en memoria. El ángulo bueno (`sweet`) no sale del servidor: `LockPackets.Turn` manda el ángulo elegido y `Turned` responde cuánto ha girado, así que un cliente modificado no puede leerlo. El servidor limita además el ritmo de giros. La dificultad (`Tier`) sale de la tabla de botín del cofre.
+
+`watch` corre cada 10 ticks mientras se fuerza o se vacía un cofre y suma lo que nota cada vecino despierto (`notices`: distancia, hacia dónde mira, línea de visión y luz). Al llegar a 100, `caught` baja la amistad, registra el delito `theft` en `NpcLaw` y tira si el testigo llama a los guardias (`calls`). Las cerraduras forzadas se guardan por jugador en `medievalrpg_locks`, con el día en que caducan y un mínimo de 2 minutos.
+
+`LockpickScreen` dibuja las piezas que pinta `tools/lock_art.py`.
+
+## Guardias de cada raza
+
+`GuardKit` tiene una entrada por raza con tamaño de la guarnición, vida, daño, velocidad, ritmo, alcance, empuje y equipo. `NpcGuards.defend` pelea con esos valores. `NpcGuards.recruit`, cada 200 ticks, completa la guarnición de cada cuartel cargado: de golpe la primera vez y después un guardia por día. Una aldea habitada sin guardias ni cuartel los apuesta en la puerta del cuartel o en la plaza. Los centinelas de la capital quedan fuera.
+
+`GuardRobots` lleva el robot de los guardias gnomos: construirlo, ir a buscarlo, montarlo y repararlo. Es un `SteamRobot` con la marca `GUARDED`, sincronizada y guardada: no gasta combustible, solo lo monta su guardia y desaparece con él. El daño al jinete pasa al robot (`Gnomes`).
+
+`VillageGolemMixin` impide que los vecinos del mod invoquen gólems, y `NpcGuards.onJoin` quita los que ya estaban en una aldea salvo los de jugadores. `FearlessGuardMixin` evita que un guardia huya presa del pánico.
+
 ## Gnomos y robot de vapor
 
 `catalog.json` marca la clase Ingeniero con `only_race`. `CharacterCatalog.allows(raza, clase)` exige que esa clase y esa raza vayan juntas en los dos sentidos: lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
@@ -338,12 +356,19 @@ El paquete `robot` contiene todo lo demás:
 
 En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa clase, `art/blockbench/steam_robot.bbmodel`, las texturas y los iconos los genera `tools/robot_art.py`; no se editan a mano. `RobotClient` reparte los botones del ratón entre los brazos (con la tecla de correr, el derecho usa lo que hay en la mano), aleja la cámara exterior y dibuja el marcador, y `RobotScreen` es el panel.
 
+La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`). `RobotEyesMixin` cambia `getEyePosition` del jinete en los dos lados, así que la mira, el alcance y los disparos coinciden con la cámara, que coloca `RobotCameraMixin`. `RobotClient.within` oculta el tronco solo en esa vista.
+
 El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
 - `Gadgets` registra la armadura, los gadgets, la mesa y las herramientas, y cada tick aplica lo que hace cada gadget con modificadores que no se guardan. El gadget montado es un componente (`FITTED`) de la propia pieza de armadura. `Gadgets.works` exige que la lleve un gnomo.
 - `GadgetMenu` es la mesa: los huecos de gadget no guardan nada, leen y escriben ese componente.
 - `Jetpack` lleva el calor y el carbón en el servidor y dice al cliente si puede empujar (`JetpackPackets`). El empuje lo hace `GadgetClient`, porque el movimiento de un jugador es de su cliente. `FlyingTicksAccess` evita que un servidor sin vuelo expulse a quien lo usa.
 - `GogglesMixin` marca a los enemigos solo en la pantalla de quien lleva las gafas.
+- `GadgetStorage` guarda el contenido de la mochila y los bolsillos en otro componente (`STORED`) de la pieza, que `GadgetMenu` mueve con el gadget. Quien gaste carbón o chatarra debe pedirlo a `Gadgets.takeCoal` o `SteamRobot.takeScrap`, que miran también ahí. `StorageMenu` es su ventana.
+- `GnomeTool` es la base de las herramientas nuevas. `Steam` hace las explosiones de vapor de la bomba, la mina y la válvula, y decide a quién atacan solas las máquinas.
+- `CableHook` y las garras siguen el reparto del jetpack: el cliente mueve al jugador y el servidor olvida la caída.
+- `RivetTurret` es una entidad sin IA que busca, apunta y dispara en su propio tick. `ModAttachments.TURRET` apunta cuál es la única que funciona de cada jugador. `CampStoveBlock` y `CampStoveEntity` son la estufa.
+- `MachineRenderers` dibuja el gancho, la mina y la torreta.
 - `GadgetLayer` dibuja los gadgets sobre la armadura. Sus cajas y las de `tools/gadget_art.py`, que pinta la armadura, los gadgets, los iconos y la mesa, tienen que coincidir.
 
 `starting_health` en `catalog.json` fija la vida de un personaje nuevo de esa raza, sea cual sea su clase; los puntos de vitalidad suman a partir de ahí.

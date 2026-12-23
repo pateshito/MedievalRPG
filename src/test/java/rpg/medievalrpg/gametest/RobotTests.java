@@ -525,4 +525,24 @@ public final class RobotTests {
         check(catalog.shop("farm", Gnomes.RACE) == catalog.shop("farm", human), "the other shops of the gnomes changed");
         helper.succeed();
     }
+
+    /** Through the eyes of the robot its rider looks, reaches and shoots from its front; on foot, from their own again. */
+    @GameTest(template = PLATFORM)
+    public static void riderSeesThroughTheRobot(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-periscope");
+        var robot = robot(helper, gnome);
+        gnome.setYRot(0);
+        gnome.setYHeadRot(0);
+        var own = gnome.getEyePosition();
+        check(own.y > robot.getY() + 1.7, "the rider sits too low: " + (own.y - robot.getY()));
+        robot.lookThrough(true);
+        var eyes = gnome.getEyePosition();
+        check(eyes.y < own.y && eyes.z > robot.getZ() + 0.5 && robot.getBoundingBox().contains(eyes), "the eyes are at " + eyes.subtract(robot.position()));
+        check(eyes.distanceTo(gnome.getEyePosition(1)) < 0.01, "the crosshair does not match");
+        gnome.stopRiding();
+        check(Math.abs(gnome.getEyePosition().y - gnome.getEyeY()) < 0.001, "the gnome still looks from the robot");
+        robot.discard();
+        TestPlayers.leave(gnome);
+        helper.succeed();
+    }
 }

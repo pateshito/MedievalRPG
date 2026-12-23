@@ -21,6 +21,13 @@ final class NpcPopulation extends SavedData {
     final Map<UUID, Resident> residents = new LinkedHashMap<>();
     final List<Resident> living = new ArrayList<>();
     int cursor;
+    /** When each barracks may take on its next guard, by its post ({@link NpcGuards#recruit}). */
+    final Map<Long, Long> recruits = new LinkedHashMap<>();
+
+    void recruit(BlockPos post, long next) {
+        recruits.put(post.asLong(), next);
+        setDirty();
+    }
 
     static NpcPopulation get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_npc_population");
@@ -81,6 +88,8 @@ final class NpcPopulation extends SavedData {
                 data.add(member);
             });
         }
+        var recruits = tag.getList("recruits", Tag.TAG_COMPOUND);
+        for (int i = 0; i < recruits.size(); i++) data.recruits.put(recruits.getCompound(i).getLong("post"), recruits.getCompound(i).getLong("next"));
         data.setDirty(false);
         return data;
     }
@@ -119,6 +128,14 @@ final class NpcPopulation extends SavedData {
             row.put("relationships", relationships);
             rows.add(row);
         }
+        var recruiting = new ListTag();
+        recruits.forEach((post, next) -> {
+            var row = new CompoundTag();
+            row.putLong("post", post);
+            row.putLong("next", next);
+            recruiting.add(row);
+        });
+        tag.put("recruits", recruiting);
         tag.putInt("version", 1);
         tag.put("residents", rows);
         return tag;

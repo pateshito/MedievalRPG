@@ -22,11 +22,17 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.gadget.CableHook;
+import rpg.medievalrpg.gadget.CampStoveBlock;
 import rpg.medievalrpg.gadget.Gadget;
 import rpg.medievalrpg.gadget.GadgetMenu;
+import rpg.medievalrpg.gadget.GadgetStorage;
 import rpg.medievalrpg.gadget.Gadgets;
 import rpg.medievalrpg.gadget.HandDrillItem;
 import rpg.medievalrpg.gadget.Jetpack;
+import rpg.medievalrpg.gadget.RivetTurret;
+import rpg.medievalrpg.gadget.SteamMine;
+import rpg.medievalrpg.gadget.StorageMenu;
 import rpg.medievalrpg.player.progression.RpgAttribute;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.Gnomes;
@@ -260,5 +266,268 @@ public final class GadgetTests {
             target.discard();
             end(helper, gnome, human);
         });
+    }
+
+    /** What is put away stays with the gadget, wherever it goes, and the inventions use it. */
+    @GameTest(template = PLATFORM)
+    public static void backpackKeepsThings(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-packer");
+        wear(gnome, Gadget.BACKPACK);
+        wear(gnome, Gadget.LEG_POCKETS);
+        var menu = openStorage(gnome);
+        check(menu.sections().size() == 2, "the backpack and the pockets did not open together");
+        var bag = gnome.getInventory();
+        int first = Gadget.BACKPACK.slots() + Gadget.LEG_POCKETS.slots();
+        bag.setItem(9, new ItemStack(Items.DIAMOND, 5));
+        bag.setItem(10, new ItemStack(Robots.SCRAP.get(), 3));
+        bag.setItem(11, new ItemStack(Items.SHULKER_BOX));
+        bag.setItem(12, new ItemStack(Gadgets.item(Gadget.BACKPACK)));
+        for (int i = 0; i < 4; i++) menu.clicked(first + i, 0, ClickType.QUICK_MOVE, gnome);
+        check(bag.countItem(Items.DIAMOND) == 0 && bag.countItem(Robots.SCRAP.get()) == 0, "nothing was put away");
+        check(bag.countItem(Items.SHULKER_BOX) == 1 && bag.countItem(Gadgets.item(Gadget.BACKPACK)) == 1, "a container went into the backpack");
+        gnome.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+        check(menu.stillValid(gnome), "changing the boots closed it");
+        gnome.closeContainer();
+        var chest = gnome.getItemBySlot(EquipmentSlot.CHEST);
+        check(GadgetStorage.holdsAnything(chest) && !chest.isRepairable(), "a full piece could be used up to mend another");
+        // The scrap in it feeds the inventions.
+        check(rpg.medievalrpg.robot.SteamRobot.takeScrap(bag) && rpg.medievalrpg.robot.SteamRobot.takeScrap(bag), "the scrap put away is of no use");
+        // Out of the armour at the bench, with everything.
+        var bench = new GadgetMenu(9, bag, ContainerLevelAccess.NULL);
+        bench.clicked(5, 0, ClickType.PICKUP, gnome);
+        var taken = bench.getCarried();
+        check(taken.is(Gadgets.item(Gadget.BACKPACK)) && GadgetStorage.holdsAnything(taken) && !GadgetStorage.holdsAnything(chest), "the things did not go with the backpack");
+        bench.clicked(5, 0, ClickType.PICKUP, gnome);
+        check(bench.getCarried().isEmpty() && GadgetStorage.holdsAnything(chest), "the things did not come back");
+        menu = openStorage(gnome);
+        int diamonds = 0, scrap = 0;
+        for (int i = 0; i < first; i++) {
+            var each = menu.getSlot(i).getItem();
+            if (each.is(Items.DIAMOND)) diamonds += each.getCount();
+            if (each.is(Robots.SCRAP.get())) scrap += each.getCount();
+        }
+        check(diamonds == 5 && scrap == 1, "there are " + diamonds + " diamonds and " + scrap + " scrap");
+        gnome.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        check(!menu.stillValid(gnome), "it stays open without the chestplate");
+        gnome.closeContainer();
+        var human = human(helper, "rpg-porter");
+        wear(human, Gadget.BACKPACK);
+        GadgetStorage.open(human);
+        check(human.containerMenu == human.inventoryMenu, "a human opened the backpack");
+        end(helper, gnome, human);
+    }
+
+    private static StorageMenu openStorage(ServerPlayer player) {
+        GadgetStorage.open(player);
+        check(player.containerMenu instanceof StorageMenu, "the backpack did not open");
+        return (StorageMenu) player.containerMenu;
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void divingHelmetAndValveBurnCoal(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-diver");
+        wear(gnome, Gadget.DIVING_HELMET);
+        var helmet = gnome.getItemBySlot(EquipmentSlot.HEAD);
+        check(!Gadgets.breathes(gnome), "it breathes without coal");
+        for (int y = 2; y < 5; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.WATER);
+        gnome.getInventory().add(new ItemStack(Items.COAL, 2));
+        gnome.setAirSupply(100);
+        for (int i = 0; i < 40; i++) {
+            gnome.baseTick();
+            tick(gnome, 1);
+        }
+        check(gnome.isEyeInFluid(net.minecraft.tags.FluidTags.WATER), "the diver is not under water");
+        check(gnome.getInventory().countItem(Items.COAL) == 1 && helmet.has(Gadgets.FUEL.get()), "no coal was put in the helmet");
+        check(gnome.getAirSupply() > 100, "the diver is drowning, with air for " + gnome.getAirSupply());
+        for (int y = 2; y < 5; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.AIR);
+        // The valve.
+        wear(gnome, Gadget.SAFETY_VALVE);
+        var zombie = RobotTests.zombie(helper, 3, 5);
+        gnome.setHealth(gnome.getMaxHealth());
+        gnome.invulnerableTime = 0;
+        gnome.hurt(gnome.damageSources().genericKill(), 1); // Gets past the protection of whoever has just joined.
+        check(zombie.getHealth() == zombie.getMaxHealth() && gnome.getInventory().countItem(Items.COAL) == 1, "the valve burst with a scratch");
+        gnome.setHealth(3);
+        gnome.invulnerableTime = 0;
+        gnome.hurt(gnome.damageSources().genericKill(), 1); // Gets past the protection of whoever has just joined.
+        check(zombie.getHealth() < zombie.getMaxHealth() && gnome.getInventory().countItem(Items.COAL) == 0, "the valve did not burst");
+        check(gnome.getCooldowns().isOnCooldown(Gadgets.item(Gadget.SAFETY_VALVE)), "the valve needs no time to recharge");
+        zombie.discard();
+        end(helper, gnome);
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void clawsForgetTheFall(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-climber");
+        for (int y = 2; y < 7; y++) helper.setBlock(new BlockPos(3, y, 4), Blocks.STONE);
+        var at = helper.absoluteVec(new Vec3(3.5, 4, 4 - gnome.getBbWidth() / 2 - 0.01));
+        gnome.setPos(at);
+        gnome.setOnGround(false);
+        gnome.fallDistance = 8;
+        tick(gnome, 1);
+        check(gnome.fallDistance == 8, "a wall stops a fall without claws");
+        wear(gnome, Gadget.CLIMBING_CLAWS);
+        check(Gadgets.atWall(gnome), "the wall was not found");
+        tick(gnome, 1);
+        check(gnome.fallDistance == 0, "the claws do not stop the fall");
+        end(helper, gnome);
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void cableHookBitesAndLetsGo(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-climbing-hook");
+        var level = helper.getLevel();
+        for (int y = 2; y < 6; y++) helper.setBlock(new BlockPos(3, y, 7), Blocks.STONE);
+        gnome.setYRot(0);
+        gnome.setXRot(0);
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.CABLE_HOOK.get()));
+        gnome.getMainHandItem().use(level, gnome, InteractionHand.MAIN_HAND);
+        check(CableHook.of(gnome) != null, "no hook was shot");
+        helper.runAfterDelay(10, () -> {
+            var hook = CableHook.of(gnome);
+            check(hook != null && hook.anchored(), "the hook did not bite the wall");
+            check(gnome.getMainHandItem().getDamageValue() == 1, "the hook does not wear out");
+            check(hook.pull(gnome).z > 2, "it does not pull to the wall: " + hook.pull(gnome));
+            gnome.getMainHandItem().use(level, gnome, InteractionHand.MAIN_HAND);
+            check(CableHook.of(gnome) == null, "it cannot be let go");
+            gnome.getMainHandItem().use(level, gnome, InteractionHand.MAIN_HAND);
+        });
+        helper.runAfterDelay(20, () -> {
+            check(CableHook.of(gnome) != null, "it was not shot again");
+            gnome.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        helper.runAfterDelay(25, () -> {
+            check(CableHook.of(gnome) == null, "the hook stays without the gun");
+            end(helper, gnome);
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void blowtorchBurnsAndInjectorHeals(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-welder");
+        var human = human(helper, "rpg-patient");
+        TestPlayers.moveTo(helper, human, 1, 2, 1);
+        var level = helper.getLevel();
+        var near = RobotTests.zombie(helper, 3, 5);
+        var behind = RobotTests.zombie(helper, 3, 1);
+        gnome.setYRot(0);
+        gnome.setXRot(0);
+        var torch = new ItemStack(Gadgets.BLOWTORCH.get());
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, torch);
+        torch.use(level, gnome, InteractionHand.MAIN_HAND);
+        check(near.getHealth() == near.getMaxHealth() && torch.getDamageValue() == 0, "the torch burns without coal");
+        gnome.getInventory().setItem(9, new ItemStack(Items.COAL));
+        torch.use(level, gnome, InteractionHand.MAIN_HAND);
+        check(near.getHealth() < near.getMaxHealth() && near.getRemainingFireTicks() > 0, "the torch burned nobody");
+        check(behind.getHealth() == behind.getMaxHealth(), "it burns behind");
+        check(gnome.getInventory().countItem(Items.COAL) == 0 && torch.getDamageValue() == 1, "it burned no coal");
+        near.discard();
+        behind.discard();
+        var injector = new ItemStack(Gadgets.TONIC_INJECTOR.get());
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, injector);
+        injector.use(level, gnome, InteractionHand.MAIN_HAND);
+        check(injector.getDamageValue() == 0, "it was wasted on a healthy gnome");
+        human.setHealth(5);
+        gnome.interactOn(human, InteractionHand.MAIN_HAND);
+        check(human.getHealth() >= 9 && injector.getDamageValue() == 1, "the companion was not healed: " + human.getHealth());
+        human.setHealth(5);
+        gnome.interactOn(human, InteractionHand.MAIN_HAND);
+        check(human.getHealth() == 5, "it needs no time to refill");
+        end(helper, gnome, human);
+    }
+
+    private static net.minecraft.world.item.context.UseOnContext ground(GameTestHelper helper, ServerPlayer player, int x, int z) {
+        var pos = helper.absolutePos(new BlockPos(x, 1, z));
+        return new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                Vec3.atCenterOf(pos).add(0, 0.5, 0), net.minecraft.core.Direction.UP, pos, false));
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void minesAndTurretsKnowTheirEnemies(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-sapper");
+        var level = helper.getLevel();
+        var bounds = new net.minecraft.world.phys.AABB(gnome.blockPosition()).inflate(8);
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.STEAM_MINE.get(), 2));
+        check(gnome.getMainHandItem().useOn(ground(helper, gnome, 6, 6)).consumesAction(), "the mine was not put down");
+        check(gnome.getMainHandItem().getCount() == 1, "the mine was not used up");
+        var mines = level.getEntitiesOfClass(SteamMine.class, bounds);
+        check(mines.size() == 1, "there are " + mines.size() + " mines");
+        var cow = net.minecraft.world.entity.EntityType.COW.create(level);
+        cow.setNoAi(true);
+        cow.moveTo(mines.getFirst().position());
+        level.addFreshEntity(cow);
+        helper.runAfterDelay(30, () -> {
+            check(mines.getFirst().isAlive() && cow.getHealth() == cow.getMaxHealth(), "a cow set the mine off");
+            cow.discard();
+            var zombie = RobotTests.zombie(helper, 6, 6);
+            helper.runAfterDelay(6, () -> {
+                check(!mines.getFirst().isAlive() && zombie.getHealth() < zombie.getMaxHealth(), "the mine did not go off");
+                zombie.discard();
+                turret(helper, gnome, bounds);
+            });
+        });
+    }
+
+    private static void turret(GameTestHelper helper, ServerPlayer gnome, net.minecraft.world.phys.AABB bounds) {
+        var level = helper.getLevel();
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gadgets.RIVET_TURRET.get()));
+        gnome.getMainHandItem().useOn(ground(helper, gnome, 5, 3));
+        check(gnome.getMainHandItem().isEmpty(), "the turret was not set up");
+        var turret = level.getEntitiesOfClass(RivetTurret.class, bounds).getFirst();
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Robots.SCRAP.get(), 10));
+        gnome.interactOn(turret, InteractionHand.MAIN_HAND);
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 2));
+        gnome.interactOn(turret, InteractionHand.MAIN_HAND);
+        check(turret.scrap() == 10 && turret.steam() > 0 && gnome.getMainHandItem().isEmpty(), "the turret was not loaded");
+        var target = RobotTests.zombie(helper, 5, 7);
+        helper.runAfterDelay(40, () -> {
+            check(target.getHealth() < target.getMaxHealth() && turret.scrap() < 10, "the turret does not shoot: " + turret.scrap());
+            target.discard();
+            int left = turret.scrap();
+            turret.hurt(turret.damageSources().generic(), 1000);
+            check(turret.isRemoved(), "the turret stands without health");
+            var fallen = level.getEntitiesOfClass(ItemEntity.class, bounds).stream().map(ItemEntity::getItem).toList();
+            check(fallen.stream().anyMatch(stack -> stack.is(Gadgets.RIVET_TURRET.get()) && rpg.medievalrpg.item.Unusable.is(stack)), "the wrecked turret was lost");
+            check(fallen.stream().filter(stack -> stack.is(Robots.SCRAP.get())).mapToInt(ItemStack::getCount).sum() == left, "its scrap was lost");
+            level.getEntitiesOfClass(ItemEntity.class, bounds).forEach(net.minecraft.world.entity.Entity::discard);
+            end(helper, gnome);
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void stoveHealsWhoeverIsNear(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-camper");
+        var human = human(helper, "rpg-weary");
+        gnome.getFoodData().setFoodLevel(10);
+        human.getFoodData().setFoodLevel(10);
+        var pos = new BlockPos(5, 2, 5);
+        helper.setBlock(pos, Gadgets.STOVE.get());
+        human.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 3));
+        helper.useBlock(pos, human);
+        check(!helper.getBlockState(pos).getValue(CampStoveBlock.LIT), "a human lit the stove");
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COAL, 3));
+        for (int i = 0; i < 2; i++) {
+            helper.getBlockState(pos).useItemOn(gnome.getMainHandItem(), helper.getLevel(), gnome, InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(helper.absolutePos(pos).getCenter(), net.minecraft.core.Direction.UP, helper.absolutePos(pos), false));
+        }
+        check(helper.getBlockState(pos).getValue(CampStoveBlock.LIT) && gnome.getMainHandItem().getCount() == 1, "the stove was not lit");
+        human.setHealth(5);
+        helper.runAfterDelay(130, () -> {
+            check(human.getHealth() >= 6.9 && human.getHealth() <= 8.1, "the stove healed up to " + human.getHealth());
+            helper.setBlock(pos, Blocks.AIR);
+            check(helper.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(pos)).inflate(2)).stream()
+                    .anyMatch(item -> item.getItem().is(Items.COAL) && item.getItem().getCount() == 1), "the coal left was lost");
+            helper.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(pos)).inflate(3)).forEach(net.minecraft.world.entity.Entity::discard);
+            end(helper, gnome, human);
+        });
+    }
+
+    /** Every invention can be made. */
+    @GameTest(template = PLATFORM)
+    public static void inventionsHaveRecipes(GameTestHelper helper) {
+        var results = new java.util.HashSet<net.minecraft.world.item.Item>();
+        for (var recipe : helper.getLevel().getRecipeManager().getRecipes()) results.add(recipe.value().getResultItem(helper.getLevel().registryAccess()).getItem());
+        for (var item : Gadgets.items()) check(results.contains(item), item + " cannot be made");
+        helper.succeed();
     }
 }

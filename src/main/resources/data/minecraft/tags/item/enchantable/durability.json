@@ -1,6 +1,9 @@
 {
   "values": [
     "medievalrpg:rivet_gun",
-    "medievalrpg:hand_drill"
+    "medievalrpg:hand_drill",
+    "medievalrpg:cable_hook",
+    "medievalrpg:blowtorch",
+    "medievalrpg:tonic_injector"
   ]
 }

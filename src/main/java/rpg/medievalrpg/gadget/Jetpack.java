@@ -63,7 +63,7 @@ public final class Jetpack {
         else if (state.heat > 0 && --state.heat == 0) state.hot = false;
         if (!works && state.heat == 0 && state.told == JetpackPackets.State.NONE) return;
         var now = new JetpackPackets.State(state.heat, state.hot,
-                works && !state.hot && (state.burning > 0 || player.hasInfiniteMaterials() || Gadgets.coal(player.getInventory()) >= 0));
+                works && !state.hot && (state.burning > 0 || Gadgets.hasCoal(player)));
         if (now.equals(state.told) || now.ready() == state.told.ready() && now.hot() == state.told.hot() && now.heat() != 0 && player.tickCount % 4 != 0) return;
         state.told = now;
         PacketDistributor.sendToPlayer(player, now);

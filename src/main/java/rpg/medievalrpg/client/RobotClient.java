@@ -1,5 +1,8 @@
 package rpg.medievalrpg.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -16,9 +19,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.robot.RobotPackets;
@@ -34,10 +40,22 @@ import rpg.medievalrpg.robot.SteamRobot;
 final class RobotClient {
     /** The arms the server was told are at work: right, left. */
     private static final boolean[] held = new boolean[2];
+    /** Changes between the eyes of the gnome and those of the robot. */
+    private static final KeyMapping VIEW = new KeyMapping("key.medievalrpg.robot_view", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_R, "key.categories.medievalrpg");
+    /** What the player chose last: kept from one ride to the next. */
+    private static boolean eyes;
+    /** Whether the server already knows, for this ride. */
+    private static boolean told;
     /** Whether the right button was pressed for the arm and not for something in front. */
     private static boolean leftArm;
 
     private RobotClient() {}
+
+    @SubscribeEvent
+    static void keys(RegisterKeyMappingsEvent event) {
+        event.register(VIEW);
+    }
 
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
@@ -79,7 +97,8 @@ final class RobotClient {
     /** Whether the right button should do what it does on foot. */
     private static boolean forTheHands(Minecraft game) {
         if (game.options.keySprint.isDown()) return true;
-        if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager;
+        if (game.hitResult instanceof EntityHitResult hit) return hit.getEntity() instanceof net.minecraft.world.entity.npc.AbstractVillager
+                || hit.getEntity() instanceof SteamRobot robot && robot.guard() != null;
         if (game.hitResult instanceof BlockHitResult hit && hit.getType() == BlockHitResult.Type.BLOCK) {
             var state = game.level.getBlockState(hit.getBlockPos());
             var block = state.getBlock();
@@ -94,12 +113,34 @@ final class RobotClient {
         var game = Minecraft.getInstance();
         if (!game.options.keyUse.isDown()) leftArm = false;
         if (game.getConnection() == null || ridden() == null) {
-            held[0] = held[1] = false;
+            held[0] = held[1] = told = false;
+            while (VIEW.consumeClick()) {}
             return;
         }
+        look(game);
         boolean playing = game.screen == null;
         hold(0, playing && game.options.keyAttack.isDown());
         hold(1, playing && leftArm && game.options.keyUse.isDown());
+    }
+
+    /** From outside, the key goes straight to the eyes of the robot. */
+    private static void look(Minecraft game) {
+        boolean wanted = eyes;
+        while (VIEW.consumeClick()) {
+            wanted = !game.options.getCameraType().isFirstPerson() || !wanted;
+            game.options.setCameraType(CameraType.FIRST_PERSON);
+        }
+        if (wanted == eyes && (told || !eyes)) return;
+        eyes = wanted;
+        told = true;
+        PacketDistributor.sendToServer(new RobotPackets.Eyes(eyes));
+    }
+
+    /** Whether the barrel of {@code robot} is left out, because the camera is in it. Its arms and legs are still seen. */
+    static boolean within(SteamRobot robot) {
+        var game = Minecraft.getInstance();
+        return game.screen == null && game.options.getCameraType().isFirstPerson() && game.getCameraEntity() == game.player
+                && ridden() == robot && robot.seenThroughBy(game.player);
     }
 
     private static void hold(int arm, boolean down) {

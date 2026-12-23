@@ -16,6 +16,7 @@ public final class JetpackPackets {
     private JetpackPackets() {}
 
     static void register(RegisterPayloadHandlersEvent event) {
+        GadgetPackets.register(event);
         var registrar = event.registrar(ProfileSnapshot.PROTOCOL);
         registrar.playToServer(Hold.TYPE, Hold.CODEC, (packet, context) -> {
             if (context.player() instanceof ServerPlayer player) Jetpack.hold(player, packet.held());

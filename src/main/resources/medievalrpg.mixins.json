@@ -28,14 +28,20 @@
     "WolfArmorMixin",
     "UnusableWeaponMixin",
     "UnusableToolDropsMixin",
-    "UnusableDispenserMixin"
+    "UnusableDispenserMixin",
+    "LockedChestHopperMixin",
+    "VillageGolemMixin",
+    "FearlessGuardMixin",
+    "RobotEyesMixin"
   ],
   "client": [
     "ToastComponentMixin",
     "LegacySkinAccess",
     "NpcRendererMixin",
     "FirstPersonBlowMixin",
-    "GogglesMixin"
+    "GogglesMixin",
+    "RobotCameraMixin",
+    "DivingVisionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
