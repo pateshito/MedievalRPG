@@ -336,6 +336,11 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         base(Attributes.MAX_HEALTH, chassis.health);
         base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 4 : has(RobotModule.SPIKED_PLATING) ? 2 : 0));
         base(Attributes.MOVEMENT_SPEED, guarded() ? GUARD_SPEED : chassis.speed);
+        // Only that of a guard finds its own way, and as far as a villager does.
+        base(Attributes.FOLLOW_RANGE, guarded() ? 48 : 16);
+        // With the long step of a rider's it climbs the parapets of the bridges and falls off the other side.
+        base(Attributes.STEP_HEIGHT, guarded() ? 0.6 : 1.1);
+        base(Attributes.JUMP_STRENGTH, guarded() ? 0.45 : 0.95);
         base(Attributes.SAFE_FALL_DISTANCE, has(RobotModule.SPRING_LEGS) ? 1000 : 5);
         modifier(MODULE_ID, has(RobotModule.STRIDE_LEGS) ? 0.25 : 0);
         if (getHealth() > getMaxHealth()) setHealth(getMaxHealth());
@@ -543,7 +548,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             for (int dy = 1; dy >= -1; dy--) {
                 var pos = BlockPos.containing(x, getY() + dy, z);
                 double floor = level().getBlockFloorHeight(pos);
-                if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
+                if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor) || level().getFluidState(pos).is(FluidTags.LAVA)) continue;
                 var at = Vec3.upFromBottomCenterOf(pos, floor);
                 if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), at, passenger, passenger.getPose())) return at;
             }

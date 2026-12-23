@@ -291,6 +291,8 @@ public final class NpcLife {
      */
     public static boolean strays(ServerLevel level, Villager villager) {
         if (!villager.getPersistentData().contains(ROLE)) return false;
+        // A guard takes the robot on the round, not on the idle walks of a villager.
+        if (GuardRobots.ridden(villager) != null && !NpcSocial.talking(villager)) return true;
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (resident == null || !resident.alive || !resident.leashed || !resident.adult() || NpcSocial.talking(villager)) return false;
         return NpcWork.strays(level, resident, villager) || NpcRoutine.strays(resident, villager, level.getDayTime());
