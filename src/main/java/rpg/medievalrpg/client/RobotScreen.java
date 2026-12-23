@@ -80,7 +80,9 @@ final class RobotScreen extends AbstractContainerScreen<RobotMenu> {
         robot.setYRot(robot.yBodyRot);
         robot.yHeadRot = robot.yHeadRotO = robot.yBodyRot;
         graphics.enableScissor(x + 43, y + 22, x + 93, y + 104);
+        RobotClient.pictured = true;
         InventoryScreen.renderEntityInInventory(graphics, x + 68, y + 97, 24, new Vector3f(), pose, lean, robot);
+        RobotClient.pictured = false;
         graphics.disableScissor();
         robot.yBodyRot = body;
         robot.yBodyRotO = oldBody;

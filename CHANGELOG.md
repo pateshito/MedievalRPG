@@ -3,6 +3,7 @@
 ## Más inventos para el gnomo y la vista desde el robot
 
 - **Ver desde los ojos del robot:** montado, la tecla R cambia entre tus ojos y los suyos, y su cuerpo deja de taparte. También se apunta, se golpea y se dispara desde ahí. Al bajar vuelves a tu vista. La tecla se cambia en Controles.
+- Desde los ojos del robot no se ven las manos del gnomo ni lo que lleva en ellas, y el cuerpo del robot tampoco tapa con el chat u otra ventana abierta.
 - **Mochila y bolsillos,** para la pechera (18 huecos) y los pantalones (9) de chatarra. Se abren con la tecla N. Los inventos y el brazo remendón gastan también el carbón y la chatarra que haya dentro. Lo guardado va con el gadget si lo desmontas. No admiten otras mochilas ni cajas de shulker, y una pieza con cosas dentro no se puede gastar para reparar otra.
 - **Más gadgets para la armadura de chatarra:**
     - Escafandra (casco): respiras y ves bien bajo el agua mientras quede carbón.
