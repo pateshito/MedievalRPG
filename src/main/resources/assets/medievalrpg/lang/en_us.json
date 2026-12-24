@@ -3993,10 +3993,10 @@
   "kin.medievalrpg.arrived": "♥ %s is now part of the family!",
   "kin.medievalrpg.gifts": "Gifts: %s.",
   "kin.medievalrpg.mixed": "A mix of races: %s.",
-  "kin.medievalrpg.part.head": "head: %s",
-  "kin.medievalrpg.part.body": "body: %s",
-  "kin.medievalrpg.part.arms": "arms: %s",
-  "kin.medievalrpg.part.legs": "legs: %s",
+  "kin.medievalrpg.part.head": "head (%s)",
+  "kin.medievalrpg.part.body": "body (%s)",
+  "kin.medievalrpg.part.arms": "arms (%s)",
+  "kin.medievalrpg.part.legs": "legs (%s)",
   "kin.medievalrpg.part_label.head": "Head",
   "kin.medievalrpg.part_label.body": "Body",
   "kin.medievalrpg.part_label.arms": "Arms",
@@ -4036,7 +4036,7 @@
   "kin.medievalrpg.player": "Player",
   "kin.medievalrpg.years": "%s years",
   "kin.medievalrpg.single": "With a wedding ring you can marry a villager who is very fond of you, or another player.",
-  "kin.medievalrpg.state.0": "A player",
+  "kin.medievalrpg.state.0": "Player",
   "kin.medievalrpg.state.1": "At home",
   "kin.medievalrpg.state.2": "Travelling with you",
   "kin.medievalrpg.state.3": "Recovering",
@@ -4089,5 +4089,6 @@
   "manual.medievalrpg.family.4": "They also inherit gifts from both, such as throwing fire, healing or appearing behind the enemy, and sometimes something from a grandparent. Hover over each gift in the tree to see what it does.",
   "manual.medievalrpg.family.5": "The grown ones can come with you, up to three at a time. Use a sword, a bow or armour on them with %s to give it to them, and food to heal them. A name tag changes their name.",
   "manual.medievalrpg.family.6": "If they stay at home they work by day and leave what they get in a chest near the hearth. You choose their work in the tree.",
-  "manual.medievalrpg.family.7": "Nobody of your family dies: if they fall, they go home to recover. Use a ring on a grown child and they will find a partner; if there are free beds, you will have grandchildren."
+  "manual.medievalrpg.family.7": "Nobody of your family dies: if they fall, they go home to recover. Use a ring on a grown child and they will find a partner; if there are free beds, you will have grandchildren.",
+  "kin.medievalrpg.drag": "Drag to see more"
 }

@@ -4004,10 +4004,10 @@
   "kin.medievalrpg.arrived": "♥ ¡%s ya forma parte de la familia!",
   "kin.medievalrpg.gifts": "Dones: %s.",
   "kin.medievalrpg.mixed": "Mezcla de razas: %s.",
-  "kin.medievalrpg.part.head": "cabeza de %s",
-  "kin.medievalrpg.part.body": "cuerpo de %s",
-  "kin.medievalrpg.part.arms": "brazos de %s",
-  "kin.medievalrpg.part.legs": "piernas de %s",
+  "kin.medievalrpg.part.head": "cabeza (%s)",
+  "kin.medievalrpg.part.body": "cuerpo (%s)",
+  "kin.medievalrpg.part.arms": "brazos (%s)",
+  "kin.medievalrpg.part.legs": "piernas (%s)",
   "kin.medievalrpg.part_label.head": "Cabeza",
   "kin.medievalrpg.part_label.body": "Cuerpo",
   "kin.medievalrpg.part_label.arms": "Brazos",
@@ -4047,7 +4047,7 @@
   "kin.medievalrpg.player": "Jugador",
   "kin.medievalrpg.years": "%s años",
   "kin.medievalrpg.single": "Con un anillo de boda puedes casarte con un aldeano que te quiera mucho o con otro jugador.",
-  "kin.medievalrpg.state.0": "De la partida",
+  "kin.medievalrpg.state.0": "Jugador",
   "kin.medievalrpg.state.1": "En casa",
   "kin.medievalrpg.state.2": "De viaje contigo",
   "kin.medievalrpg.state.3": "Se está curando",
@@ -4100,5 +4100,6 @@
   "manual.medievalrpg.family.4": "Heredan también dones de los dos, como lanzar fuego, curar o aparecer tras el enemigo, y a veces algo de un abuelo. Pasa el ratón por encima de cada don en el árbol para saber qué hace.",
   "manual.medievalrpg.family.5": "Los mayores pueden acompañarte, hasta tres a la vez. Usa sobre ellos una espada, un arco o una armadura con %s para dárselos, y comida para curarlos. Con una etiqueta les cambias el nombre.",
   "manual.medievalrpg.family.6": "Si se quedan en casa, trabajan de día y dejan lo que consiguen en un cofre cerca del hogar. En el árbol eliges su trabajo.",
-  "manual.medievalrpg.family.7": "Nadie de tu familia muere: si caen, vuelven a casa a curarse. Usa un anillo sobre un hijo mayor y encontrará pareja; si hay camas libres, tendrás nietos."
+  "manual.medievalrpg.family.7": "Nadie de tu familia muere: si caen, vuelven a casa a curarse. Usa un anillo sobre un hijo mayor y encontrará pareja; si hay camas libres, tendrás nietos.",
+  "kin.medievalrpg.drag": "Arrastra para ver más"
 }

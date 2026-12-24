@@ -360,6 +360,106 @@ public final class FamilyTests {
         helper.succeed();
     }
 
+    /** The partner of {@code player}, born with {@code gifts} and nothing else. */
+    private static Villager gifted(GameTestHelper helper, ServerPlayer player, int x, int z, Gift... gifts) {
+        var villager = neighbour(helper, "human", true, player, x, z);
+        var genes = Genes.villager(villager.getUUID(), id("human"), true, Breed.FOX);
+        var identity = MedievalVillagers.identity(villager).orElseThrow().with(new Genes(genes.strains(), genes.shown(), genes.hidden(), List.of(gifts), List.of()));
+        Medievalrpg.villagers().configure(villager, identity);
+        check(Families.propose(player, villager) == null, "no wedding");
+        return villager;
+    }
+
+    @GameTest(template = PLATFORM, batch = "family", timeoutTicks = 300)
+    public static void giftsForTheFamilyShow(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = join(helper, "rpg-gifted", "human", false, 4, 4);
+        var kin = gifted(helper, player, 3, 3, Gift.HEALER, Gift.TINKER, Gift.KEEN_SENSES, Gift.SWIFTNESS, Gift.STONE_SKIN, Gift.UNDYING);
+        kin.hurt(level.damageSources().generic(), 10);
+        check(Math.abs(kin.getMaxHealth() - kin.getHealth() - 5) < 0.1, "stone skin: lost " + (kin.getMaxHealth() - kin.getHealth()));
+        kin.invulnerableTime = 0;
+        kin.hurt(level.damageSources().generic(), 10_000);
+        check(kin.isAlive() && !kin.isRemoved() && kin.getHealth() > kin.getMaxHealth() / 2, "did not get up again");
+        var sword = new ItemStack(Items.IRON_SWORD);
+        sword.setDamageValue(200);
+        player.setItemInHand(InteractionHand.MAIN_HAND, sword);
+        player.setHealth(6);
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
+        husk.setInvulnerable(true);
+        var seen = new HashSet<String>();
+        helper.onEachTick(() -> {
+            if (player.getHealth() >= 9) seen.add("healer");
+            if (player.getMainHandItem().getDamageValue() < 200) seen.add("tinker");
+            if (husk.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING)) seen.add("senses");
+            if (player.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED)) seen.add("swiftness");
+        });
+        helper.succeedWhen(() -> {
+            check(seen.size() == 4, "only " + seen);
+            husk.discard();
+            part(player);
+        });
+    }
+
+    private static void fights(GameTestHelper helper, Gift gift, java.util.function.BiPredicate<Villager, net.minecraft.world.entity.monster.Husk> shows) {
+        var player = join(helper, "rpg-" + gift.getSerializedName().replace('_', '-'), "human", false, 1, 1);
+        var kin = gifted(helper, player, 2, 2, gift);
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
+        husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+        husk.setHealth(400);
+        var seen = new boolean[1];
+        helper.onEachTick(() -> seen[0] |= shows.test(kin, husk));
+        helper.succeedWhen(() -> {
+            check(seen[0], gift + " does not show: " + husk.getHealth() + " at " + kin.distanceTo(husk));
+            husk.discard();
+            part(player);
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = "family_ember", timeoutTicks = 200)
+    public static void emberBurns(GameTestHelper helper) {
+        fights(helper, Gift.EMBER, (kin, husk) -> husk.isOnFire() && husk.getHealth() < 400 && kin.distanceTo(husk) > 3);
+    }
+
+    @GameTest(template = PLATFORM, batch = "family_marksman", timeoutTicks = 200)
+    public static void marksmenShootWithoutABow(GameTestHelper helper) {
+        fights(helper, Gift.MARKSMAN, (kin, husk) -> husk.getHealth() <= 393 && kin.distanceTo(husk) > 3);
+    }
+
+    @GameTest(template = PLATFORM, batch = "family_shadow", timeoutTicks = 200)
+    public static void shadowsStrikeFromBehind(GameTestHelper helper) {
+        var far = new double[]{99};
+        fights(helper, Gift.SHADOW, (kin, husk) -> {
+            // From one tick to the next, next to it.
+            boolean leapt = far[0] < 99 && far[0] - kin.distanceTo(husk) > 1.5;
+            if (leapt) far[0] = -1;
+            else if (far[0] >= 0) far[0] = kin.distanceTo(husk);
+            return far[0] < 0 && husk.getHealth() <= 391;
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = "family_might", timeoutTicks = 200)
+    public static void theMightyHitHarder(GameTestHelper helper) {
+        fights(helper, Gift.MIGHT, (kin, husk) -> husk.getHealth() <= 394.5);
+    }
+
+    @GameTest(template = PLATFORM, batch = "family_fortune", timeoutTicks = 200)
+    public static void theLuckyBringTwiceAsMuch(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = join(helper, "rpg-lucky", "human", false, 1, 1);
+        gifted(helper, player, 2, 2, Gift.FORTUNE);
+        var husk = helper.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 2, 4));
+        husk.hurt(level.damageSources().playerAttack(player), 1);
+        var at = husk.position();
+        var drops = new ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.ROTTEN_FLESH, 2)));
+        drops.add(new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y, at.z, new ItemStack(Items.DIAMOND_SWORD)));
+        Kinfolk.onDrops(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(husk, level.damageSources().playerAttack(player), drops, true));
+        check(drops.size() == 3 && drops.stream().filter(one -> one.getItem().is(Items.ROTTEN_FLESH)).count() == 2, "drops " + drops);
+        husk.discard();
+        part(player);
+        helper.succeed();
+    }
+
     /** Every gift, trade and problem has its words. */
     @GameTest(template = PLATFORM)
     public static void giftsAreForEverybody(GameTestHelper helper) {

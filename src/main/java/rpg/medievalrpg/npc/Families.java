@@ -727,7 +727,7 @@ public final class Families extends SavedData {
         member.identity = member.identity.aged(years);
         setDirty();
         if (!grown) return;
-        tell(server, house, Component.translatable("kin.medievalrpg.grown", member.identity.name()).withStyle(ChatFormatting.LIGHT_PURPLE).append(" ").append(describe(member)));
+        tell(server, house, Component.translatable("kin.medievalrpg.grown", member.identity.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
         for (var id : house.heads.keySet()) if (server.getPlayerList().getPlayer(id) instanceof ServerPlayer player) Milestones.grant(player, "grown_child");
     }
 

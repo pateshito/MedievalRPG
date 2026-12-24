@@ -740,3 +740,11 @@ No probado: las ventajas en una partida seguida, la tecla G pulsada a mano ni el
 Se vieron en el mundo las sedes de los aventureros y de los herreros, y las fiestas humana, élfica oscura, enana y goblin.
 
 No probado: las sedes de los mercaderes y de los magos en el mundo (solo en el dibujo de los planos), las fiestas de las demás razas, varios jugadores de verdad a la vez, las teclas pulsadas a mano ni la dificultad en una partida seguida. Nadie ha escuchado todavía la música ni los efectos: se comprobó que suenan, no cómo suenan.
+
+## La familia
+
+`FamilyTests` comprueba la herencia (partes de los dos, rasgos de un abuelo, dones), la boda con aldeanos y entre jugadores, el hogar, las camas y el pan, el nacimiento, el crecimiento en 20 días, los nietos, la adopción, el guardado, el trabajo que llega al cofre, el equipo, las heridas y la vuelta, que no haya dos cuerpos de la misma persona, que el vecino deje libre su puesto y que once de los doce dones se noten.
+
+`MEDIEVALRPG_DEVTOUR=mixed` enseña hijos de siete parejas de razas distintas; `family`, una boda, los hijos, el árbol y un combate de noche.
+
+No probado: varios jugadores de verdad a la vez, los viajes largos con familiares por otras dimensiones ni la dificultad en una partida seguida.

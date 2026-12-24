@@ -28,7 +28,7 @@ import java.util.UUID;
 /** The tree of the family of the player, which can be dragged about, and what each of them is like and may be asked. */
 final class KinScreen extends MedievalScreen {
     private static final String KEY = "kin.medievalrpg.";
-    private static final int CARD = 72, HIGH = 24, GAP = 8, COUPLE = 6, ROW = 48, SIDE = 142;
+    private static final int CARD = 72, HIGH = 24, GAP = 8, COUPLE = 6, ROW = 48, SIDE = 156;
     private static final int LINE = 0xFF8A5F2C;
 
     private record Spot(int x, int y) {}
@@ -69,6 +69,11 @@ final class KinScreen extends MedievalScreen {
         portrait = null;
         sure = false;
         rebuildWidgets();
+    }
+
+    /** Shows the child number {@code which} of the players. */
+    void chooseChild(int which) {
+        state.people().stream().filter(person -> person.age() == 1 && person.parentA().isPresent()).skip(which).findFirst().ifPresent(person -> choose(person.id()));
     }
 
     @Nullable
@@ -154,7 +159,7 @@ final class KinScreen extends MedievalScreen {
 
     @Override
     protected void init() {
-        layout(430, 246);
+        layout(440, 246);
         if (!moved) {
             panX = (treeWide() - treeWidth) / 2.0;
             panY = Math.max(8, (treeHigh() - treeHeight) / 2.0);
@@ -226,6 +231,10 @@ final class KinScreen extends MedievalScreen {
         graphics.disableScissor();
         var home = !state.home() ? Component.translatable(KEY + "status.no_home") : Component.translatable(KEY + "status", state.beds(), state.needed());
         graphics.drawString(font, font.plainSubstrByWidth(home.getString(), treeWide()), x + 2, y + treeHigh() + 4, state.home() && state.beds() >= state.needed() ? MedievalGui.INK_SOFT : MedievalGui.CRIMSON, false);
+        if (treeWidth > treeWide() - 8 || treeHeight > treeHigh() - 8) {
+            var hint = Component.translatable(KEY + "drag");
+            graphics.drawString(font, hint, x + treeWide() - 5 - font.width(hint), y + 5, MedievalGui.INK_SOFT, false);
+        }
         if (state.expected() > 0) graphics.drawString(font, Component.translatable(KEY + "status.expected", state.expected()), left + 166, top + panelHeight - 22, MedievalGui.CRIMSON, false);
         detail(graphics, mouseX, mouseY);
         if (under != null && font.width(under.name()) > CARD - 18) graphics.renderTooltip(font, Component.literal(under.name()), mouseX, mouseY);
@@ -302,7 +311,7 @@ final class KinScreen extends MedievalScreen {
         if (genes == null) return;
         for (int part = 0; part < Genes.PARTS; part++) {
             graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(KEY + "part_label." + Genes.PART_NAMES.get(part)).getString(), SIDE - 62), x + 59, y + part * 17, MedievalGui.INK_SOFT, false);
-            graphics.drawString(font, font.plainSubstrByWidth(Families.race(genes.part(part)).getString(), SIDE - 66), x + 63, y + part * 17 + 8, MedievalGui.INK, false);
+            graphics.drawString(font, font.plainSubstrByWidth(Families.race(genes.part(part)).getString(), SIDE - 64), x + 61, y + part * 17 + 8, MedievalGui.INK, false);
         }
         y += 71;
         for (var gift : genes.gifts()) {

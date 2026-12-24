@@ -285,6 +285,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Escuchar la música y los efectos y ajustar volúmenes.
 - [ ] Ajustar jugando la frecuencia de la guerra, los premios de las fiestas y la fuerza de los fundadores.
 
+### Familia y genética
+
+- [x] Genética heredable con partes del cuerpo de varias razas, rasgos de los abuelos y doce dones. GameTests `FamilyTests`.
+- [x] Bodas con aldeanos y entre jugadores, hogar propio, hijos, adopción, nietos, trabajo, combate y árbol genealógico.
+- [ ] Ajustar jugando la fuerza de los familiares y lo que consiguen en casa.
+- [ ] Probarla con varios jugadores a la vez.
+
 ### Clases especiales
 
 - [x] Ocho clases limitadas a algunas razas, con mecánica propia, 20 habilidades y una definitiva cada una. GameTests `SpecialTests`.

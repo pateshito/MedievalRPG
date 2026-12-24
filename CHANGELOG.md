@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Tu propia familia
+
+- **Puedes casarte y tener hijos.** Hazte muy amigo de un aldeano sin pareja (60 de 100) y ofrécele un anillo de boda, o pídeselo a otro jugador, que tiene que aceptar. Tu pareja deja la aldea y se va contigo.
+- **Tu casa es la que tú construyas, donde quieras.** Pon en ella un hogar familiar: las camas de alrededor son para la familia, y al usarlo se ve el árbol genealógico.
+- **Los hijos heredan.** Cada parte del cuerpo (cabeza, cuerpo, brazos y piernas) sale a uno de los padres, al azar: con razas distintas puede nacer un humano con cabeza de lagarto. También heredan piel, pelo, ojos, estatura y rasgos, y a veces vuelve algo de un abuelo. En las aldeas pasa lo mismo.
+- **Doce dones que se heredan y se notan:** fuerza bruta, pies ligeros, ojo de halcón, sangre de fuego, manos sanadoras, piel de piedra, hijo de la sombra, manitas, buena estrella, sentidos agudos, terco con la muerte y cura veloz. Ninguno tiene nada malo.
+- **Crecen en 20 días.** De mayores pueden acompañarte y pelear con lo que les des (hasta tres a la vez), trabajar en casa y dejar lo que consigan en un cofre, o casarse y darte nietos.
+- **Cualquier pareja puede adoptar.**
+- **Nadie de la familia muere:** quien cae vuelve a casa y tarda diez minutos en curarse.
+- Cuatro logros y un capítulo del manual.
+
 ## Un mundo vivo
 
 - **La guerra se mueve sola.** Cada pocos días un ejército de la Corona o de la Legión marcha contra una aldea y se avisa a todos con diez minutos de margen. Con jugadores hay una batalla por la plaza en tres oleadas; si no va nadie, lo decide la suerte según los guardias, y la aldea puede caer. Se recupera a los pocos días.

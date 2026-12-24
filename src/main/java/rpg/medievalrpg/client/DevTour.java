@@ -11,6 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -359,6 +360,90 @@ final class DevTour {
             then(12, () -> {});
             shot("mixed_" + couple[0]);
         }
+    }
+
+    /** A family by its hearth: the wedding, the children small and grown, the tree and a night of fighting. */
+    private static void family(Minecraft game) {
+        var spouse = new Villager[1];
+        command(5, "time set 2000", "weather clear", "gamemode survival", "gamerule doMobSpawning false");
+        there(20, player -> {
+            clear(player);
+            become(player, "human", "warrior", 20);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100_000, 9));
+            var level = player.serverLevel();
+            var corner = BlockPos.containing(X, Y, Z);
+            for (var pos : BlockPos.betweenClosed(corner.offset(-8, -1, -4), corner.offset(8, 5, 14))) {
+                level.setBlockAndUpdate(pos, pos.getY() == corner.getY() - 1 ? Blocks.SPRUCE_PLANKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            }
+            for (int x = -5; x <= 5; x++) for (int y = 0; y < 4; y++) level.setBlockAndUpdate(corner.offset(x, y, 9), Blocks.STONE_BRICKS.defaultBlockState());
+            level.setBlockAndUpdate(corner.offset(3, 0, 8), Blocks.CHEST.defaultBlockState());
+            level.setBlockAndUpdate(corner.offset(5, 0, 5), Blocks.OAK_LOG.defaultBlockState());
+            for (int x = -7; x < 8; x += 2) for (int row = 0; row < 2; row++) {
+                var bed = Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.SOUTH);
+                level.setBlockAndUpdate(corner.offset(x, 0, 11 + row * 2), bed);
+                level.setBlockAndUpdate(corner.offset(x, 0, 12 + row * 2), bed.setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+            }
+            level.setBlockAndUpdate(corner.offset(0, 0, 8), rpg.medievalrpg.family.FamilyItems.hearth().defaultBlockState());
+            player.teleportTo(level, X, Y, Z, 0, 8);
+            rpg.medievalrpg.npc.Families.settle(player, corner.offset(0, 0, 8));
+            spouse[0] = EntityType.VILLAGER.create(level);
+            spouse[0].setData(ModAttachments.NPC_IDENTITY, Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Zaira", id("lizardman"), "cheerful", !player.getData(ModAttachments.PLAYER_PROFILE).character().orElseThrow().appearance().female(), 24, Optional.empty())));
+            spouse[0].setCustomName(net.minecraft.network.chat.Component.literal("Zaira"));
+            var fond = new net.minecraft.nbt.CompoundTag();
+            fond.putInt(player.getStringUUID(), 90);
+            spouse[0].getPersistentData().put("medievalrpg:friendship", fond);
+            spouse[0].moveTo(X + 1.5, Y, Z + 4, 180, 0);
+            level.addFreshEntity(spouse[0]);
+            log("proposal: {}", rpg.medievalrpg.npc.Families.propose(player, spouse[0]));
+            player.getInventory().add(new ItemStack(Items.BREAD, 64));
+        });
+        camera(1, CameraType.FIRST_PERSON, false);
+        shot("family_wedding");
+        for (int i = 0; i < 5; i++) {
+            boolean adopted = i == 4;
+            there(5, player -> {
+                log("child: {}", adopted ? rpg.medievalrpg.npc.Families.adopt(player) : rpg.medievalrpg.npc.Families.haveChild(player));
+                rpg.medievalrpg.npc.Families.hasten(player);
+            });
+            // The first ones are grown by the time the last ones come.
+            then(25, () -> {});
+        }
+        shot("family_home");
+        there(5, player -> player.serverLevel().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(30)).stream().filter(one -> !one.isBaby() && one != spouse[0]).findFirst()
+                .ifPresent(one -> log("match: {}", rpg.medievalrpg.npc.Families.propose(player, one))));
+        there(10, player -> rpg.medievalrpg.npc.Families.open(player, true));
+        then(15, () -> {});
+        shot("family_tree");
+        then(2, () -> {
+            if (game.screen instanceof KinScreen tree) tree.choose(spouse[0].getUUID());
+        });
+        shot("family_spouse");
+        for (int i = 0; i < 3; i++) {
+            int which = i;
+            then(2, () -> {
+                if (game.screen instanceof KinScreen tree) tree.chooseChild(which);
+            });
+            shot("family_child_" + i);
+        }
+        then(2, () -> game.setScreen(null));
+        then(60, () -> {});
+        shot("family_grown");
+        command(2, "time set 14000");
+        there(5, player -> {
+            for (var one : player.serverLevel().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(30))) if (!one.isBaby()) one.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            for (int i = 0; i < 5; i++) {
+                var foe = EntityType.HUSK.create(player.serverLevel());
+                foe.moveTo(X - 4 + i * 2, Y, Z + 5, 180, 0);
+                player.serverLevel().addFreshEntity(foe);
+            }
+        });
+        for (int i = 0; i < 3; i++) {
+            then(12, () -> {});
+            shot("family_fight_" + i);
+        }
+        there(1, player -> log("in the chest: {}", player.serverLevel().getBlockEntity(BlockPos.containing(X, Y, Z).offset(3, 0, 8)) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity chest
+                ? java.util.stream.IntStream.range(0, 27).mapToObj(chest::getItem).filter(stack -> !stack.isEmpty()).toList() : "nothing"));
+        there(1, player -> clear(player));
     }
 
     /** The species of the beastfolk: neighbours of each, men, women and children, and a player of each dressed and armoured. */
@@ -807,6 +892,7 @@ final class DevTour {
         if (all || only.contains("outfits")) outfits(game);
         if (all || only.contains("breeds")) breeds(game);
         if (only.contains("mixed")) mixed(game);
+        if (only.contains("family")) family(game);
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("war")) war(game);

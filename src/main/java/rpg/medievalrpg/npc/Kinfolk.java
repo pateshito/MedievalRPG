@@ -523,7 +523,8 @@ public final class Kinfolk {
         var start = from.getEyePosition().subtract(0, 0.3, 0);
         var way = to.getBoundingBox().getCenter().subtract(start);
         int steps = Math.max(1, (int) (way.length() * 3));
-        for (int i = 1; i <= steps; i++) {
+        // Not all the way: it would cover the eyes of whoever it reaches.
+        for (int i = 1; i <= steps * 3 / 4; i++) {
             var at = start.add(way.scale((double) i / steps));
             level.sendParticles(what, at.x, at.y, at.z, 1, 0.04, 0.04, 0.04, 0.005);
         }
