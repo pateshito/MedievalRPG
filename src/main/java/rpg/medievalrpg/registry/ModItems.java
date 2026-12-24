@@ -40,6 +40,12 @@ public final class ModItems {
             rpg.medievalrpg.item.ManualItem::new, new Item.Properties().stacksTo(1));
     private static final DeferredItem<rpg.medievalrpg.item.LockpickItem> LOCKPICK = ITEMS.registerItem("lockpick",
             rpg.medievalrpg.item.LockpickItem::new, new Item.Properties().stacksTo(16));
+    private static final DeferredItem<rpg.medievalrpg.item.WarBannerItem> WAR_BANNER = ITEMS.registerItem("war_banner",
+            rpg.medievalrpg.item.WarBannerItem::new, new Item.Properties().stacksTo(4).rarity(Rarity.UNCOMMON));
+    private static final DeferredItem<rpg.medievalrpg.item.OathLetterItem> BLACK_LETTER = ITEMS.registerItem("black_letter",
+            properties -> new rpg.medievalrpg.item.OathLetterItem(properties, rpg.medievalrpg.player.character.Side.EVIL), new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+    private static final DeferredItem<rpg.medievalrpg.item.OathLetterItem> ROYAL_PARDON = ITEMS.registerItem("royal_pardon",
+            properties -> new rpg.medievalrpg.item.OathLetterItem(properties, rpg.medievalrpg.player.character.Side.GOOD), new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
     private static final DeferredItem<WhetstoneItem> WHETSTONE = ITEMS.registerItem("whetstone", WhetstoneItem::new,
             new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
     private static final DeferredItem<RepairKitItem> REPAIR_KIT = ITEMS.registerItem("repair_kit", RepairKitItem::new,
@@ -126,7 +132,7 @@ public final class ModItems {
     /** What the creative tab shows of these, in order. The villager token goes with the spawn eggs. */
     public static List<Item> items() {
         return List.of(MANUAL.get(), REBIRTH_SCROLL.get(), COPPER.get(), SILVER.get(), GOLD.get(), COIN_POUCH.get(), TRAVELERS_CLOAK.get(),
-                WHETSTONE.get(), REPAIR_KIT.get(), LOCKPICK.get(), FIELD_RATION.get(), HEARTY_STEW.get(), HONEY_MEAD.get(),
+                WHETSTONE.get(), REPAIR_KIT.get(), LOCKPICK.get(), WAR_BANNER.get(), BLACK_LETTER.get(), ROYAL_PARDON.get(), FIELD_RATION.get(), HEARTY_STEW.get(), HONEY_MEAD.get(),
                 IMPROVED_WHEAT_SEEDS.get(), GUILD_BOARD.get());
     }
 

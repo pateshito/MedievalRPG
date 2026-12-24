@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "b": {
+      "item": "minecraft:black_banner"
+    },
+    "s": {
+      "item": "minecraft:iron_sword"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "o": {
+      "item": "minecraft:bone"
+    }
+  },
+  "pattern": [
+    "gbg",
+    "oso"
+  ],
+  "result": {
+    "id": "medievalrpg:war_banner",
+    "count": 1
+  }
+}

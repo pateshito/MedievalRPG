@@ -321,7 +321,7 @@ public final class Lord extends Renegade {
     }
 
     @Override
-    void nameAfter(net.minecraft.util.RandomSource random) {
+    public void nameAfter(net.minecraft.util.RandomSource random) {
         call(faction().name(random));
     }
 

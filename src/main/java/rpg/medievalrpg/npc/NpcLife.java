@@ -66,7 +66,7 @@ public final class NpcLife {
 
     public void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Villager villager)
-                || !villager.getPersistentData().contains(VILLAGE)
+                || !villager.getPersistentData().contains(VILLAGE) || Siege.defender(villager)
                 || MedievalVillagers.identity(villager).isEmpty()) {
             return;
         }
@@ -319,7 +319,7 @@ public final class NpcLife {
             if (level.getGameTime() % 1_200 == 0) NpcWork.lodgeWorkers(level, population);
             NpcGuards.recruit(level, population, this::spawnGuard);
             for (var post : NpcRoles.missingInstructors(population)) {
-                spawnInstructor(level, post);
+                if (!Conquest.fallen(level, post.village())) spawnInstructor(level, post);
             }
         }
         if (level.getGameTime() % 100 == 0) NpcDaily.maybeLunch(level, population);

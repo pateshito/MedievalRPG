@@ -48,7 +48,13 @@ final class StrongholdShots {
         if (minecraft.screen instanceof PauseScreen) minecraft.setScreen(null);
         if (minecraft.screen != null) return;
         var connection = minecraft.player.connection;
-        if (++ticks == 40) {
+        ticks++;
+        if (ticks == 38) {
+            var profile = minecraft.player.getData(rpg.medievalrpg.registry.ModAttachments.PLAYER_PROFILE);
+            LogUtils.getLogger().info("Shots begin at {} with {}", minecraft.player.blockPosition(), profile.character());
+            Screenshot.grab(minecraft.gameDirectory, "hold_begin.png", minecraft.getMainRenderTarget(), said -> {});
+        }
+        if (ticks == 40) {
             minecraft.options.hideGui = true;
             minecraft.options.pauseOnLostFocus = false;
             minecraft.options.renderDistance().set(20);
@@ -68,7 +74,7 @@ final class StrongholdShots {
             var level = minecraft.getSingleplayerServer().overworld();
             // "fortress:1" is the second nearest one.
             int skip = plan.contains(":") ? Integer.parseInt(plan.split(":")[1]) : 0;
-            String kind = plan.split(":")[0];
+            String kind = plan.split(":")[0].replace("court", "fortress");
             if (!plan.equals("troops")) search = CompletableFuture.supplyAsync(() -> find(level, kind, skip));
         }
         since++;
@@ -82,6 +88,10 @@ final class StrongholdShots {
             LogUtils.getLogger().info("Shots of {} at {}", plan, piece.centre());
             since = 0;
         }
+        if (plan.equals("court")) {
+            court(minecraft);
+            return;
+        }
         int[][] views = plan.startsWith("fortress") ? FORTRESS : plan.contains("_bastion") ? BASTION : FORT;
         int first = plan.startsWith("fortress") ? 500 : 200, each = 30, step = (since - first) / each;
         if (since == 1) view(minecraft, views[0]);
@@ -94,10 +104,34 @@ final class StrongholdShots {
         if ((since - first) % each == each - 2) Screenshot.grab(minecraft.gameDirectory, "hold_" + plan.replace(':', '-') + "_" + step + ".png", minecraft.getMainRenderTarget(), said -> {});
     }
 
+    /** The king on his throne, and the shops and a home of his people, from the street and from inside. */
+    private static void court(Minecraft minecraft) {
+        var houses = piece.houses();
+        int step = (since - 500) / 30, at = (step - 2) / 2;
+        if (since == 1) view(minecraft, FORTRESS[7]);
+        if (since < 500) return;
+        if (at >= 9) {
+            plan = null;
+            return;
+        }
+        if ((since - 500) % 30 == 0) {
+            if (step < 2) view(minecraft, new int[][] {{0, 8, 2, 0, 6, -14}, {5, 6, -7, 0, 6, -13}}[step]);
+            else {
+                var house = houses.get(at);
+                var door = house.door();
+                if (step % 2 == 0) look(minecraft, door.relative(house.front(), 9).above(4), door.above(1));
+                else look(minecraft, door.relative(house.front().getOpposite(), 1).above(1), house.station().above(0));
+            }
+        }
+        if ((since - 500) % 30 == 28) Screenshot.grab(minecraft.gameDirectory, "hold_court_" + step + ".png", minecraft.getMainRenderTarget(), said -> {});
+    }
+
     private static void view(Minecraft minecraft, int[] view) {
         var b = StrongholdPlans.get(piece.key());
-        var eye = piece.centre().offset(b.at(view[0], view[1], view[2]));
-        var to = piece.centre().offset(b.at(view[3], view[4], view[5]));
+        look(minecraft, piece.centre().offset(b.at(view[0], view[1], view[2])), piece.centre().offset(b.at(view[3], view[4], view[5])));
+    }
+
+    private static void look(Minecraft minecraft, net.minecraft.core.BlockPos eye, net.minecraft.core.BlockPos to) {
         double dx = to.getX() - eye.getX(), dy = to.getY() - eye.getY(), dz = to.getZ() - eye.getZ();
         minecraft.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.1f %.1f %.1f %.1f %.1f", eye.getX() + 0.5, (double) eye.getY(), eye.getZ() + 0.5,
                 Math.toDegrees(Math.atan2(-dx, dz)), -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))));

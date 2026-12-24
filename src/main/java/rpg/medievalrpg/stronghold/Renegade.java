@@ -192,7 +192,7 @@ public class Renegade extends Monster implements RangedAttackMob {
     }
 
     /** Captains have a name of their own; lords have a title too. */
-    void nameAfter(RandomSource random) {
+    public void nameAfter(RandomSource random) {
         setCustomName(Component.translatable("entity.medievalrpg.captain.named", faction.name(random)));
     }
 

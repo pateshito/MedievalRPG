@@ -45,6 +45,8 @@ public final class StrongholdArrival {
 
     private static void announce(ServerPlayer player, StrongholdStructure stronghold) {
         boolean great = stronghold.kind() == StrongholdStructure.Kind.CAPITAL, bastion = stronghold.kind() == StrongholdStructure.Kind.BASTION;
+        // To its own people the sign of the city welcomes them.
+        if (great && rpg.medievalrpg.player.character.Sides.evil(player)) return;
         var name = Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.DARK_RED);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(15, 60, 25));
         // The name of a fort is too long for the great letters of a title.

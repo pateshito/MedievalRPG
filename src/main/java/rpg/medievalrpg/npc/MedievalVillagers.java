@@ -130,6 +130,17 @@ public final class MedievalVillagers {
         return king;
     }
 
+    /** Somebody who comes to defend a village of {@code race}, not yet in the world. */
+    Villager createDefender(ServerLevel level, ResourceLocation race) {
+        var one = EntityType.VILLAGER.create(level);
+        if (one == null) return null;
+        var random = level.getRandom();
+        boolean female = random.nextBoolean();
+        configure(one, new NpcIdentity(NpcNames.firstName(female, random, java.util.Set.of()), race, PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female,
+                20 + random.nextInt(15), skins.pick(female, false, random)));
+        return one;
+    }
+
     /** Someone to be king of {@code side}: a man of any race that fights for it, in the middle of his life. */
     public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random, rpg.medievalrpg.player.character.Side side) {
         var races = catalog.races().entrySet().stream().filter(entry -> entry.getValue().allegiance().allows(side)).sorted(java.util.Map.Entry.comparingByKey()).toList();
@@ -279,6 +290,15 @@ public final class MedievalVillagers {
         if (target instanceof Villager villager && rpg.medievalrpg.king.King.is(villager)) {
             // Whatever is in the hand: nobody names, feeds or trades with the king.
             rpg.medievalrpg.king.RoyalQuests.open(player, villager);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (target instanceof Villager villager && !player.isCreative() && rpg.medievalrpg.player.character.Sides.enemies(player, villager)) {
+            // There is a war between them: neither trade nor talk.
+            boolean guard = NpcLaw.guard(villager);
+            player.displayClientMessage(Component.translatable("siege.medievalrpg.enemy." + (guard ? "guard" : rpg.medievalrpg.player.character.Sides.evil(player) ? "good" : "evil"),
+                    villager.getDisplayName()).withStyle(net.minecraft.ChatFormatting.RED), true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;

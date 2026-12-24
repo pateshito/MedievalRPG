@@ -22,6 +22,7 @@ DEFINING = [
     [f"{MOD}:boiler"],
     [f"{MOD}:chitin", f"{MOD}:dense_bone", f"{MOD}:tough_hide", f"{MOD}:volatile_gland"],
     [f"{MOD}:runestone"],
+    ["minecraft:black_banner"],
     [f"{MOD}:gear"],
     [f"{MOD}:scrap"],
     ["minecraft:bone", "minecraft:paper"],
@@ -110,6 +111,9 @@ TAB = [
     ("enter_fortress", "kill_warlord", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
     ("kill_dark_king", "enter_fortress", f"{MOD}:dark_king_helmet", CHALLENGE, killed("dark_king")),
     # Only for those who fight for the Legion.
+    ("conquer_village", "root", f"{MOD}:war_banner", GOAL, GRANTED),
+    ("free_village", "root", "minecraft:bell", GOAL, GRANTED),
+    ("betrayal", "root", f"{MOD}:black_letter", GOAL, GRANTED),
     ("kill_king", "root", "minecraft:golden_helmet", CHALLENGE, GRANTED),
     # Only for gnomes.
     ("gnome_robot", "root", f"{MOD}:robot_frame", TASK, GRANTED),

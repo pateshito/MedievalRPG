@@ -163,7 +163,7 @@ public final class StrongholdPiece extends StructurePiece {
     }
 
     /** Sews the emblem of a faction on its banner. */
-    private static void emblazon(WorldGenLevel level, BannerBlockEntity banner, Faction faction) {
+    public static void emblazon(WorldGenLevel level, BannerBlockEntity banner, Faction faction) {
         var patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
         var layers = new BannerPatternLayers.Builder();
         switch (faction) {

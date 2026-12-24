@@ -230,9 +230,9 @@ public final class VillageLocks {
         return player.isCreative() || player.isSpectator();
     }
 
-    /** Whoever fights their way into the dark capital takes what is there: its locks are for its own people. */
+    /** Whoever fights their way into the dark capital, or takes a village of the Crown, takes what is there too. */
     private static boolean spoils(ServerLevel level, BlockPos village, Player player) {
-        return !Sides.evil(player) && Settlements.get(level).at(village).filter(Settlement::dark).isPresent();
+        return Sides.evil(player) ? Conquest.fallen(level, village) : Settlements.get(level).at(village).filter(Settlement::dark).isPresent();
     }
 
     /** Whether the chest at {@code pos} is locked for {@code player}. */

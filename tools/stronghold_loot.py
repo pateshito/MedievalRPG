@@ -169,7 +169,7 @@ for name, entries in TROOPS.items():
 for name, weapon in CAPTAINS.items():
     write("entities/captain/" + name, "entity", [
         pool(1, 1, item("diamond", 1, 2, 5, looting())), pool(1, 1, item(SILVER, 1, 4, 9, looting(0, 2))), pool(1, 1, item(GOLD), conditions=[PLAYER, chance(0.5, 0.1)]),
-        pool(1, 1, weapon, conditions=[PLAYER, chance(0.5, 0.1)]), pool(2, 2, item("golden_apple", 4), item("experience_bottle", 6, 5, 12), item("book", 5, 1, 1, enchanted(25, 39)), item("netherite_scrap", 3))])
+        pool(1, 1, weapon, conditions=[PLAYER, chance(0.5, 0.1)]), pool(1, 1, item("medievalrpg:black_letter"), conditions=[PLAYER, chance(0.25, 0.05)]), pool(2, 2, item("golden_apple", 4), item("experience_bottle", 6, 5, 12), item("book", 5, 1, 1, enchanted(25, 39)), item("netherite_scrap", 3))])
 for name, weapon in LORDS.items():
     pieces = [item(f"medievalrpg:{name}_{piece}", 1) for piece in ("helmet", "chestplate", "leggings", "boots")]
     write("entities/" + name, "entity", [
@@ -181,4 +181,11 @@ for name, weapon in LORDS.items():
 # What the king of the Crown leaves when an enemy kills him.
 write("entities/king", "generic", [pool(1, 1, item("netherite_ingot", 1, 4, 8)), pool(1, 1, item("diamond", 1, 16, 32)), pool(1, 1, item(GOLD, 1, 12, 20)),
                                    pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])
+# What the champion of a village carries, and what taking a village or setting it free is worth.
+write("siege/champion", "gift", [pool(1, 1, item(SILVER, 1, 5, 10)), pool(1, 1, item("golden_apple", 3), item("diamond", 5, 1, 3), item("shield", 4, 1, 1, enchanted(20, 32)), item("iron_chestplate", 3, 1, 1, enchanted(25, 39))),
+                                 pool(1, 1, item("medievalrpg:royal_pardon", 2), nothing(3))])
+write("siege/conquest", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(3, 5, item("emerald", 10, 6, 16), item("diamond", 6, 2, 5), item("gold_ingot", 9, 4, 12), item("iron_ingot", 9, 8, 20), item("golden_carrot", 6, 6, 14),
+                                                                      item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3)), pool(1, 1, item("medievalrpg:war_banner", 1), nothing(1))])
+write("siege/free", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(2, 4, item("emerald", 10, 6, 16), item("diamond", 6, 2, 4), item("golden_apple", 4, 1, 2), item("medievalrpg:hearty_stew", 7, 2, 4),
+                                                                  item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3))])
 print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and", len(LORDS), "lords")

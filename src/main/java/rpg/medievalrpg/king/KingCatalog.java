@@ -128,7 +128,7 @@ public record KingCatalog(List<Integer> trustLevels, Quest pass, List<Quest> que
     /** The last quest as asked of a class: with the objective of its ultimate skill. */
     public Quest lastFor(ResourceLocation archetype) {
         var objectives = new ArrayList<>(last.objectives);
-        SkillCatalog.get().ultimate(archetype).ifPresent(skill -> objectives.add(skill.quest().objective()));
+        SkillCatalog.get().ultimate(archetype).ifPresent(skill -> objectives.add(rpg.medievalrpg.stronghold.Foes.facing(skill.quest().objective(), this == get(Side.EVIL) ? Side.EVIL : Side.GOOD)));
         return new Quest(last.id, last.level, List.copyOf(objectives), last.xp, last.copper, last.trust, last.items);
     }
 

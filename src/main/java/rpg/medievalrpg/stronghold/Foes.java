@@ -12,9 +12,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.npc.Conquest;
 import rpg.medievalrpg.npc.NpcLaw;
 import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.character.Sides;
+import rpg.medievalrpg.player.skill.SkillCatalog;
+import rpg.medievalrpg.village.Settlements;
 
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -34,6 +37,20 @@ public final class Foes {
     private static final int SEARCH = 3;
 
     private Foes() {}
+
+    /** What {@code target} asks of those of {@code side}: for the Legion the people of the strongholds are its own, and it fights the guards of the villages. */
+    public static String facing(String target, Side side) {
+        if (side == Side.GOOD || !inStrongholds(target)) return target;
+        var id = target.startsWith("#") ? target.substring(1) : target;
+        return id.equals(CAPTAIN) || lord(id) ? CHAMPION : GUARD;
+    }
+
+    /** The objective of a quest as it is for those of {@code side}. */
+    public static SkillCatalog.Objective facing(SkillCatalog.Objective objective, Side side) {
+        if (side == Side.GOOD || !objective.type().equals("kill") || objective.target().isEmpty()) return objective;
+        var target = facing(objective.target().get(), side);
+        return target.equals(objective.target().get()) ? objective : new SkillCatalog.Objective(objective.type(), java.util.Optional.of(target), objective.count(), objective.minDistance(), objective.maxDistance());
+    }
 
     /** Whether {@code target} asks for what somebody does and not for a type of creature. */
     public static boolean role(String target) {
@@ -74,6 +91,12 @@ public final class Foes {
     /** Tells the player where the nearest stronghold with what {@code target} asks for is, once it has been worked out. */
     public static void pointTo(ServerPlayer player, String target) {
         var level = player.serverLevel();
+        if (ofCrown(target) && level.dimension() == Level.OVERWORLD) {
+            var here = player.blockPosition();
+            Settlements.get(level).all().stream().filter(village -> village.side() == Side.GOOD && !village.great() && !Conquest.fallen(level, village.center))
+                    .min(java.util.Comparator.comparingDouble(village -> village.center.distSqr(here))).ifPresent(village -> tell(player, here, village.center, "village"));
+            return;
+        }
         if (!inStrongholds(target) || level.dimension() != Level.OVERWORLD) return;
         var from = player.blockPosition();
         var id = target.startsWith("#") ? target.substring(1) : target;
@@ -81,17 +104,17 @@ public final class Foes {
         var kind = lord == LordKind.DARK_KING ? StrongholdStructure.Kind.CAPITAL : lord(id) ? StrongholdStructure.Kind.BASTION : StrongholdStructure.Kind.FORT;
         var plan = lord == null || lord == LordKind.DARK_KING ? null : lord.faction().getSerializedName() + BastionPlan.SUFFIX;
         CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, kind, plan, plan == null ? SEARCH : SEARCH * 2), Util.backgroundExecutor())
-                .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, kind)), level.getServer())
+                .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, kind.name().toLowerCase(java.util.Locale.ROOT))), level.getServer())
                 .exceptionally(failure -> {
                     LogUtils.getLogger().warn("The nearest stronghold could not be worked out", failure);
                     return null;
                 });
     }
 
-    private static void tell(ServerPlayer player, BlockPos from, BlockPos at, StrongholdStructure.Kind kind) {
+    private static void tell(ServerPlayer player, BlockPos from, BlockPos at, String kind) {
         if (player.hasDisconnected()) return;
         int far = (int) Math.round(Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ()) / 10) * 10;
-        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.rumour." + kind.name().toLowerCase(java.util.Locale.ROOT), far,
+        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.rumour." + kind, far,
                 Component.translatable("stronghold.medievalrpg.way." + way(at.getX() - from.getX(), at.getZ() - from.getZ())),
                 at.getX(), at.getZ()).withStyle(ChatFormatting.GOLD), false);
     }

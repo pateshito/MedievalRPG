@@ -396,7 +396,7 @@ final class SkillsPage {
         } else if (!learned(skill)) {
             var quest = skill.quest();
             add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
-            add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id()))),
+            add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id(), KingScreen.side()))),
                     pw - 16, MedievalGui.INK);
             var active = snapshot.quest(skill.id());
             if (active.isPresent()) {
@@ -405,7 +405,7 @@ final class SkillsPage {
             } else {
                 add(lines, font, Component.translatable(KEY + "where", quest.minLevel()), pw - 16, MedievalGui.INK_SOFT);
                 quest.after().ifPresent(after -> add(lines, font, Component.translatable("quest.medievalrpg.locked_after",
-                        Component.translatable(ClassQuests.questKey(after))), pw - 16, MedievalGui.INK_SOFT));
+                        Component.translatable(ClassQuests.questKey(after, KingScreen.side()))), pw - 16, MedievalGui.INK_SOFT));
             }
         }
         int textTop = py + 28;

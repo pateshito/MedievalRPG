@@ -823,6 +823,10 @@ public final class NpcErrands {
     public static boolean openBoard(ServerPlayer player, BlockPos pos) {
         var village = NpcGuilds.villageNear(player.serverLevel(), pos, 128);
         if (village == null) return false;
+        if (!player.isCreative() && NpcLaw.war(player.serverLevel(), village, player)) {
+            player.displayClientMessage(Component.translatable("siege.medievalrpg.enemy.board").withStyle(net.minecraft.ChatFormatting.RED), true);
+            return true;
+        }
         var source = new Source(null, pos.immutable(), village, "");
         OPENED_FROM.put(player, source);
         send(player, source);

@@ -50,6 +50,7 @@ public final class Medievalrpg {
     private static rpg.medievalrpg.player.skill.ClassQuests quests;
     private static rpg.medievalrpg.king.RoyalQuests royal;
     private static rpg.medievalrpg.king.King king;
+    private static MedievalVillagers villagers;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public Medievalrpg(IEventBus modBus, ModContainer container) {
@@ -86,6 +87,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.npc.NpcNames.setOverride(configDirectory.resolve("villager_names.json"));
         rpg.medievalrpg.village.VillageNames.setOverride(configDirectory.resolve("village_names.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
+        Medievalrpg.villagers = villagers;
         ModItems.register(modBus, villagers);
         rpg.medievalrpg.stronghold.Strongholds.register(modBus);
         rpg.medievalrpg.robot.Robots.register(modBus);
@@ -171,6 +173,14 @@ public final class Medievalrpg {
         gameBus.addListener(onboarding::onTick);
         gameBus.addListener(onboarding::onStopping);
         gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Siege::onJoin);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Conquest::onJoin);
+        gameBus.addListener(rpg.medievalrpg.npc.Siege::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Conquest::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Siege::onStopped);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Siege::onDeath);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Conquest::onDeath);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.character.Betrayal::onDeath);
         gameBus.addListener(villagers::onJoin);
         gameBus.addListener(villagers::onCure);
         gameBus.addListener(villagers::onConversion);
@@ -263,6 +273,10 @@ public final class Medievalrpg {
     }
     public static TrainingService training() {
         return training;
+    }
+
+    public static MedievalVillagers villagers() {
+        return villagers;
     }
 
     public static ProgressionService progression() {

@@ -43,10 +43,15 @@ final class KingScreen extends MedievalScreen {
         this.open = open;
     }
 
+    /** The side the player fights for, as the server last told. */
+    static Side side() {
+        var snapshot = snapshot();
+        return snapshot == null ? Side.GOOD : snapshot.side();
+    }
+
     /** The quests of the king of the player's side. */
     static KingCatalog catalog() {
-        var snapshot = snapshot();
-        return KingCatalog.get(snapshot == null ? Side.GOOD : snapshot.side());
+        return KingCatalog.get(side());
     }
 
     /** What the king of the player's side has to say about {@code key}: that of the Legion has words of his own for some things. */

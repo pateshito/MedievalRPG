@@ -22,6 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.SkillPackets;
 import rpg.medievalrpg.player.progression.ProgressionService;
+import rpg.medievalrpg.player.character.Side;
+import rpg.medievalrpg.player.character.Sides;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.stronghold.Foes;
 
@@ -107,13 +109,13 @@ public final class ClassQuests {
         if (!atGiver(player)) return "away";
         var problem = acceptProblem(player, skill);
         if (problem != null) return problem;
-        var objective = skill.quest().objective();
+        var objective = Foes.facing(skill.quest().objective(), Sides.of(player));
         Optional<BlockPos> destination = objective.type().equals("visit")
                 ? Optional.of(destination(player, objective.minDistance(), objective.maxDistance())) : Optional.empty();
         player.setData(ModAttachments.SKILLS, SkillService.state(player)
                 .withQuest(id, new SkillState.QuestProgress(0, destination)));
         player.displayClientMessage(Component.translatable("quest.medievalrpg.accepted",
-                Component.translatable(questKey(id))), false);
+                Component.translatable(questKey(id, Sides.of(player)))), false);
         if (objective.type().equals("kill")) Foes.pointTo(player, objective.targetId());
         return null;
     }
@@ -133,7 +135,7 @@ public final class ClassQuests {
         var progress = state.quests().get(id);
         if (skill == null || progress == null) return "not_active";
         if (!atGiver(player)) return "away";
-        var objective = skill.quest().objective();
+        var objective = Foes.facing(skill.quest().objective(), Sides.of(player));
         var quest = skill.quest();
         if (objective.type().equals("gather")) {
             if (!Wallet.exchange(player, matcher(objective), objective.count(), quest.copper())) return "missing_items";
@@ -179,6 +181,15 @@ public final class ClassQuests {
         return "quest." + skill.getNamespace() + "." + skill.getPath();
     }
 
+    /** Quests that tell of the strongholds, which for the Legion are of the villages of the Crown. */
+    private static final java.util.Set<String> OF_WAR = java.util.Set.of("guardian_charge", "rending_blow", "spellweaver", "executioner", "berserk", "relentless", "crushing_blow",
+            "blade_dance", "assassinate");
+
+    /** The title of the quest of {@code skill} as told to those of {@code side}. */
+    public static String questKey(ResourceLocation skill, Side side) {
+        return questKey(skill) + (side == Side.EVIL && OF_WAR.contains(skill.getPath()) ? ".evil" : "");
+    }
+
     /** A point at a random bearing between the two distances from the player, on the surface if it is loaded. */
     private static BlockPos destination(ServerPlayer player, int min, int max) {
         var random = player.getRandom();
@@ -202,13 +213,13 @@ public final class ClassQuests {
         for (var entry : state.quests().entrySet()) {
             var skill = SkillService.catalog().skill(entry.getKey()).orElse(null);
             if (skill == null) continue;
-            var objective = skill.quest().objective();
+            var objective = Foes.facing(skill.quest().objective(), Sides.of(player));
             if (!objective.type().equals("kill") || entry.getValue().progress() >= objective.goal()
                     || !counts(objective, event.getEntity())) continue;
             var advanced = entry.getValue().advance(objective.goal());
             next = next.withQuest(entry.getKey(), advanced);
             player.displayClientMessage(Component.translatable("quest.medievalrpg.progress",
-                    Component.translatable(questKey(entry.getKey())), advanced.progress(), objective.goal()), true);
+                    Component.translatable(questKey(entry.getKey(), Sides.of(player))), advanced.progress(), objective.goal()), true);
         }
         if (next != state) {
             player.setData(ModAttachments.SKILLS, next);
@@ -231,7 +242,7 @@ public final class ClassQuests {
             if (dx * dx + dz * dz <= ARRIVAL * ARRIVAL) {
                 next = next.withQuest(entry.getKey(), progress.advance(1));
                 player.displayClientMessage(Component.translatable("quest.medievalrpg.arrived",
-                        Component.translatable(questKey(entry.getKey()))), false);
+                        Component.translatable(questKey(entry.getKey(), Sides.of(player)))), false);
             }
         }
         if (next != state) {

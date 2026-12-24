@@ -83,7 +83,7 @@ final class SummaryPage {
             if (skill == null) continue;
             var progress = SkillText.progress(skill, quest, player);
             int progressWidth = font.width(progress);
-            String title = font.plainSubstrByWidth(Component.translatable(ClassQuests.questKey(skill.id())).getString(),
+            String title = font.plainSubstrByWidth(Component.translatable(ClassQuests.questKey(skill.id(), KingScreen.side())).getString(),
                     textWidth - progressWidth - 8);
             graphics.drawString(font, title, x + 2, line, MedievalGui.INK, false);
             graphics.drawString(font, progress, x + textWidth - progressWidth, line, MedievalGui.INK_SOFT, false);
