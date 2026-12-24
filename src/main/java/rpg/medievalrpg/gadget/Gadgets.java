@@ -31,7 +31,6 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -51,7 +50,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
@@ -383,9 +381,6 @@ public final class Gadgets {
         BLOCK_ENTITIES.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(TURRET.get(), RivetTurret.attributes().build()));
         bus.addListener(JetpackPackets::register);
-        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) items().forEach(event::accept);
-        });
         var game = NeoForge.EVENT_BUS;
         game.addListener(Gadgets::tick);
         game.addListener(Gadgets::onHurt);

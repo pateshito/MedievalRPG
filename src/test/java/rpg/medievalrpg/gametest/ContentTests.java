@@ -43,6 +43,55 @@ public final class ContentTests {
         return player;
     }
 
+    // Every item of the mod is in its own creative tab, and none in the vanilla ones.
+    @GameTest(template = PLATFORM)
+    public static void creativeTabHasEverything(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
+        var tab = rpg.medievalrpg.registry.ModCreativeTab.TAB.get();
+        var hidden = java.util.Set.of("example_block", "example_item", "errand_parcel", "lost_keepsake");
+        for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
+            var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);
+            if (!id.getNamespace().equals(Medievalrpg.MODID)) continue;
+            check(tab.contains(new ItemStack(item)) != hidden.contains(id.getPath()), id + " is wrongly in or out of the creative tab");
+            for (var other : net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB) {
+                if (other == tab || other.getType() != net.minecraft.world.item.CreativeModeTab.Type.CATEGORY) continue;
+                check(!other.contains(new ItemStack(item)), id + " is also in the tab " + other.getDisplayName().getString());
+            }
+        }
+        for (var weapon : rpg.medievalrpg.stronghold.BossWeapon.values()) {
+            check(tab.contains(weapon.stack(level.registryAccess())), weapon + " is not in the creative tab");
+        }
+        helper.succeed();
+    }
+
+    // The named weapons of the creative tab are the ones the captains and the warlord drop.
+    @GameTest(template = PLATFORM)
+    public static void bossWeaponsMatchTheirLoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = player(helper, "rpg-boss-weapons");
+        for (var weapon : rpg.medievalrpg.stronghold.BossWeapon.values()) {
+            var expected = weapon.stack(level.registryAccess());
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.LOOT_TABLE,
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, weapon.lootTable())));
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, player.position())
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, level.damageSources().playerAttack(player))
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ATTACKING_ENTITY, player)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.LAST_DAMAGE_PLAYER, player)
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+            boolean dropped = false;
+            // A captain drops it half of the time.
+            for (long seed = 0; seed < 200 && !dropped; seed++) {
+                dropped = table.getRandomItems(params, seed).stream().anyMatch(stack -> ItemStack.isSameItemSameComponents(stack, expected));
+            }
+            check(dropped, weapon + " differs from what " + weapon.lootTable() + " drops");
+        }
+        helper.succeed();
+    }
+
     // Profession perks grow with rank, need the profession learned, and learned activities give double general XP.
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void professionPerksScaleWithRank(GameTestHelper helper) {
