@@ -23,6 +23,7 @@ import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.CharacterPackets;
 import rpg.medievalrpg.player.character.Allegiance;
 import rpg.medievalrpg.player.character.BodyShape;
+import rpg.medievalrpg.player.character.Breed;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.character.Side;
@@ -189,6 +190,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     private void pickRace(int step) {
         raceIndex = Math.floorMod(raceIndex + step, races.size());
+        if (!beast()) look = look.withBreed(Breed.FOX);
         raceClasses();
         if (!clothPicked) {
             classColours();
@@ -255,8 +257,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private void randomize() {
         var random = new Random();
         String key = modelKey();
+        if (beast()) look = look.withBreed(Breed.of(random.nextInt(Breed.values().length)));
         for (int choice = 0; choice < CHOICES; choice++) {
-            look = look.withChoice(choice, random.nextInt(Looks.count(key, choice)));
+            look = look.withChoice(choice, random.nextInt(Looks.count(key, look, choice)));
         }
         if (random.nextInt(5) < 3) {
             look = look.withChoice(MARKS, 0);
@@ -265,7 +268,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             look = look.withChoice(ACCESSORY, 0);
         }
         for (int colour : new int[] {SKIN, HAIR, EYES, MARK_COLOUR}) {
-            int[] swatches = RaceTextures.swatches(key, colour);
+            int[] swatches = RaceTextures.swatches(key, look.breed(), colour);
             look = look.withColour(colour, swatches[random.nextInt(swatches.length)]);
         }
         look = look.withBuild(random.nextInt(STEPS + 1)).withHeight(random.nextInt(STEPS + 1));
@@ -304,6 +307,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
                 if (races.get(i).getPath().equals(DevShots.race())) raceIndex = i;
             }
             raceClasses();
+            if (beast()) look = look.withBreed(Breed.of(DevShots.breed()));
             int[] wanted = DevShots.look();
             for (int i = 0; i < Math.min(wanted.length, CHOICES); i++) {
                 look = look.withChoice(i, wanted[i]);
@@ -579,7 +583,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             int tx = rightColumn() + i * tabWidth;
             boolean selected = i == tab;
             boolean hover = mouseX >= tx && mouseX < tx + tabWidth - 1 && mouseY >= y && mouseY < y + 15;
-            tab(graphics, tx, y, tabWidth, KEY + "tab." + TABS[i], selected, hover);
+            tab(graphics, tx, y, tabWidth, KEY + "tab." + (i == 2 && frog(modelKey()) ? "skin" : TABS[i]), selected, hover);
         }
         graphics.fill(rightColumn(), y + 15, rightColumn() + tabWidth * TABS.length - 1, y + 16, MedievalGui.INK);
     }
@@ -612,6 +616,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         int start = y;
         switch (tab) {
             case 0 -> {
+                y = species(graphics, key, cx, y, mouseX, mouseY);
                 y = colours(graphics, key, "skin", SKIN, cx, y, mouseX, mouseY);
                 y = proportions(graphics, cx, y, mouseX, mouseY);
             }
@@ -622,9 +627,15 @@ public final class CharacterCreationScreen extends MedievalScreen {
                 y = choices(graphics, key, "brows", BROWS, cx, y, mouseX, mouseY);
                 y = choices(graphics, key, "nose", NOSE, cx, y, mouseX, mouseY);
                 y = choices(graphics, key, "mouth", MOUTH, cx, y, mouseX, mouseY);
-                y = choices(graphics, key, "ears", EARS, cx, y, mouseX, mouseY);
+                y = choices(graphics, key, frog(key) ? "eye_shape" : "ears", EARS, cx, y, mouseX, mouseY);
             }
             case 2 -> {
+                if (frog(key)) {
+                    y = choices(graphics, key, "pattern", BEARD, cx, y, mouseX, mouseY);
+                    y = colours(graphics, key, "pattern_colour", HAIR, cx, y, mouseX, mouseY);
+                    y = choices(graphics, key, "frog_head", STYLE, cx, y, mouseX, mouseY);
+                    break;
+                }
                 y = choices(graphics, key, "style", STYLE, cx, y, mouseX, mouseY);
                 y = colours(graphics, key, "hair", HAIR, cx, y, mouseX, mouseY);
                 y = choices(graphics, key, "beard", BEARD, cx, y, mouseX, mouseY);
@@ -656,7 +667,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         if (mouseY >= top && mouseY < bottom) {
             for (var hit : hits) {
                 if (hit.tooltip() != null && hit.contains(mouseX, mouseY)) {
-                    graphics.renderTooltip(font, hit.tooltip(), mouseX, mouseY);
+                    graphics.renderTooltip(font, font.split(hit.tooltip(), 210), mouseX, mouseY);
                     break;
                 }
             }
@@ -686,7 +697,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
 
     private int facePresets(GuiGraphics graphics, String key, int x, int y, int mouseX, int mouseY) {
         var presets = RaceModelLayers.FACE_PRESETS.get(key);
-        if (presets == null) return y;
+        if (presets == null || Looks.breed(key, look).bare()) return y;
         y = header(graphics, "face_presets", x, y);
         int perRow = (usable() + GAP) / (CELL + GAP);
         for (int i = 0; i < presets.size(); i++) {
@@ -703,9 +714,45 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return y + (presets.size() + perRow - 1) / perRow * (CELL + GAP) + 4;
     }
 
+    /** Whether the character has skin to paint where the others have hair. */
+    private boolean frog(String key) {
+        return Looks.breed(key, look).bare();
+    }
+
+    private boolean beast() {
+        return races.get(raceIndex).equals(Breed.RACE);
+    }
+
+    /** The species of the beastfolk, each with the coat it usually has. */
+    private int species(GuiGraphics graphics, String key, int x, int y, int mouseX, int mouseY) {
+        if (!beast()) return y;
+        y = header(graphics, "species", x, y);
+        var breeds = Breed.values();
+        int perRow = (usable() + GAP) / (CELL + GAP);
+        for (int i = 0; i < breeds.length; i++) {
+            int cx = x + (i % perRow) * (CELL + GAP);
+            int cy = y + (i / perRow) * (CELL + GAP);
+            if (cy + CELL <= contentTop() || cy >= contentBottom()) continue;
+            var breed = breeds[i];
+            headFrame(graphics, cx, cy, look.breed() == breed, mouseX, mouseY);
+            head(graphics, key, Looks.bareHead(key, look.withBreed(breed)).withChoice(BEARD, 0), NOSE, cx, cy);
+            hits.add(new Hit(cx, cy, cx + CELL, cy + CELL, () -> {
+                look = look.withBreed(breed);
+                picker = -1;
+            }, breed.title().copy().withStyle(net.minecraft.ChatFormatting.GOLD).append("\n")
+                    .append(breed.gift().copy().withStyle(net.minecraft.ChatFormatting.WHITE))));
+        }
+        y += (breeds.length + perRow - 1) / perRow * (CELL + GAP) + 2;
+        for (var line : font.split(look.breed().title().copy().append(": ").append(look.breed().gift()), usable())) {
+            graphics.drawString(font, line, x, y, MedievalGui.INK_SOFT, false);
+            y += 10;
+        }
+        return y + 4;
+    }
+
     /** A grid of small heads, one per value of a choice; hidden when the race has only one. */
     private int choices(GuiGraphics graphics, String key, String name, int choice, int x, int y, int mouseX, int mouseY) {
-        int count = Looks.count(key, choice);
+        int count = Looks.count(key, look, choice);
         if (count <= 1) {
             return y;
         }
@@ -719,9 +766,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
             headFrame(graphics, cx, cy, i == chosen, mouseX, mouseY);
             // Clear obstructions only in the thumbnail. Choosing a feature keeps the player's other choices.
             var shown = look.withChoice(choice, i);
-            if (choice == STYLE || choice == MOUTH || choice == MARKS || choice == NOSE) shown = shown.withChoice(BEARD, 0);
+            if ((choice == STYLE || choice == MOUTH || choice == MARKS || choice == NOSE) && !frog(key)) shown = shown.withChoice(BEARD, 0);
             if (choice == MARKS || choice == EARS) {
-                shown = shown.withChoice(STYLE, RaceModelLayers.BALD_STYLE).withChoice(ACCESSORY, 0);
+                shown = Looks.bareHead(key, shown);
             }
             if (choice == STYLE || choice == BEARD) shown = shown.withChoice(ACCESSORY, 0);
             head(graphics, key, shown, choice, cx, cy);
@@ -737,14 +784,14 @@ public final class CharacterCreationScreen extends MedievalScreen {
             case STYLE -> "style";
             case BEARD -> "beard";
             case NOSE -> "nose";
-            case EARS -> "ears";
+            case EARS -> frog(key) ? "eyes" : "ears";
             case ACCESSORY -> "accessory";
             case EYE_SHAPE -> "eyes";
             case BROWS -> "brows";
             case MOUTH -> "mouth";
             default -> "marks";
         };
-        String name = Looks.name(key, choice, value);
+        String name = Looks.name(key, look, choice, value);
         if (choice == NOSE || choice == EARS) {
             return Component.translatable(KEY + "variant", Component.translatable(KEY + category), value + 1);
         }
@@ -761,11 +808,13 @@ public final class CharacterCreationScreen extends MedievalScreen {
         // FACES describes texels. Centre the preview using the physical height of the head.
         float headHeight = RaceModelLayers.BONE_SIZES.get(key)[1];
         boolean face = choice == EYE_SHAPE || choice == BROWS || choice == MOUTH || choice == MARKS;
-        float yaw = face ? 0 : choice == EARS ? 50 : 28;
-        float above = face ? 0.75F : 2;
+        float yaw = face ? 0 : choice == EARS && !shown.breed().bare() ? 50 : 28;
+        var breed = Looks.breed(key, shown);
+        // Room for the eyes on the heads of the frogs and for the ears of the rabbits.
+        float above = breed.bare() ? 3.5F : choice == EARS && breed == Breed.RABBIT ? 8 : face ? 0.75F : 2;
         float below = face ? 0.75F : 5;
         if (choice == STYLE) {
-            String cut = Looks.name(key, STYLE, Looks.choice(key, shown, STYLE));
+            String cut = Looks.name(key, shown, STYLE, Looks.choice(key, shown, STYLE));
             // Use a rear three-quarter view when the tie or braid is behind the head.
             yaw = switch (cut) {
                 case "long", "back_braid", "ponytail", "high_ponytail", "bun", "dreads" -> 140;
@@ -779,7 +828,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
             }
         } else if (choice == BEARD) {
             yaw = 12;
-            below = switch (Looks.name(key, BEARD, Looks.choice(key, shown, BEARD))) {
+            below = switch (Looks.name(key, shown, BEARD, Looks.choice(key, shown, BEARD))) {
                 case "huge", "braided" -> 14;
                 case "long", "forked" -> 10;
                 default -> 5;
@@ -806,7 +855,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     /** Swatches of a colour, the last one opening a free picker under them. */
     private int colours(GuiGraphics graphics, String key, String name, int index, int x, int y, int mouseX, int mouseY) {
         y = header(graphics, name, x, y);
-        int[] swatches = RaceTextures.swatches(key, index);
+        int[] swatches = RaceTextures.swatches(key, look.breed(), index);
         int current = Looks.colour(key, look, index);
         int perRow = (usable() + GAP) / (SWATCH + GAP);
         boolean known = false;

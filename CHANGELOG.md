@@ -1,5 +1,25 @@
 # Historial de cambios
 
+## Especies bestiales
+
+- **Los bestiales son ahora de once especies:** zorro, lobo, gato, tigre, león, pantera, oso, jabalí, conejo, mapache y rana. Se elige al crear el personaje, en la pestaña Cuerpo. Cada una tiene su hocico, sus orejas, su cola, el dibujo de su pelaje y sus colores.
+- **Cada especie es un poco mejor en algo y ninguna es peor en nada:**
+  - Zorro: los enemigos lo ven desde menos lejos.
+  - Lobo: 10 % más de daño con otro jugador o una criatura suya cerca.
+  - Gato: cae de 4 bloques más de altura sin hacerse daño.
+  - Tigre: 15 % más de daño en el primer golpe a un enemigo ileso.
+  - León: 15 % más de daño con menos del 40 % de vida.
+  - Pantera: 10 % más rápida en la oscuridad.
+  - Oso: empuja más.
+  - Jabalí: 15 % más de daño al golpear corriendo.
+  - Conejo: salta por encima de las vallas.
+  - Mapache: una de cada tres ganzúas que se iban a romper aguanta.
+  - Rana: aguanta el doble bajo el agua y nada un 20 % más rápido.
+- **Las ranas no tienen pelo.** En su lugar eligen el dibujo de la piel (seis), su color y un rasgo de la cabeza: cresta, cuernecillos, verrugas, saco en la garganta o branquias. Tienen los ojos encima de la cabeza, de tres formas.
+- En las aldeas bestiales viven todas las especies mezcladas, también en las que ya existían. Los niños salen de la especie de su padre o de su madre.
+- Los personajes bestiales que ya existían siguen siendo zorros, con el mismo aspecto.
+- El manual tiene un capítulo sobre las especies, solo para los bestiales.
+
 ## Clases especiales
 
 - **Ocho clases que solo pueden elegir algunas razas,** marcadas con una estrella al crear el personaje. Cada una tiene 20 habilidades, una definitiva, ropa propia y algo que ninguna otra puede hacer:

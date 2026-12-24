@@ -43,8 +43,8 @@ HAIR_INFLATE = 0.5
 LAYER_INFLATE = 0.25  # clothes over the body, arms and legs
 
 # The optional groups, in the order the game numbers them, and the letter their bones' names start with.
-CATEGORIES = ('style', 'beard', 'nose', 'ears', 'accessory', 'outfit')
-PREFIX = dict(style='s', beard='b', nose='n', ears='e', accessory='a', outfit='o')
+CATEGORIES = ('style', 'beard', 'nose', 'ears', 'accessory', 'outfit', 'breed')
+PREFIX = dict(style='s', beard='b', nose='n', ears='e', accessory='a', outfit='o', breed='k')
 # Outfit 0 is the race's everyday clothes; then one per class, in the catalogue's order.
 CLASSES = ('warrior', 'knight', 'archer', 'ranger', 'assassin', 'mage', 'sorcerer', 'paladin', 'cleric', 'druid')
 # The class of the gnomes. The game numbers it after the others; a model without it keeps its everyday clothes.
@@ -123,6 +123,8 @@ class Model:
         extras = ('headband', 'feather', 'circlet', 'horn')
         hidden = {n for style in self.groups['style'] for n in style if hood or any(k in n for k in hair)}
         hidden.update(n for accessory in self.groups['accessory'] for n in accessory if any(k in n for k in extras))
+        crests = ('_mane_', '_crest') if hood else ('_mane_top', '_mane_crown', '_crest')
+        hidden.update(n for breed in self.groups['breed'] for n in breed if any(k in n for k in crests) and not n.endswith('_chin'))
         return hidden
 
     def count(self, category):
@@ -351,6 +353,8 @@ TOKENS = {
     '{': ('turquoise', 1.0, 'flat'), '}': ('turquoise', 0.60, 'flat'),
     '|': ('wood', 1.24, 'leather'), '/': ('wood', 1.0, 'leather'), '0': ('wood', 0.62, 'leather'),
     'ς': ('stone', 1.24, 'leather'), 'σ': ('stone', 1.0, 'leather'), 'Σ': ('stone', 0.64, 'leather'),
+    # Bare light skin, for the frogs.
+    'φ': ('fur_light', 1.0, 'skin'), 'Φ': ('fur_light', 0.82, 'skin'),
     'ρ': ('pelt', 1.24, 'fur'), 'π': ('pelt', 1.0, 'fur'), 'Π': ('pelt', 0.64, 'fur'),
 }
 
@@ -3790,6 +3794,408 @@ def animal_features(s, paint, female):
         paint[box.part] = Spec(front=front, bands=['F'] + ['f'] * (h + 1) + ['o'], top='f', bottom='o')
 
 
+# The species of the beastfolk -----------------------------------------------------------------------------------------
+# They share the body, the head and all the clothes. Each has its own muzzles, ears, tail and pieces of the head, and a
+# coat: how the fur everybody shares is painted for it. The order is the number saved with the character: add at the end.
+
+BREEDS = ('fox', 'wolf', 'cat', 'tiger', 'lion', 'panther', 'bear', 'boar', 'rabbit', 'raccoon', 'frog')
+# Colours no player chooses, as channels of the coat: ink, white and bare pink. RaceTextures has the same.
+FIXED = {'ink': 10, 'bone': 11, 'flesh': 12}
+
+# The left half of the face, sixteen texels wide by fifteen; the eyes are drawn over rows five to eight.
+BREED_FACES = {
+    'wolf': ('OFFFFFFO', 'OFFFFFOO', 'FFFFFFOO', 'FFffFFFO', 'FfffFFFO', 'FFFFFFFF', 'OFFFFFFF', 'OOFFFFFf', 'fOFFFfff', 'ffFFffff',
+             'fffFffff', 'offfffff', 'ooffffff', 'oofoffff', 'ooooffff'),
+    'cat': ('FOFOFFOF', 'FOFOFFOF', 'FFOFFOFO', 'FFFFFOFO', 'FFFFFFFF', 'OFFFFFFF', 'FFFFFFFF', 'OOFFFFff', 'FFFFFfff', 'OOOFffff',
+            'FFFfffff', 'OOffffff', 'FFffffff', 'oFffffff', 'ooffffff'),
+    'tiger': ('FFkFFkFk', 'FkkFFFkk', 'kFFFFkFk', 'kFFBBFFk', 'FkFBBFFF', 'FFFFFFFF', 'kkFFFFFF', 'FFFFFFFB', 'kkFFFFBB', 'FFFBBBBB',
+              'kkkBBBBB', 'FBBBBBBB', 'kkBkBBBB', 'FBBBBBBB', 'kkBBBBBB'),
+    'lion': ('FFFFFFFO', 'FFFFFFFO', 'FFFFFFFF', 'FFFffFFF', 'FFFffFFF', 'FFFFFFFF', 'OFFFFFFF', 'FFFFFFFf', 'FFFFFfff', 'FFFFffff',
+             'FFFfffff', 'FFffffff', 'offfffff', 'offfffff', 'ooffffff'),
+    'panther': ('OFFFFFFF', 'FFFOFFFF', 'FOFFFFOF', 'FFFFFFFF', 'FFFFFFFF', 'OFFFFFFF', 'OFFFFFFF', 'FFFFFFFO', 'FOFFFFOO', 'FFFFOOOO',
+                'OFFOOOOO', 'FFOOOOOO', 'OFFOOOOO', 'OOFOOOOO', 'OOOOOOOO'),
+    'bear': ('OFFFFFFF', 'FFFFFFFF', 'FFFFFFFF', 'FFFFFFFF', 'FFFFFFFF', 'FFFFFFFO', 'FFFFFFFO', 'OFFFFFFf', 'FFFFFfff', 'FFFFffff',
+             'OFFFffff', 'FFFFffff', 'OFFFFfff', 'OOFFFFff', 'OOOOFFFF'),
+    'boar': ('OFFFFOOO', 'FFFFFOOO', 'FFFFFFOO', 'OOOOFFFO', 'OOOOOFFF', 'FFFFFFFF', 'FFFFFFFF', 'OFFFFFFO', 'OFFFFFOO', 'FFFFFOOO',
+             'OFFFFOOO', 'FOFFFFOO', 'OFFFFFOO', 'OOOFFFFO', 'OOOOOOOO'),
+    'rabbit': ('FFFFFFFF', 'FFFFFFFF', 'FFFFFFFO', 'FFFffFFF', 'FFffffFF', 'FffffffF', 'FffffffF', 'FffffffB', 'FFffffBB', 'FFfFBBBB',
+               'FFFBBBBB', 'fFBBBBBB', 'ffBBBBBB', 'offBBBBB', 'ooffBBBB'),
+    'raccoon': ('FFFFFFFO', 'FFFFFFFO', 'FFFFFFFk', 'FBBBBFFk', 'BBBBBBFk', 'kkkkkkBk', 'kkkkkkkk', 'kkkkkkkB', 'kkkkkkBB', 'BkkkkBBB',
+                'BBkkBBBB', 'FBBBBBBB', 'FFBBBBBB', 'oFFBBBBB', 'ooffffff'),
+    'frog': ('Ssssssss', 'ssssssss', 'ssssssss', 'ssssssss', 'ssssssss', 'Ssssssss', 'ssssssss', 'sssssssS', 'ssssssss', 'ssssssss',
+             'φφφφφφφφ', 'φφφφφφφφ', 'φφφφφφφφ', 'Φφφφφφφφ', 'ΦΦφφφφφφ'),
+}
+
+
+# What frogs choose instead of a beard and a hair style: how their skin is painted, in the colour other species have in
+# their hair, and what grows on their heads. New ones at the end: the choices are saved by number.
+FROG_PATTERNS = ('spots', 'plain', 'blotches', 'stripes', 'bands', 'dart')
+FROG_HEADS = ('smooth', 'crest', 'horns', 'warts', 'sac', 'gills')
+
+
+def frog_skin(pattern, part, face, i, j, w, h, token):
+    """The token of a texel of the frogs' bare skin."""
+    if part in ('mane', 'bib'):  # They wear a scarf where the others have fur.
+        return {'F': 'C', 'O': 'c', 'f': 'D', 'o': 'd'}.get(token, token)
+    if token == 'n':
+        return 'φ'
+    if part == 'head' and face in ('right', 'left'):
+        token = 'f' if j > 9 else 'F'
+    elif part == 'head':
+        token = {'top': 'F', 'back': 'F', 'bottom': 'f'}.get(face, token)
+    light = token in 'fo'
+    plain = {'F': 's', 'O': 'S', 'f': 'φ', 'o': 'Φ'}[token]
+    if light and pattern != 'dart':
+        return plain
+    middle = abs(i - (w - 1) / 2)
+    drawn = {
+        'plain': False,
+        'spots': (i * 7 + j * 5 + (j // 3) * 4) % 23 in (0, 1),
+        'blotches': (i // 3 * 5 + (j + i // 3) // 3 * 3) % 7 in (0, 3) and (i % 3 + (j + i // 3) % 3) != 4,
+        'stripes': (abs(middle - w * .28) < .8 if face in ('top', 'back', 'front') else j % 6 == 1) and part not in ('palm', 'fingers', 'thumb'),
+        'bands': j % 4 < 2 and face not in ('top', 'bottom') if part != 'head' else j % 5 in (2, 3),
+        'dart': (i // 2 + (j // 3) * 2 + (j // 5)) % 5 in (0, 1, 2) and (i + j * 2) % 7 != 0,
+    }[pattern]
+    return ('h' if token in 'Oo' else 'H') if drawn else plain
+
+
+def coat(breed, part, face, i, j, w, h, token):
+    """The token a texel of the shared fur has on {breed}. {token} is the fox's: F and O of its colour, f and o of the light one."""
+    light = token in 'fo'
+    if part == 'head':
+        rows = BREED_FACES[breed]
+        if face == 'front':
+            return rows[j][min(i, w - 1 - i)]
+        if face == 'bottom':
+            return {'tiger': 'B', 'panther': 'O', 'rabbit': 'B', 'raccoon': 'B', 'bear': 'F', 'boar': 'O'}.get(breed, 'f')
+        # Rows of the sides follow the edge of the face, so the cheeks and the masks go round the head.
+        near = {'right': w - 1 - i, 'left': i}.get(face)
+        if face == 'top':
+            i, j = min(i, w - 1 - i), h - 1 - j
+        elif face == 'back':
+            i = min(i, w - 1 - i)
+        if breed == 'tiger':
+            if near is not None and j > 10 and near < 7:
+                return 'k' if j == 12 and near < 5 else 'B'
+            stripes = ('...kkk....kk....', '................', '................', 'kk....kkk.....kk', '................', '................') if near is None \
+                else ('....k....k....k.', '....kk...kk...k.', '.........k....k.')
+            return 'k' if stripes[j % len(stripes)][(i if near is None else near) % 16] == 'k' else 'F'
+        if breed == 'cat':
+            if near is not None:
+                return 'f' if j > 11 and near < 6 else 'O' if j % 3 == 1 and near % 7 != 6 else 'F'
+            return 'O' if i % 3 == 1 else 'F'
+        if breed == 'raccoon':
+            if near is not None:
+                return 'k' if 5 <= j <= 8 and near < 6 else 'B' if (j in (3, 4) or 9 <= j <= 10) and near < 7 else 'F' if (near + j) % 5 else 'O'
+            return 'O' if i % 4 == 3 else 'F'
+        if breed == 'wolf':
+            if near is not None:
+                return 'f' if j > 8 and near < 9 - (j % 2) else 'O' if j < 3 or near > 10 else 'F'
+            return 'O' if i > 3 or j % 4 == 0 else 'F'
+        if breed == 'rabbit':
+            return 'B' if near is not None and j > 9 and near < 5 else 'O' if face == 'back' and i > 5 and j > 9 else 'F'
+        if breed == 'lion':
+            return 'f' if near is not None and j > 10 and near < 6 else 'F'
+        if breed == 'boar':
+            return 'h' if near is None and i > 5 else 'O' if (i * 3 + j) % 7 == 0 else 'F'
+        if breed == 'panther':
+            return 'O' if (i // 2 * 3 + j // 2 * 5) % 7 == 0 else 'F'
+        return 'O' if (i * 7 + j * 5) % 19 == 0 else 'F'
+    paws = part in ('palm', 'fingers', 'thumb', 'toe')
+    lower = paws or part.endswith(('_6_9', '_6_13'))
+    middle = abs(i - (w - 1) / 2) < w / 4
+    if breed == 'wolf':
+        return 'O' if face == 'back' and middle and not lower else token
+    if breed == 'cat':
+        if light:
+            return token
+        return 'O' if not paws and face not in ('top', 'bottom') and j % 3 == 1 else 'F'
+    if breed == 'tiger':
+        if light:
+            return 'B'
+        if paws:
+            return 'O' if token == 'O' else 'F'
+        row = ('kk.k', '....', '.kkk', '....', 'k..k')[(j + (face in ('left', 'back')) * 2) % 5]
+        return 'k' if face not in ('top', 'bottom') and row[i % 4] == 'k' else 'F'
+    if breed == 'lion':
+        return 'F' if token == 'O' and not paws else token
+    if breed == 'panther':
+        return 'O' if light or (i // 2 * 3 + j // 2 * 5) % 7 == 0 else 'F'
+    if breed == 'bear':
+        return 'F' if light else token
+    if breed == 'boar':
+        return 'h' if face == 'back' and middle and not lower else 'O' if light or lower and token == 'O' else 'F'
+    if breed == 'rabbit':
+        return 'B' if light or part == 'toe' else 'F'
+    if breed == 'raccoon':
+        return 'k' if lower else 'O' if token == 'O' else token
+    return token
+
+
+def coat_mask(model, breed, pattern='spots'):
+    """What the coat of {breed} ({pattern}: that of the frogs) changes of the mask: red the channel and green the brightness times 128, nothing elsewhere."""
+    custom = custom_keys('beastfolk')
+    out = Image.new('RGBA', (TW, model.th), (0, 0, 0, 0))
+    px = out.load()
+    seed = zlib.crc32((model.key + breed).encode()) & 0xffff
+    rng = random.Random(seed)
+    done = set()
+    own = {name for category in ('breed', 'nose', 'ears', 'style') for names in model.groups[category] for name in names}
+    if breed == 'frog':
+        own -= set(model.groups['breed'][BREEDS.index('frog')])  # The skin of its jaw goes on with the rest.
+    for bone in model.bones:
+        if bone.name in own:
+            continue  # They are of a species already.
+        for box in bone.boxes:
+            if (box.u, box.v) in done:
+                continue
+            done.add((box.u, box.v))
+            for name, u, v, fw, fh in faces_of(box):
+                rows = model.paint[box.part].face(name, fw, fh)
+                for j in range(fh):
+                    for i in range(fw):
+                        if breed == 'frog' and rows[j][i] in 'FfOon':
+                            token = frog_skin(pattern, box.part, name, i, j, fw, fh, rows[j][i])
+                            if box.part == 'head' and name == 'front' and token not in 'Hh':
+                                token = BREED_FACES['frog'][j][min(i, fw - 1 - i)]
+                        elif rows[j][i] in 'FfOo':
+                            token = coat(breed, box.part, name, i, j, fw, fh, rows[j][i])
+                        else:
+                            continue
+                        key, f = texel(token, strand_noise(seed, i), i / max(1, fw - 1), j / max(1, fh - 1), name, rng)
+                        px[u + i, v + j] = (custom[key] if key in custom else FIXED[key], max(0, min(255, round(f * 128))), 0, 255)
+    return out
+
+
+def breed_library(s, paint, female):
+    """The muzzles, ears, tails and heads of the species, after the fox's own."""
+    hw, hh, hd = s['head']
+    kinds = s['breeds'] = {'fox': (list(range(len(s['groups']['nose']))), list(range(len(s['groups']['ears']))))}
+    by = {b.name: b for b in s['bones']}
+
+    # The tail keeps its two joints, without boxes of their own, for whatever hangs from them.
+    fox_tail, fox_brush = by['tail'].boxes, by['brush'].boxes
+    by['tail'].boxes, by['brush'].boxes = [], []
+    ruffs = [by['ruff_right'], by['ruff_left']]
+    for ruff in ruffs:
+        s['bones'].remove(ruff)
+    group(s, 'breed', lambda: add(s, *ruffs), lambda: add(s, Bone('tail_base', (0, 0, 0), fox_tail, parent='tail'),
+                                                          Bone('tail_brush', (0, 0, 0), fox_brush, parent='brush')))
+
+    def snout(w, h, d, front, *, y=-2.83, tip=(2, 1), pink=False, back='F', teeth=False, tusks=0):
+        """A muzzle with a nose on its end. {front} is its face, three texels larger than the box each way."""
+        def make():
+            p = 'n%d_' % len(s['groups']['nose'])
+            assert len(front) == h + 3 and {len(row) for row in front} == {w + 3}, front
+            side = [back * 2 + front[k][0] * (d + 1) for k in range(h + 3)]
+            paint[p + 'snout'] = Spec(front=list(front), side=side, back='F', bottom=front[-1][len(front[0]) // 2],
+                                      top=[back * (w + 3)] * (d + 1) + [front[0]] * 2)
+            paint[p + 'tip'] = Spec(bands=['&' if pink else 'k'], top='&' if pink else '6', bottom='%' if pink else 'k')
+            boxes = [detailed_box(-w / 2, 0, -d, w, h, d, p + 'snout', 3)]
+            if tip:
+                boxes.append(detailed_box(-tip[0] / 2, -.25, -d - .4, tip[0], tip[1], 1, p + 'tip', 1))
+            add(s, Bone('muzzle', (0, y, -hd / 2), boxes, parent='head'))
+            if teeth:
+                paint[p + 'teeth'] = Spec(bands=['t', 'B'], front=['t8t', 't8t'], top='t', bottom='B')
+                add(s, Bone('teeth', (0, h - .2, -d + .2), [Box(-1.5, 0, -.5, 3, 2, 1, p + 'teeth', -.3)], parent='muzzle'))
+            if tusks:
+                paint[p + 'tusk'] = Spec(bands=['t', 't', 'B'], top='t', bottom='#')
+                for side_, sign in SIDES:
+                    add(s, Bone('tusk_' + side_, (sign * (w / 2 + .1), h - .6, -d + 1.6), [Box(-.5, -tusks, -.5, 1, tusks, 1, p + 'tusk')],
+                                deg(12, 0, sign * 20), 'muzzle'))
+        return make
+
+    def ear(boxes, x, rotation, *, y=0, z=.4):
+        """A pair of ears of {boxes}: (x, y, z, w, h, d, rows of the inner side, token behind) for the left one."""
+        def make():
+            p = 'e%d_' % len(s['groups']['ears'])
+            for side_, sign in SIDES:
+                parts = []
+                for k, (bx, bout, bz, w, h, d, front, behind) in enumerate(boxes):
+                    part = '%s%d_%s' % (p, k, side_)
+                    rows = list(front) if sign > 0 else [row[::-1] for row in front]
+                    paint[part] = Spec(front=rows, bands=[behind], top=behind, bottom=behind)
+                    parts.append(Box(bx if sign > 0 else -bx - w, bout, bz, w, h, d, part))
+                rx, ry, rz = rotation
+                add(s, Bone('ear_' + side_, (sign * (hw / 2 - x), -hh + y, z), parts, deg(rx, sign * ry, sign * rz), 'head'))
+        return make
+
+    def cheeks(token, tip, size=4, turn=23):
+        def make():
+            for side_, sign in SIDES:
+                part = 'k%d_ruff_%s' % (len(s['groups']['breed']), side_)
+                front = [token * 2] + [token + tip] * (size - 2) + ['.' + tip]
+                paint[part] = Spec(front=front if sign < 0 else [row[::-1] for row in front], side=[token * 3] * (size - 1) + [tip * 3],
+                                   back=[token * 2] * size, top=token, bottom=tip)
+                add(s, Bone('ruff_' + side_, (sign * 3.4, -3.9, -1.9), [Box(-1, 0, -1.5, 2, size, 3, part)], deg(14, sign * -6, -sign * turn), 'head'))
+        return make
+
+    def whiskers(token='f', y=-1.7, z=-1.2):
+        def make():
+            part = 'k%d_whisker' % len(s['groups']['breed'])
+            paint[part] = Spec(bands=[token], top=token, bottom=token)
+            for side_, sign in SIDES:
+                for name, up, tilt in (('whisker_', 0, -9), ('bristle_', .55, 11)):
+                    add(s, Bone(name + side_, (sign * 2, y + up, -hd / 2 + z), [Box(0 if sign > 0 else -4, -.5, -.5, 4, 1, 1, part, -.43)],
+                                deg(0, -sign * 24, sign * tilt), 'head'))
+        return make
+
+    def tail_of(base, end, *, tip=None):
+        """{base} and {end}: thickness, length, bands along the tail and how much thinner. {tip}: a tuft on the end."""
+        def make():
+            n = len(s['groups']['breed'])
+            for name, parent, piece in (('tail', 'tail', base), ('brush', 'brush', end)):
+                if not piece:
+                    continue
+                size, length, rings, thin = piece
+                part = 'k%d_%s' % (n, name)
+                rows = (rings * length)[:length]
+                paint[part] = Spec(top=[c * size for c in reversed(rows)], bottom=[c * size for c in rows], right=[rows[::-1]] * size, left=[rows] * size,
+                                   front=rows[0], back=rows[-1])
+                boxes = [Box(-size / 2, -size / 2, 0, size, size, length, part, -thin)]
+                if tip and name == 'brush':
+                    token, big, far = tip
+                    paint['k%d_tuft' % n] = Spec(bands=[token], top=token, bottom=token)
+                    boxes.append(Box(-big / 2, -big / 2, length - 1, big, big, far, 'k%d_tuft' % n))
+                add(s, Bone('tail_' + ('base' if name == 'tail' else name), (0, 0, 0), boxes, parent=parent))
+        return make
+
+    def piece(name, box, spec, pivot=(0, 0, 0), rotation=(0, 0, 0)):
+        def make():
+            part = 'k%d_%s' % (len(s['groups']['breed']), name)
+            paint[part] = spec
+            add(s, Bone(name, pivot, [Box(*box, part)], deg(*rotation), 'head'))
+        return make
+
+    def breed(name, noses, ears, *pieces, shared=()):
+        first = len(s['groups']['nose'])
+        for make in noses:
+            group(s, 'nose', *([make] if make else []))
+        chosen = [group(s, 'ears', make) for make in ears] + list(shared)
+        kinds[name] = (list(range(first, first + len(noses))), chosen)
+        group(s, 'breed', *pieces)
+
+    pointed, rounded, tall, floppy = range(4)
+    breed('wolf', [snout(4, 3, 4, ['FOOOOOF', 'FFfOfFF', 'fffffff', 'fffkfff', 'ffmkmff', 'offffoo'], back='O'),
+                   snout(4, 3, 5, ['FOOOOOF', 'FffOffF', 'fofkfof', 'ffmkmff', 'fBfffBf', 'offfffo'], back='O'),
+                   snout(3, 3, 4, ['OOOOOO', 'FfOOfF', 'ffffff', 'ffkkff', 'fmffmf', 'offffo'], back='O')],
+          [ear([(-1.5, -2.6, -1, 3, 3, 2, ['OrO', 'FrF', 'FrF'], 'O'), (-1, -3.6, -.6, 2, 1, 1, ['OO'], 'O'), (-.5, -4.3, -.5, 1, 1, 1, ['O'], 'O')], 1.4, (-6, -14, 15)),
+           ear([(-1.5, -2.6, -1, 3, 3, 2, ['OrO', 'FrF', 'FrF'], 'O'), (-1.6, -3.4, -.6, 1, 1, 1, ['O'], 'O')], 1.2, (-2, -22, 30))],
+          cheeks('F', 'f', 5, 26), tail_of((3, 4, 'FFOO', 0), (4, 6, 'FFOFOO', 0), tip=('O', 2, 3)), shared=(tall,))
+    breed('cat', [snout(3, 2, 1, ['FFffFF', 'ffffff', 'ffkkff', 'fkffkf', 'offffo'], pink=True, tip=(1, 1)),
+                  snout(4, 2, 1, ['FfffffF', 'fffffff', 'fofkfof', 'fkkfkkf', 'offfffo'], tip=(1, 1))],
+          [ear([(-1.5, -2, -.5, 3, 2, 1, ['FrF', 'rrr'], 'F'), (-1, -3, -.5, 2, 1, 1, ['FF'], 'O'), (-.5, -4, -.5, 1, 1, 1, ['O'], 'O')], 1.5, (-8, -18, 17)),
+           ear([(-1.5, -2, -.5, 3, 2, 1, ['FrF', 'rrr'], 'F'), (-1, -3, -.5, 2, 1, 1, ['FF'], 'O'), (-.5, -4, -.5, 1, 1, 1, ['O'], 'O')], .9, (4, -30, 48), y=.7)],
+          whiskers(), tail_of((2, 4, 'FFOF', 0), (2, 9, 'OFFOFFOFO', .2)), shared=(pointed,))
+    great = [snout(5, 3, 2, ['FFFFFFFF', 'ffffffff', 'foffffof', 'ffokkoff', 'fkkffkkf', 'offffffo'], tip=(3, 1)),
+             snout(5, 3, 3, ['FFFFFFFF', 'ffffffff', 'fofkkfof', 'ffmkkmff', 'fBmmmmBf', 'offffffo'], tip=(3, 1))]
+    white = [snout(5, 3, 2, ['FFFFFFFF', 'BBBBBBBB', 'BkBBBBkB', 'BBBkkBBB', 'BkkBBkkB', 'BBBBBBBB'], tip=(3, 1), pink=True),
+             snout(5, 3, 3, ['FFFFFFFF', 'BBBBBBBB', 'BkBkkBkB', 'BBmkkmBB', 'BtmmmmtB', 'BBBBBBBB'], tip=(3, 1))]
+    dark = [snout(5, 3, 2, ['FFFFFFFF', 'OFFFFFFO', 'OkFFFFkO', 'OOFkkFOO', 'OkkOOkkO', 'OOOOOOOO'], tip=(3, 1)),
+            snout(5, 3, 3, ['FFFFFFFF', 'OFFFFFFO', 'OkFkkFkO', 'OOmkkmOO', 'OtmmmmtO', 'OOOOOOOO'], tip=(3, 1))]
+
+    def round_ear(inner, behind, size=3):
+        return ear([(-size / 2, -size + .5, -.5, size, size, 1, ['.' + behind * (size - 2) + '.'] + [behind + inner * (size - 2) + behind] * (size - 1), behind)],
+                   1.1, (-4, -14, 26))
+
+    breed('tiger', white, [round_ear('B', 'k'), round_ear('r', 'k', 4)], cheeks('B', 'k', 4, 19), whiskers('B'),
+          tail_of((2, 4, 'FkFF', -.2), (2, 9, 'kFFkFFkkk', 0)))
+    if female:
+        manes = [piece('mane_chin', (-3, 0, -2, 6, 2, 4), Spec(bands=['f', 'o'], top='f', bottom='o'), (0, -.6, -.4)), cheeks('F', 'H', 4, 26)]
+    else:
+        def locks(w, h, d):
+            # Strands of uneven length, darker towards their ends.
+            tones, rnd = 'yHHhHhhb', random.Random(w * 100 + h * 10 + d)
+
+            def side(width):
+                ends = [rnd.choice((0, 1, 1, 2)) for _ in range(width)]
+                lifts = [rnd.choice((0, 0, 1)) for _ in range(width)]
+                return [''.join('.' if j >= h - ends[i] else tones[min(7, j * 7 // max(1, h - 1) + lifts[i])] for i in range(width)) for j in range(h)]
+            return Spec(front=side(w), back=side(w), side=side(d), top='H', bottom='.')
+
+        manes = [piece('mane_top', (-4, -1, -1, 8, 2, 3), Spec(bands=['y', 'H'], top='H', bottom='h'), (0, -hh, 1.2), (-6, 0, 0)),
+                 piece('mane_crown', (-2, -1, -1, 4, 2, 2), Spec(bands=['y', 'H'], top='y', bottom='h'), (0, -hh + .3, -2.4), (16, 0, 0)),
+                 piece('mane_right', (-1.4, 0, -1.5, 2, 9, 5), locks(2, 9, 5), (-hw / 2 - .1, -hh + .6, -.6), (0, -8, 13)),
+                 piece('mane_left', (-.6, 0, -1.5, 2, 9, 5), locks(2, 9, 5), (hw / 2 + .1, -hh + .6, -.6), (0, 8, -13)),
+                 piece('mane_back', (-4, 0, -1, 8, 10, 2), locks(8, 10, 2), (0, -hh - .6, hd / 2 + .2), (9, 0, 0)),
+                 piece('mane_nape', (-5, 0, -1, 10, 6, 3), locks(10, 6, 3), (0, -3.4, hd / 2 - .8), (14, 0, 0)),
+                 piece('mane_chin', (-3, 0, -2, 6, 4, 3), locks(6, 4, 3), (0, -.8, -.9), (-8, 0, 0))]
+    breed('lion', great, [round_ear('r', 'F', 4), round_ear('f', 'O', 4)], *manes, whiskers(), tail_of((2, 4, 'F', 0), (1, 8, 'F', -.1), tip=('h', 3, 4)))
+    breed('panther', dark, [round_ear('O', 'F'), round_ear('r', 'O', 4)], whiskers('o'), tail_of((2, 4, 'F', 0), (2, 10, 'FFFFFFFFOO', .15)))
+    breed('bear', [snout(4, 3, 3, ['FFFFFFF', 'fffffff', 'fffkfff', 'fffkfff', 'fmmmmmf', 'offfffo'], y=-3.1, tip=(3, 2)),
+                   snout(5, 3, 3, ['FFFFFFFF', 'ffffffff', 'fffkkfff', 'ffmkkmff', 'fmttttmf', 'offffffo'], y=-3.1, tip=(3, 2))],
+          [ear([(-1.5, -2, -.5, 3, 3, 1, ['.F.', 'FfF', 'FfF'], 'F')], .9, (0, -10, 22), y=.2),
+           ear([(-2, -3, -.5, 4, 4, 1, ['.FF.', 'FffF', 'FffF', 'FFFF'], 'F')], .9, (0, -10, 26), y=.6)],
+          cheeks('F', 'O', 4, 17), piece('nape', (-3, 0, 0, 6, 4, 2), Spec(bands=['F', 'O', 'F', 'O'], top='F', bottom='O'), (0, -3.6, hd / 2 - .4), (8, 0, 0)),
+          tail_of((3, 2, 'F', 0), None))
+    boar_front = ['OOOOOOO', 'FOOOOOF', 'FFOOOFF', 'FFFOFFF', 'OFFFFFO', 'OOOOOOO']
+
+    def boar(tusk, length):
+        body = snout(4, 3, length, boar_front, y=-3, tip=None, back='O', tusks=tusk)
+
+        def make():
+            body()
+            p = 'n%d_' % len(s['groups']['nose'])
+            paint[p + 'disc'] = Spec(front=['&&&&&', '&k&k&', '&k&k&', '%%%%%'], bands=['%'], top='&', bottom='%')
+            add(s, Bone('disc', (0, .1, -length - .5), [Box(-2.5, -.5, 0, 5, 4, 1, p + 'disc', -.15)], parent='muzzle'))
+        return make
+
+    bristles = Spec(bands=['y', 'H', 'h'], side=['yHyHyHHy', 'HyHhHyHh', 'hHhhhHhh'], top='H', bottom='h')
+    breed('boar', [boar(2, 4), boar(3, 4), boar(0, 5)],
+          [ear([(-1, -3, -.5, 3, 3, 1, ['.FO', 'FrO', 'FrF'], 'O'), (0, -4, -.5, 1, 1, 1, ['O'], 'O')], 1.2, (6, -20, 42), y=.5)],
+          piece('crest', (-1, -2.4, -4, 2, 3, 8), bristles, (0, -hh, 0), (-5, 0, 0)), cheeks('F', 'O', 4, 18),
+          tail_of((1, 4, 'F', 0), (1, 3, 'F', 0), tip=('h', 2, 2)), shared=(floppy,))
+    lop = [(-1.5, 0, -1, 3, 8, 1, ['FFF'] + ['FrF'] * 5 + ['FFF', '.F.'], 'F')]
+    breed('rabbit', [snout(3, 2, 1, ['FffffF', 'BBffBB', 'BBBBBB', 'BkBBkB', 'BBBBBB'], pink=True, tip=(1, 1), teeth=True),
+                     snout(4, 2, 1, ['FfffffF', 'BBfffBB', 'BBBBBBB', 'BkBBBkB', 'BBBBBBB'], tip=(1, 1), teeth=True)],
+          [ear([(-1.5, -8, -.5, 3, 8, 1, ['.F.', 'FFF', 'FrF', 'FrF', 'FrF', 'FrF', 'FrF', 'FFF'], 'F')], 2, (-7, -10, 9)),
+           ear([(-1.5, -4, -.5, 3, 4, 1, ['FrF'] * 4, 'F'), (-1.5, -7, -1.5, 3, 4, 1, ['.F.', 'FFF', 'FFF', 'FFF'], 'O')], 2, (-7, -10, 14)),
+           ear(lop, .3, (0, 0, -9), y=.3, z=.8)],
+          whiskers('B', z=-.4), tail_of((4, 3, 'B', .1), None))
+    breed('raccoon', [snout(3, 2, 3, ['BkkkkB', 'BBkkBB', 'BBBBBB', 'BBkkBB', 'BBBBBB'], back='k'),
+                      snout(3, 2, 2, ['BFkkFB', 'BBBBBB', 'BBBBBB', 'BkBBkB', 'BBBBBB'], back='F')],
+          [ear([(-1.5, -2, -.5, 3, 3, 1, ['FBF', 'BkB', 'BkB'], 'F')], 1.2, (-4, -12, 20)),
+           ear([(-1.5, -2, -.5, 3, 3, 1, ['kBk', 'BFB', 'BFB'], 'k'), (-.5, -3, -.5, 1, 1, 1, ['k'], 'k')], 1.2, (-4, -12, 20))],
+          cheeks('B', 'F', 4, 27), whiskers('B'), tail_of((3, 4, 'FkkF', 0), (4, 7, 'FkkFFkk', 0), tip=('k', 2, 2)))
+
+    def bulge(size, x, y, front=None):
+        """Eyes on top of the head, with the colour the player chooses and a lying pupil."""
+        front = front or {3: ['sss', 'EPE', 'GPG'], 4: ['ssss', 'EGGE', 'PPPP', 'eEEe']}[size]
+        return ear([(-size / 2, -size + 1, -size / 2, size, size, size, front, 's')], x, (0, 0, 0), y=y, z=(size - hd) / 2 - .3)
+
+    wide = Spec(front=['O' * 10, 'f' * 10, 'offffffffo'], side=['O' * 7, 'f' * 7, 'o' * 7], back=['F' * 10, 'f' * 10, 'o' * 10], top='F', bottom='f')
+    chin = Spec(bands=['f', 'f', 'o'], top='f', bottom='o')
+    breed('frog', [None, snout(4, 1, 1, ['sssssss', 'sksssks', 'sssssss', 'SSSSSSS'], y=-3.9, tip=None, back='s')],
+          [bulge(3, 1, -.7), bulge(4, 1.4, .2), bulge(3, 1, -.4, ['sss', 'SSS', 'EPE'])],
+          piece('jaw', (-5, 0, -4, 10, 3, 7), wide, (0, -3, -.3)), piece('throat', (-3, 0, -3, 6, 2, 4), chin, (0, -.7, -.5)))
+    assert tuple(kinds) == BREEDS
+
+    # What grows on the heads of the frogs, after the hair styles of the others.
+    def bump(name, x, y, z, w, h, d, spec, rotation=(0, 0, 0), grow=0.0, at=(0, 0, 0)):
+        def make():
+            paint['frog_' + name.rstrip('0123456789')] = spec
+            add(s, Bone(name, at, [Box(x, y, z, w, h, d, 'frog_' + name.rstrip('0123456789'), grow)], deg(*rotation), 'head'))
+        return make
+
+    fin = Spec(side=['..HH....', '.HyHH.H.', 'HyHHyHHH', 'HhHhHhHh'], front=['.', '.', 'H', 'h'], back=['.', '.', 'y', 'H'], top='.', bottom='h')
+    horn = Spec(bands=['H', 's'], top='H', bottom='s')
+    wart = Spec(bands=['S'], top=';', bottom='S')
+    frond = Spec(front=['HHHh'], back=['hHHH'], top=['HHHh'], bottom='h', side='H')
+    heads = {
+        'smooth': (), 'crest': (bump('crest', -.5, -4, -3.5, 1, 4, 8, fin, at=(0, -hh, 0)),),
+        'horns': tuple(bump('horn%d' % k, -.5, -2, -.5, 1, 2, 1, horn, (0, 0, sign * 16), at=(sign * (hw / 2 - 1), -hh - 2.4, -1.4))
+                       for k, (_, sign) in enumerate(SIDES)),
+        'warts': tuple(bump('wart%d' % k, x - .5, y - .5, z - .5, 1, 1, 1, wart, grow=-.12)
+                       for k, (x, y, z) in enumerate([(-1.6, -hh, 1.4), (.9, -hh, .2), (2.4, -hh, 2.2), (-.4, -hh, 3), (-4, -5.2, .6), (-4, -4.2, 2.3),
+                                                      (4, -5.4, 1.6), (4, -4.4, -.8), (.6, -5.6, -3.5), (-2, -5, -3.5)])),
+        'sac': (bump('sac', -3, 0, -4, 6, 4, 4, Spec(bands=['φ', 'φ', 'φ', 'Φ'], top='φ', bottom='Φ'), at=(0, -1.1, -1.4), grow=.1),),
+        'gills': tuple(bump('gill%d' % (k * 3 + n), 0 if sign > 0 else -4, -.5, -.5, 4, 1, 1, frond, (0, -sign * 34, sign * tilt), at=(sign * 3.7, y, 1.6))
+                       for k, (_, sign) in enumerate(SIDES) for n, (y, tilt) in enumerate([(-5.6, -36), (-4.4, -10), (-3.2, 16)])),
+    }
+    assert tuple(heads) == FROG_HEADS
+    kinds['frog'] += ([group(s, 'style', *pieces) for pieces in heads.values()],)
+
+
 def finish_portrait(s, paint, race, sex, face):
     if race == 'dwarf' and sex == 'female':
         return  # The reference portrait already has a high-resolution head, nose and ears.
@@ -3802,6 +4208,7 @@ def finish_portrait(s, paint, race, sex, face):
     portrait_ears(s, paint, race)
     if race == 'beastfolk':
         animal_features(s, paint, female)
+        breed_library(s, paint, female)
     else:
         portrait_noses(s, paint, race, female)
     if race == 'orc':
@@ -4876,21 +5283,25 @@ def face_rect(model):
     return box.u + box.d, box.v + box.d, box.w, box.h
 
 
-def compose(model, base, mask, atlas, atlas_mask, look):
+def compose(model, base, mask, atlas, atlas_mask, look, coat=None):
     """What the game draws: the base with the chosen stamps on the face, then the chosen colours over the mask."""
     out, m = base.copy(), mask.copy()
+    if coat:
+        m.alpha_composite(coat)
     o, mm = out.load(), m.load()
     a, am = atlas.load(), atlas_mask.load()
     fu, fv, fw, fh = face_rect(model)
     for k, kind in enumerate(FACE_KINDS):
         n = look[kind] % model.face.count(kind)
+        if kind in ('eyes', 'brows') and model.names['breed'][look.get('breed', 0)] == 'frog':
+            continue  # Their eyes are on top of the head.
         for j in range(fh):
             for i in range(fw):
                 texel = a[n * fw + i, k * fh + j]
                 if texel[3]:
                     o[fu + i, fv + j] = texel
                     mm[fu + i, fv + j] = am[n * fw + i, k * fh + j]
-    colours = channel_colours(look)
+    colours = channel_colours(look) | {channel: hexc(DEFAULTS[key]) for key, channel in FIXED.items()}
     for y in range(model.th):
         for x in range(TW):
             channel, factor, _, alpha = mm[x, y]
@@ -5089,7 +5500,7 @@ def java(models, looks):
     w('public final class RaceModelLayers {')
     w('    private RaceModelLayers() {}')
     w('')
-    w('    /** The groups of bones, in the order of {@link #GROUPS}: hair style, beard, nose, ears, accessory, outfit. */')
+    w('    /** The groups of bones, in the order of {@link #GROUPS}: hair style, beard, nose, ears, accessory, outfit, species. */')
     w('    public static final String[] CATEGORIES = %s;' % jstrings(CATEGORIES))
     w('    public static final int BALD_STYLE = %d;' % HAIR_STYLES.index('bald'))
     w('')
@@ -5180,6 +5591,16 @@ def java(models, looks):
     w(',\n'.join('            Map.entry("%s", new String[]{%s})' % (
         m.key, ', '.join('"%s"' % bone_path(m, n) for c in CATEGORIES for names in m.groups[c] for n in names)) for m in models) + ');')
     w('    }')
+    w('')
+    w('    /** The species of the beastfolk, in the order they are saved, and which muzzles and ears of the model each may choose. */')
+    w('    public static final String[] BREEDS = %s;' % jstrings(BREEDS))
+    breeds = next(m for m in models if m.breeds).breeds
+    w('    /** What the frogs choose instead of a hair style, among those of the model, and instead of a beard: how their skin is painted. */')
+    w('    public static final int[] FROG_HEADS = {%s};' % ', '.join(str(n) for n in breeds['frog'][2]))
+    w('    public static final String[] FROG_PATTERNS = %s;' % jstrings(FROG_PATTERNS))
+    for at, name in enumerate(('NOSES', 'EARS')):
+        assert all(m.breeds in ({}, breeds) for m in models)
+        w('    public static final int[][] BREED_%s = {%s};' % (name, ', '.join('{%s}' % ', '.join(str(n) for n in breeds[b][at]) for b in BREEDS)))
     w('')
     w('    public static LayerDefinition create(String key) {')
     w('        return switch (key) {')
@@ -5385,12 +5806,13 @@ def build(race, sex):
     accessory_library(s, paint, face)
     model = Model('%s_%s' % (race, sex), s, paint, face)
     model.names = {
-        'style': list(HAIR_STYLES),
+        'style': list(HAIR_STYLES) + (['frog_' + name for name in FROG_HEADS] if race == 'beastfolk' else []),
         'beard': s.get('beard_names', ['none']),
         'nose': [str(n) for n in range(model.count('nose'))],
         'ears': [str(n) for n in range(model.count('ears'))],
         'accessory': list(ACCESSORIES),
         'outfit': list(outfit_names(race)),
+        'breed': list(BREEDS) if race == 'beastfolk' else ['none'],
     }
     names = [b.name for b in model.bones]
     assert len(names) == len(set(names)), (model.key, sorted(n for n in names if names.count(n) > 1))
@@ -5398,6 +5820,7 @@ def build(race, sex):
         assert len(model.names[category]) == model.count(category), (model.key, category)
     missing = {box.part for bone in model.bones for box in bone.boxes} - set(paint)
     assert not missing, (model.key, missing)
+    model.breeds = s.get('breeds', {})
     pack(model)
     return model
 
@@ -5413,6 +5836,10 @@ def textures(race, sex):
     mask.save(os.path.join(TEXTURES, model.key + '_mask.png'))
     atlas.save(os.path.join(TEXTURES, model.key + '_face.png'))
     atlas_mask.save(os.path.join(TEXTURES, model.key + '_face_mask.png'))
+    for breed in list(model.breeds)[1:-1]:
+        coat_mask(model, breed).save(os.path.join(TEXTURES, '%s_coat_%s.png' % (model.key, breed)))
+    for pattern in FROG_PATTERNS if model.breeds else ():
+        coat_mask(model, 'frog', pattern).save(os.path.join(TEXTURES, '%s_coat_frog_%s.png' % (model.key, pattern)))
     skin = compose(model, base, mask, atlas, atlas_mask, look)
     with open(os.path.join(ART, model.key + '.bbmodel'), 'w') as f:
         json.dump(bbmodel(model, [skin], look), f, indent=1)
@@ -5445,7 +5872,9 @@ def previews(race):
             if sex == 'female' and category != 'style' and race != 'dwarf':
                 continue
             row = []
-            for n in range(model.count(category)):
+            # The other species have a sheet of their own.
+            own = len(HAIR_STYLES) if category == 'style' else model.count(category)
+            for n in model.breeds['fox'][category == 'ears'] if model.breeds and category in ('nose', 'ears') else range(own):
                 v = dict(look, colours=dict(look['colours']))
                 v[category] = n
                 if category != 'style':
@@ -5479,9 +5908,55 @@ def previews(race):
                     skin = compose(model, *images, v)
                     row.append(render(model, skin, 0, scale=6, pitch=0, head_only=True, hidden=model.hidden(v)))
                 heads.append(row)
+    if race == 'beastfolk':
+        breed_previews()
     sheet(rows).save(os.path.join(ART, 'previews', race + '.png'))
     sheet(heads).save(os.path.join(ART, 'previews', race + '_heads.png'))
     return race
+
+
+def breed_look(model, sex, breed, noses=0, ears=0):
+    """The first look of a species of the beastfolk, as Looks and RaceTextures make it in the game."""
+    look = default_look(model, 'beastfolk', sex)
+    own = APPEARANCE['races']['beastfolk']['breeds'].get(breed, {})
+    look['colours'].update({name: hexc(own[name][0]) for name in ('skin', 'hair') if name in own})
+    look.update(breed=BREEDS.index(breed), nose=model.breeds[breed][0][noses], ears=model.breeds[breed][1][ears])
+    if breed == 'frog':
+        look.update(style=model.breeds[breed][2][0], beard=0)
+    return look
+
+
+def breed_previews():
+    """A sheet with every species: its muzzles and ears, and the whole figure from the front and from behind, of both sexes."""
+    rows = []
+    for breed in BREEDS:
+        row = []
+        for sex in ('male', 'female'):
+            model = build('beastfolk', sex)
+            custom, first = custom_keys('beastfolk'), default_look(model, 'beastfolk', sex)
+            colours = look_palette('beastfolk', sex, first)
+            images = paint(model, colours, zlib.crc32(model.key.encode()) & 0xffff, custom) + face_atlas(model, colours, custom)
+            coat = coat_mask(model, breed) if breed != 'fox' else None
+            noses, ears = model.breeds[breed][:2]
+            for n in range(max(len(noses), len(ears)) if sex == 'male' else 1):
+                look = breed_look(model, sex, breed, n % len(noses), n % len(ears))
+                row.append(render(model, compose(model, *images, look, coat), 35, scale=6, head_only=True, hidden=model.hidden(look)))
+            look = breed_look(model, sex, breed)
+            for yaw in (30, 200):
+                row.append(render(model, compose(model, *images, look, coat), yaw, scale=5, hidden=model.hidden(look)))
+        rows.append(row)
+    for sex, yaw in (('male', 35), ('female', 200)):
+        model, custom = build('beastfolk', sex), custom_keys('beastfolk')
+        colours = look_palette('beastfolk', sex, default_look(model, 'beastfolk', sex))
+        images = paint(model, colours, zlib.crc32(model.key.encode()) & 0xffff, custom) + face_atlas(model, colours, custom)
+        row = []
+        for n, (head, pattern) in enumerate(zip(model.breeds['frog'][2], FROG_PATTERNS)):
+            look = dict(breed_look(model, sex, 'frog', n % 2, n % 3), style=head)
+            own = APPEARANCE['races']['beastfolk']['breeds']['frog']
+            look['colours'].update(skin=hexc(own['skin'][n]), hair=hexc(own['hair'][n]))
+            row.append(render(model, compose(model, *images, look, coat_mask(model, 'frog', pattern)), yaw, scale=5, hidden=model.hidden(look)))
+        rows.append(row)
+    sheet(rows).save(os.path.join(ART, 'previews', 'beastfolk_breeds.png'))
 
 
 def main(only=None):

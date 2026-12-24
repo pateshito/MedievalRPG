@@ -56,6 +56,7 @@ public final class ProgressionService {
                 pendingScale.put(player, scale);
             }
         });
+        rpg.medievalrpg.player.character.BreedGifts.apply(player);
         player.getData(ModAttachments.PLAYER_PROFILE).progression().ifPresentOrElse(state -> {
             applyAttributes(player, state);
             synchronize(player, state);

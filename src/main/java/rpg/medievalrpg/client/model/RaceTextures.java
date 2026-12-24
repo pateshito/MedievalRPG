@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.slf4j.Logger;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.player.character.Breed;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
 import java.io.IOException;
@@ -25,18 +26,26 @@ import java.util.UUID;
  * Paints the race models' skins from a look. Each model comes with a base texture and a mask, and a sheet of face
  * stamps with its own mask ({@code tools/race_models.py} writes them): the chosen marks, brows, eyes and mouth are
  * copied onto the head's front, then every texel whose colour the player chooses (its channel in the mask's red, its
- * brightness times 128 in green) is painted in the chosen colour. The skin is made once per look and kept while used.
+ * brightness times 128 in green) is painted in the chosen colour. A species of the beastfolk has a coat too: a mask with
+ * only the fur it paints otherwise. The skin is made once per look and kept while used.
  */
 public final class RaceTextures {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String OPTIONS = "/assets/medievalrpg/race_appearance.json";
     private static final int CREAM = 0xF2E6CC;
 
+    /** Colours nobody chooses, as FIXED in tools/race_models.py: ink, bone and bare flesh, after the channels of the look. */
+    private static final int INK = 0x1B1512, BONE = 0xE7DFC4, FLESH = 0xC48C84;
+    private static final int CHOSEN = 10;
+
     private static Map<String, int[][]> raceColours;
+    /** The coats and manes of each species, null where it has those of its race. */
+    private static Map<Breed, int[][]> breedColours;
     private static int[][] shared;
     private static Map<String, int[]> classColours;
     private static final Map<String, Map<String, int[]>> outfitColours = new HashMap<>();
     private static final Map<String, Sheet[]> SOURCES = new HashMap<>();
+    private static final Map<String, Sheet> COATS = new HashMap<>();
     static final ResourceLocation MISSING = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
     /**
      * Names of released skins, to be used again: the game remembers a way of drawing for every texture name it has ever
@@ -66,6 +75,7 @@ public final class RaceTextures {
     public static void reload() {
         MADE.clear();
         SOURCES.clear();
+        COATS.clear();
     }
 
     /** Whether every pixel of a rectangle of the skins of model {@code key} is solid, whatever the look. */
@@ -90,9 +100,13 @@ public final class RaceTextures {
         return key.substring(0, key.lastIndexOf('_'));
     }
 
-    /** The swatches offered for colour {@code index} (see {@link CharacterAppearance#SKIN}...) of this race. */
-    public static int[] swatches(String key, int index) {
+    /** The swatches offered for colour {@code index} (see {@link CharacterAppearance#SKIN}...) of this race and species. */
+    public static int[] swatches(String key, Breed breed, int index) {
         load();
+        if (index <= CharacterAppearance.HAIR && breed != Breed.FOX && race(key).equals("beastfolk")) {
+            var own = breedColours.get(breed);
+            if (own != null && own[index] != null) return own[index];
+        }
         if (index <= CharacterAppearance.EYES) {
             var found = raceColours.getOrDefault(race(key), raceColours.get("human"));
             return found[index];
@@ -110,15 +124,26 @@ public final class RaceTextures {
 
     /** The look of a villager: picked from its UUID, always the same, with colours from the race's swatches. */
     public static CharacterAppearance villager(UUID id, String key) {
+        return villager(id, key, Breed.of(id));
+    }
+
+    /** As {@link #villager(UUID, String)}, for who is known to be of a species. It only counts for the beastfolk. */
+    public static CharacterAppearance villager(UUID id, String key, Breed breed) {
         long seed = id.getMostSignificantBits() ^ id.getLeastSignificantBits();
-        var look = CharacterAppearance.villager(id, key.endsWith("_female"));
+        var whole = CharacterAppearance.villager(id, key.endsWith("_female"));
+        var look = whole;
         // These beards are opt-in. Preserve the appearance of existing villagers with the same UUID.
         switch (race(key)) {
             case "elf", "dark_elf", "goblin", "beastfolk", "ratman", "lizardman" -> look = look.withChoice(CharacterAppearance.BEARD, 0);
         }
+        if (race(key).equals("beastfolk")) {
+            look = look.withBreed(breed);
+            for (int choice : new int[] {CharacterAppearance.NOSE, CharacterAppearance.EARS, CharacterAppearance.STYLE}) look = look.withChoice(choice, whole.choice(choice));
+            if (breed.bare()) look = look.withChoice(CharacterAppearance.BEARD, whole.choice(CharacterAppearance.BEARD));
+        }
         var random = new Random(seed ^ 0x5DEECE66DL);
         for (int i = 0; i < CharacterAppearance.COLOURS; i++) {
-            int[] values = swatches(key, i);
+            int[] values = swatches(key, look.breed(), i);
             look = look.withColour(i, values[random.nextInt(values.length)]);
         }
         // Most villagers keep their race's usual face marks and wear no accessory.
@@ -138,7 +163,7 @@ public final class RaceTextures {
         int[] colours = channels(key, look);
         int[] stamps = Looks.stamps(key, look);
         var name = new StringBuilder(key);
-        for (int i = 1; i < colours.length; i++) {
+        for (int i = 1; i < CHOSEN; i++) {
             if (i != 2 && i != 3 && i != 8) { // blush, lip and light fur follow the skin
                 name.append('_').append(Integer.toHexString(colours[i]));
             }
@@ -146,6 +171,8 @@ public final class RaceTextures {
         for (int stamp : stamps) {
             name.append('_').append(stamp);
         }
+        var breed = Looks.breed(key, look);
+        if (breed != Breed.FOX) name.append(coat(breed, key, look));
         return name.toString();
     }
 
@@ -191,11 +218,19 @@ public final class RaceTextures {
         int h = sources[0].height();
         int[] texels = sources[0].pixels().clone();
         int[] masks = sources[1].pixels().clone();
+        var breed = Looks.breed(key, look);
+        if (breed != Breed.FOX) {
+            var coat = COATS.computeIfAbsent(key + coat(breed, key, look), RaceTextures::sheet);
+            if (coat != null && coat.pixels().length == masks.length) {
+                for (int i = 0; i < masks.length; i++) if (coat.pixels()[i] >>> 24 != 0) masks[i] = coat.pixels()[i];
+            }
+        }
         Sheet atlas = sources[2];
         Sheet atlasMask = sources[3];
         int[] face = RaceModelLayers.FACES.get(key);
         int fu = face[0], fv = face[1], fw = face[2], fh = face[3];
         for (int kind = 0; kind < stamps.length; kind++) {
+            if (stamps[kind] < 0) continue;
             for (int j = 0; j < fh; j++) {
                 for (int i = 0; i < fw; i++) {
                     int sx = stamps[kind] * fw + i;
@@ -228,6 +263,11 @@ public final class RaceTextures {
         return right == 0 ? new int[0] : new int[] {left, top, right, bottom};
     }
 
+    /** The end of the name of the coat of {@code look}; the frogs choose theirs. */
+    private static String coat(Breed breed, String key, CharacterAppearance look) {
+        return "_coat_" + breed.getSerializedName() + (breed.bare() ? "_" + Looks.pattern(Looks.choice(key, look, CharacterAppearance.BEARD)) : "");
+    }
+
     /** The colour of each mask channel; the same arithmetic as channel_colours in tools/race_models.py. */
     static int[] channels(String key, CharacterAppearance look) {
         int skin = Looks.colour(key, look, CharacterAppearance.SKIN);
@@ -240,7 +280,7 @@ public final class RaceTextures {
         return new int[] {0, skin, blush, lip, Looks.colour(key, look, CharacterAppearance.HAIR),
                 Looks.colour(key, look, CharacterAppearance.EYES), Looks.colour(key, look, CharacterAppearance.CLOTH),
                 Looks.colour(key, look, CharacterAppearance.CLOTH2), furLight,
-                Looks.colour(key, look, CharacterAppearance.MARK_COLOUR)};
+                Looks.colour(key, look, CharacterAppearance.MARK_COLOUR), INK, BONE, FLESH};
     }
 
     private static int shade(int rgb, float factor) {
@@ -262,19 +302,21 @@ public final class RaceTextures {
     }
 
     private static Sheet[] read(String key) {
-        var resources = Minecraft.getInstance().getResourceManager();
-        try {
-            String[] names = {"_base", "_mask", "_face", "_face_mask"};
-            Sheet[] images = new Sheet[names.length];
-            for (int i = 0; i < names.length; i++) {
-                var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/race/" + key + names[i] + ".png");
-                try (var stream = resources.open(location); var image = NativeImage.read(stream)) {
-                    images[i] = new Sheet(image.getWidth(), image.getHeight(), image.getPixelsRGBA());
-                }
-            }
-            return images;
+        String[] names = {"_base", "_mask", "_face", "_face_mask"};
+        Sheet[] images = new Sheet[names.length];
+        for (int i = 0; i < names.length; i++) {
+            images[i] = sheet(key + names[i]);
+            if (images[i] == null) return null;
+        }
+        return images;
+    }
+
+    private static Sheet sheet(String name) {
+        var location = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/race/" + name + ".png");
+        try (var stream = Minecraft.getInstance().getResourceManager().open(location); var image = NativeImage.read(stream)) {
+            return new Sheet(image.getWidth(), image.getHeight(), image.getPixelsRGBA());
         } catch (IOException exception) {
-            LOGGER.error("Missing race model texture for {}", key, exception);
+            LOGGER.error("Missing race model texture {}", name, exception);
             return null;
         }
     }
@@ -300,6 +342,15 @@ public final class RaceTextures {
                 races.put(entry.getKey(), new int[][] {hexes(race.getAsJsonArray("skin")), hexes(race.getAsJsonArray("hair")),
                         hexes(race.getAsJsonArray("eyes"))});
             }
+            var breeds = new java.util.EnumMap<Breed, int[][]>(Breed.class);
+            var own = root.getAsJsonObject("races").getAsJsonObject("beastfolk").getAsJsonObject("breeds");
+            for (var breed : Breed.values()) {
+                if (!own.has(breed.getSerializedName())) continue;
+                var colours = own.getAsJsonObject(breed.getSerializedName());
+                breeds.put(breed, new int[][] {colours.has("skin") ? hexes(colours.getAsJsonArray("skin")) : null,
+                        colours.has("hair") ? hexes(colours.getAsJsonArray("hair")) : null});
+            }
+            breedColours = breeds;
             raceColours = races;
         } catch (IOException | RuntimeException exception) {
             throw new IllegalStateException("Unable to read " + OPTIONS, exception);

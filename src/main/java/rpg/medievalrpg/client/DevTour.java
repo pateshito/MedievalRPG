@@ -30,8 +30,11 @@ import rpg.medievalrpg.king.RegaliaItems;
 import rpg.medievalrpg.networking.CharacterPackets;
 import rpg.medievalrpg.networking.ProgressionPackets;
 import rpg.medievalrpg.player.PlayerProfile;
+import rpg.medievalrpg.player.character.Breed;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.progression.ProgressionState;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.wardrobe.Outfit;
@@ -148,8 +151,12 @@ final class DevTour {
     }
 
     private static void become(ServerPlayer player, String race, String archetype, int level) {
+        become(player, race, archetype, level, CharacterAppearance.DEFAULT);
+    }
+
+    private static void become(ServerPlayer player, String race, String archetype, int level, CharacterAppearance look) {
         var profile = PlayerProfile.create(System.currentTimeMillis())
-                .createCharacter(new CharacterIdentity(player.getGameProfile().getName(), id(race), id(archetype))).orElseThrow();
+                .createCharacter(new CharacterIdentity(player.getGameProfile().getName(), id(race), id(archetype), look, Side.GOOD)).orElseThrow();
         var old = profile.progression().orElse(ProgressionState.INITIAL);
         var state = new ProgressionState(level, 0, old.earnedPoints(), old.revision() + ticks, old.invested());
         player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(state));
@@ -316,6 +323,53 @@ final class DevTour {
         }
     }
 
+    /** The species of the beastfolk: neighbours of each, men, women and children, and a player of each dressed and armoured. */
+    private static void breeds(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        int[][] groups = {{0, 30}, {1, 30}, {0, 8}}; // female, years
+        String[] names = {"men", "women", "children"};
+        for (int group = 0; group < groups.length; group++) {
+            int[] who = groups[group];
+            there(9, player -> {
+                clear(player);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                for (var breed : Breed.values()) {
+                    var one = EntityType.VILLAGER.create(player.serverLevel());
+                    int place = breed.ordinal(), row = place / 6;
+                    one.setData(ModAttachments.NPC_IDENTITY, Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Test", Breed.RACE, "curious", who[0] == 1, who[1],
+                            Optional.empty(), Optional.of(breed))));
+                    if (who[1] < 18) one.setAge(-1_000_000);
+                    one.setNoAi(true);
+                    one.moveTo(X + (place % 6 - 2.5 + row * .5) * -1.5, Y + row * 1.4, Z + 4.5 + row * 2, 180, 0);
+                    one.setNoGravity(true);
+                    one.setYHeadRot(180);
+                    one.setYBodyRot(180);
+                    player.serverLevel().addFreshEntity(one);
+                }
+            });
+            then(12, () -> {});
+            shot("breed_" + names[group]);
+        }
+        String[] jobs = {"ranger", "warrior", "assassin", "knight", "paladin", "assassin", "druid", "beast_master", "mage", "archer", "sorcerer"};
+        for (var breed : Breed.values()) {
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(9, player -> {
+                clear(player);
+                var look = CharacterAppearance.DEFAULT.withBreed(breed);
+                if (breed == Breed.FROG) look = look.withChoice(CharacterAppearance.STYLE, 1).withChoice(CharacterAppearance.BEARD, 5).withColour(CharacterAppearance.HAIR, 0x3A6AD0);
+                become(player, "beastfolk", jobs[breed.ordinal()], 30, look);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                show(player);
+            });
+            shot("breed_" + breed.getSerializedName());
+            camera(4, CameraType.THIRD_PERSON_BACK, true);
+            shot("breed_" + breed.getSerializedName() + "_back");
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(6, player -> show(player, set("minecraft:iron")));
+            shot("breed_" + breed.getSerializedName() + "_iron");
+        }
+    }
+
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
     private static void looks(Minecraft game) {
         String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
@@ -458,6 +512,7 @@ final class DevTour {
         if (all || only.contains("lords")) lords(game);
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
+        if (all || only.contains("breeds")) breeds(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

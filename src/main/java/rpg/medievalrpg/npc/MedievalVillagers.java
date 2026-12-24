@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
+import rpg.medievalrpg.player.character.Breed;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -157,9 +158,12 @@ public final class MedievalVillagers {
         if (child == null) return false;
         var random = level.getRandom();
         boolean female = random.nextBoolean();
-        var race = random.nextBoolean() ? mother.identity.race() : father.identity.race();
+        // The race of one of them and, among the beastfolk, the species of one who is of that race.
+        var heir = random.nextBoolean() ? mother : father;
+        var race = heir.identity.race();
         var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)), race,
-                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random));
+                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random),
+                race.equals(Breed.RACE) ? java.util.Optional.of(heir.identity.breed(heir.id)) : java.util.Optional.empty());
         configure(child, identity);
         for (var position : BlockPos.withinManhattan(bed, 2, 1, 2)) {
             if (!level.hasChunkAt(position) || !level.getBlockState(position).isAir()
@@ -188,7 +192,7 @@ public final class MedievalVillagers {
         if (old != null && old.years() < 18 && identity.years() >= 18) {
             villager.setAge(0);
             var grown = new NpcIdentity(identity.name(), identity.race(), identity.trait(), identity.female(),
-                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()));
+                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known());
             configure(villager, grown);
             return grown;
         } else {

@@ -12,7 +12,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.registry.ModAttachments;
 
 public record ProfileSnapshot(long firstLoginEpochMillis) implements CustomPacketPayload {
-    public static final String PROTOCOL = "30";
+    public static final String PROTOCOL = "31";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Type<ProfileSnapshot> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "profile_snapshot"));

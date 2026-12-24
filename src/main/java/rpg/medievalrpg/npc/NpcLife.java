@@ -250,7 +250,7 @@ public final class NpcLife {
         int age = (int) Math.min(1000, old.years() + years);
         resident.nextBirthday += years * year();
         if (age != old.years()) {
-            resident.identity = new NpcIdentity(old.name(), old.race(), old.trait(), old.female(), age, old.skinUrl());
+            resident.identity = new NpcIdentity(old.name(), old.race(), old.trait(), old.female(), age, old.skinUrl(), old.known());
         }
         var race = catalog.races().get(old.race());
         if (NpcLifeSettings.NATURAL_DEATH.get() && race != null

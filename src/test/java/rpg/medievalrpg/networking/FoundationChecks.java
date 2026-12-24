@@ -605,6 +605,15 @@ public final class FoundationChecks {
         } catch (java.io.IOException exception) {
             throw new IllegalStateException(exception);
         }
+        for (var breed : rpg.medievalrpg.player.character.Breed.values()) {
+            var one = CharacterAppearance.DEFAULT.withFemale(true).withBreed(breed).withColour(CharacterAppearance.SKIN, 0x123456);
+            var saved = CharacterAppearance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, one).getOrThrow();
+            require(CharacterAppearance.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(one), "The species was not saved: " + breed);
+            var sent = Unpooled.buffer();
+            CharacterAppearance.STREAM_CODEC.encode(sent, one);
+            require(CharacterAppearance.STREAM_CODEC.decode(sent).equals(one) && !sent.isReadable(), "The species was not sent: " + breed);
+            sent.release();
+        }
         var buffer = Unpooled.buffer();
         try {
             for (var start : rpg.medievalrpg.village.StartPlace.values()) {
@@ -621,7 +630,7 @@ public final class FoundationChecks {
             require(view.equals(RaceLooks.Look.CODEC.decode(buffer)), "Other players lost the character's proportions");
             require(!buffer.isReadable(), "Unexpected bytes after character packets");
             CharacterAppearance.STREAM_CODEC.encode(buffer, appearance);
-            buffer.setByte(buffer.writerIndex() - 1, 255);
+            buffer.setByte(buffer.writerIndex() - 2, 255); // the last proportion, before the species
             try {
                 CharacterAppearance.STREAM_CODEC.decode(buffer);
                 throw new AssertionError("Accepted an invalid body size over the network");

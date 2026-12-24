@@ -47,6 +47,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final float jaw;
     private final float[] toe;
     private final List<ModelPart> underHat = new ArrayList<>();
+    private final List<ModelPart> underHood = new ArrayList<>();
     private int hoodOutfit = -1;
     private int hatOutfit = -1;
     /** Size of the head, body, arm and leg boxes, for fitting armour (see {@link RaceModelLayers#BONE_SIZES}). */
@@ -120,13 +121,22 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             if (path.startsWith("head/")) {
                 if (letter == 'o' && name.endsWith("_hood")) hoodOutfit = choice;
                 if (letter == 'o' && name.endsWith("_hat")) hatOutfit = choice;
-                if ((letter == 's' && name.matches(".*(mohawk|topknot|bun|ponytail).*"))
+                if ((letter == 's' && name.matches(".*(mohawk|topknot|bun|ponytail|crest|horn).*"))
                         || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))) {
                     underHat.add(part);
                 }
             }
+            if (letter == 'k' && path.startsWith("head/")) {
+                // A crest or the top of a mane goes under anything on the head; the rest of the mane, under a hood.
+                if (name.matches(".*(crest|mane_top|mane_crown)")) {
+                    underHat.add(part);
+                    underHelmet.add(part);
+                }
+                if (name.contains("mane") && !name.endsWith("chin")) underHood.add(part);
+                underVisor.add(part);
+            }
             if (path.startsWith("head/") && (letter == 'o' || (letter == 'a' && name.matches(".*(headband|feather|circlet|horn).*"))
-                    || (letter == 's' && name.matches(".*(mohawk|topknot|bun|bangs|curl|ponytail).*")))) {
+                    || (letter == 's' && name.matches(".*(mohawk|topknot|bun|bangs|curl|ponytail|crest|horn|wart).*")))) {
                 underHelmet.add(part);
             }
             if (letter == 'o' && name.matches(
@@ -276,6 +286,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         if (chosen[Looks.OUTFIT] == hoodOutfit || chosen[Looks.OUTFIT] == hatOutfit) {
             underHat.forEach(part -> part.visible = false);
             if (chosen[Looks.OUTFIT] == hoodOutfit) {
+                underHood.forEach(part -> part.visible = false);
                 for (var part : groups.get(CharacterAppearance.STYLE).get(chosen[CharacterAppearance.STYLE])) {
                     part.visible = false;
                 }
@@ -291,7 +302,9 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         if (dressed) cuts[chosen[Looks.OUTFIT]].apply(shoulders, waist, hips, shape.bust());
     }
 
+    /** The ears that move by themselves. */
     List<ModelPart> ears() {
+        if (rpg.medievalrpg.player.character.Breed.of(active[Looks.BREED]).bare()) return List.of(); // Those are its eyes.
         return groups.get(CharacterAppearance.EARS).get(active[CharacterAppearance.EARS]);
     }
 

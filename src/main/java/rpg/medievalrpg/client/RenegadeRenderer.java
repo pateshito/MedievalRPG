@@ -156,7 +156,7 @@ public final class RenegadeRenderer extends EntityRenderer<Renegade> {
                     .withColour(CharacterAppearance.CLOTH, leads || role == Role.GUARD ? 0x211C1E : faction.cloth)
                     .withColour(CharacterAppearance.CLOTH2, faction.cloth2)
                     .withColour(CharacterAppearance.MARK_COLOUR, faction == Faction.DARK_ELF ? 0xB050E0 : faction == Faction.TROLL ? 0xD8D0B8 : 0xA01810);
-            if (Looks.count(key, CharacterAppearance.BROWS) > ANGRY) look = look.withChoice(CharacterAppearance.BROWS, ANGRY);
+            if (Looks.count(key, look, CharacterAppearance.BROWS) > ANGRY) look = look.withChoice(CharacterAppearance.BROWS, ANGRY);
             if (leads || random.nextInt(4) > 0) {
                 look = look.withChoice(CharacterAppearance.MARKS, new int[] {WAR_PAINT, STRIPES, CLAWS}[random.nextInt(3)]);
             }

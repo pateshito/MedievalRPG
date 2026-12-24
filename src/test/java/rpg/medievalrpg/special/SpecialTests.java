@@ -239,7 +239,8 @@ public final class SpecialTests {
         // Each hand strikes with what it holds, and so with its runes, its edge and its essences.
         var struck = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
         java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> listener = event -> {
-            if (event.getEntity() == target) struck.add(Dance.striking(player));
+            // Zombies also burn in the sun.
+            if (event.getEntity() == target && event.getSource().getEntity() == player) struck.add(Dance.striking(player));
         };
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, listener);
         target.hurt(player.damageSources().playerAttack(player), 4);

@@ -214,6 +214,9 @@ public final class Medievalrpg {
         var attributeEffects = new rpg.medievalrpg.player.progression.AttributeEffects(progression);
         gameBus.addListener(attributeEffects::onIncomingDamage);
         gameBus.addListener(attributeEffects::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onVisibility);
         gameBus.addListener(vitals::onPlayerTick);
         gameBus.addListener(skills::onPlayerTick);
         gameBus.addListener(skills::onIncomingDamage);

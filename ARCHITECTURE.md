@@ -454,6 +454,20 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 `Blows.threatens` decide a quién atacan solas las criaturas y los tótems: nunca a los tranquilos ni a los aliados. `tools/special_art.py` pinta runas, tótems y trampas con las mismas cajas que `SpecialRenderers`.
 
+## Especies bestiales
+
+`Breed` (`player.character`) enumera las once especies en el orden de `BREEDS` de `tools/race_models.py`; las nuevas van al final. Se guarda en `CharacterAppearance` por su nombre (`breed`, si falta es zorro) y viaja como un byte más. Solo cuenta para la raza bestial.
+
+**Modelo.** Todas comparten el cuerpo, la cabeza y la ropa. `breed_library` añade una séptima categoría de huesos, `breed` (letra `k`), con la cola y las piezas de la cabeza de cada una, y sus hocicos y orejas al final de las listas de siempre. `RaceModelLayers.BREED_NOSES` y `BREED_EARS` dicen cuáles puede elegir cada especie: la elección guardada es la posición dentro de esa lista y `Looks` la traduce. Los huesos `tail` y `brush` están vacíos y solo dan movimiento a la cola que cuelga de ellos.
+
+**Pelaje.** `coat_mask` escribe por especie una máscara (`<modelo>_coat_<especie>.png`) solo con los texels del pelo que cambian de canal o de brillo. `RaceTextures` la pone sobre la máscara base antes de los sellos de la cara. Los canales 10 a 12 son colores fijos: tinta, hueso y carne. Los colores ofrecidos están en `races.beastfolk.breeds` de `race_appearance.json`.
+
+**Ranas** (`Breed.bare`). No tienen pelo ni sellos de ojos y cejas. Los números del peinado y de la barba les sirven para el rasgo de la cabeza (`FROG_HEADS`) y el dibujo de la piel (`FROG_PATTERNS`, una máscara por dibujo), y el color del pelo es el del dibujo.
+
+**Vecinos.** `NpcIdentity.breed(uuid)` da la especie: la guardada o, si no hay, una sacada del UUID. `spawnChild` guarda la de uno de los padres.
+
+**Ventajas.** `BreedGifts` da los atributos en `ProgressionService.restore` y aplica el resto en los eventos de daño, visibilidad y tick. Ninguna especie debe perder nada frente a otra.
+
 ## Lugar de inicio
 
 `CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.

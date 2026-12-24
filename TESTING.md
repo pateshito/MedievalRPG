@@ -713,3 +713,15 @@ Un agente sin contexto revisó el código de los dos bandos y de las clases espe
 `./gradlew build runGameTestServer` termina con las 232 pruebas correctas. Nuevas: `aDuelDoesNotOutliveThoseWhoFight` y `defendersComeWhereverTheBannerIs` (con los estandartes de la Legión y el vecino que vuelve de otro mundo). Se ampliaron las de la bestia, la danzante, los tótems y la definitiva.
 
 No probado: la barra del asedio al cambiar de dimensión ni la muerte del Rey Oscuro en pleno duelo de otro jugador; se siguió el código.
+
+## Especies bestiales
+
+`BreedTests` comprueba la ventaja de cada especie y que las demás no la tienen. `BreedVillageTests`, que los niños salen de la especie de uno de sus padres y la conservan de adultos, que las aldeas salen repartidas y que las identidades antiguas se leen. `FoundationChecks` guarda y manda las once.
+
+`MEDIEVALRPG_DEVTOUR=breeds ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (menos de un minuto) fotografía hombres, mujeres y niños de las once especies, y a un jugador de cada una de frente, de espaldas y con armadura de hierro. `MEDIEVALRPG_DEVBREED=<0-10>`, junto a `MEDIEVALRPG_DEVSHOTS=beastfolk`, abre la creación del personaje con esa especie.
+
+`art/blockbench/previews/beastfolk_breeds.png` reúne todas las especies y los dibujos de las ranas.
+
+`dancersCountTheirSteps` fallaba a veces porque contaba también las quemaduras del sol en su zombi. Ahora solo cuenta los golpes del jugador.
+
+No probado: las ventajas en una partida seguida (salto del conejo, nado de la rana) ni las especies con cada ropa de clase.

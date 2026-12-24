@@ -347,9 +347,10 @@ public final class VillageLocks {
             tell(player, attempt, turned, false);
             return;
         }
-        boolean broke = ++attempt.slips >= attempt.tier.slips;
+        boolean worn = ++attempt.slips >= attempt.tier.slips;
+        boolean broke = worn && !rpg.medievalrpg.player.character.BreedGifts.savesLockpick(player);
+        if (worn) attempt.slips = 0;
         if (broke) {
-            attempt.slips = 0;
             int slot = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.lockpick()));
             if (slot >= 0) player.getInventory().removeItem(slot, 1);
         }
