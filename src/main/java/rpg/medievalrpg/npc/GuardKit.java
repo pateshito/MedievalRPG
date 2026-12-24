@@ -88,6 +88,12 @@ enum GuardKit {
         return MedievalVillagers.identity(guard).map(identity -> of(identity.race())).orElse(HUMAN);
     }
 
+    /** A guard who serves no more: what they wear is theirs, the strength of the post is not. */
+    static void retire(Villager guard) {
+        guard.getPersistentData().remove(ISSUED);
+        guard.getAttribute(Attributes.MAX_HEALTH).removeModifier(HEALTH);
+    }
+
     /** Dresses and arms a guard the first time, also one from before each race had its own way. None of it drops. */
     void issue(Villager guard) {
         if (guard.getPersistentData().getString(ISSUED).equals(name())) return;

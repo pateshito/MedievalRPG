@@ -140,6 +140,8 @@ La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capit
 | `conquestDays` | 5 | Días que sigue en ruinas una aldea tomada por la Legión. |
 | `warDays` | 3 | Días, más o menos, entre dos ejércitos que marchan solos contra una aldea. 0 = ninguno. |
 | `festivalDays` | 12 | Días entre dos fiestas de la misma aldea. 0 = ninguna. |
+| `family.childDays` | 20 | Días que tarda en crecer un hijo de un jugador. |
+| `family.familySize` | 24 | Miembros que puede tener como mucho la familia de un jugador, sin contar a los jugadores. |
 
 Las misiones del rey y las habilidades definitivas van dentro del mod (`data/medievalrpg/king/quests.json`, `dark_quests.json` y `data/medievalrpg/skills/ultimates.json`) y no son configurables.
 

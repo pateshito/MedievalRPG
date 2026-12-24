@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:wedding",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:cake"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.first_child.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.first_child.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

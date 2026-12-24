@@ -32,10 +32,10 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final float extraReach;
     /** Half the body's width, in pixels: how far the arms move out when the body widens. */
     private final float halfBody;
-    /** For each category, for each choice, its bones. */
-    private final List<List<List<ModelPart>>> groups = new ArrayList<>();
-    /** Previous selections, so changing a look only touches the old and new groups. */
-    private final int[] active = new int[RaceModelLayers.CATEGORIES.length];
+    /** The races the body is made of: one, but for the children of two ({@link MixedModels}). The first has the torso. */
+    private final Source[] sources;
+    /** The one the head is of. */
+    private final Source face;
     /** Pieces that would poke through a helmet (hats, hoods, horns, tall hair) or clash with a chestplate. */
     private final List<ModelPart> underHelmet = new ArrayList<>();
     private final List<ModelPart> underChest = new ArrayList<>();
@@ -89,10 +89,60 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
     }
 
+    /** What a model takes from one race: some of its parts, and the pieces each choice of a look shows on them. */
+    private static final class Source {
+        final String key;
+        /** For each category, for each choice, its bones. */
+        final List<List<List<ModelPart>>> groups = new ArrayList<>();
+        /** Previous selections, so changing a look only touches the old and new groups. */
+        final int[] active = new int[RaceModelLayers.CATEGORIES.length];
+
+        Source(String key) {
+            this.key = key;
+            for (int count : RaceModelLayers.GROUPS.get(key)) {
+                var choices = new ArrayList<List<ModelPart>>();
+                for (int i = 0; i < count; i++) choices.add(new ArrayList<>());
+                groups.add(choices);
+            }
+        }
+
+        void show(int[] chosen) {
+            for (int category = 0; category < groups.size(); category++) {
+                var choices = groups.get(category);
+                int index = chosen[category];
+                if (active[category] != index) {
+                    for (var part : choices.get(active[category])) part.visible = false;
+                    active[category] = index;
+                }
+                // wearing() can hide pieces even when the next entity uses the same look.
+                for (var part : choices.get(index)) part.visible = true;
+            }
+        }
+    }
+
+    /**
+     * What a body is made of. {@code keys} are its sources, the torso's first, and {@code owners} says which one the head,
+     * the body, the arms and the legs are of.
+     */
+    record Cast(List<String> keys, int[] owners, float[][] pivots, float[] boxes, int armLength) {
+        static Cast of(String key) {
+            return new Cast(List.of(key), new int[4], RaceModelLayers.PIVOTS.get(key), RaceModelLayers.BONE_SIZES.get(key), RaceModelLayers.ARM_LENGTHS.get(key));
+        }
+
+        /** Of the four parts, the one a bone belongs to. */
+        static int part(String path) {
+            return path.startsWith("head") ? 0 : path.startsWith("body") ? 1 : path.contains("_arm") ? 2 : 3;
+        }
+    }
+
     public RaceModel(ModelPart root, String key) {
+        this(root, Cast.of(key));
+    }
+
+    RaceModel(ModelPart root, Cast cast) {
         super(root);
-        this.key = key;
-        this.pivots = RaceModelLayers.PIVOTS.get(key);
+        this.key = cast.keys().getFirst();
+        this.pivots = cast.pivots();
         this.parts = new ModelPart[]{head, body, rightArm, leftArm, rightLeg, leftLeg};
         this.rightElbow = rightArm.getChild("right_elbow");
         this.leftElbow = leftArm.getChild("left_elbow");
@@ -100,14 +150,12 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.leftHand = leftElbow.getChild("left_hand");
         this.rightKnee = rightLeg.getChild("right_knee");
         this.leftKnee = leftLeg.getChild("left_knee");
-        this.extraReach = (RaceModelLayers.ARM_LENGTHS.get(key) - 12) / 16F;
+        this.extraReach = (cast.armLength() - 12) / 16F;
         this.halfBody = Math.abs(pivots[3][0]) - 1;
-        for (int count : RaceModelLayers.GROUPS.get(key)) {
-            var choices = new ArrayList<List<ModelPart>>();
-            for (int i = 0; i < count; i++) choices.add(new ArrayList<>());
-            groups.add(choices);
-        }
-        for (String path : RaceModelLayers.OPTIONAL_PARTS.get(key)) {
+        this.sources = cast.keys().stream().map(Source::new).toArray(Source[]::new);
+        this.face = sources[cast.owners()[0]];
+        for (int source = 0; source < sources.length; source++) for (String path : RaceModelLayers.OPTIONAL_PARTS.get(sources[source].key)) {
+            if (cast.owners()[Cast.part(path)] != source) continue;
             ModelPart part = root;
             for (String name : path.split("/")) {
                 part = part.getChild(name);
@@ -115,7 +163,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             String name = path.substring(path.lastIndexOf('/') + 1);
             int category = Looks.LETTERS.indexOf(name.charAt(0));
             int choice = Integer.parseInt(name.substring(1, name.indexOf('_')));
-            groups.get(category).get(choice).add(part);
+            sources[source].groups.get(category).get(choice).add(part);
             part.visible = choice == 0;
             char letter = name.charAt(0);
             if (path.startsWith("head/")) {
@@ -147,19 +195,31 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             if (letter == 'o' && name.endsWith("bodice")) bodices.add(part);
             if (letter == 'o' && name.matches(".*(tabard|tasset|skirt|apron).*")) underLeggings.add(part);
         }
-        this.boxes = RaceModelLayers.BONE_SIZES.get(key);
-        this.jaw = key.startsWith("orc") ? .75F : 0;
+        this.boxes = cast.boxes();
+        this.jaw = face.key.startsWith("orc") ? .75F : 0;
         this.toe = RaceArmorModel.toe(rightKnee, boxes[10], boxes[11]).orElse(null);
         this.motion = new RaceMotion(this, boxes);
-        this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
+        // The children of two races wear everyday clothes, which have no cut.
+        this.cuts = new Cut[sources.length > 1 ? 1 : sources[0].groups.get(Looks.OUTFIT).size()];
         this.wardrobe = Looks.wardrobe(key);
         for (int i = 1; i < cuts.length; i++) cuts[i] = Cut.of(body, i);
-        this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), null);
+        this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), (BakedParts.Solid) null);
     }
 
     /** From now on, drawn in the world without the sides nobody can see. For models that wear their race's skins. */
     public RaceModel<T> forWorld() {
         return withSolid(RaceTextures.solid(key));
+    }
+
+    float[] boxes() {
+        return boxes;
+    }
+
+    /** With the skin of each part somewhere in a common one: {@code sheets} has where, for the head, the body, the arms and the legs. */
+    RaceModel<T> withSheets(BakedParts.Sheet[] sheets) {
+        baked = new BakedParts(List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat),
+                List.of(sheets[0], sheets[1], sheets[2], sheets[2], sheets[3], sheets[3], sheets[0]));
+        return this;
     }
 
     RaceModel<T> withSolid(BakedParts.Solid solid) {
@@ -265,6 +325,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
      * everyday ones if this race has none for it), and takes its build.
      */
     public void setLook(CharacterAppearance look, int outfit) {
+        if (sources.length > 1) throw new IllegalStateException("A body of several races has a look for each");
         int[] chosen = Looks.groups(key, look);
         chosen[Looks.OUTFIT] = wardrobe[outfit];
         // Keep the pivots, joints and hands active. Outfit groups own the lower sleeves, shins and feet.
@@ -272,22 +333,13 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         body.skipDraw = dressed;
         rightArm.skipDraw = leftArm.skipDraw = dressed;
         rightLeg.skipDraw = leftLeg.skipDraw = dressed;
-        for (int category = 0; category < groups.size(); category++) {
-            var choices = groups.get(category);
-            int index = chosen[category];
-            if (active[category] != index) {
-                for (var part : choices.get(active[category])) part.visible = false;
-                active[category] = index;
-            }
-            // wearing() can hide pieces even when the next entity uses the same look.
-            for (var part : choices.get(index)) part.visible = true;
-        }
+        sources[0].show(chosen);
         // Hide only the obstructed parts. Switching outfits restores the same hairstyle.
         if (chosen[Looks.OUTFIT] == hoodOutfit || chosen[Looks.OUTFIT] == hatOutfit) {
             underHat.forEach(part -> part.visible = false);
             if (chosen[Looks.OUTFIT] == hoodOutfit) {
                 underHood.forEach(part -> part.visible = false);
-                for (var part : groups.get(CharacterAppearance.STYLE).get(chosen[CharacterAppearance.STYLE])) {
+                for (var part : sources[0].groups.get(CharacterAppearance.STYLE).get(chosen[CharacterAppearance.STYLE])) {
                     part.visible = false;
                 }
             }
@@ -302,8 +354,19 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         if (dressed) cuts[chosen[Looks.OUTFIT]].apply(shoulders, waist, hips, shape.bust());
     }
 
+    /** As {@link #setLook}, for a body of several races: a look for each of its sources, all in everyday clothes. */
+    void setLooks(List<CharacterAppearance> looks) {
+        for (int i = 0; i < sources.length; i++) sources[i].show(Looks.groups(sources[i].key, looks.get(i)));
+        var look = looks.getFirst();
+        width = BUILDS[Math.max(0, Math.min(BUILDS.length - 1, look.build()))];
+        shoulders = hips = armourWidth = 1;
+        motion.fit(0, width, 1, 1, Looks.height(look));
+    }
+
     /** The ears that move by themselves. */
     List<ModelPart> ears() {
+        var groups = face.groups;
+        var active = face.active;
         if (rpg.medievalrpg.player.character.Breed.of(active[Looks.BREED]).bare()) return List.of(); // Those are its eyes.
         return groups.get(CharacterAppearance.EARS).get(active[CharacterAppearance.EARS]);
     }

@@ -355,7 +355,7 @@ public final class ArmorLooks {
         }
 
         static Body of(RaceModel<?> model, Bone bone, boolean foot, boolean left) {
-            float[] b = RaceModelLayers.BONE_SIZES.get(model.key());
+            float[] b = model.boxes();
             int first = switch (bone) {
                 case HEAD -> 0;
                 case BODY -> 3;

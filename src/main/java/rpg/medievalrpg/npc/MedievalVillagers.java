@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
-import rpg.medievalrpg.player.character.Breed;
+import rpg.medievalrpg.family.Genes;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -158,12 +158,9 @@ public final class MedievalVillagers {
         if (child == null) return false;
         var random = level.getRandom();
         boolean female = random.nextBoolean();
-        // The race of one of them and, among the beastfolk, the species of one who is of that race.
-        var heir = random.nextBoolean() ? mother : father;
-        var race = heir.identity.race();
-        var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)), race,
-                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random),
-                race.equals(Breed.RACE) ? java.util.Optional.of(heir.identity.breed(heir.id)) : java.util.Optional.empty());
+        // Each part of one or of the other, in their colours.
+        var identity = NpcIdentity.born(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)),
+                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, Genes.child(mother.identity.heritage(mother.id), father.identity.heritage(father.id), female, random));
         configure(child, identity);
         for (var position : BlockPos.withinManhattan(bed, 2, 1, 2)) {
             if (!level.hasChunkAt(position) || !level.getBlockState(position).isAir()
@@ -192,7 +189,7 @@ public final class MedievalVillagers {
         if (old != null && old.years() < 18 && identity.years() >= 18) {
             villager.setAge(0);
             var grown = new NpcIdentity(identity.name(), identity.race(), identity.trait(), identity.female(),
-                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known());
+                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known(), identity.genes());
             configure(villager, grown);
             return grown;
         } else {
@@ -201,7 +198,13 @@ public final class MedievalVillagers {
         }
     }
 
-    private void configure(Villager villager, NpcIdentity identity) {
+    /** Any race with people of its own. */
+    ResourceLocation anyRace(net.minecraft.util.RandomSource random) {
+        var races = catalog.races().entrySet().stream().filter(entry -> entry.getValue().spawnWeight() > 0).map(java.util.Map.Entry::getKey).sorted().toList();
+        return races.get(random.nextInt(races.size()));
+    }
+
+    void configure(Villager villager, NpcIdentity identity) {
         villager.setData(ModAttachments.NPC_IDENTITY, java.util.Optional.of(identity));
         if (identity.years() < 18 && !villager.isBaby()) {
             villager.setAge(-1_000_000_000);
@@ -217,13 +220,25 @@ public final class MedievalVillagers {
         if (race != null && scale != null) {
             // The king stands as tall among his people whatever his looks say.
             double size = rpg.medievalrpg.king.King.is(villager) ? race.standingScale() * rpg.medievalrpg.king.King.STATURE
-                    : race.scale(CharacterAppearance.villager(villager.getUUID(), identity.female()).height()) * (identity.years() < 18 ? 0.55 : 1);
+                    : stature(villager, identity, race) * (identity.years() < 18 ? 0.55 : 1);
             var current = scale.getModifier(SCALE);
             if (current != null && current.amount() == size - 1) return;
             scale.removeModifier(SCALE);
             scale.addPermanentModifier(new AttributeModifier(SCALE, size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             villager.refreshDimensions();
         }
+    }
+
+    /** The size of an adult: with parts of several races, something between all of them. */
+    private double stature(Villager villager, NpcIdentity identity, CharacterCatalog.Race race) {
+        var genes = identity.genes().orElse(null);
+        if (genes == null) return race.scale(CharacterAppearance.villager(villager.getUUID(), identity.female()).height());
+        double sum = 0;
+        for (int part = 0; part < Genes.PARTS; part++) {
+            var strain = genes.part(part);
+            sum += catalog.races().getOrDefault(strain.race(), race).scale(strain.look().height());
+        }
+        return sum / Genes.PARTS;
     }
 
     /**
@@ -307,6 +322,17 @@ public final class MedievalVillagers {
             event.setCanceled(true);
             return;
         }
+        if (target instanceof Villager villager && player.getMainHandItem().is(rpg.medievalrpg.family.FamilyItems.ring())) {
+            if (Families.answer(player, Families.propose(player, villager))) player.getMainHandItem().consume(1, player);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (target instanceof Villager villager && Kinfolk.touch(player, villager)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (target instanceof Villager villager && player.isShiftKeyDown()
                 && (NpcWork.offerMaterial(player, villager) || NpcLife.offerBread(player, villager))) {
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -355,11 +381,12 @@ public final class MedievalVillagers {
             female = identity.get().female();
             years = identity.get().years();
         }
+        boolean kin = target instanceof Villager villager && Kinfolk.lines(player, villager) != null;
         if (years < 0 && target instanceof Villager villager && villager.isBaby()) years = 8;
         int actions = 0;
         if (target instanceof Villager) actions |= DialoguePackets.SOCIAL;
         if (target instanceof Villager villager
-                && NpcPopulation.get(player.serverLevel()).residents.containsKey(villager.getUUID())) {
+                && (kin || NpcPopulation.get(player.serverLevel()).residents.containsKey(villager.getUUID()))) {
             actions |= DialoguePackets.FAMILY;
         }
         if (NpcTrade.available(player, target)) actions |= DialoguePackets.TRADE;
@@ -372,6 +399,7 @@ public final class MedievalVillagers {
             actions |= DialoguePackets.ERRANDS;
         }
         if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) actions |= DialoguePackets.ROYAL_PASS;
+        if (kin && years >= 18) actions |= Kinfolk.goesAlong(player, (Villager) target) ? DialoguePackets.STAY : DialoguePackets.FOLLOW;
         NpcSocial.startConversation(target, player);
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TALK);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
@@ -384,7 +412,14 @@ public final class MedievalVillagers {
         NpcSocial.endConversation(target, player);
         switch (action) {
             case DialoguePackets.FAMILY -> {
-                if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
+                if (target instanceof Villager villager && Kinfolk.lines(player, villager) != null) Families.open(player, true);
+                else if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
+            }
+            case DialoguePackets.FOLLOW, DialoguePackets.STAY -> {
+                if (target instanceof Villager villager && Kinfolk.lines(player, villager) != null) {
+                    var member = Families.get(player.server).member(villager.getUUID());
+                    Families.answer(player, action == DialoguePackets.FOLLOW ? Families.follow(player, member) : Families.stay(player, member));
+                }
             }
             case DialoguePackets.TRADE -> NpcTrade.open(player, target);
             case DialoguePackets.ROYAL_PASS -> {

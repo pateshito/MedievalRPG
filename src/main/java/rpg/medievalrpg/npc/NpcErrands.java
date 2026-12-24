@@ -530,7 +530,7 @@ public final class NpcErrands {
         for (var errand : List.copyOf(data.errands.values())) {
             var giver = population.residents.get(errand.giver);
             var owner = errand.player == null ? null : server.getPlayerList().getPlayer(errand.player);
-            if (errand.contract && (giver == null || !giver.alive)) {
+            if (errand.contract && (giver == null || !giver.present())) {
                 // The guild outlives its master: the successor takes the contract over.
                 var successor = NpcGuilds.master(population, errand.village, errand.guild);
                 if (successor != null) {
@@ -540,7 +540,7 @@ public final class NpcErrands {
                     giver = successor;
                 }
             }
-            if (giver == null || !giver.alive) {
+            if (giver == null || !giver.present()) {
                 close(server, data, errand, errand.state == State.AVAILABLE ? State.EXPIRED : State.FAILED,
                         "errand.medievalrpg.failed.giver", owner);
             } else if (errand.state == State.AVAILABLE && data.clock >= errand.offerUntil) {
@@ -803,7 +803,7 @@ public final class NpcErrands {
     /** The village of a guild master (or a themed guild's leader), or null for any other villager. */
     private static BlockPos guildVillage(ServerPlayer player, Villager villager) {
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
-        return resident != null && resident.alive && resident.adult() && NpcGuilds.themeLedBy(resident.role) != null
+        return resident != null && resident.present() && resident.adult() && NpcGuilds.themeLedBy(resident.role) != null
                 ? resident.village : null;
     }
 

@@ -56,6 +56,7 @@ public final class ProgressionClient {
                 game.setScreen(new TradeScreen(offer));
             }
         });
+        rpg.medievalrpg.networking.KinPackets.setScreenHandler(KinScreen::receive);
         FamilySnapshot.setScreenHandler(snapshot -> Minecraft.getInstance().setScreen(new FamilyScreen(snapshot)));
         rpg.medievalrpg.networking.DialoguePackets.setReplyHandler(reply -> {
             if (Minecraft.getInstance().screen instanceof DialogueScreen dialogue) dialogue.reply(reply);

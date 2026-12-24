@@ -112,6 +112,8 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.WarPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.FestivalPackets::register);
         rpg.medievalrpg.npc.FestivalGoods.register(modBus);
+        rpg.medievalrpg.family.FamilyItems.register(modBus);
+        modBus.addListener(rpg.medievalrpg.networking.KinPackets::register);
         rpg.medievalrpg.sound.ModSounds.register(modBus);
         modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) -> rpg.medievalrpg.sound.Moods.register(event));
         modBus.addListener(rpg.medievalrpg.networking.PartyPackets::register);
@@ -200,6 +202,13 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Siege::onDeath);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Conquest::onDeath);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.character.Betrayal::onDeath);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Families::onJoin);
+        gameBus.addListener(rpg.medievalrpg.npc.Families::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Families::onStopped);
+        gameBus.addListener(rpg.medievalrpg.npc.Kinfolk::onTick);
+        gameBus.addListener(EventPriority.HIGH, rpg.medievalrpg.npc.Kinfolk::onIncomingDamage);
+        gameBus.addListener(EventPriority.HIGH, rpg.medievalrpg.npc.Kinfolk::onDeath);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.npc.Kinfolk::onDrops);
         gameBus.addListener(villagers::onJoin);
         gameBus.addListener(villagers::onCure);
         gameBus.addListener(villagers::onConversion);

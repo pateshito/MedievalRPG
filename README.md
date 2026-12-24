@@ -90,6 +90,14 @@ Para probarlo, `/rpg settlements fall` y `/rpg settlements recover` hacen caer o
 
 **La guerra sigue sin ti.** Cada pocos días un ejército marcha contra una aldea y se avisa a todos. Con **H** ves el mapa de la guerra. `/rpg settlements attack` lanza un ataque para probarlo.
 
+## Tu familia
+
+- **Hogar familiar** (tres tablones, cinco ladrillos y carbón): ponlo en tu casa, donde la hayas construido. Úsalo para ver el árbol, tener hijos, adoptar y dar órdenes.
+- **Anillo de boda** (tres lingotes de oro y un diamante): úsalo con un aldeano que te quiera mucho, con otro jugador o con un hijo tuyo ya mayor para buscarle pareja.
+- **Tener un hijo o adoptar** pide una cama libre y seis panes. Nace al día siguiente y crece en 20 días.
+- **A los mayores** se les da armas, armadura y comida usándolas sobre ellos. Una etiqueta con nombre los renombra.
+- `/rpg family` abre el árbol desde cualquier sitio. `/rpg family hasten` (operadores) hace crecer a todos y nacer a los que vienen.
+
 ## Grupos, sedes y fiestas
 
 - **Grupo (Y):** hasta seis jugadores que ven la vida de los demás, no se hacen daño y comparten lo que matan si están cerca.

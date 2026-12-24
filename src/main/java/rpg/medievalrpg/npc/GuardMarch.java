@@ -347,7 +347,7 @@ final class GuardMarch {
         if (urgent) goals.add(to);
         var places = new ArrayList<BlockPos>();
         var resident = NpcPopulation.get(level).residents.get(guard.getUUID());
-        if (resident != null) {
+        if (resident != null && resident.present()) {
             if (resident.work != null) places.add(resident.work);
             Settlements.get(level).at(resident.village).ifPresent(village -> {
                 places.addAll(village.patrol());

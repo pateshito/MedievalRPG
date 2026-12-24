@@ -109,9 +109,9 @@ public final class NpcTrade {
         var population = NpcPopulation.get(player.serverLevel()).residents;
         var resident = population.get(villager.getUUID());
         if (resident != null) {
-            return resident.alive && resident.adult() ? new ResidentCounter(player, resident) : null;
+            return resident.present() && resident.adult() ? new ResidentCounter(player, resident) : null;
         }
-        if (villager instanceof Villager vanilla && MedievalVillagers.isSettlementResident(vanilla)) return null;
+        if (villager instanceof Villager vanilla && (MedievalVillagers.isSettlementResident(vanilla) || Kinfolk.is(vanilla))) return null;
         var role = outsiderRole(villager);
         return role == null ? null : new OutsiderCounter(villager, role);
     }

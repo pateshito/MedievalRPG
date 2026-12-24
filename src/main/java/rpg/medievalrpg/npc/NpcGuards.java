@@ -279,11 +279,11 @@ public final class NpcGuards {
         var guarded = new HashSet<BlockPos>();
         var inhabited = new HashSet<BlockPos>();
         for (var resident : population.residents.values()) {
-            if (resident.alive) inhabited.add(resident.village);
+            if (resident.present()) inhabited.add(resident.village);
             if (!resident.role.equals("barracks") || resident.work == null) continue;
             guarded.add(resident.village);
             posts.putIfAbsent(resident.work, new Garrison(resident.village, resident.work, resident.workArea, resident.identity.race()));
-            if (resident.alive) holders.merge(resident.work, 1, Integer::sum);
+            if (resident.present()) holders.merge(resident.work, 1, Integer::sum);
         }
         // A village whose barracks found no room, or no guard, posts them at its door or in the square.
         for (var village : Settlements.get(level).all()) {

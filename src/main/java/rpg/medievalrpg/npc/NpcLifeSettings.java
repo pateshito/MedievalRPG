@@ -20,6 +20,9 @@ public final class NpcLifeSettings {
     public static final ModConfigSpec.IntValue WAR_DAYS;
     public static final ModConfigSpec.IntValue FESTIVAL_DAYS;
 
+    public static final ModConfigSpec.IntValue CHILD_DAYS;
+    public static final ModConfigSpec.IntValue FAMILY_SIZE;
+
     static {
         var builder = new ModConfigSpec.Builder();
         DAYS_PER_YEAR = builder.comment("Minecraft days for one year of NPC life.")
@@ -40,6 +43,10 @@ public final class NpcLifeSettings {
         CONQUEST_DAYS = builder.comment("Days a village taken by the Legion stays in ruins before its people return.").defineInRange("conquestDays", 5, 1, 365);
         WAR_DAYS = builder.comment("Days, more or less, between two armies that march by themselves against a village. 0 for none.").defineInRange("warDays", 3, 0, 365);
         FESTIVAL_DAYS = builder.comment("Days between two feasts of the same village; each has its own day. 0 for none.").defineInRange("festivalDays", 12, 0, 365);
+        builder.pop();
+        builder.push("family");
+        CHILD_DAYS = builder.comment("Days a child of a player takes to grow up.").defineInRange("childDays", 20, 1, 365);
+        FAMILY_SIZE = builder.comment("Most members of the family of a player, not counting the players.").defineInRange("familySize", 24, 1, 100);
         builder.pop();
         SPEC = builder.build();
     }

@@ -35,11 +35,21 @@ final class NpcPopulation extends SavedData {
 
     void add(Resident resident) {
         if (residents.putIfAbsent(resident.id, resident) == null) {
-            if (resident.alive) {
+            if (resident.present()) {
                 living.add(resident);
             }
             setDirty();
         }
+    }
+
+    /** Somebody leaves the village to live with a player ({@link Families}): their relatives still have them, their post has not. */
+    void leave(Resident resident) {
+        resident.away = true;
+        living.remove(resident);
+        var spouse = residents.get(resident.partner);
+        if (spouse != null) spouse.partner = null;
+        resident.partner = null;
+        setDirty();
     }
 
     void died(Resident resident) {
@@ -71,6 +81,7 @@ final class NpcPopulation extends SavedData {
                 member.nextBirth = row.getLong("next_birth");
                 member.work = row.contains("work", Tag.TAG_LONG) ? BlockPos.of(row.getLong("work")) : null;
                 member.role = row.getString("role");
+                member.away = row.getBoolean("away");
                 member.trade = row.contains("trade", Tag.TAG_STRING) ? row.getString("trade")
                         : NpcRoles.worker(member.role) ? member.role : "";
                 member.capital = row.contains("capital", Tag.TAG_LONG) ? Math.max(0, row.getLong("capital")) : -1;
@@ -107,6 +118,7 @@ final class NpcPopulation extends SavedData {
             row.putLong("next_birth", resident.nextBirth);
             row.putLong("village", resident.village.asLong());
             row.putString("role", resident.role);
+            if (resident.away) row.putBoolean("away", true);
             row.putString("trade", resident.trade);
             if (resident.capital >= 0) row.putLong("capital", resident.capital);
             if (resident.schooling > 0) row.putInt("schooling", resident.schooling);
@@ -149,6 +161,8 @@ final class NpcPopulation extends SavedData {
         String surname;
         NpcIdentity identity;
         boolean alive;
+        /** Alive, but no longer of the village. */
+        boolean away;
         long nextBirthday;
         long nextBirth;
         BlockPos village = BlockPos.ZERO;
@@ -181,6 +195,11 @@ final class NpcPopulation extends SavedData {
             this.surname = surname;
             this.alive = alive;
             this.nextBirthday = nextBirthday;
+        }
+
+        /** Alive and of the village. */
+        boolean present() {
+            return alive && !away;
         }
 
         boolean adult() {

@@ -474,6 +474,14 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 `BreedPowers` es lo que hacen las otras nueve especies con la misma tecla. Cada una tiene su espera, que se lleva en memoria.
 
+## La familia de un jugador
+
+- `family/Genes` guarda qué raza tiene cada parte del cuerpo, cuál podría haber salido (`hidden`), el aspecto de cada raza que lleva dentro (`Strain`) y los dones. `Genes.child` es la única regla de herencia; la usan las familias de los jugadores y las de las aldeas. `client/model/MixedModels` monta el cuerpo con piezas de varias razas y las texturas apiladas.
+- `npc/Families` (`medievalrpg_families`, en el mundo principal) es la verdad: casas, parejas, hijos, edades y una copia del cuerpo de cada uno. El aldeano del mundo es solo su cuerpo: lleva un número (`medievalrpg:kin`) y si no es el último, desaparece al cargar. Así nadie se pierde ni se duplica al cambiar de dimensión, morir o descargar un chunk.
+- `npc/Kinfolk` es cómo se comportan: seguir, pelear, trabajar y el efecto de cada don. Usa `GuardMarch` para caminar.
+- Un familiar no lleva las marcas de aldea. Si era vecino, su ficha en `NpcPopulation` queda con `away`: sigue en el árbol de sus padres, pero su puesto queda libre.
+- La muerte se cancela siempre: `Families.wound` retira el cuerpo y lo devuelve al hogar a los 12 000 ticks.
+
 ## Guerra viva, sedes y fiestas
 
 - `War` guarda la campaña en curso y elige la aldea entre las cinco más cercanas a un jugador. Con jugadores cerca crea una `Battle` (tres oleadas y un corazón que baja si hay más atacantes que defensores en la plaza); sin ellos sortea el resultado con `odds`. Nunca coincide con un asedio (`Siege`). `Conquest` hace caer y recupera la aldea en ambos casos.

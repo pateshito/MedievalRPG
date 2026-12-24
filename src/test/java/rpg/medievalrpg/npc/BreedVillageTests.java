@@ -40,8 +40,7 @@ public final class BreedVillageTests {
                 seen.add(identity.breed(child.getUUID()));
                 check(identity.known().isPresent(), "the species of a child is not kept");
                 // It is still the same when they come of age.
-                var grown = Medievalrpg.villagers().refreshLifeStage(child, new NpcIdentity(identity.name(), identity.race(), identity.trait(),
-                        identity.female(), 18, identity.skinUrl(), identity.known()));
+                var grown = Medievalrpg.villagers().refreshLifeStage(child, identity.aged(18));
                 check(grown.known().equals(identity.known()), "it changed species on coming of age");
                 child.discard();
             }
@@ -63,7 +62,7 @@ public final class BreedVillageTests {
     }
 
     private static NpcPopulation.Resident resident(boolean female, Optional<Breed> breed, BlockPos home) {
-        var identity = new NpcIdentity("Test", Breed.RACE, "curious", female, 30, Optional.empty(), breed);
+        var identity = new NpcIdentity("Test", Breed.RACE, "curious", female, 30, Optional.empty(), breed, Optional.empty());
         var resident = new NpcPopulation.Resident(UUID.randomUUID(), identity, "Tester", true, Long.MAX_VALUE);
         resident.village = resident.home = resident.household = home;
         return resident;

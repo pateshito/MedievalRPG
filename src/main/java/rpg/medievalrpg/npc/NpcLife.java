@@ -250,7 +250,7 @@ public final class NpcLife {
         int age = (int) Math.min(1000, old.years() + years);
         resident.nextBirthday += years * year();
         if (age != old.years()) {
-            resident.identity = new NpcIdentity(old.name(), old.race(), old.trait(), old.female(), age, old.skinUrl(), old.known());
+            resident.identity = old.aged(age);
         }
         var race = catalog.races().get(old.race());
         if (NpcLifeSettings.NATURAL_DEATH.get() && race != null
@@ -668,7 +668,7 @@ public final class NpcLife {
         if (event.getEntity() instanceof Villager villager && villager.level() instanceof ServerLevel level) {
             var population = NpcPopulation.get(level);
             var resident = population.residents.get(villager.getUUID());
-            if (resident != null && resident.alive) {
+            if (resident != null && resident.present()) {
                 if (event.getSource().getEntity() instanceof ServerPlayer player) {
                     NpcLaw.crime(level, player, resident.village, NpcLaw.MURDER, "murder");
                 }
@@ -685,10 +685,10 @@ public final class NpcLife {
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (event.getSource().getEntity() instanceof ServerPlayer player) {
             changeRelation(level, villager, player, -8, 20);
-            if (resident != null && resident.alive && villager.isAlive()) {
+            if (resident != null && resident.present() && villager.isAlive()) {
                 NpcLaw.crime(level, player, resident.village, NpcLaw.ASSAULT, "assault");
             }
-        } else if (resident != null && event.getSource().getEntity() instanceof net.minecraft.world.entity.monster.Enemy
+        } else if (resident != null && resident.present() && event.getSource().getEntity() instanceof net.minecraft.world.entity.monster.Enemy
                 && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker) {
             NpcGuards.alert(level, resident.village, attacker);
         }
