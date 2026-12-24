@@ -25,7 +25,9 @@ public enum LordKind {
     /** The lizard man: the tide draws everybody to him, and the storm waits for them there. */
     TIDE_LORD(Faction.LIZARDMAN, 460, 13, 14, 0.29, 1.5, false, "druid", BossWeapon.STORMTIDE, BossBarColor.BLUE, 0x30B0E8, Fights.TideLord::new),
     /** The demon: the sky falls in flames, and the floor stays burning. */
-    ARCHDEMON(Faction.DEMON, 550, 16, 14, 0.29, 1.65, false, "paladin", BossWeapon.EMBERFALL, BossBarColor.RED, 0xFF6A10, Fights.Archdemon::new);
+    ARCHDEMON(Faction.DEMON, 550, 16, 14, 0.29, 1.65, false, "paladin", BossWeapon.EMBERFALL, BossBarColor.RED, 0xFF6A10, Fights.Archdemon::new),
+    /** He rules over them all from the dark capital. Whoever fights for the Legion serves him; for the rest he is the last enemy. */
+    DARK_KING(Faction.DEMON, 900, 18, 16, 0.3, 1.6, false, "warrior", BossWeapon.KINGSBANE, BossBarColor.PURPLE, 0xB060FF, Fights.DarkKing::new);
 
     final Faction faction;
     final double health, damage, armour, speed, scale;
@@ -58,9 +60,9 @@ public enum LordKind {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** The one that rules over {@code faction}. */
+    /** The one that rules over {@code faction} alone, from its bastions. */
     public static LordKind of(Faction faction) {
-        for (var kind : values()) if (kind.faction == faction) return kind;
+        for (var kind : values()) if (kind.faction == faction && kind != DARK_KING) return kind;
         throw new IllegalArgumentException("Nobody rules over " + faction);
     }
 

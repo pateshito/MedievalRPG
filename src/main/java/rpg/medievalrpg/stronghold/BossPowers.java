@@ -63,6 +63,11 @@ final class BossPowers {
                 around(level, player, victim, 2.5, 8, ParticleTypes.ELECTRIC_SPARK, other -> {});
             }
             case EMBERFALL -> around(level, player, victim, 4, 4, ParticleTypes.FLAME, other -> other.igniteForSeconds(5));
+            case KINGSBANE -> {
+                Renegade.trail(level, ParticleTypes.WITCH, victim.getEyePosition(), player.getEyePosition());
+                around(level, player, victim, 4, 8, ParticleTypes.WITCH, other -> other.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player));
+                player.heal(3);
+            }
             default -> {}
         }
     }

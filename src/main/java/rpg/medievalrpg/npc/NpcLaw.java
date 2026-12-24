@@ -110,8 +110,14 @@ public final class NpcLaw {
         return (int) Math.max(0, record.points() - faded);
     }
 
+    /** Whether the village fights for the other side: there is no law between them, only war. */
+    public static boolean war(ServerLevel level, BlockPos village, ServerPlayer player) {
+        return rpg.medievalrpg.village.Settlements.get(level).at(village).filter(found -> found.side() != rpg.medievalrpg.player.character.Sides.of(player)).isPresent();
+    }
+
     public static boolean wanted(ServerLevel level, BlockPos village, ServerPlayer player) {
-        return !player.isCreative() && !player.isSpectator() && notoriety(level, village, player.getUUID()) >= WANTED;
+        if (player.isCreative() || player.isSpectator()) return false;
+        return war(level, village, player) || notoriety(level, village, player.getUUID()) >= WANTED;
     }
 
     public static boolean guard(net.minecraft.world.entity.npc.Villager villager) {
@@ -120,7 +126,7 @@ public final class NpcLaw {
 
     /** Adds a crime to the player's record in {@code village}, tells the player and calls the guards if wanted. */
     public static void crime(ServerLevel level, ServerPlayer player, BlockPos village, int points, String kind) {
-        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null) return;
+        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null || war(level, village, player)) return;
         var data = Data.get(level);
         int next = Math.min(MAX, notoriety(level, village, player.getUUID()) + points);
         data.villages.computeIfAbsent(village.asLong(), key -> new HashMap<>())

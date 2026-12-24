@@ -115,6 +115,10 @@ public final class LordArmor {
                 if (player.isInWaterOrRain() && player.tickCount % (EVERY * 2) == 0) player.heal(1);
             }
             case ARCHDEMON -> give(player, MobEffects.FIRE_RESISTANCE, 60);
+            case DARK_KING -> {
+                give(player, MobEffects.DAMAGE_BOOST, 60);
+                give(player, MobEffects.DAMAGE_RESISTANCE, 60);
+            }
             case LICH, PLAGUE_KING -> {}
         }
     }

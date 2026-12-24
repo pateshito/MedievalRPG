@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.king.King;
 import rpg.medievalrpg.player.wardrobe.Wardrobe;
 import rpg.medievalrpg.stronghold.Faction.Role;
 
@@ -109,8 +111,9 @@ public final class Lord extends Renegade {
         swing(InteractionHand.MAIN_HAND, true);
     }
 
+    /** In a duel with one of his own he holds back. */
     float strength() {
-        return (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+        return (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * (King.busy(this) ? 0.55F : 1);
     }
 
     /** Their own strength: that of their people and role is for others. */
@@ -161,14 +164,22 @@ public final class Lord extends Renegade {
             return;
         }
         rest = 0;
-        if (tickCount % 40 == 0) count(level);
-        if (phase < 3 && getHealth() < getMaxHealth() * (3 - phase) / 3F) {
+        boolean duel = King.busy(this);
+        if (tickCount % 40 == 0 && !duel) count(level);
+        if (phase < 3 && !duel && getHealth() < getMaxHealth() * (3 - phase) / 3F) {
             fight.stop();
             phase++;
             shifting = SHIFT_TICKS;
             return;
         }
         fight.tick(level, target, phase);
+    }
+
+    /** The duel is over: he is as if nothing had happened. */
+    public void calm() {
+        fight.stop();
+        fight.clean();
+        setTarget(null);
     }
 
     /** They stand and roar while their people come. */
@@ -239,6 +250,7 @@ public final class Lord extends Renegade {
         super.die(source);
         if (!(level() instanceof ServerLevel level) || !dead) return;
         fight.stop();
+        if (kind == LordKind.DARK_KING) DarkThrone.fell(level, this);
         var winner = source.getEntity() instanceof ServerPlayer player ? player : null;
         var message = winner == null ? Component.translatable("entity.medievalrpg.lord.fell", getDisplayName())
                 : Component.translatable("entity.medievalrpg.lord.slain", winner.getDisplayName(), getDisplayName());
@@ -294,7 +306,7 @@ public final class Lord extends Renegade {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (isAlive()) bar.addPlayer(player);
+        if (isAlive() && !isAlliedTo(player)) bar.addPlayer(player);
     }
 
     @Override
@@ -310,7 +322,16 @@ public final class Lord extends Renegade {
 
     @Override
     void nameAfter(net.minecraft.util.RandomSource random) {
-        setCustomName(Component.translatable("entity.medievalrpg." + kind.id() + ".named", faction().name(random)));
+        call(faction().name(random));
+    }
+
+    void call(String name) {
+        setCustomName(Component.translatable("entity.medievalrpg." + kind.id() + ".named", name));
+    }
+
+    /** Their own name, without the title. */
+    public String called() {
+        return getCustomName() != null && getCustomName().getContents() instanceof TranslatableContents title && title.getArgs().length > 0 ? String.valueOf(title.getArgs()[0]) : "";
     }
 
     @Override

@@ -6,6 +6,8 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 
+import rpg.medievalrpg.player.character.Side;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -35,6 +37,8 @@ public final class Settlement {
     List<BlockPos> patrol = List.of();
     /** The capital of the world: residents of every race, and a tower only those with the king's pass may enter. */
     boolean capital;
+    /** The capital of the Legion, inside the dark fortress: its garrison is of soldiers and not of villagers. */
+    boolean dark;
     /** Posts whose guards stand there day and night. */
     java.util.Set<BlockPos> sentries = java.util.Set.of();
     final Map<BlockPos, List<BlockPos>> farms = new HashMap<>();
@@ -71,6 +75,19 @@ public final class Settlement {
         return capital;
     }
 
+    public boolean dark() {
+        return dark;
+    }
+
+    /** Whether it is one of the two capitals, with people of many races and far larger than any village. */
+    public boolean great() {
+        return capital || dark;
+    }
+
+    public Side side() {
+        return dark ? Side.EVIL : Side.GOOD;
+    }
+
     public boolean sentry(BlockPos post) {
         return sentries.contains(post);
     }
@@ -94,6 +111,7 @@ public final class Settlement {
         tag.putBoolean("starter", starter);
         if (legacy) tag.putBoolean("legacy", true);
         if (capital) tag.putBoolean("capital", true);
+        if (dark) tag.putBoolean("dark", true);
         if (!sentries.isEmpty()) tag.putLongArray("sentries", sentries.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("radius", radius);
         tag.putInt("below", below);
@@ -131,6 +149,7 @@ public final class Settlement {
                 tag.getBoolean("legacy"));
         settlement.radius = Math.max(8, tag.getInt("radius"));
         settlement.capital = tag.getBoolean("capital");
+        settlement.dark = tag.getBoolean("dark");
         settlement.sentries = Arrays.stream(tag.getLongArray("sentries")).limit(64).mapToObj(BlockPos::of)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
         settlement.below = tag.getInt("below");

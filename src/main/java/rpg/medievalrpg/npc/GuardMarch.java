@@ -351,7 +351,7 @@ final class GuardMarch {
             if (resident.work != null) places.add(resident.work);
             Settlements.get(level).at(resident.village).ifPresent(village -> {
                 places.addAll(village.patrol());
-                if (urgent && !village.capital()) village.landmarks().forEach(landmark -> places.add(landmark.pos()));
+                if (urgent && !village.great()) village.landmarks().forEach(landmark -> places.add(landmark.pos()));
             });
             if (!urgent) goals.addAll(places);
         }
@@ -407,7 +407,7 @@ final class GuardMarch {
         var village = Settlements.get(level).at(centre).orElse(null);
         if (village == null) return List.of();
         var stops = new ArrayList<>(village.patrol());
-        if (!village.capital()) {
+        if (!village.great()) {
             village.landmarks().stream().map(landmark -> landmark.pos()).filter(pos -> !pos.equals(centre))
                     .sorted(Comparator.comparingDouble(pos -> Math.atan2(pos.getZ() - centre.getZ(), pos.getX() - centre.getX())))
                     .forEach(stops::add);

@@ -44,9 +44,9 @@ def potion(name):
 
 
 def named(key, colour, **enchantments):
-    """A weapon with a name, a story and its own enchantments. Those of the lords, in gold, tell their power too."""
+    """A weapon with a name, a story and its own enchantments. Those of the lords, in gold, and that of their king, in purple, tell their power too."""
     lore = [{"translate": f"item.medievalrpg.{key}.lore", "color": "gray", "italic": True}]
-    if colour == "gold":
+    if colour in ("gold", "dark_purple"):
         lore.append({"translate": f"item.medievalrpg.{key}.power", "color": "gold", "italic": False})
     return [{"function": "minecraft:set_enchantments", "enchantments": {"minecraft:" + k: v for k, v in enchantments.items()}},
             {"function": "minecraft:set_name", "target": "item_name", "name": {"translate": f"item.medievalrpg.{key}", "color": colour}},
@@ -151,6 +151,7 @@ LORDS = {
     "plague_king": item("netherite_sword", 1, 1, 1, *named("plaguefang", "gold", sharpness=6, looting=4, unbreaking=5, mending=1)),
     "tide_lord": item("netherite_sword", 1, 1, 1, *named("stormtide", "gold", sharpness=7, knockback=2, unbreaking=5, mending=1)),
     "archdemon": item("netherite_sword", 1, 1, 1, *named("emberfall", "gold", sharpness=7, fire_aspect=3, unbreaking=5, mending=1)),
+    "dark_king": item("netherite_sword", 1, 1, 1, *named("kingsbane", "dark_purple", sharpness=9, sweeping_edge=5, looting=4, unbreaking=5, mending=1)),
 }
 
 
@@ -174,5 +175,10 @@ for name, weapon in LORDS.items():
     write("entities/" + name, "entity", [
         pool(1, 1, weapon), pool(1, 1, *pieces[:2]), pool(1, 1, *pieces[2:]), pool(1, 1, item("netherite_ingot", 1, 1, 3)), pool(1, 1, item("diamond", 1, 6, 12)),
         pool(1, 1, item(GOLD, 1, 3, 6)), pool(1, 1, item("totem_of_undying", 1), item("enchanted_golden_apple", 1), item("medievalrpg:scroll_of_rebirth", 1)),
-        pool(1, 1, item("nether_star", 1), nothing(3))])
+        pool(1, 1, item("nether_star", 1), nothing(3))] if name != "dark_king" else [
+        pool(1, 1, weapon), *(pool(1, 1, piece) for piece in pieces), pool(1, 1, item("netherite_ingot", 1, 4, 8)), pool(1, 1, item("diamond", 1, 16, 32)),
+        pool(1, 1, item(GOLD, 1, 12, 20)), pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])
+# What the king of the Crown leaves when an enemy kills him.
+write("entities/king", "generic", [pool(1, 1, item("netherite_ingot", 1, 4, 8)), pool(1, 1, item("diamond", 1, 16, 32)), pool(1, 1, item(GOLD, 1, 12, 20)),
+                                   pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])
 print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and", len(LORDS), "lords")

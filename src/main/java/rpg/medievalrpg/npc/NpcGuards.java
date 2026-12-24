@@ -115,7 +115,7 @@ public final class NpcGuards {
 
     /** Whether the guard answers for all of the village. The capital is too large: there each keeps to their part. */
     private static boolean wholeVillage(ServerLevel level, NpcPopulation.Resident resident) {
-        return Settlements.get(level).at(resident.village).filter(village -> !village.capital()).isPresent();
+        return Settlements.get(level).at(resident.village).filter(village -> !village.great()).isPresent();
     }
 
     /** Whether a guard goes where the alert calls. */
@@ -282,7 +282,7 @@ public final class NpcGuards {
         }
         // A village whose barracks found no room, or no guard, posts them at its door or in the square.
         for (var village : Settlements.get(level).all()) {
-            if (village.capital() || guarded.contains(village.center) || !inhabited.contains(village.center)) continue;
+            if (village.great() || guarded.contains(village.center) || !inhabited.contains(village.center)) continue;
             var work = village.landmarks().stream().filter(landmark -> landmark.role().equals("barracks")).findFirst()
                     .map(landmark -> landmark.pos()).orElse(village.center);
             posts.putIfAbsent(work, new Garrison(village.center, work, null, village.race));

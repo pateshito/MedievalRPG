@@ -388,10 +388,10 @@ final class SkillsPage {
         if (!learned(skill) && skill.ultimate()) {
             add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
             var royal = KingScreen.snapshot();
-            var catalog = rpg.medievalrpg.king.KingCatalog.get();
+            var catalog = KingScreen.catalog();
             String step = royal == null || !royal.pass() ? "pass" : !royal.approved() ? "duel"
                     : catalog.level(royal.trust()) < catalog.last().level() ? "trust" : "oath";
-            add(lines, font, Component.translatable("king.medievalrpg.road." + step, royal == null ? 0 : royal.trust(),
+            add(lines, font, KingScreen.say("road." + step, royal == null ? 0 : royal.trust(),
                     catalog.threshold(catalog.last().level())), pw - 16, MedievalGui.INK);
         } else if (!learned(skill)) {
             var quest = skill.quest();

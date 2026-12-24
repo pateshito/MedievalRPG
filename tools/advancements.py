@@ -10,7 +10,7 @@ import pathlib
 
 MOD = "medievalrpg"
 PEOPLES = ("orc", "goblin", "dark_elf", "troll", "undead", "ratman", "lizardman", "demon")
-LORDS = ("warlord", "bomb_king", "night_matron", "mountain_eater", "lich", "plague_king", "tide_lord", "archdemon")
+LORDS = ("warlord", "bomb_king", "night_matron", "mountain_eater", "lich", "plague_king", "tide_lord", "archdemon", "dark_king")
 DATA = pathlib.Path("src/main/resources/data") / MOD
 OUT = DATA / "advancement"
 
@@ -108,6 +108,9 @@ TAB = [
     ("enter_bastion", "kill_captain", "minecraft:iron_bars", GOAL, inside(*(f"{people}_bastion" for people in PEOPLES))),
     ("kill_warlord", "enter_bastion", "minecraft:wither_skeleton_skull", CHALLENGE, killed(*LORDS)),
     ("enter_fortress", "kill_warlord", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
+    ("kill_dark_king", "enter_fortress", f"{MOD}:dark_king_helmet", CHALLENGE, killed("dark_king")),
+    # Only for those who fight for the Legion.
+    ("kill_king", "root", "minecraft:golden_helmet", CHALLENGE, GRANTED),
     # Only for gnomes.
     ("gnome_robot", "root", f"{MOD}:robot_frame", TASK, GRANTED),
     ("gnome_gadget", "gnome_robot", f"{MOD}:jetpack", TASK, GRANTED),

@@ -1,0 +1,37 @@
+{
+  "parent": "medievalrpg:enter_fortress",
+  "criteria": {
+    "dark_king": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:dark_king"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:dark_king_helmet"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.kill_dark_king.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.kill_dark_king.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "dark_king"
+    ]
+  ]
+}

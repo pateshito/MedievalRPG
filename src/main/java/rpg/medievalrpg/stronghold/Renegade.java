@@ -1,5 +1,7 @@
 package rpg.medievalrpg.stronghold;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -11,6 +13,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -61,7 +65,19 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.king.King;
+import rpg.medievalrpg.npc.NpcLaw;
+import rpg.medievalrpg.player.character.Sides;
 import rpg.medievalrpg.stronghold.Faction.Role;
+import rpg.medievalrpg.village.Settlements;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * One of the evil peoples that serves a stronghold. The type tells the faction and the role what it does there.
@@ -339,12 +355,35 @@ public class Renegade extends Monster implements RangedAttackMob {
     /** Stray arrows and spells of the same side do nothing. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !(source.getEntity() instanceof Renegade other && other != this) && super.hurt(source, amount);
+        if (source.getEntity() instanceof Renegade other && other != this) return false;
+        if (source.getEntity() instanceof ServerPlayer player) betrayed(player);
+        return super.hurt(source, amount);
     }
 
+    /** Until when those of the Legion who raised a hand against their own are enemies. */
+    private static final Map<UUID, Long> TRAITORS = new ConcurrentHashMap<>();
+    private static final int GRUDGE = 1_200;
+
+    /** Their people, those of the dark capital and the players who fight for it, unless they turn on them. */
     @Override
     public boolean isAlliedTo(net.minecraft.world.entity.Entity other) {
-        return super.isAlliedTo(other) || other instanceof Renegade && getTeam() == null && other.getTeam() == null;
+        if (super.isAlliedTo(other)) return true;
+        if (getTeam() != null || other.getTeam() != null) return false;
+        if (other instanceof Renegade) return true;
+        if (!(level() instanceof ServerLevel level) || !Sides.legion(other)) return false;
+        return !(other instanceof ServerPlayer player) || !King.fighting(this, player) && TRAITORS.getOrDefault(player.getUUID(), 0L) <= level.getGameTime()
+                && Settlements.get(level).dark().filter(capital -> capital.contains(blockPosition()) && NpcLaw.wanted(level, capital.center, player)).isEmpty();
+    }
+
+    /** An ally strikes one of them: for a while they are no ally, and it is a crime if it happens in the capital. */
+    private void betrayed(ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator() || !Sides.evil(player) || King.serves(player, this)) return;
+        long now = level().getGameTime();
+        var before = TRAITORS.put(player.getUUID(), now + GRUDGE);
+        if (before != null && before > now) return;
+        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.traitor").withStyle(ChatFormatting.RED), false);
+        var level = (ServerLevel) level();
+        Settlements.get(level).dark().filter(capital -> capital.contains(blockPosition())).ifPresent(capital -> NpcLaw.crime(level, player, capital.center, NpcLaw.ASSAULT, "assault"));
     }
 
     @Nullable

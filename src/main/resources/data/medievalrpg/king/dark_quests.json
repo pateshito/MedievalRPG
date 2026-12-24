@@ -1,0 +1,328 @@
+{
+  "trust_levels": [
+    20,
+    50,
+    90,
+    140
+  ],
+  "pass": {
+    "id": "dark_pass",
+    "level": 0,
+    "xp": 1000,
+    "copper": 500,
+    "trust": 0,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "medievalrpg:guard",
+        "count": 5
+      },
+      {
+        "type": "gather",
+        "target": "minecraft:gold_ingot",
+        "count": 16
+      }
+    ]
+  },
+  "quests": [
+    {
+      "id": "crown_patrols",
+      "level": 1,
+      "xp": 2000,
+      "copper": 2500,
+      "trust": 10,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "medievalrpg:guard",
+          "count": 8
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:diamond",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "war_larder",
+      "level": 1,
+      "xp": 2000,
+      "copper": 2500,
+      "trust": 10,
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "minecraft:cooked_beef",
+          "count": 48
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:hay_block",
+          "count": 24
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "masterless_beasts",
+      "level": 1,
+      "xp": 2000,
+      "copper": 2500,
+      "trust": 10,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "monster",
+          "count": 80
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:experience_bottle",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "id": "first_banner",
+      "level": 2,
+      "xp": 3000,
+      "copper": 4000,
+      "trust": 12,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "medievalrpg:champion",
+          "count": 1
+        },
+        {
+          "type": "kill",
+          "target": "medievalrpg:guard",
+          "count": 4
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:diamond",
+          "count": 8
+        }
+      ]
+    },
+    {
+      "id": "black_crown",
+      "level": 2,
+      "xp": 3000,
+      "copper": 4000,
+      "trust": 12,
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "minecraft:obsidian",
+          "count": 32
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:diamond",
+          "count": 6
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:netherite_scrap",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "poison_cellar",
+      "level": 2,
+      "xp": 3000,
+      "copper": 4000,
+      "trust": 12,
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "minecraft:fermented_spider_eye",
+          "count": 12
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:nether_wart",
+          "count": 32
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:golden_apple",
+          "count": 6
+        }
+      ]
+    },
+    {
+      "id": "ember_pact",
+      "level": 3,
+      "xp": 4500,
+      "copper": 6000,
+      "trust": 15,
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "minecraft:blaze_rod",
+          "count": 16
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:ghast_tear",
+          "count": 3
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:netherite_scrap",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "broken_shields",
+      "level": 3,
+      "xp": 4500,
+      "copper": 6000,
+      "trust": 15,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "medievalrpg:guard",
+          "count": 20
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:wither_skeleton_skull",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "void_eyes",
+      "level": 3,
+      "xp": 4500,
+      "copper": 6000,
+      "trust": 15,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "minecraft:enderman",
+          "count": 20
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:ender_pearl",
+          "count": 16
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:diamond_block",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "three_crowns",
+      "level": 4,
+      "xp": 6000,
+      "copper": 9000,
+      "trust": 20,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "medievalrpg:champion",
+          "count": 2
+        },
+        {
+          "type": "kill",
+          "target": "medievalrpg:guard",
+          "count": 10
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:enchanted_golden_apple",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "sunken_idol",
+      "level": 4,
+      "xp": 6000,
+      "copper": 9000,
+      "trust": 20,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "minecraft:elder_guardian",
+          "count": 1
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:prismarine_crystals",
+          "count": 16
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "id": "blood_gold",
+      "level": 4,
+      "xp": 6000,
+      "copper": 9000,
+      "trust": 20,
+      "objectives": [
+        {
+          "type": "kill",
+          "target": "minecraft:piglin_brute",
+          "count": 4
+        },
+        {
+          "type": "gather",
+          "target": "minecraft:netherite_scrap",
+          "count": 4
+        }
+      ],
+      "items": [
+        {
+          "item": "minecraft:netherite_ingot",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "final": {
+    "id": "legion_oath",
+    "level": 5,
+    "xp": 10000,
+    "copper": 25000,
+    "trust": 0,
+    "objectives": [
+      {
+        "type": "kill",
+        "target": "minecraft:wither",
+        "count": 1
+      }
+    ]
+  }
+}

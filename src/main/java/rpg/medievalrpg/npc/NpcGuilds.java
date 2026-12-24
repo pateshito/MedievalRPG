@@ -213,7 +213,7 @@ public final class NpcGuilds {
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         return resident != null && resident.alive && resident.adult() && MASTER_ROLE.equals(resident.role)
                 && rpg.medievalrpg.village.Settlements.get(level).at(resident.village)
-                .filter(rpg.medievalrpg.village.Settlement::capital).isPresent();
+                .filter(rpg.medievalrpg.village.Settlement::great).isPresent();
     }
 
     // ---- what the themed guilds give their members

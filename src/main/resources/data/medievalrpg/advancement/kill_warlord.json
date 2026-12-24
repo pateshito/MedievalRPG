@@ -112,6 +112,20 @@
         ]
       },
       "trigger": "minecraft:player_killed_entity"
+    },
+    "dark_king": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:dark_king"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
     }
   },
   "display": {
@@ -136,7 +150,8 @@
       "lich",
       "plague_king",
       "tide_lord",
-      "archdemon"
+      "archdemon",
+      "dark_king"
     ]
   ]
 }

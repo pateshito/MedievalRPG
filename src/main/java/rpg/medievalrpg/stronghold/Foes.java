@@ -9,8 +9,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.Level;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.npc.NpcLaw;
+import rpg.medievalrpg.player.character.Side;
+import rpg.medievalrpg.player.character.Sides;
 
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +27,8 @@ public final class Foes {
     public static final String CAPTAIN = "medievalrpg:captain", SHAMAN = "medievalrpg:shaman";
     /** The tags whose creatures live in strongholds. */
     private static final Set<String> TAGS = Set.of("medievalrpg:raiders", "medievalrpg:stronghold_warriors", "medievalrpg:war_beasts");
+    /** The guards of the villages, and the one who leads them when the village is attacked. */
+    public static final String GUARD = "medievalrpg:guard", CHAMPION = "medievalrpg:champion", CHAMPION_TAG = "medievalrpg:champion";
     private static final String LORDS = "medievalrpg:lords";
     /** How many cells of the map are searched to every side for the nearest stronghold. */
     private static final int SEARCH = 3;
@@ -31,11 +37,19 @@ public final class Foes {
 
     /** Whether {@code target} asks for what somebody does and not for a type of creature. */
     public static boolean role(String target) {
-        return target.equals(CAPTAIN) || target.equals(SHAMAN);
+        return target.equals(CAPTAIN) || target.equals(SHAMAN) || ofCrown(target);
+    }
+
+    /** Whether {@code target} asks for those who defend the villages of the Crown. */
+    public static boolean ofCrown(String target) {
+        return target.equals(GUARD) || target.equals(CHAMPION);
     }
 
     /** Whether {@code victim} is one of those {@code target} asks for, which must be a {@link #role}. */
     public static boolean counts(String target, LivingEntity victim) {
+        if (ofCrown(target)) {
+            return victim instanceof Villager guard && Sides.of(guard) == Side.GOOD && (target.equals(CHAMPION) ? guard.getPersistentData().getBoolean(CHAMPION_TAG) : NpcLaw.guard(guard));
+        }
         // An evoker does among the illagers what a shaman does in a fort.
         if (target.equals(SHAMAN) && victim.getType() == EntityType.EVOKER) return true;
         return victim instanceof Renegade one && one.role() == (target.equals(CAPTAIN) ? Faction.Role.CAPTAIN : Faction.Role.SHAMAN);
@@ -44,7 +58,7 @@ public final class Foes {
     /** Whether those {@code target} asks for, a tag with or without its {@code #}, are found in strongholds. */
     public static boolean inStrongholds(String target) {
         var id = target.startsWith("#") ? target.substring(1) : target;
-        return role(id) || TAGS.contains(id) || lord(id);
+        return role(id) && !ofCrown(id) || TAGS.contains(id) || lord(id);
     }
 
     /** The lord {@code target} asks for, or null if it asks for no lord or for any of them. */
@@ -64,8 +78,8 @@ public final class Foes {
         var from = player.blockPosition();
         var id = target.startsWith("#") ? target.substring(1) : target;
         var lord = named(id);
-        var kind = lord(id) ? StrongholdStructure.Kind.BASTION : StrongholdStructure.Kind.FORT;
-        var plan = lord == null ? null : lord.faction().getSerializedName() + BastionPlan.SUFFIX;
+        var kind = lord == LordKind.DARK_KING ? StrongholdStructure.Kind.CAPITAL : lord(id) ? StrongholdStructure.Kind.BASTION : StrongholdStructure.Kind.FORT;
+        var plan = lord == null || lord == LordKind.DARK_KING ? null : lord.faction().getSerializedName() + BastionPlan.SUFFIX;
         CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, kind, plan, plan == null ? SEARCH : SEARCH * 2), Util.backgroundExecutor())
                 .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, kind)), level.getServer())
                 .exceptionally(failure -> {

@@ -266,6 +266,12 @@ public final class MedievalVillagers {
     }
 
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer server && event.getTarget() instanceof rpg.medievalrpg.stronghold.Renegade soldier
+                && rpg.medievalrpg.stronghold.Audience.talk(server, soldier)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
                 || !(clicked(event.getTarget()) instanceof AbstractVillager target)) {
             return;

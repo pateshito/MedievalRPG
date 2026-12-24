@@ -40,6 +40,8 @@ import rpg.medievalrpg.networking.LockPackets;
 import rpg.medievalrpg.player.progression.RpgAttribute;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModItems;
+import rpg.medievalrpg.player.character.Sides;
+import rpg.medievalrpg.village.Settlement;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.ArrayList;
@@ -228,9 +230,15 @@ public final class VillageLocks {
         return player.isCreative() || player.isSpectator();
     }
 
+    /** Whoever fights their way into the dark capital takes what is there: its locks are for its own people. */
+    private static boolean spoils(ServerLevel level, BlockPos village, Player player) {
+        return !Sides.evil(player) && Settlements.get(level).at(village).filter(Settlement::dark).isPresent();
+    }
+
     /** Whether the chest at {@code pos} is locked for {@code player}. */
     public static boolean locked(ServerLevel level, BlockPos pos, ServerPlayer player) {
-        return !exempt(player) && owner(level, pos) != null && !Data.get(level).open(level, key(level, pos), player.getUUID());
+        var village = owner(level, pos);
+        return !exempt(player) && village != null && !spoils(level, village, player) && !Data.get(level).open(level, key(level, pos), player.getUUID());
     }
 
     private static Tier tier(ServerLevel level, BlockPos pos) {
@@ -251,7 +259,7 @@ public final class VillageLocks {
         if (player.isSecondaryUseActive() && !(player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty())) return;
         var pos = event.getPos();
         var village = owner(level, pos);
-        if (village == null) return;
+        if (village == null || spoils(level, village, player)) return;
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.CONSUME);
         if (event.getHand() != InteractionHand.MAIN_HAND || player instanceof FakePlayer) return;

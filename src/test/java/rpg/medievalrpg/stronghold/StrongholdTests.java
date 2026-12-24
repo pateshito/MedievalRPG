@@ -87,6 +87,32 @@ public final class StrongholdTests {
         helper.succeed();
     }
 
+    /** The capital has the trades of any town and enough homes, each with its beds, what its trade needs and a door one can go through. */
+    @GameTest(template = PLATFORM)
+    public static void theCapitalHasPeople(GameTestHelper helper) {
+        for (long seed : new long[] {5, 77, -1234567, 991, 20_000_003L, -7}) {
+            var b = StrongholdPlans.draw(new StrongholdPlans.Key("fortress", seed));
+            for (var role : DarkCity.SHOPS) check(b.houses.stream().anyMatch(house -> house.role().equals(role)), "no " + role + " with seed " + seed);
+            long homes = b.houses.stream().filter(house -> house.role().equals("home")).count();
+            check(homes >= 6, "only " + homes + " homes with seed " + seed);
+            for (var house : b.houses) {
+                check(house.beds().size() == (house.role().equals("home") ? 2 : 1), house + " has other beds");
+                for (var bed : house.beds()) {
+                    var state = b.turned(bed.getX(), bed.getY(), bed.getZ());
+                    check(state != null && state.getBlock() instanceof net.minecraft.world.level.block.BedBlock, house + " has no bed but " + state);
+                }
+                for (int far = -2; far <= 1; far++) for (int up = 0; up < 2; up++) {
+                    var at = house.door().relative(house.front(), far).above(up);
+                    var state = b.turned(at.getX(), at.getY(), at.getZ());
+                    check(state == null || state.isAir(), house + " cannot be entered: " + state);
+                }
+                var station = b.turned(house.station().getX(), house.station().getY(), house.station().getZ());
+                check(station != null && !station.isAir(), house + " has nothing to work with");
+            }
+        }
+        helper.succeed();
+    }
+
     // ---- the world
 
     /** Neither vanilla nor Towns and Towers' pillager towers, nor the mansions, are built any more. */
@@ -286,12 +312,12 @@ public final class StrongholdTests {
     public static void lordsAreAllTheirOwn(GameTestHelper helper) {
         var weapons = new java.util.HashSet<BossWeapon>();
         for (var kind : LordKind.values()) {
-            check(LordKind.of(kind.faction()) == kind, kind + " does not rule their people");
+            check(kind == LordKind.DARK_KING || LordKind.of(kind.faction()) == kind, kind + " does not rule their people");
             check(weapons.add(kind.weapon) && kind.weapon.lord() && kind.weapon.lootTable().equals("entities/" + kind.id()), kind + " has the weapon of another");
             check(LordArmor.of(kind).size() == 4, kind + " has no armour");
             var drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
             check(drop.stream().anyMatch(item -> BossWeapon.of(item) == kind.weapon), kind + " keeps the weapon: " + drop);
-            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == 2, kind + " leaves no two pieces: " + drop);
+            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING ? 4 : 2), kind + " leaves no two pieces: " + drop);
         }
         for (var faction : Faction.values()) check(!BossWeapon.captain(faction).lord(), faction + " captains have the weapon of a lord");
         var guest = add(helper, Faction.UNDEAD, Role.SOLDIER, new BlockPos(1, 2, 1));

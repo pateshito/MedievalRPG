@@ -92,6 +92,7 @@ public final class VillageWelcome {
     public static String name(ServerLevel level, String key) {
         var server = level.getServer();
         String name = VillageNameData.get(server).nameFor(key, server.overworld().getSeed(), VillageNames.get());
+        if (Settlements.get(server.overworld()).dark().filter(capital -> capital.nameKey().equals(key)).isPresent()) return name + ", Capital Malvada";
         return Settlements.get(server.overworld()).capital().filter(capital -> capital.nameKey().equals(key)).isPresent() ? name + ", Capital" : name;
     }
 

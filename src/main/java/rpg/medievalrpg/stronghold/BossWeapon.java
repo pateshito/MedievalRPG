@@ -55,7 +55,9 @@ public enum BossWeapon {
     STORMTIDE("stormtide", "tide_lord", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
             Map.of(Enchantments.SHARPNESS, 7, Enchantments.KNOCKBACK, 2, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
     EMBERFALL("emberfall", "archdemon", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
-            Map.of(Enchantments.SHARPNESS, 7, Enchantments.FIRE_ASPECT, 3, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1));
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.FIRE_ASPECT, 3, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    KINGSBANE("kingsbane", "dark_king", Items.NETHERITE_SWORD, ChatFormatting.DARK_PURPLE,
+            Map.of(Enchantments.SHARPNESS, 9, Enchantments.SWEEPING_EDGE, 5, Enchantments.LOOTING, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1));
 
     private final String id;
     private final String key;

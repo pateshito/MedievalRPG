@@ -15,6 +15,8 @@ final class KingData extends SavedData {
     NpcIdentity identity;
     UUID entity;
     boolean hall;
+    /** When an enemy killed the last king, or -1 if there is one. */
+    long fallen = -1;
 
     static KingData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_king");
@@ -25,6 +27,7 @@ final class KingData extends SavedData {
         if (tag.contains("identity")) data.identity = NpcIdentity.CODEC.parse(NbtOps.INSTANCE, tag.get("identity")).result().orElse(null);
         if (tag.hasUUID("entity")) data.entity = tag.getUUID("entity");
         data.hall = tag.getBoolean("hall");
+        if (tag.contains("fallen")) data.fallen = tag.getLong("fallen");
         return data;
     }
 
@@ -33,6 +36,7 @@ final class KingData extends SavedData {
         if (identity != null) tag.put("identity", NpcIdentity.CODEC.encodeStart(NbtOps.INSTANCE, identity).getOrThrow());
         if (entity != null) tag.putUUID("entity", entity);
         tag.putBoolean("hall", hall);
+        tag.putLong("fallen", fallen);
         return tag;
     }
 }

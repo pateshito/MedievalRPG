@@ -150,6 +150,9 @@ public final class Medievalrpg {
         gameBus.addListener(arrival::onPlayerTick);
         gameBus.addListener(arrival::onLogout);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> rpg.medievalrpg.stronghold.StrongholdStructure.forget());
+        var dark = new rpg.medievalrpg.village.DarkCapital(villagers);
+        gameBus.addListener(dark::onTick);
+        gameBus.addListener(dark::onStopping);
         king = new rpg.medievalrpg.king.King(villagers);
         gameBus.addListener(king::onServerTick);
         gameBus.addListener(king::onJoin);

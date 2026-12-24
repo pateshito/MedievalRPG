@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class NpcLife {
-    static final String VILLAGE = "medievalrpg:starter_village";
+    public static final String VILLAGE = "medievalrpg:starter_village";
     static final String ROLE = "medievalrpg:village_role";
     static final String ASSIGNMENT = "medievalrpg:village_assignment";
     static final String WORK_AREA = "medievalrpg:work_area";

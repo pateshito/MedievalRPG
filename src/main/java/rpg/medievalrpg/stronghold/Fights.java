@@ -755,4 +755,149 @@ final class Fights {
             call(level, Faction.DEMON, Role.SOLDIER, phase - 1);
         }
     }
+
+    // ---- the king of them all
+
+    static final class DarkKing extends Fight {
+        /** Where nothing falls while the rest of the hall burns. */
+        private static final double REFUGE = 2.6;
+
+        DarkKing(Lord lord) {
+            super(lord);
+            move("reave", 1, 66, 4, 0, 12, this::reave);
+            move("swords", 1, 62, 7, 4, 28, this::swords);
+            move("verdict", 1, 36, 8, 5, 24, leap(5.2, 16, 16, 0.95, ParticleTypes.WITCH, at -> {}));
+            move("sceptre", 1, 40, 8, 5, 28, (level, target, t) -> sceptre(level, target, t, 4));
+            move("tribute", 2, 54, 10, 0, 28, this::tribute);
+            move("tremor", 2, 84, 13, 0, 20, waves(20, 4, 12, 28, 0.62, 0.75, ParticleTypes.WITCH, SoundEvents.WARDEN_SONIC_BOOM, NOTHING));
+            move("summons", 2, 24, 28, 0, 30, this::summons);
+            move("mercy", 3, 78, 18, 0, 30, this::mercy);
+            move("execution", 3, 84, 13, 0, 28, this::execution);
+            move("eclipse", 3, 70, 12, 0, 28, (level, target, t) -> sceptre(level, target, t, 9));
+        }
+
+        /** Three wide sweeps, each a step closer to whoever runs from it. */
+        private void reave(ServerLevel level, LivingEntity target, int t) {
+            int moment = t % 22;
+            if (moment == 0) {
+                way = target.position().subtract(lord.position()).multiply(1, 0, 1).normalize();
+                sound(SoundEvents.PLAYER_ATTACK_STRONG, 2, 0.5F);
+                lord.charge(true);
+            }
+            if (moment < 6 && flat(lord.position(), target.position()) > 3) carry(lord.position().add(way.scale(0.45)));
+            if (moment < 16) fan(level, lord.position(), way, 6.5, 1.1);
+            if (moment != 16) return;
+            lord.strike();
+            sound(SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.5F);
+            var at = lord.position().add(way.scale(3));
+            level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 1.2, at.z, 9, 1.8, 0.4, 1.8, 0);
+            for (var victim : foes(level, lord.position(), 6.5, 3)) {
+                if (victim.position().subtract(lord.position()).multiply(1, 0, 1).normalize().dot(way) > Math.cos(1.1)) harm(victim, 0.75, 0.5, 0.15, lord.position());
+            }
+        }
+
+        /** The blades of those he has beaten fall in a row, towards the enemy and beyond. */
+        private void swords(ServerLevel level, LivingEntity target, int t) {
+            if (t == 0) {
+                sound(SoundEvents.EVOKER_PREPARE_ATTACK, 2, 0.6F);
+                for (int k = 0; k < 9; k++) spots.add(floor(from.add(way.scale(3 + k * 2.4))));
+            }
+            rain(level, t, 3, 24, 1.9, ParticleTypes.WITCH, at -> {
+                burst(level, at, 1.9, 0.8, 0.2, 0.35, ParticleTypes.ENCHANTED_HIT, NOTHING);
+                sound(at, SoundEvents.TRIDENT_HIT_GROUND, 1.6F, 0.6F);
+            });
+        }
+
+        private void sceptre(ServerLevel level, LivingEntity target, int t, int count) {
+            if (t == 0) sound(SoundEvents.WITHER_AMBIENT, 2, 0.7F);
+            if (t < 16 || (t - 16) % 5 != 0 || (t - 16) / 5 >= count) return;
+            lord.strike();
+            sound(SoundEvents.WITHER_SHOOT, 1.2F, 0.7F);
+            var all = foes(level, lord.position(), 26, 8);
+            var after = all.isEmpty() ? target : all.get(random.nextInt(all.size()));
+            var going = after.position().subtract(lord.position()).multiply(1, 0, 1).normalize();
+            orb(going.yRot((random.nextFloat() - 0.5F) * 2.2F).add(0, 0.25, 0), after);
+        }
+
+        @Override
+        protected void always(ServerLevel level, LivingEntity target, int phase) {
+            fly(level, ParticleTypes.WITCH, 0.4, victim -> victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0)));
+        }
+
+        /** Everybody has a circle at their feet: who is still in it when it closes pays, and he is healed with that. */
+        private void tribute(ServerLevel level, LivingEntity target, int t) {
+            if (t == 0) {
+                sound(SoundEvents.BELL_RESONATE, 3, 0.5F);
+                for (var victim : foes(level, lord.position(), 26, 8)) if (spots.size() < 8) spots.add(floor(victim.position()));
+            }
+            if (t < 34) for (var at : spots) circle(level, at, 3.4, t / 34.0);
+            if (t != 34) return;
+            lord.strike();
+            for (var at : spots) {
+                level.sendParticles(ParticleTypes.SOUL, at.x, at.y + 0.4, at.z, 50, 1.6, 0.5, 1.6, 0.05);
+                sound(at, SoundEvents.SOUL_ESCAPE.value(), 3, 0.6F);
+                for (var victim : foes(level, at, 3.4, 3)) if (hit.add(victim.getUUID()) && harm(victim, 0.9, 0, 0, at)) {
+                    lord.heal(lord.getMaxHealth() / 40);
+                    Renegade.trail(level, ParticleTypes.SOUL, victim.getEyePosition(), lord.getEyePosition());
+                }
+            }
+        }
+
+        /** One of each of three of his peoples. */
+        private void summons(ServerLevel level, LivingEntity target, int t) {
+            if (t == 0) sound(SoundEvents.RAID_HORN.value(), 4, 0.8F);
+            if (t != 14) return;
+            var peoples = new ArrayList<>(List.of(Faction.values()));
+            for (int k = 0; k < 3; k++) call(level, peoples.remove(random.nextInt(peoples.size())), Role.SOLDIER, 1);
+        }
+
+        /** The whole hall burns with darkness, save three small circles. */
+        private void mercy(ServerLevel level, LivingEntity target, int t) {
+            if (t == 0) {
+                sound(SoundEvents.WITHER_SPAWN, 2, 0.6F);
+                spots.add(around(target.position(), 3, 6));
+                for (int k = 0; k < 2; k++) spots.add(around(from, 5, 13));
+            }
+            if (t < 60) {
+                if (t % 2 == 0) for (var at : spots) {
+                    ring(level, ParticleTypes.END_ROD, at, REFUGE);
+                    level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1 + t % 20 * 0.1, at.z, 1, 0.1, 0.2, 0.1, 0);
+                }
+                for (double reach = 4; reach <= 20; reach += 4) circle(level, from, reach, 0);
+            }
+            if (t != 60) return;
+            lord.strike();
+            sound(SoundEvents.WARDEN_SONIC_BOOM, 3, 0.6F);
+            level.sendParticles(ParticleTypes.WITCH, from.x, from.y + 0.6, from.z, 700, 9, 0.6, 9, 0.1);
+            for (var victim : foes(level, from, 22, 8)) {
+                if (spots.stream().noneMatch(at -> flat(at, victim.position()) < REFUGE + 0.3)) harm(victim, 1.6, 0.2, 0.3, from);
+            }
+        }
+
+        /** Gone from one side and back from another, four times, with a run through the enemy each. */
+        private void execution(ServerLevel level, LivingEntity target, int t) {
+            int each = 21, run = 6, moment = t % each;
+            if (moment == 0) {
+                var start = room(target.position(), 7, 10);
+                if (start != null) vanish(level, start, ParticleTypes.WITCH);
+                sound(SoundEvents.ENDERMAN_TELEPORT, 1.6F, 0.5F);
+                from = lord.position();
+                way = target.position().subtract(from).multiply(1, 0, 1).normalize();
+                hit.clear();
+                lord.charge(true);
+            }
+            if (moment < each - run) lane(level, from, way, 17, 1.3);
+            else {
+                if (moment == each - run) lord.strike();
+                rush(level, from.add(way.scale(17.0 * (moment - (each - run) + 1) / run)), 1.3, 0.85, NOTHING);
+            }
+        }
+
+        @Override
+        protected void shift(ServerLevel level, int phase) {
+            call(level, Faction.ORC, Role.GUARD, 1);
+            call(level, Faction.DARK_ELF, Role.GUARD, 1);
+            if (phase == 3) for (var victim : foes(level, lord.position(), 26, 8)) victim.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 200, 0));
+        }
+    }
 }

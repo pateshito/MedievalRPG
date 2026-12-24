@@ -3,7 +3,9 @@ package rpg.medievalrpg.client;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.client.gui.MedievalGui;
@@ -14,6 +16,7 @@ import rpg.medievalrpg.king.RoyalState;
 import rpg.medievalrpg.networking.RoyalPackets;
 import rpg.medievalrpg.npc.GuildCatalog;
 import rpg.medievalrpg.player.skill.ClassQuests;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
 
@@ -36,8 +39,21 @@ final class KingScreen extends MedievalScreen {
     private int ticks;
 
     KingScreen(RoyalPackets.Open open) {
-        super(open.king() ? Component.translatable(KEY + "name", open.name()) : Component.translatable(KEY + "pass"));
+        super(open.king() ? say("name", open.name()) : say("pass"));
         this.open = open;
+    }
+
+    /** The quests of the king of the player's side. */
+    static KingCatalog catalog() {
+        var snapshot = snapshot();
+        return KingCatalog.get(snapshot == null ? Side.GOOD : snapshot.side());
+    }
+
+    /** What the king of the player's side has to say about {@code key}: that of the Legion has words of his own for some things. */
+    static MutableComponent say(String key, Object... arguments) {
+        var snapshot = snapshot();
+        String dark = KEY + "dark." + key;
+        return Component.translatable(snapshot != null && snapshot.side() == Side.EVIL && I18n.exists(dark) ? dark : KEY + key, arguments);
     }
 
     static RoyalPackets.Snapshot snapshot() {
@@ -84,14 +100,14 @@ final class KingScreen extends MedievalScreen {
                 buttons(quests.get(scroll + row), x() + innerWidth() - BUTTON - 4, listY() + row * ROW + 5);
             }
         } else if (open.king()) {
-            var duel = button(Component.translatable(KEY + "duel"), pressed -> {
+            var duel = button(say("duel"), pressed -> {
                 send(RoyalPackets.Action.Kind.DUEL, "");
                 onClose();
             }, x(), footerY() + 4, 110, 16);
             duel.active = level() >= shown.neededLevel() && !shown.duelUsed();
             duel.setTooltip(Tooltip.create(Component.translatable(KEY + (shown.duelUsed() ? "problem.tomorrow"
                     : duel.active ? "duel_hint" : "problem.level"))));
-        } else if (!shown.pass()) buttons(KingCatalog.get().pass(), x(), footerY() + 4);
+        } else if (!shown.pass()) buttons(catalog().pass(), x(), footerY() + 4);
     }
 
     /** The button or buttons that act on a quest now. */
@@ -147,7 +163,7 @@ final class KingScreen extends MedievalScreen {
 
     /** Every quest of the king: the one in progress first, then what can be taken (the last one before the rest), what has to wait and what is locked. */
     private List<KingCatalog.Quest> quests() {
-        var catalog = KingCatalog.get();
+        var catalog = catalog();
         var all = new ArrayList<>(catalog.quests());
         all.add(archetype() == null ? catalog.last() : catalog.lastFor(archetype()));
         int trust = catalog.level(shown.trust());
@@ -162,25 +178,25 @@ final class KingScreen extends MedievalScreen {
     }
 
     private static boolean learned(KingCatalog.Quest quest) {
-        if (!quest.id().equals(KingCatalog.get().last().id()) || archetype() == null) return false;
+        if (!quest.id().equals(catalog().last().id()) || archetype() == null) return false;
         return SkillCatalog.get().ultimate(archetype()).filter(skill -> SkillClient.snapshot().unlocked().contains(skill.id())).isPresent();
     }
 
     /** Why a quest that is not in progress cannot be taken, or null if it can. */
     private Component lock(KingCatalog.Quest quest) {
-        if (quest.id().equals(KingCatalog.get().pass().id())) {
-            if (shown.rank() < shown.neededRank()) return Component.translatable(KEY + "problem.rank");
-            if (shown.suspended()) return Component.translatable(KEY + "problem.wanted");
+        if (quest.id().equals(catalog().pass().id())) {
+            if (shown.rank() < shown.neededRank()) return say("problem.rank");
+            if (shown.suspended()) return say("problem.wanted");
         } else {
-            if (KingCatalog.get().level(shown.trust()) < quest.level()) {
-                return Component.translatable(KEY + "needs_trust", Component.translatable(KEY + "trust." + quest.level()));
+            if (catalog().level(shown.trust()) < quest.level()) {
+                return say("needs_trust", Component.translatable(KEY + "trust." + quest.level()));
             }
             if (learned(quest)) return Component.translatable("quest.medievalrpg.learned");
-            boolean last = quest.id().equals(KingCatalog.get().last().id());
+            boolean last = quest.id().equals(catalog().last().id());
             int days = last ? 0 : shown.waiting().getOrDefault(quest.id(), 0);
             if (days > 0) return Component.translatable(KEY + (days == 1 ? "again_tomorrow" : "again"), days);
         }
-        return shown.quest().isPresent() ? Component.translatable(KEY + "one_at_a_time") : null;
+        return shown.quest().isPresent() ? say("one_at_a_time") : null;
     }
 
     static int done(SkillCatalog.Objective objective, RoyalState.Active active, int index) {
@@ -223,15 +239,15 @@ final class KingScreen extends MedievalScreen {
     private void renderPass(GuiGraphics graphics) {
         int y = top + 22;
         if (shown.pass()) {
-            y = text(graphics, Component.translatable(KEY + "pass_owned"), y, MedievalGui.INK);
-            if (shown.suspended()) text(graphics, Component.translatable(KEY + "pass_suspended"), y, MedievalGui.CRIMSON);
+            y = text(graphics, say("pass_owned"), y, MedievalGui.INK);
+            if (shown.suspended()) text(graphics, say("pass_suspended"), y, MedievalGui.CRIMSON);
             return;
         }
-        var quest = KingCatalog.get().pass();
-        y = text(graphics, Component.translatable(KEY + "pass_about"), y, MedievalGui.INK);
-        y = requirement(graphics, shown.rank() >= shown.neededRank(), Component.translatable(KEY + "need_rank",
+        var quest = catalog().pass();
+        y = text(graphics, say("pass_about"), y, MedievalGui.INK);
+        y = requirement(graphics, shown.rank() >= shown.neededRank(), say("need_rank",
                 GuildCatalog.RANKS.get(shown.neededRank()), shown.rank() < 0 ? "–" : GuildCatalog.RANKS.get(shown.rank())), y);
-        y = requirement(graphics, !shown.suspended(), Component.translatable(KEY + "need_law"), y);
+        y = requirement(graphics, !shown.suspended(), say("need_law"), y);
         MedievalGui.rule(graphics, x(), y, innerWidth());
         y = text(graphics, Component.translatable(quest.translationKey()), y + 7, MedievalGui.CRIMSON);
         for (int i = 0; i < quest.objectives().size(); i++) {
@@ -244,20 +260,20 @@ final class KingScreen extends MedievalScreen {
     private void renderDuel(GuiGraphics graphics) {
         int y = top + 22;
         if (!open.race().isEmpty()) {
-            y = text(graphics, Component.translatable(KEY + "race", CharacterCreationScreen.optionName("races", ResourceLocation.parse(open.race()))), y, MedievalGui.INK_SOFT);
+            y = text(graphics, say("race", CharacterCreationScreen.optionName("races", ResourceLocation.parse(open.race()))), y, MedievalGui.INK_SOFT);
         }
-        y = text(graphics, Component.translatable(KEY + "duel_about"), y, MedievalGui.INK);
-        y = requirement(graphics, level() >= shown.neededLevel(), Component.translatable(KEY + "need_level", shown.neededLevel(), level()), y);
-        y = requirement(graphics, !shown.duelUsed(), Component.translatable(KEY + "need_day"), y);
+        y = text(graphics, say("duel_about"), y, MedievalGui.INK);
+        y = requirement(graphics, level() >= shown.neededLevel(), say("need_level", shown.neededLevel(), level()), y);
+        y = requirement(graphics, !shown.duelUsed(), say("need_day"), y);
         MedievalGui.rule(graphics, x(), y, innerWidth());
-        y = text(graphics, Component.translatable(KEY + "duel_rules", shown.duelDamage(), shown.duelSeconds()), y + 7, MedievalGui.INK);
-        text(graphics, Component.translatable(KEY + "duel_safe"), y, MedievalGui.INK_SOFT);
+        y = text(graphics, say("duel_rules", shown.duelDamage(), shown.duelSeconds()), y + 7, MedievalGui.INK);
+        text(graphics, say("duel_safe"), y, MedievalGui.INK_SOFT);
     }
 
     private void renderQuests(GuiGraphics graphics, int mouseX, int mouseY) {
-        var catalog = KingCatalog.get();
+        var catalog = catalog();
         int level = catalog.level(shown.trust());
-        MedievalGui.ink(graphics, font, Component.translatable(KEY + "trust", Component.translatable(KEY + "trust." + level)), x() + 2, top + 19, MedievalGui.CRIMSON);
+        MedievalGui.ink(graphics, font, say("trust", Component.translatable(KEY + "trust." + level)), x() + 2, top + 19, MedievalGui.CRIMSON);
         boolean top = level >= KingCatalog.MAX_LEVEL;
         int from = catalog.threshold(level), to = top ? from : catalog.threshold(level + 1);
         String points = top ? String.valueOf(shown.trust()) : shown.trust() + " / " + to;
@@ -272,7 +288,7 @@ final class KingScreen extends MedievalScreen {
         }
         String shownRows = (scroll + 1) + "–" + (scroll + rows) + " / " + quests.size();
         graphics.drawString(font, shownRows, x() + 2, footerY() + 9, MedievalGui.INK_SOFT, false);
-        MedievalGui.hint(graphics, font, Component.translatable(KEY + "hint"), x() + 56, footerY() + 8, innerWidth() - 112);
+        MedievalGui.hint(graphics, font, say("hint"), x() + 56, footerY() + 8, innerWidth() - 112);
         if (tooltip != null) graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
     }
 
@@ -292,7 +308,7 @@ final class KingScreen extends MedievalScreen {
         int x = x(), y = listY() + row * ROW;
         MedievalGui.stripe(graphics, x, y, innerWidth(), ROW - 2, row);
         int width = innerWidth() - BUTTON - 14;
-        boolean last = quest.id().equals(KingCatalog.get().last().id());
+        boolean last = quest.id().equals(catalog().last().id());
         var lock = active(quest) == null ? lock(quest) : null;
         graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(quest.translationKey()).getString(), width), x + 4, y + 3,
                 lock != null ? MedievalGui.INK_SOFT : last ? MedievalGui.CRIMSON : MedievalGui.INK, false);
@@ -317,11 +333,11 @@ final class KingScreen extends MedievalScreen {
         for (var item : quest.items()) {
             var stack = item.stack();
             var line = Component.literal("+ " + stack.getCount() + " × ").append(stack.getHoverName());
-            tooltip.add(before ? line.append(" ").append(Component.translatable(KEY + "first_time")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY)
+            tooltip.add(before ? line.append(" ").append(say("first_time")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY)
                     : line.withStyle(net.minecraft.ChatFormatting.AQUA));
         }
         if (last && archetype() != null) SkillCatalog.get().ultimate(archetype()).ifPresent(skill -> {
-            tooltip.add(Component.translatable(KEY + "teaches").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+            tooltip.add(say("teaches").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
             tooltip.addAll(SkillText.describe(skill, Minecraft.getInstance().player));
         });
         return tooltip;
@@ -332,7 +348,7 @@ final class KingScreen extends MedievalScreen {
         graphics.drawString(font, text, x, y, MedievalGui.INK_SOFT, false);
         x += font.width(text) + 6;
         if (quest.trust() > 0) {
-            var trust = Component.translatable(KEY + "reward_trust", quest.trust());
+            var trust = say("reward_trust", quest.trust());
             graphics.drawString(font, trust, x, y, MedievalGui.CRIMSON, false);
             x += font.width(trust) + 6;
         }

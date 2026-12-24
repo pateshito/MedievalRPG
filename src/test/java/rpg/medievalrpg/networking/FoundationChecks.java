@@ -398,6 +398,29 @@ public final class FoundationChecks {
     }
 
     /** Every page of the manual is written in both languages and names the keys it is given, no more and no less. */
+    /** The quests of a king have their texts and earn enough trust to go on. */
+    private static void checkKing(rpg.medievalrpg.king.KingCatalog king, Iterable<com.google.gson.JsonObject> languages) {
+        var royal = new java.util.ArrayList<>(king.quests());
+        royal.add(king.pass());
+        royal.add(king.last());
+        for (var language : languages) {
+            for (var quest : royal) {
+                require(language.has(quest.translationKey()) && language.has(quest.translationKey() + ".description"),
+                        "Missing translation " + quest.translationKey());
+            }
+            for (int level = 1; level <= rpg.medievalrpg.king.KingCatalog.MAX_LEVEL; level++) {
+                require(language.has("king.medievalrpg.trust." + level), "Missing name of trust level " + level);
+            }
+        }
+        // Without repeating any, the quests open at each level are enough to reach the next one.
+        int trust = 0;
+        for (int level = 1; level < king.last().level(); level++) {
+            int at = level;
+            trust += king.quests().stream().filter(quest -> quest.level() == at).mapToInt(rpg.medievalrpg.king.KingCatalog.Quest::trust).sum();
+            require(king.level(trust) > level, "The king's quests of level " + level + " do not reach the next level");
+        }
+    }
+
     private static void checkManual(java.util.List<com.google.gson.JsonObject> languages, CharacterCatalog characters) {
         var keys = new java.util.HashMap<String, Integer>();
         for (var chapter : rpg.medievalrpg.manual.ManualChapter.values()) {
@@ -463,26 +486,7 @@ public final class FoundationChecks {
             }
         }
         checkManual(languages, characters);
-        var king = rpg.medievalrpg.king.KingCatalog.get();
-        var royal = new java.util.ArrayList<>(king.quests());
-        royal.add(king.pass());
-        royal.add(king.last());
-        for (var language : languages) {
-            for (var quest : royal) {
-                require(language.has(quest.translationKey()) && language.has(quest.translationKey() + ".description"),
-                        "Missing translation " + quest.translationKey());
-            }
-            for (int level = 1; level <= rpg.medievalrpg.king.KingCatalog.MAX_LEVEL; level++) {
-                require(language.has("king.medievalrpg.trust." + level), "Missing name of trust level " + level);
-            }
-        }
-        // Without repeating any, the quests open at each level are enough to reach the next one.
-        int trust = 0;
-        for (int level = 1; level < king.last().level(); level++) {
-            int at = level;
-            trust += king.quests().stream().filter(quest -> quest.level() == at).mapToInt(rpg.medievalrpg.king.KingCatalog.Quest::trust).sum();
-            require(king.level(trust) > level, "The king's quests of level " + level + " do not reach the next level");
-        }
+        for (var side : rpg.medievalrpg.player.character.Side.values()) checkKing(rpg.medievalrpg.king.KingCatalog.get(side), languages);
         for (var skill : skills.list()) {
             var path = skill.id().getPath();
             for (var language : languages) {

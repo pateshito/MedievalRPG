@@ -8,6 +8,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import rpg.medievalrpg.player.character.Side;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,6 +36,8 @@ public final class Settlements extends SavedData {
     /** Centre and ground level of the capital from the moment its building starts. */
     private BlockPos capitalSite;
     private boolean capitalFailed;
+    /** Whether the land of the dark capital was made before there was such a thing. */
+    private boolean darkFailed;
 
     public static Settlements get(ServerLevel level) {
         var overworld = level.getServer().overworld();
@@ -76,9 +79,9 @@ public final class Settlements extends SavedData {
         return Optional.empty();
     }
 
-    /** The race of the village centred at {@code village}; null for the capital and the legacy village, both mixed, or an unknown one. */
+    /** The race of the village centred at {@code village}; null for the capitals and the legacy village, all mixed, or an unknown one. */
     public static ResourceLocation raceOf(ServerLevel level, BlockPos village) {
-        return get(level).at(village).filter(settlement -> !settlement.legacy() && !settlement.capital()).map(settlement -> settlement.race)
+        return get(level).at(village).filter(settlement -> !settlement.legacy() && !settlement.great()).map(settlement -> settlement.race)
                 .orElse(null);
     }
 
@@ -90,6 +93,25 @@ public final class Settlements extends SavedData {
 
     public Optional<Settlement> capital() {
         return capitalSite == null ? Optional.empty() : byCenter.values().stream().filter(Settlement::capital).findFirst();
+    }
+
+    /** The capital of the Legion, once somebody has come near it. */
+    public Optional<Settlement> dark() {
+        return byCenter.values().stream().filter(Settlement::dark).findFirst();
+    }
+
+    /** The capital of those who fight for {@code side}. */
+    public Optional<Settlement> capital(Side side) {
+        return side == Side.EVIL ? dark() : capital();
+    }
+
+    boolean darkFailed() {
+        return darkFailed;
+    }
+
+    void darkFailed(boolean failed) {
+        darkFailed = failed;
+        setDirty();
     }
 
     BlockPos capitalSite() {
@@ -173,6 +195,7 @@ public final class Settlements extends SavedData {
         for (long cell : tag.getLongArray("cells")) data.cells.add(cell);
         if (tag.contains("capital_site", Tag.TAG_LONG)) data.capitalSite = BlockPos.of(tag.getLong("capital_site"));
         data.capitalFailed = tag.getBoolean("capital_failed");
+        data.darkFailed = tag.getBoolean("dark_failed");
         data.legacyChecked = tag.getBoolean("legacy_checked");
         return data;
     }
@@ -188,6 +211,7 @@ public final class Settlements extends SavedData {
         tag.putLongArray("cells", cells.stream().mapToLong(Long::longValue).toArray());
         if (capitalSite != null) tag.putLong("capital_site", capitalSite.asLong());
         tag.putBoolean("capital_failed", capitalFailed);
+        tag.putBoolean("dark_failed", darkFailed);
         tag.putBoolean("legacy_checked", legacyChecked);
         return tag;
     }

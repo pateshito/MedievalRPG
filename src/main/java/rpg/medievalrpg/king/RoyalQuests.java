@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.Villager;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -23,6 +24,10 @@ import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.stronghold.Foes;
+import rpg.medievalrpg.player.character.Sides;
+import rpg.medievalrpg.stronghold.Lord;
+import rpg.medievalrpg.stronghold.LordArmor;
+import rpg.medievalrpg.stronghold.LordKind;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.ArrayList;
@@ -38,7 +43,7 @@ public final class RoyalQuests {
     /** How close the player has to stay to the king or the guild master it talked to; the king is tall. */
     private static final double REACH = 9;
     private static final int DAY = 24_000;
-    private static final Map<ServerPlayer, Villager> GIVERS = new WeakHashMap<>();
+    private static final Map<ServerPlayer, Mob> GIVERS = new WeakHashMap<>();
     private final ProgressionService progression;
     private final SkillService skills;
 
@@ -62,9 +67,14 @@ public final class RoyalQuests {
     static void approve(ServerPlayer player) {
         change(player, state(player).withApproval(true));
         rpg.medievalrpg.player.Milestones.grant(player, "kings_duel");
-        rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, RegaliaItems.items());
+        rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, prize(player));
         player.displayClientMessage(net.minecraft.network.chat.Component.translatable("wardrobe.medievalrpg.royal",
                 net.minecraft.network.chat.Component.keybind("key.medievalrpg.appearance")), false);
+    }
+
+    /** The looks of the king of one's side, for having his approval. */
+    private static java.util.List<net.minecraft.world.item.Item> prize(ServerPlayer player) {
+        return Sides.evil(player) ? LordArmor.of(LordKind.DARK_KING) : RegaliaItems.items();
     }
 
     static long today(ServerPlayer player) {
@@ -73,23 +83,25 @@ public final class RoyalQuests {
 
     private static boolean wanted(ServerPlayer player) {
         var level = player.server.overworld();
-        return Settlements.get(level).capital().filter(capital -> NpcLaw.wanted(level, capital.center, player)).isPresent();
+        return Settlements.get(level).capital(Sides.of(player)).filter(capital -> NpcLaw.wanted(level, capital.center, player)).isPresent();
     }
 
     /** Whether the guards of the tower let the player through: with the pass, and not wanted in the capital. */
     public static boolean mayEnter(ServerPlayer player, BlockPos capital) {
+        // The Legion asks nobody for leave: its people have the guards of the city to deal with.
+        if (Sides.evil(player)) return true;
         return state(player).pass() && !NpcLaw.wanted(player.server.overworld(), capital, player);
     }
 
     private static KingCatalog.Quest quest(ServerPlayer player, String id) {
-        return KingCatalog.get().quest(id, SkillService.archetype(player).orElse(null)).orElse(null);
+        return KingCatalog.get(Sides.of(player)).quest(id, SkillService.archetype(player).orElse(null)).orElse(null);
     }
 
     // ---- talking
 
     /** Talks to the king, or to the guild master of the capital about the pass. */
-    public static void open(ServerPlayer player, Villager giver) {
-        boolean king = King.is(giver);
+    public static void open(ServerPlayer player, Mob giver) {
+        boolean king = King.serves(player, giver);
         if (king && King.busy(giver)) {
             if (!King.fighting(player)) King.say(giver, player, "busy", ChatFormatting.GRAY);
             return;
@@ -97,14 +109,18 @@ public final class RoyalQuests {
         GIVERS.put(player, giver);
         synchronize(player);
         if (player instanceof FakePlayer) return;
-        var identity = MedievalVillagers.identity(giver);
+        if (giver instanceof Lord lord) {
+            PacketDistributor.sendToPlayer(player, new RoyalPackets.Open(true, lord.called(), lord.faction().race().toString()));
+            return;
+        }
+        var identity = giver instanceof Villager villager ? MedievalVillagers.identity(villager) : java.util.Optional.<NpcIdentity>empty();
         PacketDistributor.sendToPlayer(player, new RoyalPackets.Open(king, identity.map(NpcIdentity::name).orElse(""),
                 identity.map(who -> who.race().toString()).orElse("")));
     }
 
-    private static Villager giver(ServerPlayer player, boolean king) {
+    private static Mob giver(ServerPlayer player, boolean king) {
         var giver = GIVERS.get(player);
-        return giver != null && giver.isAlive() && giver.level() == player.level() && King.is(giver) == king
+        return giver != null && giver.isAlive() && giver.level() == player.level() && King.serves(player, giver) == king
                 && giver.distanceToSqr(player) <= REACH * REACH ? giver : null;
     }
 
@@ -126,7 +142,7 @@ public final class RoyalQuests {
         if (king == null) return "away";
         if (!player.isAlive() || player.isSpectator()) return "away";
         if (state.approved()) return "approved";
-        if (King.busy(king)) return "busy";
+        if (King.busy(king) || king instanceof Lord && king.getTarget() != null) return "busy";
         if (ProgressionService.level(player) < NpcLifeSettings.KING_LEVEL.get()) return "level";
         if (state.duelDay() == today(player)) return "tomorrow";
         change(player, state.withDuelDay(today(player)));
@@ -136,7 +152,7 @@ public final class RoyalQuests {
 
     /** Why the player cannot take a quest now, or null if it can. Where it is asked for is checked by {@link #accept}. */
     public static String acceptProblem(ServerPlayer player, KingCatalog.Quest quest) {
-        var catalog = KingCatalog.get();
+        var catalog = KingCatalog.get(Sides.of(player));
         var state = state(player);
         if (state.quest().isPresent()) return "active";
         if (quest.id().equals(catalog.pass().id())) {
@@ -157,7 +173,7 @@ public final class RoyalQuests {
     public String accept(ServerPlayer player, String id) {
         var quest = quest(player, id);
         if (quest == null) return "unknown";
-        if (giver(player, !id.equals(KingCatalog.get().pass().id())) == null) return "away";
+        if (giver(player, !id.equals(KingCatalog.get(Sides.of(player)).pass().id())) == null) return "away";
         var problem = acceptProblem(player, quest);
         if (problem != null) return problem;
         change(player, state(player).withQuest(new RoyalState.Active(id, java.util.List.of())));
@@ -180,7 +196,7 @@ public final class RoyalQuests {
         var active = state.quest().orElse(null);
         var quest = active == null ? null : quest(player, active.id());
         if (quest == null) return "not_active";
-        var catalog = KingCatalog.get();
+        var catalog = KingCatalog.get(Sides.of(player));
         boolean pass = quest.id().equals(catalog.pass().id()), last = quest.id().equals(catalog.last().id());
         var giver = giver(player, !pass);
         if (giver == null) return "away";
@@ -208,7 +224,7 @@ public final class RoyalQuests {
         if (quest.xp() > 0) progression.awardXp(player, quest.xp());
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1);
         player.displayClientMessage(Component.translatable("king.medievalrpg.completed", Component.translatable(quest.translationKey())), false);
-        if (pass) player.displayClientMessage(Component.translatable("king.medievalrpg.pass_given").withStyle(ChatFormatting.GOLD), false);
+        if (pass) player.displayClientMessage(Component.translatable("king.medievalrpg." + (Sides.evil(player) ? "dark." : "") + "pass_given").withStyle(ChatFormatting.GOLD), false);
         if (pass) rpg.medievalrpg.player.Milestones.grant(player, "royal_pass");
         int level = catalog.level(next.trust());
         if (level > before) {
@@ -248,7 +264,7 @@ public final class RoyalQuests {
 
     public static void synchronize(ServerPlayer player) {
         // Whoever won his approval before it had a prize gets it too.
-        if (state(player).approved()) rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, RegaliaItems.items());
+        if (state(player).approved()) rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, prize(player));
         if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, snapshot(player));
     }
 
@@ -257,7 +273,7 @@ public final class RoyalQuests {
         long today = today(player);
         var waiting = new java.util.HashMap<String, Integer>();
         state.done().keySet().forEach(id -> waiting.put(id, state.daysLeft(id, today)));
-        return new RoyalPackets.Snapshot(state.pass(), wanted(player), state.approved(), state.duelDay() == today,
+        return new RoyalPackets.Snapshot(Sides.of(player), state.pass(), wanted(player), state.approved(), state.duelDay() == today,
                 NpcGuilds.bestRank(player), NpcLifeSettings.KING_PASS_RANK.get(), NpcLifeSettings.KING_LEVEL.get(),
                 NpcLifeSettings.KING_DUEL_SECONDS.get(), NpcLifeSettings.KING_DUEL_DAMAGE.get(), state.trust(), state.quest(), waiting);
     }

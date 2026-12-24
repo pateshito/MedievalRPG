@@ -48,6 +48,7 @@ final class Blueprint {
     final List<Chest> chests = new ArrayList<>();
     final List<Post> posts = new ArrayList<>();
     final List<Flag> flags = new ArrayList<>();
+    final List<House> houses = new ArrayList<>();
     final Long2ObjectOpenHashMap<Ground> grounds = new Long2ObjectOpenHashMap<>();
     private final Rotation turn;
     private final long seed;
@@ -160,6 +161,12 @@ final class Blueprint {
 
     void post(int x, int y, int z, Faction faction, Faction.Role role, int reach) {
         posts.add(new Post(at(x, y, z), faction, role, reach));
+    }
+
+    void house(String role, Faction faction, BlockPos door, Direction front, BlockPos station, List<BlockPos> beds, BlockPos from, BlockPos to) {
+        BlockPos a = at(from.getX(), 0, from.getZ()), b = at(to.getX(), 0, to.getZ());
+        houses.add(new House(role, faction, at(door.getX(), door.getY(), door.getZ()), turn.rotate(front), at(station.getX(), station.getY(), station.getZ()),
+                beds.stream().map(bed -> at(bed.getX(), bed.getY(), bed.getZ())).toList(), BlockPos.min(a, b), BlockPos.max(a, b)));
     }
 
     /** A banner hanging from the wall behind it. */

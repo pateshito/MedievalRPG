@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.king.RoyalState;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.registry.ModAttachments;
 
 import java.util.HashMap;
@@ -50,13 +51,14 @@ public final class RoyalPackets {
      * How the owner stands with the king, and what the server asks for: {@code rank} is its best guild rank (−1 for
      * none), {@code waiting} the days left for each quest done before.
      */
-    public record Snapshot(boolean pass, boolean suspended, boolean approved, boolean duelUsed, int rank, int neededRank,
+    public record Snapshot(Side side, boolean pass, boolean suspended, boolean approved, boolean duelUsed, int rank, int neededRank,
                            int neededLevel, int duelSeconds, int duelDamage, int trust, Optional<RoyalState.Active> quest,
                            Map<String, Integer> waiting) implements CustomPacketPayload {
         static final Type<Snapshot> TYPE = named("royal");
         static final StreamCodec<FriendlyByteBuf, Snapshot> CODEC = StreamCodec.of((buffer, packet) -> packet.write(buffer), Snapshot::read);
 
         private void write(FriendlyByteBuf buffer) {
+            buffer.writeEnum(side);
             buffer.writeBoolean(pass);
             buffer.writeBoolean(suspended);
             buffer.writeBoolean(approved);
@@ -70,7 +72,7 @@ public final class RoyalPackets {
         }
 
         private static Snapshot read(FriendlyByteBuf buffer) {
-            return new Snapshot(buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+            return new Snapshot(buffer.readEnum(Side.class), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
                     buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
                     buffer.readOptional(in -> new RoyalState.Active(in.readUtf(ID), List.copyOf(in.readList(FriendlyByteBuf::readVarInt)))),
                     buffer.readMap(HashMap::new, in -> in.readUtf(ID), FriendlyByteBuf::readVarInt));

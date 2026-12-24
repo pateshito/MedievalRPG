@@ -31,6 +31,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext;
 
+import java.util.List;
+
 /** A stronghold as a single piece: every chunk copies its slice of the {@link Blueprint} and joins it to the land. */
 public final class StrongholdPiece extends StructurePiece {
     /** How deep a hole in the land is filled under the walls. */
@@ -64,6 +66,17 @@ public final class StrongholdPiece extends StructurePiece {
 
     public BlockPos centre() {
         return centre;
+    }
+
+    /** Where the king of the dark capital waits, and the houses of its people, as they stand in the world. */
+    public List<House> houses() {
+        return StrongholdPlans.get(key).houses.stream().map(house -> new House(house.role(), house.faction(), centre.offset(house.door()), house.front(),
+                centre.offset(house.station()), house.beds().stream().map(centre::offset).toList(), centre.offset(house.from()), centre.offset(house.to()))).toList();
+    }
+
+    /** A place drawn at these distances from the middle, before the stronghold was turned towards its gate. */
+    public BlockPos place(int x, int y, int z) {
+        return centre.offset(StrongholdPlans.get(key).at(x, y, z));
     }
 
     @Override
@@ -182,7 +195,7 @@ public final class StrongholdPiece extends StructurePiece {
 
     private void garrison(WorldGenLevel level, Blueprint.Post post, BlockPos at) {
         boolean lord = post.role() == Faction.Role.WARLORD;
-        Renegade guard = lord ? Strongholds.lord(LordKind.of(post.faction())).create(level.getLevel()) : Strongholds.type(post.faction()).create(level.getLevel());
+        Renegade guard = lord ? Strongholds.lord(key.plan().equals(StrongholdPlans.FORTRESS) ? LordKind.DARK_KING : LordKind.of(post.faction())).create(level.getLevel()) : Strongholds.type(post.faction()).create(level.getLevel());
         if (guard == null) return;
         guard.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         guard.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
