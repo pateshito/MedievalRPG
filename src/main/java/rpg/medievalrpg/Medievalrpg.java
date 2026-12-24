@@ -112,6 +112,8 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.WarPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.FestivalPackets::register);
         rpg.medievalrpg.npc.FestivalGoods.register(modBus);
+        rpg.medievalrpg.sound.ModSounds.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) -> rpg.medievalrpg.sound.Moods.register(event));
         modBus.addListener(rpg.medievalrpg.networking.PartyPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
@@ -188,6 +190,7 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.npc.War::onTick);
         gameBus.addListener(rpg.medievalrpg.npc.Festival::onTick);
         rpg.medievalrpg.npc.FestivalGames.register(gameBus);
+        rpg.medievalrpg.sound.Moods.register(gameBus);
         gameBus.addListener(rpg.medievalrpg.npc.War::onStopped);
         gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.party.Parties::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.party.Parties::onTick);

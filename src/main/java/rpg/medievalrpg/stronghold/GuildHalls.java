@@ -164,7 +164,7 @@ public final class GuildHalls {
         level.addFreshEntity(founder);
         level.sendParticles(ParticleTypes.TRIAL_SPAWNER_DETECTED_PLAYER, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 120, 1.2, 1.2, 1.2, 0.05);
         level.playSound(null, pos, SoundEvents.TRIAL_SPAWNER_OMINOUS_ACTIVATE, SoundSource.BLOCKS, 3, 0.6F);
-        level.playSound(null, pos, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 0.8F, 1.2F);
+        level.playSound(null, pos, rpg.medievalrpg.sound.ModSounds.BOSS_APPEAR.get(), SoundSource.HOSTILE, 3, 1);
     }
 
     private static void tell(ServerPlayer player, Component what) {

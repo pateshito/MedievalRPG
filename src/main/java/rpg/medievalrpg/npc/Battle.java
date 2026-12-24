@@ -95,6 +95,10 @@ final class Battle {
         return level.players().stream().anyMatch(player -> near(player, village));
     }
 
+    boolean around(ServerPlayer player) {
+        return near(player, village);
+    }
+
     List<ServerPlayer> near(ServerLevel level) {
         return level.players().stream().filter(player -> near(player, village)).toList();
     }
@@ -194,7 +198,7 @@ final class Battle {
         for (var player : players) {
             player.displayClientMessage(Component.translatable("war.medievalrpg." + (last ? "last_wave" : "wave"), wave + 1, WAVES).withStyle(allegiance(player) == side ? ChatFormatting.GOLD : ChatFormatting.RED), false);
         }
-        level.playSound(null, village.center, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 48, side == Side.EVIL ? 0.8F : 1.1F);
+        level.playSound(null, village.center, rpg.medievalrpg.sound.ModSounds.horn(side == Side.EVIL), SoundSource.HOSTILE, 48, 1);
     }
 
     private void call(ServerLevel level, int number, boolean leader) {

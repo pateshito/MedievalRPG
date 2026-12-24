@@ -237,6 +237,11 @@ public final class War {
     }
 
     /** Tells everybody, each with how far it is from them; good news for one side is bad for the other. */
+    /** Whether {@code player} is where the armies are fighting. */
+    public static boolean around(ServerPlayer player) {
+        return battle != null && battle.around(player);
+    }
+
     private static void announce(ServerLevel level, Settlement village, Side side, String what, int minutes) {
         var name = VillageWelcome.name(level, village.nameKey());
         boolean over = what.equals("won") || what.equals("lost");
@@ -249,8 +254,8 @@ public final class War {
                 text.append(" ").append(Component.translatable("war.medievalrpg.where", (int) Math.hypot(x, z), direction(x, z), Component.keybind("key.medievalrpg.war")).withStyle(ChatFormatting.GRAY));
             }
             player.displayClientMessage(text, false);
-            if (over) player.playNotifySound(good ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 0.8F, good ? 1 : 0.6F);
-            else player.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 48, side == Side.EVIL ? 0.8F : 1.1F);
+            if (over) player.playNotifySound((good ? rpg.medievalrpg.sound.ModSounds.VICTORY : rpg.medievalrpg.sound.ModSounds.DEFEAT).get(), SoundSource.NEUTRAL, 0.8F, 1);
+            else player.playNotifySound(rpg.medievalrpg.sound.ModSounds.horn(side == Side.EVIL), SoundSource.HOSTILE, 0.8F, 1);
         }
     }
 

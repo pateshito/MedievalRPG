@@ -69,7 +69,7 @@ final class Fights {
         }
 
         private void fissures(ServerLevel level, LivingEntity target, int t) {
-            if (t == 0) sound(SoundEvents.RAVAGER_ROAR, 2, 0.8F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 2, 0.8F);
             for (int k = -1; k <= 1; k++) {
                 var path = way.yRot(k * 0.55F);
                 if (t < 24) lane(level, from, path, 16, 1);
@@ -89,7 +89,7 @@ final class Fights {
 
         @Override
         protected void shift(ServerLevel level, int phase) {
-            sound(SoundEvents.RAID_HORN.value(), 6, 0.8F);
+            sound(rpg.medievalrpg.sound.ModSounds.horn(true), 6, 0.8F);
             call(level, Faction.ORC, Role.GUARD, 1);
             call(level, Faction.ORC, Role.SOLDIER, phase);
         }
@@ -160,7 +160,7 @@ final class Fights {
 
         private void carpet(ServerLevel level, LivingEntity target, int t) {
             if (t == 0) {
-                sound(SoundEvents.RAID_HORN.value(), 4, 1.4F);
+                sound(rpg.medievalrpg.sound.ModSounds.horn(true), 4, 1.4F);
                 for (int k = 0; k < 16; k++) spots.add(around(k % 3 == 0 ? target.position() : lord.position(), k % 3 == 0 ? 0 : 3, k % 3 == 0 ? 4 : 13));
             }
             rain(level, t, 4, 28, 2.8, ParticleTypes.SMOKE, at -> boom(at, 2.8, 0.7));
@@ -342,7 +342,7 @@ final class Fights {
 
         private void rockfall(ServerLevel level, LivingEntity target, int t) {
             if (t == 0) {
-                sound(SoundEvents.RAVAGER_ROAR, 3, 0.5F);
+                sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 3, 0.5F);
                 for (int k = 0; k < 14; k++) spots.add(k % 2 == 0 ? around(target.position(), 0, 4) : around(lord.position(), 3, 14));
             }
             rain(level, t, 4, 28, 3, dust(Blocks.STONE), at -> crash(at, 0.8));
@@ -546,7 +546,7 @@ final class Fights {
         }
 
         private void pack(ServerLevel level, LivingEntity target, int t) {
-            if (t == 0) sound(SoundEvents.FOX_SCREECH, 4, 0.6F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.WAIL.get(), 4, 0.6F);
             if (t == 12) call(level, Faction.RATMAN, Role.SOLDIER, 4);
         }
 
@@ -668,7 +668,7 @@ final class Fights {
         }
 
         private void breath(ServerLevel level, LivingEntity target, int t) {
-            if (t == 0) sound(SoundEvents.ENDER_DRAGON_GROWL, 2, 1.3F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 2, 1.3F);
             if (t < 20) {
                 fan(level, from, way, 9.5, 0.55);
                 return;
@@ -687,7 +687,7 @@ final class Fights {
         private void meteors(ServerLevel level, LivingEntity target, int t, int count) {
             boolean many = count > 6;
             if (t == 0) {
-                sound(SoundEvents.WITHER_SPAWN, 1.4F, 1.4F);
+                sound(rpg.medievalrpg.sound.ModSounds.BOSS_APPEAR.get(), 1.4F, 1.4F);
                 for (int k = 0; k < count; k++) spots.add(k == 0 ? spot : many && k % 3 > 0 ? around(lord.position(), 2, 15) : around(target.position(), 1, 5));
             }
             rain(level, t, many ? 4 : 5, 30, 3, ParticleTypes.LAVA, at -> {
@@ -832,7 +832,7 @@ final class Fights {
 
         /** One of each of three of his peoples. */
         private void summons(ServerLevel level, LivingEntity target, int t) {
-            if (t == 0) sound(SoundEvents.RAID_HORN.value(), 4, 0.8F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.horn(true), 4, 0.8F);
             if (t != 14) return;
             var peoples = new ArrayList<>(List.of(Faction.values()));
             for (int k = 0; k < 3; k++) call(level, peoples.remove(random.nextInt(peoples.size())), Role.SOLDIER, 1);
@@ -841,7 +841,7 @@ final class Fights {
         /** The whole hall burns with darkness, save three small circles. */
         private void mercy(ServerLevel level, LivingEntity target, int t) {
             if (t == 0) {
-                sound(SoundEvents.WITHER_SPAWN, 2, 0.6F);
+                sound(rpg.medievalrpg.sound.ModSounds.BOSS_APPEAR.get(), 2, 0.6F);
                 spots.add(around(target.position(), 3, 6));
                 for (int k = 0; k < 2; k++) spots.add(around(from, 5, 13));
             }

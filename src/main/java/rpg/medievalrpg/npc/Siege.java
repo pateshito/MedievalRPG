@@ -112,8 +112,13 @@ public final class Siege {
         var siege = new Siege(level, village, pos.immutable());
         ACTIVE.put(village.center.asLong(), siege);
         siege.tell(level, "begins", ChatFormatting.DARK_RED);
-        level.playSound(null, pos, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 64, 0.8F);
+        level.playSound(null, pos, rpg.medievalrpg.sound.ModSounds.horn(true), SoundSource.HOSTILE, 64, 1);
         return null;
+    }
+
+    /** Whether {@code player} is where a village is being taken. */
+    public static boolean around(ServerPlayer player) {
+        return !ACTIVE.isEmpty() && ACTIVE.values().stream().anyMatch(siege -> siege.near(player));
     }
 
     private boolean near(ServerPlayer player) {
@@ -238,7 +243,7 @@ public final class Siege {
 
     private void win(ServerLevel level, List<ServerPlayer> attackers) {
         tell(level, "falls", ChatFormatting.DARK_RED);
-        level.playSound(null, village.center, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4, 0.8F);
+        level.playSound(null, village.center, rpg.medievalrpg.sound.ModSounds.VICTORY.get(), SoundSource.HOSTILE, 4, 0.9F);
         Conquest.fall(level, village);
         for (var player : attackers) {
             reward(level, player, "conquest");

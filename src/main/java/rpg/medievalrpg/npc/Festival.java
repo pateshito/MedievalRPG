@@ -244,7 +244,7 @@ public final class Festival {
         for (var player : guests(level, village)) {
             player.displayClientMessage(Component.translatable("festival.medievalrpg.begins", Custom.of(village).title(), VillageWelcome.name(level, village.nameKey())).withStyle(ChatFormatting.GOLD), false);
         }
-        level.playSound(null, village.center, SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 4, 1.2F);
+        level.playSound(null, village.center, rpg.medievalrpg.sound.ModSounds.FEAST.get(), SoundSource.NEUTRAL, 4, 1);
     }
 
     /** Ends the feast, if there is one, as soon as the square can be seen to. */

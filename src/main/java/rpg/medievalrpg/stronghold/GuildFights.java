@@ -157,7 +157,7 @@ final class GuildFights {
 
         @Override
         protected void shift(ServerLevel level, int phase) {
-            sound(SoundEvents.RAID_HORN.value(), 5, 1.1F);
+            sound(rpg.medievalrpg.sound.ModSounds.horn(false), 5, 1.1F);
         }
     }
 

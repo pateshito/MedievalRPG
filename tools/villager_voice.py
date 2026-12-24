@@ -144,6 +144,9 @@ for race, timbre in TIMBRES.items():
             write_ogg(f'{ROOT}sounds/voice/{race}/{name}.ogg', blip(timbre, formants, glide, burst, rng))
             sounds[f'voice.{race}.{name}'] = {'sounds': [{'name': f'medievalrpg:voice/{race}/{name}', 'preload': True}]}
 
+# All that does not speak is of tools/sounds.py.
+with open(ROOT + 'sounds.json') as handle:
+    sounds.update({key: value for key, value in json.load(handle).items() if not key.startswith('voice.')})
 with open(ROOT + 'sounds.json', 'w') as handle:
     json.dump(sounds, handle, indent=2)
     handle.write('\n')

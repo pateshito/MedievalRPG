@@ -506,6 +506,54 @@ final class DevTour {
         there(20, player -> feasting(player).ifPresent(village -> rpg.medievalrpg.npc.Festival.end(player.serverLevel(), village.center)));
     }
 
+    /** Every sound of the mod and every piece of music, told in the log: to be run with ALSOFT_DRIVERS=null. */
+    private static void music(Minecraft game, boolean quick) {
+        var master = game.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MASTER);
+        var music = game.options.getSoundSourceOptionInstance(net.minecraft.sounds.SoundSource.MUSIC);
+        double was = master.get(), wasMusic = music.get();
+        then(5, () -> {
+            master.set(1.0);
+            music.set(0.5);
+            game.setScreen(null);
+        });
+        if (!quick) for (var sound : rpg.medievalrpg.sound.ModSounds.all()) {
+            if (sound.getLocation().getPath().startsWith("music.")) continue;
+            var played = new net.minecraft.client.resources.sounds.SoundInstance[1];
+            then(1, () -> game.getSoundManager().play(played[0] = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, 1)));
+            then(2, () -> log("sound {} {}", sound.getLocation().getPath(), game.getSoundManager().isActive(played[0]) ? "plays" : "IS NOT HEARD"));
+        }
+        if (!quick) for (var mood : rpg.medievalrpg.sound.Mood.values()) {
+            then(1, () -> MusicClient.hear(mood));
+            then(30, () -> log("music, begun {}", MusicClient.playing()));
+            then(80, () -> log("music, later {}", MusicClient.playing()));
+        }
+        then(5, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.DISPLAY)));
+        shot("display");
+        then(5, () -> game.setScreen(null));
+        // And now as in a game: the feast of a village, and a lord who attacks there.
+        there(5, player -> become(player, "human", "warrior", 20));
+        command(5, "gamemode survival", "effect give @s minecraft:resistance 600 9");
+        there(5, player -> feasting(player).ifPresent(village -> player.teleportTo(village.spawn().getX() + 0.5, village.spawn().getY(), village.spawn().getZ() + 0.5)));
+        then(5, () -> game.setScreen(null));
+        there(60, player -> feasting(player).ifPresent(village -> rpg.medievalrpg.npc.Festival.begin(player.serverLevel(), village, 12_000)));
+        for (int k = 0; k < 6; k++) {
+            then(20, () -> log("at the feast {}", MusicClient.playing()));
+            there(1, player -> log("lords {}", player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.stronghold.Lord.class, player.getBoundingBox().inflate(60)).stream()
+                    .map(lord -> lord.kind() + " " + (int) lord.distanceTo(player) + " after " + lord.getTarget()).toList()));
+        }
+        command(5, "summon medievalrpg:warlord ~3 ~ ~");
+        then(80, () -> log("before a lord {}", MusicClient.playing()));
+        command(5, "kill @e[type=medievalrpg:warlord]");
+        then(60, () -> log("just after {}", MusicClient.playing()));
+        then(400, () -> log("a while after {}", MusicClient.playing()));
+        there(5, player -> feasting(player).ifPresent(village -> rpg.medievalrpg.npc.Festival.end(player.serverLevel(), village.center)));
+        then(120, () -> log("the feast over {}", MusicClient.playing()));
+        then(1, () -> {
+            master.set(was);
+            music.set(wasMusic);
+        });
+    }
+
     /** The square of the nearest village of each race on its feast day, from above. */
     private static void feasts(Minecraft game) {
         command(5, "time set 3000", "weather clear", "gamemode spectator");
@@ -726,6 +774,7 @@ final class DevTour {
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);
+        if (only.contains("music") || only.contains("moods")) music(game, only.contains("moods"));
         if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));

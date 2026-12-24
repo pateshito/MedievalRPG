@@ -186,7 +186,7 @@ public final class FestivalGames {
             }
         }
         if (tokens >= PRIZE * 2 / 3) {
-            player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8F, 1);
+            player.playNotifySound(rpg.medievalrpg.sound.ModSounds.PRIZE.get(), SoundSource.PLAYERS, 1, 1);
             Festival.firework(game.level, custom, player.blockPosition());
         }
     }
@@ -329,7 +329,7 @@ public final class FestivalGames {
             balloon.body.discard();
             balloons.remove(balloon);
             level.sendParticles(balloon.golden ? ParticleTypes.TOTEM_OF_UNDYING : ParticleTypes.FIREWORK, at.x, at.y, at.z, 14, 0.2, 0.2, 0.2, 0.12);
-            level.playSound(null, BlockPos.containing(at), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1, balloon.golden ? 1.8F : 1.3F);
+            level.playSound(null, BlockPos.containing(at), rpg.medievalrpg.sound.ModSounds.POP.get(), SoundSource.PLAYERS, 1.5F, balloon.golden ? 1.3F : 1);
             player.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, balloon.golden ? 1.8F : 1.2F);
         }
 
@@ -415,7 +415,7 @@ public final class FestivalGames {
             boolean cheats = player.isPassenger() || player.isFallFlying() || player.getAbilities().flying;
             if (far < 3 && Math.abs(gate.getY() - player.getY()) < 5 && !cheats) {
                 next++;
-                player.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 1, 0.8F + next * 0.1F);
+                player.playNotifySound(rpg.medievalrpg.sound.ModSounds.GATE.get(), SoundSource.PLAYERS, 1, Math.min(1.6F, 0.8F + next * 0.07F));
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER, gate.getX() + 0.5, gate.getY() + 1, gate.getZ() + 0.5, 20, 0.8, 0.8, 0.8, 0);
                 if (next == way.size()) {
                     time = (int) age;
@@ -525,7 +525,7 @@ public final class FestivalGames {
         private void win() {
             won++;
             player.heal(player.getMaxHealth() * 0.4F);
-            level.playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1, 1);
+            level.playSound(null, player.blockPosition(), rpg.medievalrpg.sound.ModSounds.PRIZE.get(), SoundSource.PLAYERS, 1, 0.9F);
             clear();
             rival = null;
             next = level.getGameTime() + 80;

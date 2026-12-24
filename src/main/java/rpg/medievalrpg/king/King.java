@@ -263,7 +263,7 @@ public final class King {
         king.setHealth(king.getMaxHealth());
         king.setTarget(player);
         DUELS.put(king.getUUID(), new Duel(king, player, level.getGameTime(), false));
-        level.playSound(null, king.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 2, 1);
+        level.playSound(null, king.blockPosition(), rpg.medievalrpg.sound.ModSounds.DUEL.get(), SoundSource.HOSTILE, 3, 1);
         say(king, player, "duel_start", ChatFormatting.GOLD, NpcLifeSettings.KING_DUEL_SECONDS.get());
     }
 
@@ -272,7 +272,7 @@ public final class King {
         king.setHealth(king.getMaxHealth());
         king.setTarget(player);
         DUELS.put(king.getUUID(), new Duel(king, player, player.level().getGameTime(), true));
-        player.level().playSound(null, king.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 3, 0.8F);
+        player.level().playSound(null, king.blockPosition(), rpg.medievalrpg.sound.ModSounds.DUEL.get(), SoundSource.HOSTILE, 4, 0.8F);
         say(king, player, "war", ChatFormatting.RED);
     }
 
@@ -378,7 +378,7 @@ public final class King {
         data.setDirty();
         level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("king.medievalrpg.slain", player.getDisplayName(), king.getDisplayName())
                 .withStyle(ChatFormatting.DARK_PURPLE), false);
-        level.playSound(null, king.blockPosition(), SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 2, 0.7F);
+        level.playSound(null, king.blockPosition(), rpg.medievalrpg.sound.ModSounds.BOSS_FALL.get(), SoundSource.HOSTILE, 4, 0.8F);
         level.sendParticles(ParticleTypes.SOUL, king.getX(), king.getY() + 1.2, king.getZ(), 120, 0.6, 1, 0.6, 0.05);
         var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("medievalrpg", "entities/king")));
@@ -405,7 +405,7 @@ public final class King {
             return;
         }
         player.heal(player.getMaxHealth());
-        king.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
+        king.level().playSound(null, player.blockPosition(), rpg.medievalrpg.sound.ModSounds.BOSS_FALL.get(), SoundSource.PLAYERS, 1, 1);
         say(king, player, "duel_won", ChatFormatting.GREEN);
         RoyalQuests.approve(player);
     }

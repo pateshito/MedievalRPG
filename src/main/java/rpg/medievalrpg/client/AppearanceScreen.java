@@ -246,6 +246,8 @@ public final class AppearanceScreen extends MedievalScreen {
         y = number(y, HudSettings.MARK_DISTANCE, "errandMarkDistance", 8, 8, 64, value -> Component.translatable(KEY + "blocks", value));
         boolean welcome = HudSettings.VILLAGE_WELCOME.get();
         row(y, "villageWelcome", Component.translatable(welcome ? "options.on" : "options.off"), step -> set(HudSettings.VILLAGE_WELCOME, !welcome), true, true);
+        boolean music = HudSettings.OWN_MUSIC.get();
+        row(y + 26, "ownMusic", Component.translatable(music ? "options.on" : "options.off"), step -> set(HudSettings.OWN_MUSIC, !music), true, true);
     }
 
     private int number(int y, ModConfigSpec.IntValue option, String name, int step, int least, int most, IntFunction<Component> written) {

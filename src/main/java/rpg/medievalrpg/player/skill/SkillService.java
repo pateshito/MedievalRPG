@@ -8,8 +8,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -167,6 +165,9 @@ public final class SkillService {
                 && enemiesAround(player, effect.value("radius")).isEmpty()) return false;
         if (!perform(player, effect)) return false;
         for (var next : skill.extra()) perform(player, next);
+        var noise = skill.ultimate() ? SkillSounds.ultimate(skill.archetype()) : SkillSounds.of(skill.archetype(), effect);
+        // The great ones are heard from further away.
+        if (noise != null) player.level().playSound(null, player.getX(), player.getY(), player.getZ(), noise, SoundSource.PLAYERS, skill.ultimate() ? 2.5F : 1, 0.94F + player.getRandom().nextFloat() * 0.12F);
         if (skill.ultimate()) flourish(player, Math.max(4, effect.value("radius")));
         return true;
     }
@@ -183,7 +184,6 @@ public final class SkillService {
             }
         }
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, player.getX(), player.getY() + 1, player.getZ(), 60, 0.5, 0.8, 0.5, 0.4);
-        level.playSound(null, player.blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.PLAYERS, 1.2F, 0.9F);
     }
 
     private boolean perform(ServerPlayer player, SkillCatalog.Effect effect) {
@@ -193,7 +193,6 @@ public final class SkillService {
                 var target = lookTarget(player, effect.value("range"));
                 if (target == null) return false;
                 hit(player, effect, target, effect.value("knockback"));
-                sound(player, SoundEvents.PLAYER_ATTACK_STRONG);
                 particles(level, ParticleTypes.CRIT, target.position().add(0, target.getBbHeight() / 2, 0), 12, 0.3);
             }
             case "bolt" -> {
@@ -205,21 +204,18 @@ public final class SkillService {
                 var target = lookTarget(player, eye.distanceTo(end));
                 if (target != null) end = target.position().add(0, target.getBbHeight() / 2, 0);
                 trail(level, effect.magical() ? ParticleTypes.ENCHANT : ParticleTypes.CRIT, eye, end);
-                sound(player, effect.magical() ? SoundEvents.EVOKER_CAST_SPELL : SoundEvents.ARROW_SHOOT);
                 if (target != null) hit(player, effect, target, effect.value("knockback"));
             }
             case "cleave", "nova" -> {
                 for (var target : enemiesAround(player, effect.value("radius"))) {
                     hit(player, effect, target, effect.value("knockback"));
                 }
-                sound(player, effect.type().equals("cleave") ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.EVOKER_CAST_SPELL);
                 particles(level, effect.type().equals("cleave") ? ParticleTypes.SWEEP_ATTACK : ParticleTypes.WITCH,
                         player.position().add(0, 1, 0), 16, effect.value("radius") / 2);
             }
             case "dash" -> {
                 dash(player, effect.value("distance"));
                 applyEffect(effect, player);
-                sound(player, SoundEvents.ENDERMAN_TELEPORT);
             }
             case "heal" -> {
                 double amount = power(player, effect, "heal") * (1 + bonus(player, "healing"));
@@ -227,11 +223,9 @@ public final class SkillService {
                     ally.heal((float) amount);
                     particles(level, ParticleTypes.HEART, ally.position().add(0, ally.getBbHeight(), 0), 4, 0.4);
                 }
-                sound(player, SoundEvents.AMETHYST_BLOCK_CHIME);
             }
             case "buff" -> {
                 for (var ally : allies(player, effect.value("radius"))) applyEffect(effect, ally);
-                sound(player, SoundEvents.GOAT_HORN_SOUND_VARIANTS.getFirst().value());
                 particles(level, ParticleTypes.HAPPY_VILLAGER, player.position().add(0, 1, 0), 16, effect.value("radius") / 2);
             }
             default -> {
@@ -353,10 +347,6 @@ public final class SkillService {
             }
         }
         return allies;
-    }
-
-    private static void sound(ServerPlayer player, SoundEvent sound) {
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
     private static void particles(ServerLevel level, ParticleOptions type, Vec3 at, int count, double spread) {
