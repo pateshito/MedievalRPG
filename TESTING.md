@@ -651,7 +651,7 @@ Capturas en el cliente:
 
 - `MEDIEVALRPG_DEVROBOT=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` crea una plataforma con un robot de cada chasis, uno a medio montar, seis vecinos, la armadura de chatarra con gadgets y la mesa de trabajo, vuela con el jetpack hasta que se sobrecalienta (la altura y el calor salen en el registro) y guarda `robot_0.png` a `robot_10.png`. **Cambia el personaje del mundo por un gnomo**: usar una copia.
 - `MEDIEVALRPG_DEVVILLAGE='gnome,gnome!'` construye y fotografía una aldea del mundo y una inicial.
-- `MEDIEVALRPG_DEVTOUR=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (minuto y medio) usa las piezas exclusivas de las cuatro especialidades y apunta en el registro lo que hace cada una; enseña la ventana de especialidad, las habilidades de las once clases, la forja, el manual, las diez combinaciones de raza y clase con armadura de hierro, los atuendos del rey, las armas de los jefes y los objetos nuevos, y avisa de los modelos o nombres que falten. Con `robots`, `screens` o `worn` hace solo esa parte, y con `forget` olvida el personaje para que la próxima vez salga la pantalla de creación. Guarda `tour_*.png`. **Cambia el personaje del mundo**: usar una copia.
+- `MEDIEVALRPG_DEVTOUR=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (minuto y medio) usa las piezas exclusivas de las cuatro especialidades y apunta en el registro lo que hace cada una; enseña la ventana de especialidad, las habilidades de las once clases, la forja, el manual, las diez combinaciones de raza y clase con armadura de hierro, los atuendos del rey, las armas de los jefes y los objetos nuevos, y avisa de los modelos o nombres que falten. Con `robots`, `screens`, `worn` o `looks` (clases, armaduras, razas y ventana de apariencia) hace solo esa parte, y con `forget` olvida el personaje para que la próxima vez salga la pantalla de creación. Guarda `tour_*.png`. **Cambia el personaje del mundo**: usar una copia.
 - `MEDIEVALRPG_DEVSHOTS=gnome` abre la pantalla de creación con la raza elegida.
 
 Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación, y después la armadura con gafas y jetpack, la mesa de trabajo, el robot a medio montar y el vuelo.
@@ -673,3 +673,11 @@ También cubre las ocho piezas exclusivas y que no funcionen con otra especialid
 Sin prueba propia: la metralla del cañón del artillero, el ritmo de la torreta y la mochila propulsora del inventor, y la reparación mejorada del coracero.
 
 No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot, iconos en pantalla, corona del rey y armas en la mano) ni en una partida seguida.
+
+## Apariencia y armario
+
+`./gradlew build runGameTestServer` termina con las 209 pruebas correctas. `WardrobeTests` comprueba que ponerse una armadura desbloquea su aspecto y no cambia la ropa, que solo se pueden elegir los desbloqueados de esa parte del cuerpo, que todo sobrevive a la muerte y al guardado y que cada clase y cada armadura tienen diseño. `ArmorLookChecks` dibuja cada diseño en cada raza y sexo y comprueba que no se sale del cuerpo ni del suelo.
+
+`MEDIEVALRPG_DEVTOUR=looks` se vio entero en el cliente: las once clases de hierro por delante y por detrás, siete armaduras en tres clases, doce combinaciones de raza y clase, los botones del menú y el jugador andando con el modelo del mod, con las animaciones de Minecraft y con su skin.
+
+No probado: varios jugadores a la vez, armaduras de otros mods ni una partida seguida.

@@ -41,6 +41,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private final List<ModelPart> underChest = new ArrayList<>();
     /** What hangs over the legs and would show through the leggings. */
     private final List<ModelPart> underLeggings = new ArrayList<>();
+    private final List<ModelPart> bodices = new ArrayList<>();
+    private final List<ModelPart> underVisor = new ArrayList<>();
+    /** How much further out than a human face the jaw is (only orcs have such a jaw), and where the tips of the feet are: see {@link RaceArmorModel#toe}. */
+    private final float jaw;
+    private final float[] toe;
     private final List<ModelPart> underHat = new ArrayList<>();
     private int hoodOutfit = -1;
     private int hatOutfit = -1;
@@ -50,6 +55,9 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private float shoulders = 1;
     private float hips = 1;
     private float armourWidth = 1;
+    private boolean gameMotion;
+    /** Where the game leaves the bones of a person at rest, in the order of {@link #parts}. */
+    private static final float[][] PERSON = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
     /** The place of every outfit among this model's own. */
     private final int[] wardrobe;
     private final Cut[] cuts;
@@ -125,9 +133,13 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
                     ".*(pauldron|spike|collar|cowl|mantle|shoulder|guard|brooch|pouch|bodice).*")) {
                 underChest.add(part);
             }
+            if (letter == 'n' || letter == 'b' && name.matches(".*(whisker|chop).*")) underVisor.add(part);
+            if (letter == 'o' && name.endsWith("bodice")) bodices.add(part);
             if (letter == 'o' && name.matches(".*(tabard|tasset|skirt|apron).*")) underLeggings.add(part);
         }
         this.boxes = RaceModelLayers.BONE_SIZES.get(key);
+        this.jaw = key.startsWith("orc") ? .75F : 0;
+        this.toe = RaceArmorModel.toe(rightKnee, boxes[10], boxes[11]).orElse(null);
         this.motion = new RaceMotion(this, boxes);
         this.cuts = new Cut[groups.get(Looks.OUTFIT).size()];
         this.wardrobe = Looks.wardrobe(key);
@@ -162,6 +174,37 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         if (helmet) underHelmet.forEach(part -> part.visible = false);
         if (chestplate) underChest.forEach(part -> part.visible = false);
         if (leggings) underLeggings.forEach(part -> part.visible = false);
+    }
+
+    /** As {@link #wearing}, for an armour look over the clothes of the class: with {@code keeps}, the hood, cape or tools stay, and
+     * under one {@code closed} the nose does not show. */
+    public void wearingLook(net.minecraft.world.entity.EquipmentSlot slot, boolean keeps, boolean closed) {
+        if (closed) underVisor.forEach(part -> part.visible = false);
+        var hidden = switch (slot) {
+            case HEAD -> keeps ? List.<ModelPart>of() : underHelmet;
+            case CHEST -> keeps ? bodices : underChest;
+            case LEGS -> underLeggings;
+            default -> List.<ModelPart>of();
+        };
+        hidden.forEach(part -> part.visible = false);
+    }
+
+    /** Whether to move with the animations of the game instead of those of the race. */
+    public void moveLikeGame(boolean value) {
+        gameMotion = value;
+    }
+
+    float jaw() {
+        return jaw;
+    }
+
+    float[] toe() {
+        return toe;
+    }
+
+    /** How much wider than its race the body is, for what is worn over it. */
+    float armourWidth() {
+        return armourWidth;
     }
 
     /** Copies the pose to an armour model and stretches its pieces to this race's head, body, arms and legs. */
@@ -338,6 +381,10 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     @Override
     public void setupAnim(T entity, float swing, float intensity, float age, float yaw, float pitch) {
         young = false; // The synchronized scale attribute already accounts for the life stage.
+        if (gameMotion) {
+            moveAsPerson(entity, swing, intensity, age, yaw, pitch);
+            return;
+        }
         attackTime = 0;
         Actors.read(actor, entity, swing, intensity, age, yaw, pitch, swimAmount, riding);
         pose(actor, Actors.state(entity));
@@ -350,6 +397,22 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
             var arm = hand == InteractionHand.MAIN_HAND ? entity.getMainArm() : entity.getMainArm().getOpposite();
             custom.applyTransform(this, entity, arm);
         }
+    }
+
+    /** The animation of the game, on the bones of this race: what it moves them from their rest, for the size of this body. */
+    private void moveAsPerson(T entity, float swing, float intensity, float age, float yaw, float pitch) {
+        motion.resetDetails();
+        for (int i = 0; i < parts.length; i++) parts[i].setPos(PERSON[i][0], PERSON[i][1], PERSON[i][2]);
+        body.zRot = head.zRot = 0;
+        super.setupAnim(entity, swing, intensity, age, yaw, pitch);
+        float size = boxes[4] / 12;
+        for (int i = 0; i < parts.length; i++) {
+            var part = parts[i];
+            part.setPos(pivots[i][0] + (part.x - PERSON[i][0]) * size, pivots[i][1] + (part.y - PERSON[i][1]) * size, pivots[i][2] + (part.z - PERSON[i][2]) * size);
+        }
+        for (var joint : new ModelPart[]{rightElbow, leftElbow, rightKnee, leftKnee}) joint.setRotation(0, 0, 0);
+        applyBuild();
+        hat.copyFrom(head);
     }
 
     /** Poses the bones for what {@code who} is doing. */

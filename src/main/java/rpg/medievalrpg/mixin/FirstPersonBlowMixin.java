@@ -24,7 +24,7 @@ abstract class FirstPersonBlowMixin {
     @WrapMethod(method = "renderArmWithItem")
     private void medievalrpg$blow(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing, ItemStack stack,
                                   float equip, PoseStack pose, MultiBufferSource buffers, int light, Operation<Void> original) {
-        String key = NpcClient.modelKey(player);
+        String key = NpcClient.motionKey(player);
         var blow = key == null || player.isScoping() || player.isUsingItem() || player.isAutoSpinAttack() || stack.getItem() instanceof MapItem
                 ? null : FirstPersonBlow.of(player, key, partialTick);
         if (key != null) equip *= FirstPersonBlow.lowering(player, partialTick);

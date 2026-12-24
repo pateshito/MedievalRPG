@@ -258,6 +258,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando los números de las runas y de las especialidades.
 - [ ] Decidir una mecánica propia para elfos, elfos oscuros, orcos, bestiales, goblins y gigantes.
 
+## Apariencia y armario · Implementación jugable probada en cliente
+
+- [x] Cada jugador elige modelo de su raza o su skin, y animaciones del mod o de Minecraft, solo para su personaje.
+- [x] Armario con los aspectos que desbloquea cada armadura al ponérsela y un diseño propio por clase.
+- [x] Menú de apariencia (K) con las opciones de pantalla.
+- [ ] Probarlo con varios jugadores a la vez y con armaduras de otros mods.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

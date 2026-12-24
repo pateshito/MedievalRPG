@@ -267,6 +267,8 @@ Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, 
 
 | Opción | Uso |
 |---|---|
+| `raceModel` | Tu personaje se ve con el modelo de su raza. Apagado, con tu skin y la armadura que llevas. Por defecto, encendido. |
+| `modMotion` | Tu personaje usa las animaciones del mod. Apagado, las de Minecraft; con tu skin siempre son esas. Por defecto, encendido. |
 | `hudScale` | Tamaño de la placa de nivel, XP, maná y estamina, en porcentaje. De 50 a 150; por defecto 75. |
 | `errandMarkScale` | Tamaño de las marcas «!» y «?» sobre los aldeanos, en porcentaje. De 50 a 300; por defecto 100. |
 | `errandMarkDistance` | Distancia máxima, en bloques, a la que se dibujan esas marcas. De 8 a 64; por defecto 64. |

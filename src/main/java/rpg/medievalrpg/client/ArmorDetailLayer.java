@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import rpg.medievalrpg.Medievalrpg;
-import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.gadget.Gadget;
 import rpg.medievalrpg.gadget.Gadgets;
 import rpg.medievalrpg.gadget.ScrapArmorItem;
@@ -29,13 +28,13 @@ import java.util.function.BiPredicate;
  * What stands out of the armour of a race, so that it has the shape of its icon: crest, ear covers, gauge and shoulder plates
  * for scrap; horns and fur on the shoulders for hunters. tools/armor_details.py paints the texture with these boxes.
  */
-final class ArmorDetailLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel<T>> {
+final class ArmorDetailLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(id("armor_details"), "main");
     private static final ResourceLocation TEXTURE = id("textures/entity/armor_details.png");
     private final HumanoidModel<T> figure;
     private final BiPredicate<T, EquipmentSlot> hidden;
 
-    ArmorDetailLayer(RenderLayerParent<T, RaceModel<T>> parent, ModelPart root, BiPredicate<T, EquipmentSlot> hidden) {
+    ArmorDetailLayer(RenderLayerParent<T, M> parent, ModelPart root, BiPredicate<T, EquipmentSlot> hidden) {
         super(parent);
         figure = new HumanoidModel<>(root);
         this.hidden = hidden;

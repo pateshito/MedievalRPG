@@ -1,6 +1,7 @@
 package rpg.medievalrpg.client;
 
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -13,6 +14,7 @@ import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.client.model.ArmorLooks;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
@@ -47,9 +49,16 @@ public final class NpcClient {
         MEN.clear();
         PLAYERS.clear();
         RaceTextures.reload();
+        ArmorLooks.reload();
         for (var key : RaceModelLayers.PIVOTS.keySet()) {
             VILLAGERS.put(key, new NpcRenderer(event.getContext(), key));
             PLAYERS.put(key, new RacePlayerRenderer(event.getContext(), key));
+        }
+        // Who keeps their skin wears the same things over it.
+        for (var skin : event.getSkins()) {
+            if (!(event.getSkin(skin) instanceof PlayerRenderer renderer)) continue;
+            renderer.addLayer(new ArmorDetailLayer<>(renderer, event.getContext().bakeLayer(ArmorDetailLayer.LAYER), RacePlayerRenderer::hides));
+            renderer.addLayer(new GadgetLayer<>(renderer, event.getContext().bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, player -> 0));
         }
     }
 
@@ -66,12 +75,19 @@ public final class NpcClient {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         RaceTextures.trimCache();
+        ArmorLooks.trimCache();
+    }
+
+    @SubscribeEvent
+    public static void login(ClientPlayerNetworkEvent.LoggingIn event) {
+        HudSettings.tellServer();
     }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         RaceLooks.clearClient();
         RaceTextures.clearCache();
+        ArmorLooks.clearCache();
     }
 
     public static NpcRenderer renderer(NpcIdentity identity) {
@@ -79,9 +95,15 @@ public final class NpcClient {
                 race -> VILLAGERS.get(RaceModels.key(race, identity.female())));
     }
 
-    /** The race model of a player, or null for one without a character. */
+    /** The race model of a player, or null for one without a character or who prefers their own skin. */
     public static String modelKey(AbstractClientPlayer player) {
-        return RaceLooks.look(player.getId()).map(look -> RaceModels.key(look.race(), look.appearance().female())).orElse(null);
+        return RaceLooks.look(player.getId()).filter(look -> !look.ownSkin())
+                .map(look -> RaceModels.key(look.race(), look.appearance().female())).orElse(null);
+    }
+
+    /** The race whose animations a player has, or null if they move as the game does. */
+    public static String motionKey(AbstractClientPlayer player) {
+        return RaceLooks.look(player.getId()).filter(rpg.medievalrpg.networking.RaceLooks.PlayerLook::gameMotion).isPresent() ? null : modelKey(player);
     }
 
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
@@ -110,6 +132,9 @@ public final class NpcClient {
             return;
         }
         event.setCanceled(true);
+        var posed = event.getRenderer().getModel();
+        renderer.getModel().rightArmPose = posed.rightArmPose;
+        renderer.getModel().leftArmPose = posed.leftArmPose;
         renderer.render(player, player.getViewYRot(event.getPartialTick()), event.getPartialTick(), event.getPoseStack(),
                 event.getMultiBufferSource(), event.getPackedLight());
     }

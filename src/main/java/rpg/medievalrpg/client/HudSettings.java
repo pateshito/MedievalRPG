@@ -8,6 +8,8 @@ public final class HudSettings {
     public enum Corner { AUTO, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 
     public static final ModConfigSpec SPEC;
+    /** How this player is drawn, for everybody: with the model of the race or their own skin, and moving as the mod or as the game. */
+    public static final ModConfigSpec.BooleanValue RACE_MODEL, MOD_MOTION;
     public static final ModConfigSpec.IntValue SCALE;
     public static final ModConfigSpec.EnumValue<Corner> CORNER;
     public static final ModConfigSpec.IntValue MARK_SCALE;
@@ -16,6 +18,12 @@ public final class HudSettings {
 
     static {
         var builder = new ModConfigSpec.Builder();
+        RACE_MODEL = builder.comment("Draw your character with the model of its race. Off: with your own skin and the armour you wear. Only your character changes.")
+                .translation("medievalrpg.configuration.raceModel")
+                .define("raceModel", true);
+        MOD_MOTION = builder.comment("Move your character with the animations of the mod. Off: with those of the game. Your own skin always uses those of the game.")
+                .translation("medievalrpg.configuration.modMotion")
+                .define("modMotion", true);
         SCALE = builder.comment("Size of the level, XP, mana and stamina plate, in percent of its full size.")
                 .translation("medievalrpg.configuration.hudScale")
                 .defineInRange("hudScale", 75, 50, 150);
@@ -35,6 +43,19 @@ public final class HudSettings {
     }
 
     private HudSettings() {}
+
+    static boolean raceModel() {
+        return !SPEC.isLoaded() || RACE_MODEL.get();
+    }
+
+    static boolean modMotion() {
+        return !SPEC.isLoaded() || MOD_MOTION.get();
+    }
+
+    /** Tells the server, if there is one, how this player wants to be drawn. */
+    static void tellServer() {
+        if (net.minecraft.client.Minecraft.getInstance().getConnection() != null) rpg.medievalrpg.networking.RaceLooks.drawAs(!raceModel(), !modMotion());
+    }
 
     /** Current scale, safe to call before the config file has loaded. */
     static float scale() {

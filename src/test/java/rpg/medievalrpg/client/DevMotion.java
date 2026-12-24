@@ -228,7 +228,7 @@ final class DevMotion {
             field.setAccessible(true);
             var looks = (Map<Integer, RaceLooks.PlayerLook>) field.get(null);
             looks.put(entity, new RaceLooks.PlayerLook(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, race), net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "warrior"),
-                    CharacterAppearance.DEFAULT.withFemale(female).withHeight(height), 0));
+                    CharacterAppearance.DEFAULT.withFemale(female).withHeight(height), 0, 0, java.util.List.of()));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
