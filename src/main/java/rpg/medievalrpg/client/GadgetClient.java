@@ -80,6 +80,7 @@ public final class GadgetClient {
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(GadgetLayer.LAYER, GadgetLayer::create);
+        event.registerLayerDefinition(ArmorDetailLayer.LAYER, ArmorDetailLayer::create);
         event.registerLayerDefinition(MachineRenderers.HOOK, MachineRenderers::hook);
         event.registerLayerDefinition(MachineRenderers.MINE, MachineRenderers::mine);
         event.registerLayerDefinition(MachineRenderers.TURRET, MachineRenderers::turret);

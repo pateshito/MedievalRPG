@@ -367,13 +367,20 @@ El paquete `hunter` contiene lo propio de los humanos:
 - `HunterPowers.harder` da el daño de más de un golpe, antes de que llegue; `strike`, lo que pasa después, y `answer`, lo que hace la armadura a quien pega de cerca.
 - La armadura tiene cuatro capas: el cuero, la del monstruo de la primera esencia (`HunterGear.Armor.getArmorTexture`) y dos grises que `HunterClient` tiñe con el color de las otras dos. Las armas y los iconos usan tres capas teñidas (`*_part_1` a `3`).
 - `HunterPowers.striking` está activo mientras daña una esencia o un bastón, para que ese daño no active otras esencias y para que `XpRewards` cuente la muerte.
-- `HunterTableMenu.plan` dice qué haría la mesa o por qué no; el servidor lo vuelve a calcular al pulsar el botón.
-- `tools/hunter_art.py` escribe las texturas, los modelos, las recetas y las etiquetas.
+- `HunterTableMenu` es su mesa (ver `BenchMenu`). `plan` dice qué pasaría al poner algo en un hueco o por qué no; `mayPlace` usa la misma cuenta en los dos lados. Sacar una esencia siempre pasa por `Grafted.take`, que cobra los materiales.
+- `tools/hunter_art.py` escribe las texturas, los modelos, las recetas y las etiquetas. Los iconos de la armadura los saca `brush.worn_icon` de la textura puesta, uno por monstruo; el modelo elige con la propiedad `medievalrpg:prey`.
+
+El paquete `bench` tiene la mesa común de las razas:
+
+- `BenchMenu` pone las piezas que llevas y el inventario, y cada raza añade huecos `Work` junto a cada pieza. Esos huecos no guardan nada: leen y cambian la pieza. No se puede arrastrar ni recoger en ellos con doble clic.
+- `BenchScreen` dibuja la ventana entera. Una raza solo dice qué pone en sus filas, en su barra y en sus textos (`bench.medievalrpg.<raza>.*`).
+- `tools/bench_art.py` dibuja los adornos (`gui/sprites/bench/<raza>_*`) y los bloques. Todos comparten el modelo `race_bench.json` y solo cambian las texturas. Para dar mesa a otra raza hay que añadirla ahí y en `MedievalGui.BENCHES`.
+- `ArmorDetailLayer` dibuja lo que sobresale de las armaduras de raza. Sus cajas y las de `tools/armor_details.py` tienen que coincidir.
 
 El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
 - `Gadgets` registra la armadura, los gadgets, la mesa y las herramientas, y cada tick aplica lo que hace cada gadget con modificadores que no se guardan. El gadget montado es un componente (`FITTED`) de la propia pieza de armadura. `Gadgets.works` exige que la lleve un gnomo.
-- `GadgetMenu` es la mesa: los huecos de gadget no guardan nada, leen y escriben ese componente.
+- `GadgetMenu` es la mesa del inventor (ver `BenchMenu`): los huecos de gadget no guardan nada, leen y escriben ese componente.
 - `Jetpack` lleva el calor y el carbón en el servidor y dice al cliente si puede empujar (`JetpackPackets`). El empuje lo hace `GadgetClient`, porque el movimiento de un jugador es de su cliente. `FlyingTicksAccess` evita que un servidor sin vuelo expulse a quien lo usa.
 - `GogglesMixin` marca a los enemigos solo en la pantalla de quien lleva las gafas.
 - `GadgetStorage` guarda el contenido de la mochila y los bolsillos en otro componente (`STORED`) de la pieza, que `GadgetMenu` mueve con el gadget. Quien gaste carbón o chatarra debe pedirlo a `Gadgets.takeCoal` o `SteamRobot.takeScrap`, que miran también ahí. `StorageMenu` es su ventana.
@@ -381,7 +388,7 @@ El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 - `CableHook` y las garras siguen el reparto del jetpack: el cliente mueve al jugador y el servidor olvida la caída.
 - `RivetTurret` es una entidad sin IA que busca, apunta y dispara en su propio tick. `ModAttachments.TURRET` apunta cuál es la única que funciona de cada jugador. `CampStoveBlock` y `CampStoveEntity` son la estufa.
 - `MachineRenderers` dibuja el gancho, la mina y la torreta.
-- `GadgetLayer` dibuja los gadgets sobre la armadura. Sus cajas y las de `tools/gadget_art.py`, que pinta la armadura, los gadgets, los iconos y la mesa, tienen que coincidir.
+- `GadgetLayer` dibuja los gadgets sobre la armadura. Sus cajas y las de `tools/gadget_art.py`, que pinta la armadura, los gadgets y los iconos, tienen que coincidir.
 
 `starting_health` en `catalog.json` fija la vida de un personaje nuevo de esa raza, sea cual sea su clase; los puntos de vitalidad suman a partir de ahí.
 

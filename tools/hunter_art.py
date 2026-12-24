@@ -8,6 +8,7 @@ Run from the project root: python3 tools/hunter_art.py
 import json, math, os, random, zlib
 from PIL import Image
 
+import armor_details
 import brush
 import race_models as rm
 from brush import ramp, wrap
@@ -349,19 +350,6 @@ def tools():
             tips, grip, rings = tips - covered, grip - covered, rings - covered
         made[name], parts[name] = bow, (tips, grip, rings)
 
-    legend = {'1': ('hide', 1), '2': ('hide', 2), '3': ('hide', 3), '4': ('hide', 4), 'a': ('bone', 2), 'b': ('bone', 3), 'c': ('bone', 4), 'A': ('strap', 2), 'B': ('strap', 3),
-              'f': ('fur', 2), 'g': ('fur', 3), 'h': ('fur', 4), 'y': ('gold', 4), 'x': ('dark', 0)}
-    pieces = {
-        'hunter_helmet': ('', 'c.......', 'cb...344', '.bb34443', '..b34433', '..333332', '..ABBBBy', '..3cb3cb', '..32bxbx', '..32xxxx', '..22xxxx', '..gfg...', '..fgf...'),
-        'hunter_chestplate': ('', '..hhg...', '.44hhg..', '3443hhgg', '34433hhg', 'cbcb33hh', '3233cc3c', '22.3333b', '...3cc3c', '...2333b', '...23c3c', '...ABBBy', '...22333', '...12122'),
-        'hunter_leggings': ('', '..ABBByy', '..343333', '..344333', '..34433.', '..34432.', '..3cb3..', '..cccb..', '..3bb2..', '..3432..', '..3432..', '..ABBA..', '..2322..', '..1211..'),
-        'hunter_boots': ('', '', '.hghgh..', '.ghghf..', '..3443..', '..3c42..', '..34c2..', '..3c42..', '..ABBA..', '.34432..', '344432..', '3cb332..', '111111..')}
-    for name, rows in pieces.items():
-        icon = Icon()
-        icon.text(rows, legend, 1, True)
-        made[name] = icon
-        find = lambda letters: {(a, y + 1) for y, row in enumerate(rows) for x, c in enumerate(row) if c in letters for a in (x, 15 - x)}
-        parts[name] = find('abc'), find('AB'), find('y') if any('y' in row for row in rows) else find('f')
     images = {name: icon.image() for name, icon in made.items()}
     return images, {name: [accent(images[name], points) for points in spots] for name, spots in parts.items()}
 
@@ -596,59 +584,18 @@ def armour_layers():
     return made
 
 
-# ---- the table
-
-def table():
-    made, rng = {}, dice('table')
-
-    def new(name, paint):
-        image = Image.new('RGBA', (16, 16))
-        for y in range(16):
-            for x in range(16):
-                image.putpixel((x, y), tuple(paint(x, y)) + (255,))
-        made['hunter_table_' + name] = image
-        return image
-
-    grain = {(x, y): rng.random() for x in range(16) for y in range(16)}
-
-    def planks(x, y):
-        row = y % 4
-        level = 1 if row == 3 or x == (3, 11, 6, 13)[y // 4] and row < 3 else 4 if row == 0 and grain[x // 3, y] > 0.35 else 3 if grain[x // 4, y] > 0.3 else 2
-        return R['wood'][level]
-
-    def top(x, y):
-        if x in (0, 15) or y in (0, 15):
-            return R['wood'][4 if x == 0 or y == 0 else 2]
-        if x in (1, 14) or y in (1, 14):
-            return R['iron'][3] if (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)) else R['wood'][1]
-        rim = x in (2, 13) or y in (2, 13)
-        if rim:  # A mat of leather with a seam.
-            return R['bone'][3] if (x + y) % 2 == 0 else R['strap'][2]
-        return R['strap'][2 if grain[x // 2, y // 2] < 0.2 else 4 if grain[x // 2, y // 2] > 0.85 else 3]
-
-    image = new('top', top)
-    for x, y in ((5, 5), (6, 6), (7, 7), (10, 9), (9, 10), (8, 11)):  # Cuts.
-        image.putpixel((x, y), R['strap'][1] + (255,))
-    for x, y in ((9, 4), (10, 4), (10, 5), (11, 6), (4, 10)):
-        image.putpixel((x, y), R['red'][2] + (255,))
-    new('wood', planks)
-    # A pelt that hangs: hair in locks, darker towards the end.
-    new('hide', lambda x, y: R['fur'][max(1, min(4, 4 - y // 5 - (grain[x, y // 3] < 0.35) + (grain[x, y // 3] > 0.85)))])
-
-    # The things on it, each in its corner: skull (0,0 8x8), glass (8,0 4x8), blade (12,0 4x8), candle (0,8 4x8), flame (4,8 4x4), handle (8,8 4x8).
-    def props(x, y):
-        if x < 8 and y < 8:
-            face = ('.cccccc.', 'cccccccc', 'cxxccxxc', 'cxrccrxc', 'cccxxccc', '.cccccc.', 'xcxcxcxc', 'cxcxcxcx')[y][x]
-            return {'c': R['bone'][4 if y < 2 else 3 if x < 6 else 2], '.': R['bone'][3], 'x': R['dark'][0], 'r': R['red'][4]}[face]
-        if y < 8:
-            return (R['glass'][4] if y < 2 else R['creeper'][4 if x == 8 else 3 if x < 11 else 2]) if x < 12 else R['iron'][4 if x == 12 else 3 if x < 15 else 2]
-        if x < 4:
-            return R['page'][4 if x == 0 or y == 8 else 3 if x < 3 else 2]
-        if x < 8:
-            return R['gold'][4] if y < 12 else R['page'][4]
-        return R['strap'][3 if y % 3 else 1]
-    new('props', props)
-    return made
+def armour_icons(layers):
+    """The icons are the armour itself seen from the front, plain and with the hide of each monster."""
+    icons, parts = {}, {}
+    outer, inner = layers['hunter_layer_1'], layers['hunter_layer_2']
+    for piece in PIECES:
+        stands = armor_details.on_icon('hunter', piece)
+        icons['hunter_' + piece] = brush.worn_icon(piece, outer, inner, stands)
+        for prey in PREY:
+            over = [Image.alpha_composite(base, layers['hunter_%s_layer_%d' % (prey, i + 1)]) for i, base in enumerate((outer, inner))]
+            icons['hunter_%s_%s' % (piece, prey)] = brush.worn_icon(piece, *over, stands)
+        parts['hunter_' + piece] = [brush.worn_icon(piece, layers['hunter_layer_1_' + kind], layers['hunter_layer_2_' + kind], whole=False) for kind in ('trim', 'studs')]
+    return icons, parts
 
 
 def dump(path, value):
@@ -658,20 +605,12 @@ def dump(path, value):
         f.write('\n')
 
 
-def box(x0, y0, z0, x1, y1, z1, sides, top=None):
-    faces = {n: {'texture': sides} for n in ('north', 'south', 'east', 'west', 'down')}
-    if y1 > 16:  # The game would look for the texture out of the picture.
-        for n, w in (('north', x1 - x0), ('south', x1 - x0), ('east', z1 - z0), ('west', z1 - z0)):
-            faces[n]['uv'] = [0, 0, w, y1 - y0]
-    return {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': dict(faces, up={'texture': top or sides})}
-
-
 def models(names):
     held = {'hunting_knife', 'hunter_sword', 'hunter_staff'}
-    parts = ('hunter_sword', 'hunter_staff') + tuple('hunter_' + piece for piece in PIECES)
+    parts = ('hunter_sword', 'hunter_staff')
     three = lambda name: {'layer%d' % i: 'medievalrpg:item/%s_part_%d' % (name, i) for i in (1, 2, 3)}
     for name in names:
-        if '_pulling_' in name:
+        if '_pulling_' in name or name.startswith(tuple('hunter_' + piece for piece in PIECES)):
             continue
         dump('%s/models/item/%s.json' % (ra.ASSETS, name), {'parent': 'minecraft:item/' + ('handheld' if name in held else 'generated'),
                                                          'textures': dict({'layer0': 'medievalrpg:item/' + name}, **(three(name) if name in parts else {}))})
@@ -681,23 +620,14 @@ def models(names):
            'overrides': [{'predicate': dict({'pulling': 1}, **({'pull': pull} if pull else {})), 'model': 'medievalrpg:item/hunter_bow_pulling_%d' % i}
                          for i, pull in enumerate((0, 0.65, 0.9))]}
     dump(ra.ASSETS + '/models/item/hunter_bow.json', bow)
-    dump(ra.ASSETS + '/models/item/hunter_table.json', {'parent': 'medievalrpg:block/hunter_table'})
-    def thing(x0, y0, z0, x1, y1, z1, u, v, w, h, front=None):
-        """Something on the table: its piece of the picture on every side, and {front} on the one that looks to whoever works."""
-        piece = {'texture': '#props', 'uv': [u, v, u + w, v + h]}
-        faces = {n: piece for n in ('north', 'south', 'east', 'west', 'up', 'down')}
-        return {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': dict(faces, **({'north': {'texture': '#props', 'uv': front}} if front else {}))}
-
-    legs = [box(x, 0, z, x + 3, 11, z + 3, '#wood') for x in (1, 12) for z in (1, 12)]
-    names = ('top', 'wood', 'hide', 'props')
-    dump(ra.ASSETS + '/models/block/hunter_table.json', {
-        'parent': 'minecraft:block/block', 'textures': dict({n: 'medievalrpg:block/hunter_table_' + n for n in names}, particle='medievalrpg:block/hunter_table_wood'),
-        'elements': [box(0, 11, 0, 16, 14, 16, '#wood', '#top')] + legs + [
-            box(2, 3, 2, 14, 5, 14, '#wood'), box(4, 4, 0.5, 12, 11, 1.5, '#hide'),
-            thing(1.5, 14, 9.5, 6.5, 19, 14.5, 1, 0, 6, 1, [0, 0, 8, 8]), thing(12, 14, 11, 14, 18, 13, 0, 8, 4, 8), thing(12.5, 18, 11.5, 13.5, 19.5, 12.5, 4, 8, 4, 4),
-            thing(9, 14, 11.5, 11, 17, 13.5, 8, 0, 4, 8), thing(9.5, 14, 3, 10.5, 14.5, 8, 12, 0, 4, 8), thing(9.5, 14, 8, 10.5, 15, 11, 8, 8, 4, 8)]})
-    dump(ra.ASSETS + '/blockstates/hunter_table.json', {'variants': {'facing=' + way: dict({'model': 'medievalrpg:block/hunter_table'}, **({'y': turn} if turn else {}))
-                                                     for way, turn in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+    # Armour: the picture of the monster of the first essence, and the trims of the other two.
+    for piece in PIECES:
+        trims = {'layer%d' % i: 'medievalrpg:item/hunter_%s_part_%d' % (piece, i) for i in (1, 2)}
+        for end in ('',) + tuple('_' + prey for prey in PREY):
+            model = {'parent': 'minecraft:item/generated', 'textures': dict({'layer0': 'medievalrpg:item/hunter_%s%s' % (piece, end)}, **trims)}
+            if not end:
+                model['overrides'] = [{'predicate': {'medievalrpg:prey': (i + 1) / 100}, 'model': 'medievalrpg:item/hunter_%s_%s' % (piece, prey)} for i, prey in enumerate(PREY)]
+            dump('%s/models/item/hunter_%s%s.json' % (ra.ASSETS, piece, end), model)
 
 
 def data():
@@ -737,12 +667,12 @@ def data():
 def main():
     layers = armour_layers()
     gear, parts = tools()
+    worn, trimmed = armour_icons(layers)
+    gear.update(worn)
+    parts.update(trimmed)
     items = dict(materials(), **{'essence_' + prey: essence(prey) for prey in PREY}, **gear)
-    blocks = table()
     for name, image in items.items():
         image.save('%s/textures/item/%s.png' % (ra.ASSETS, name))
-    for name, image in blocks.items():
-        image.save('%s/textures/block/%s.png' % (ra.ASSETS, name))
     for name, layer in layers.items():
         layer.save('%s/textures/models/armor/%s.png' % (ra.ASSETS, name))
     for name, images in parts.items():
@@ -750,7 +680,7 @@ def main():
             image.save('%s/textures/item/%s_part_%d.png' % (ra.ASSETS, name, i + 1))
     models(items)
     data()
-    pictures = list(items.values()) + list(blocks.values()) + [image for images in parts.values() for image in images]
+    pictures = list(items.values()) + [image for images in parts.values() for image in images]
     shown = [layers['hunter_layer_1'], layers['hunter_layer_2']]
     for prey in PREY:
         worn = layers['hunter_layer_1'].copy()

@@ -18,6 +18,7 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -152,6 +153,7 @@ public final class HunterTests {
         helper.succeed();
     }
 
+    /** Everything is done by putting things beside a piece and taking them, with nothing lost or free. */
     @GameTest(template = PLATFORM)
     public static void tableImprovesAndGrafts(GameTestHelper helper) {
         var human = player(helper, "rpg-smith", "human");
@@ -159,36 +161,76 @@ public final class HunterTests {
         helper.getLevel().setBlockAndUpdate(at, HunterItems.TABLE.get().defaultBlockState());
         var menu = new HunterTableMenu(1, human.getInventory(), ContainerLevelAccess.create(helper.getLevel(), at));
         check(menu.stillValid(human), "the table is too far");
-        menu.getSlot(HunterTableMenu.GEAR).set(new ItemStack(HunterItems.SWORD.get()));
-        menu.getSlot(HunterTableMenu.INPUT).set(new ItemStack(HunterItems.material(Prey.SPIDER), 5));
-        check(menu.clickMenuButton(human, HunterTableMenu.APPLY) && menu.input().getCount() == 1, "it was not improved for 4 materials");
+        int weapon = HunterTableMenu.WEAPON, improve = HunterTableMenu.slot(weapon, HunterTableMenu.ESSENCES);
+        int first = HunterTableMenu.slot(weapon, 0), second = HunterTableMenu.slot(weapon, 1);
+        put(menu, human, first, new ItemStack(HunterItems.essence(Prey.SPIDER)));
+        check(menu.getCarried().getCount() == 1, "an essence went into nothing");
+        put(menu, human, weapon, new ItemStack(HunterItems.SWORD.get()));
+        check(menu.getCarried().isEmpty(), "the sword does not go on the table");
+        menu.setCarried(new ItemStack(HunterItems.material(Prey.SPIDER), 3));
+        menu.clicked(improve, 0, ClickType.PICKUP, human);
+        check(menu.getCarried().getCount() == 3, "it took too few materials");
+        menu.setCarried(new ItemStack(HunterItems.material(Prey.SPIDER), 5));
+        menu.clicked(improve, 1, ClickType.PICKUP, human);
+        check(menu.getCarried().getCount() == 1, "it was not improved for 4 materials: " + menu.getCarried());
         var damage = new double[1];
-        menu.gear().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+        menu.piece(weapon).forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
             if (attribute.equals(Attributes.ATTACK_DAMAGE)) damage[0] += modifier.amount();
         });
         check(damage[0] == 6, "the improved sword adds " + damage[0]);
-        menu.getSlot(HunterTableMenu.INPUT).set(new ItemStack(HunterItems.material(Prey.ZOMBIE), 64));
-        check(!menu.clickMenuButton(human, HunterTableMenu.APPLY), "an apprentice made a second improvement");
+        put(menu, human, improve, new ItemStack(HunterItems.material(Prey.ZOMBIE), 64));
+        check(menu.getCarried().getCount() == 64, "an apprentice made a second improvement");
 
-        menu.getSlot(HunterTableMenu.INPUT).set(new ItemStack(HunterItems.essence(Prey.SPIDER)));
-        check(!menu.clickMenuButton(human, HunterTableMenu.APPLY), "an unknown essence was grafted");
+        put(menu, human, first, new ItemStack(HunterItems.essence(Prey.SPIDER)));
+        check(menu.getCarried().getCount() == 1, "an unknown essence was grafted");
         level(human, 1);
-        check(menu.clickMenuButton(human, HunterTableMenu.APPLY) && menu.input().isEmpty(), "the essence was not grafted");
-        menu.getSlot(HunterTableMenu.INPUT).set(new ItemStack(HunterItems.essence(Prey.BLAZE)));
-        check(!menu.clickMenuButton(human, HunterTableMenu.APPLY), "an apprentice grafted two essences in a piece");
+        put(menu, human, second, new ItemStack(HunterItems.essence(Prey.SPIDER)));
+        check(menu.getCarried().getCount() == 1, "an apprentice used a slot that is not open");
+        put(menu, human, first, new ItemStack(HunterItems.essence(Prey.SPIDER)));
+        check(menu.getCarried().isEmpty() && menu.getSlot(first).getItem().is(HunterItems.essence(Prey.SPIDER)), "the essence was not grafted");
         level(human, 3);
-        check(menu.clickMenuButton(human, HunterTableMenu.APPLY), "a hunter could not graft a second essence");
+        put(menu, human, first, new ItemStack(HunterItems.essence(Prey.BLAZE)));
+        check(menu.getCarried().is(HunterItems.essence(Prey.BLAZE)), "an essence was changed for another without paying");
+        put(menu, human, second, new ItemStack(HunterItems.essence(Prey.BLAZE)));
+        check(menu.getCarried().isEmpty(), "a hunter could not graft a second essence");
         check(Hunter.state(human).mixes().equals(Set.of(Mix.BURNING_VENOM)), "the mix was not discovered: " + Hunter.state(human).mixes());
 
-        check(!menu.clickMenuButton(human, 1), "an essence was taken out for free");
-        human.getInventory().add(new ItemStack(HunterItems.material(Prey.SPIDER), 5));
-        check(menu.clickMenuButton(human, 1) && human.getInventory().countItem(HunterItems.essence(Prey.SPIDER)) == 1
-                && human.getInventory().countItem(HunterItems.material(Prey.SPIDER)) == 1, "the essence was not taken out for 4 materials");
-        check(HunterGear.of(menu.gear()).equals(new GearState(List.of(Prey.SPIDER), List.of(Prey.BLAZE))), "the piece ended as " + HunterGear.of(menu.gear()));
-        check(!menu.clickMenuButton(human, 7) && !menu.clickMenuButton(human, -1), "a button that does not exist did something");
+        var spider = HunterItems.essence(Prey.SPIDER);
+        var bag = human.getInventory();
+        for (var click : List.of(ClickType.PICKUP, ClickType.QUICK_MOVE, ClickType.SWAP, ClickType.THROW)) {
+            menu.setCarried(ItemStack.EMPTY);
+            menu.clicked(first, 0, click, human);
+            check(menu.getCarried().isEmpty() && bag.countItem(spider) == 0 && HunterGear.of(menu.piece(weapon)).essences().size() == 2, "an essence was taken out for free with " + click);
+        }
+        for (var click : List.of(ClickType.PICKUP, ClickType.QUICK_MOVE, ClickType.SWAP)) {
+            bag.clearContent();
+            menu.setCarried(ItemStack.EMPTY);
+            bag.setItem(20, new ItemStack(HunterItems.material(Prey.SPIDER), 5));
+            menu.clicked(menu.getSlot(first).getItem().is(spider) ? first : second, 0, click, human);
+            int got = bag.countItem(spider) + (menu.getCarried().is(spider) ? 1 : 0);
+            check(got == 1 && bag.countItem(HunterItems.material(Prey.SPIDER)) == 1, click + " gave " + got + " essences and left " + bag.countItem(HunterItems.material(Prey.SPIDER)) + " materials");
+            check(HunterGear.of(menu.piece(weapon)).equals(new GearState(List.of(Prey.SPIDER), List.of(Prey.BLAZE))), "the piece ended as " + HunterGear.of(menu.piece(weapon)));
+            menu.setCarried(ItemStack.EMPTY);
+            put(menu, human, second, new ItemStack(spider));
+            check(menu.getCarried().isEmpty(), "the essence did not go back");
+        }
+
+        // What is worn changes on the player, and the things carried do not go anywhere by themselves.
+        bag.clearContent();
+        human.setItemSlot(EquipmentSlot.CHEST, new ItemStack(HunterItems.armor(EquipmentSlot.CHEST)));
+        put(menu, human, HunterTableMenu.slot(1, 0), new ItemStack(spider));
+        check(HunterGear.of(human.getItemBySlot(EquipmentSlot.CHEST)).essences().equals(List.of(Prey.SPIDER)), "the chestplate worn did not take the essence");
+        bag.setItem(9, new ItemStack(spider));
+        menu.clicked(menu.slots.size() - 36, 0, ClickType.QUICK_MOVE, human);
+        check(bag.countItem(spider) == 1, "a quick move grafted an essence somewhere");
         menu.removed(human);
-        check(human.getInventory().countItem(HunterItems.SWORD.get()) == 1, "the sword was left on the table");
+        check(bag.countItem(HunterItems.SWORD.get()) == 1, "the sword was left on the table");
         end(helper, human);
+    }
+
+    private static void put(HunterTableMenu menu, ServerPlayer human, int slot, ItemStack stack) {
+        menu.setCarried(stack);
+        menu.clicked(slot, 0, ClickType.PICKUP, human);
     }
 
     /** The level limits the points; the armour goes first, and the same ability twice counts once. */
@@ -398,6 +440,9 @@ public final class HunterTests {
             for (var path : List.of("models/item/" + prey.material() + ".json", "models/item/essence_" + name + ".json", "textures/item/" + prey.material() + ".png",
                     "textures/item/essence_" + name + ".png", "textures/models/armor/hunter_" + name + "_layer_1.png", "textures/models/armor/hunter_" + name + "_layer_2.png")) {
                 check(HunterTests.class.getResource("/assets/medievalrpg/" + path) != null, "there is no " + path);
+            }
+            for (var piece : List.of("helmet", "chestplate", "leggings", "boots")) for (var path : List.of("models/item/hunter_%s_%s.json", "textures/item/hunter_%s_%s.png")) {
+                check(HunterTests.class.getResource("/assets/medievalrpg/" + path.formatted(piece, name)) != null, "there is no " + path.formatted(piece, name));
             }
             check(java.util.Arrays.stream(Mix.values()).anyMatch(mix -> mix.has(prey)), name + " mixes with nothing");
         }

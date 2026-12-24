@@ -1,5 +1,20 @@
 # Historial de cambios
 
+## Las mesas de cada raza son la misma, con sus adornos
+
+- **Una sola ventana para todas las razas:** tu figura a la izquierda, una fila por cada pieza que llevas y, al lado, los huecos de lo que se le pone. Los gnomos la ven con engranajes y tuberías; los humanos, con huesos y garras.
+- **La mesa del cazador ya no tiene botones.** Pon una esencia junto a una pieza para injertarla y cógela para sacarla, que sigue costando 4 materiales. Pon materiales en el hueco de la flecha para mejorarla: solo gasta los que hacen falta.
+- La armadura se trabaja puesta. El arma va en la última fila y vuelve a tu inventario al cerrar.
+- **Al llevar algo en el ratón se iluminan los huecos donde cabe,** y si no cabe, la mesa dice por qué. Los huecos que aún no tienes abiertos dicen en qué nivel de caza se abren.
+- La mesa de los gnomos pasa a llamarse **mesa del inventor**, para no confundirla con la mesa de trabajo de Minecraft.
+- El protocolo de red pasa a la versión 28: cliente y servidor necesitan la misma versión del mod.
+- Los dos bloques tienen también la misma forma y cambian los adornos: pieles y un cráneo, o cobre, un plano y una caldera.
+
+## Los iconos de las armaduras son la armadura que se ve puesta
+
+- **Los iconos de la chatarra y del cazador salen de la propia textura de la armadura.** Los del cazador cambian también con la esencia, como la pieza puesta.
+- **Las dos armaduras ganan relieve:** cresta, orejeras, manómetro y hombreras en la de chatarra; cuernos y pieles en los hombros en la de cazador.
+
 ## Pestaña propia en el creativo
 
 - **Todo lo del mod está en una sola pestaña, Medieval RPG,** ordenado por sistemas: objetos generales, caza, robot, artilugios, armas de los jefes y generadores. Ya no sale nada en las pestañas de Minecraft.

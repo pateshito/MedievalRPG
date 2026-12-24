@@ -31,6 +31,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         addLayer(new RaceArmorLayer<>(this, new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), getModel(), true),
                 new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), getModel(), false), context.getModelManager(),
                 RacePlayerRenderer::hides));
+        addLayer(new ArmorDetailLayer<>(this, context.bakeLayer(ArmorDetailLayer.LAYER), RacePlayerRenderer::hides));
         addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }

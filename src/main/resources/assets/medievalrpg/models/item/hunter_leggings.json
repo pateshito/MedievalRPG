@@ -3,7 +3,80 @@
   "textures": {
     "layer0": "medievalrpg:item/hunter_leggings",
     "layer1": "medievalrpg:item/hunter_leggings_part_1",
-    "layer2": "medievalrpg:item/hunter_leggings_part_2",
-    "layer3": "medievalrpg:item/hunter_leggings_part_3"
-  }
+    "layer2": "medievalrpg:item/hunter_leggings_part_2"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.01
+      },
+      "model": "medievalrpg:item/hunter_leggings_zombie"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.02
+      },
+      "model": "medievalrpg:item/hunter_leggings_skeleton"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.03
+      },
+      "model": "medievalrpg:item/hunter_leggings_spider"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.04
+      },
+      "model": "medievalrpg:item/hunter_leggings_creeper"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.05
+      },
+      "model": "medievalrpg:item/hunter_leggings_enderman"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.06
+      },
+      "model": "medievalrpg:item/hunter_leggings_blaze"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.07
+      },
+      "model": "medievalrpg:item/hunter_leggings_slime"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.08
+      },
+      "model": "medievalrpg:item/hunter_leggings_witch"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.09
+      },
+      "model": "medievalrpg:item/hunter_leggings_phantom"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.1
+      },
+      "model": "medievalrpg:item/hunter_leggings_guardian"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.11
+      },
+      "model": "medievalrpg:item/hunter_leggings_wither_skeleton"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.12
+      },
+      "model": "medievalrpg:item/hunter_leggings_troll"
+    }
+  ]
 }

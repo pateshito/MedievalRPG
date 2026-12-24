@@ -3,7 +3,80 @@
   "textures": {
     "layer0": "medievalrpg:item/hunter_boots",
     "layer1": "medievalrpg:item/hunter_boots_part_1",
-    "layer2": "medievalrpg:item/hunter_boots_part_2",
-    "layer3": "medievalrpg:item/hunter_boots_part_3"
-  }
+    "layer2": "medievalrpg:item/hunter_boots_part_2"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.01
+      },
+      "model": "medievalrpg:item/hunter_boots_zombie"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.02
+      },
+      "model": "medievalrpg:item/hunter_boots_skeleton"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.03
+      },
+      "model": "medievalrpg:item/hunter_boots_spider"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.04
+      },
+      "model": "medievalrpg:item/hunter_boots_creeper"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.05
+      },
+      "model": "medievalrpg:item/hunter_boots_enderman"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.06
+      },
+      "model": "medievalrpg:item/hunter_boots_blaze"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.07
+      },
+      "model": "medievalrpg:item/hunter_boots_slime"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.08
+      },
+      "model": "medievalrpg:item/hunter_boots_witch"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.09
+      },
+      "model": "medievalrpg:item/hunter_boots_phantom"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.1
+      },
+      "model": "medievalrpg:item/hunter_boots_guardian"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.11
+      },
+      "model": "medievalrpg:item/hunter_boots_wither_skeleton"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.12
+      },
+      "model": "medievalrpg:item/hunter_boots_troll"
+    }
+  ]
 }

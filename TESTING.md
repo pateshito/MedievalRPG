@@ -637,7 +637,7 @@ No probado: que te pillen jugando en una aldea llena (solo en GameTest), el equi
 
 `src/test/java/rpg/medievalrpg/hunter/HunterTests.java`: qué enseñan las muertes y a quién, el cuchillo, los niveles, el guardado, las recetas, la mesa (mejorar, injertar, sacar, descubrir mezclas y rechazos), el límite de puntos, los efectos de las esencias y las mezclas en espada, arco, bastón y armadura, el reparto en grupo, y que cada monstruo tenga sus textos, modelos y texturas.
 
-`MEDIEVALRPG_DEVHUNTER=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` enseña el equipo, la mesa, el bestiario, el manual y el arco, y guarda `hunter_0.png` a `hunter_14.png` (la 11 y la 12, la armadura con cada esencia; la 13 y la 14, el arco del juego en la misma postura que el de cazador en la 9 y la 10). Al final trepa un muro con la esencia de araña y apunta la altura en el registro. **Cambia el personaje del mundo por un humano y vacía su inventario:** usar una copia.
+`MEDIEVALRPG_DEVHUNTER=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` enseña el equipo, la mesa, el bestiario, el manual y el arco, y guarda `hunter_0.png` a `hunter_14.png` (la 11 y la 12, la armadura con cada esencia; la 13 y la 14, el arco del juego en la misma postura que el de cazador en la 9 y la 10). Al final trepa un muro con la esencia de araña y apunta la altura en el registro. **Cambia el personaje del mundo por un humano y vacía su inventario:** usar una copia. Con `MEDIEVALRPG_DEVHUNTER=table` se para tras la mesa. `MEDIEVALRPG_DEVGADGETS=armor` enseña la armadura de chatarra sola, los dos bloques juntos (`bench_0.png`) y la mesa del inventor (`bench_1.png`).
 
 No probado: una partida seguida (ritmo de los niveles y equilibrio), ni con varios jugadores a la vez.
 
