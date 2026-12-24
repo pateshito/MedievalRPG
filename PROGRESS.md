@@ -256,7 +256,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Rasgos de cada raza en la creación de personaje y capítulos que faltaban en el manual.
 - [ ] Ver en el cliente la forja de runas, la pantalla y la pintura de las especialidades, los iconos, la corona sobre cada raza y las armas en la mano.
 - [ ] Ajustar jugando los números de las runas y de las especialidades.
-- [ ] Decidir una mecánica propia para elfos, elfos oscuros, orcos, bestiales, goblins y gigantes.
+- [ ] Decidir una mecánica propia para elfos, elfos oscuros, orcos, goblins y gigantes (los bestiales ya la tienen).
 
 ## Apariencia y armario · Implementación jugable probada en cliente
 
@@ -273,6 +273,17 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Asedio, conquista que se recupera, liberación y traición. GameTests `SiegeTests`.
 - [ ] Ajustar jugando la dificultad de los asedios, de los jefes y del Rey Oscuro.
 - [ ] Probar los dos bandos con varios jugadores a la vez.
+
+### Un mundo vivo
+
+- [x] Ejércitos de los dos bandos que marchan solos, batalla por la plaza y mapa de la guerra. GameTests `WarTests`.
+- [x] Grupos de jugadores. GameTests `PartyTests`.
+- [x] Sedes de los gremios con mazmorra, sellos, cámara del tesoro y cuatro jefes. GameTests `HallTests`.
+- [x] Fiestas de las aldeas con tres juegos, puestos y un plato por raza. GameTests `FestivalTests`.
+- [x] Música propia en los momentos clave y sonidos de habilidades, jefes y guerra. GameTests `SoundTests`.
+- [x] Tecla G para todas las especies y esencias de los jefes para el cazador.
+- [ ] Escuchar la música y los efectos y ajustar volúmenes.
+- [ ] Ajustar jugando la frecuencia de la guerra, los premios de las fiestas y la fuerza de los fundadores.
 
 ### Clases especiales
 

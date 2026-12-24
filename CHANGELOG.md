@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Un mundo vivo
+
+- **La guerra se mueve sola.** Cada pocos días un ejército de la Corona o de la Legión marcha contra una aldea y se avisa a todos con diez minutos de margen. Con jugadores hay una batalla por la plaza en tres oleadas; si no va nadie, lo decide la suerte según los guardias, y la aldea puede caer. Se recupera a los pocos días.
+- **Mapa de la guerra (H):** de quién es cada aldea, a cuál atacan y cuál está de fiesta.
+- **Grupos de hasta seis jugadores (Y):** se ve la vida y la distancia de cada uno, no se hacen daño entre ellos y lo que mata uno cuenta para las misiones de los que están cerca.
+- **Sedes de los gremios.** Los cuatro gremios tienen casas repartidas por el mundo, con una mazmorra debajo, tres sellos, una cámara del tesoro y un jefe: quien fundó el gremio. El botón «Sede» del tablero dice dónde está la más cercana.
+- **Fiestas en las aldeas.** Cada aldea tiene su día, cada doce. La plaza se llena de puestos y farolas con los colores de su raza, y se puede jugar a tres cosas: tiro al globo, carrera y torneo. Las fichas que se ganan compran objetos y un plato que solo cocina esa raza. En cada raza hay un juego que da el doble.
+- **Música y sonidos propios.** Ocho temas para los jefes, los reyes, las batallas, las dos capitales, las mazmorras de los gremios y las fiestas; el resto del tiempo suena la música de Minecraft. Las habilidades suenan según la clase, cada definitiva tiene un sonido grande y los jefes rugen con voz propia. Se apaga en el menú de apariencia (K, pestaña Pantalla).
+- **La tecla G sirve a todas las especies bestiales,** no solo a la rana y al conejo: el zorro desaparece, el lobo aúlla, el gato ronronea, el tigre salta, el león ruge, la pantera cruza como una sombra, el oso golpea el suelo, el jabalí embiste y el mapache roba.
+- **Esencias de los jefes para el cazador de monstruos:** los señores malvados, el Wither y el dragón siempre dejan la suya. Con una muerte basta para usarla.
+
 ## Especies bestiales
 
 - **Los bestiales son ahora de once especies:** zorro, lobo, gato, tigre, león, pantera, oso, jabalí, conejo, mapache y rana. Se elige al crear el personaje, en la pestaña Cuerpo. Cada una tiene su hocico, sus orejas, su cola, el dibujo de su pelaje y sus colores.
