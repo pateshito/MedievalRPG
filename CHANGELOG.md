@@ -18,6 +18,18 @@
 - Las habilidades de zona ya no hieren a las tropas de tu propio bando.
 - Arreglado: un personaje con más de 256 habilidades aprendidas perdía la conexión.
 
+### Errores corregidos tras una revisión de todo el código nuevo
+
+- El duelo con el rey ya no se gana desconectándose, ni deja a nadie casi inmortal si el rey desaparece o muere a mitad. Quien se va, pierde.
+- Un asedio ya no se gana solo por clavar el estandarte muy alto o bajo tierra: los defensores salen a la altura de la aldea, y una oleada sin nadie no cuenta.
+- Quitar los estandartes que la Legión deja en una aldea tomada ya no es delito.
+- Un vecino que vuelve de otro mundo a su aldea tomada ya no se pierde: regresa cuando ella se recupera.
+- La barra del asedio desaparece al irse a otra dimensión.
+- El servidor ya no guarda en memoria a los jugadores que pusieron una runa, un tótem o una trampa y se fueron.
+- La bestia comparte también los golpes muy seguidos, y mientras se recupera de una caída no la sustituye otro animal.
+- El golpe de la segunda mano del Danzante lunar usa las runas, el filo y las esencias del arma de esa mano.
+- Morir ya no recarga la habilidad definitiva.
+
 ## La Corona y la Legión
 
 - **Tres grupos de pueblos al crear el personaje:** Reinos de la Corona, Pueblos Divididos y Legión Sombría. Los divididos (humanos, goblins, orcos, elfos oscuros...) eligen por qué bando luchan.

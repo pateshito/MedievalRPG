@@ -134,6 +134,9 @@ public final class SpecialTests {
         // It takes a part of what its master gets.
         player.hurt(player.damageSources().fellOutOfWorld(), 10);
         check(Math.abs(player.getMaxHealth() - player.getHealth() - 8.5F) < 0.05F && beast.getHealth() < beast.getMaxHealth(), "the beast did not share the blow: " + player.getHealth() + ", " + beast.getHealth());
+        // Also of one right after another.
+        float shared = beast.getHealth();
+        check(Beasts.guard(player, 4) < 4 && beast.getHealth() < shared, "the beast let the second blow through");
         float hurt = beast.getHealth();
         Beasts.tend(player, beast, new ItemStack(Items.COOKED_BEEF));
         check(beast.getHealth() > hurt || hurt == beast.getMaxHealth(), "food did not heal it");
@@ -158,6 +161,11 @@ public final class SpecialTests {
             check(fighter != null, "the beast is lost");
             fighter.kill();
             check(Beasts.bond(player).back() > helper.getLevel().getGameTime() && !use(player, "call_beast"), "a fallen beast came at once");
+            var other = EntityType.WOLF.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 6)), MobSpawnType.COMMAND);
+            other.setNoAi(true);
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, other.getEyePosition());
+            check(!use(player, "call_beast") && !other.isRemoved(), "another animal takes the place of a fallen beast at once");
+            other.discard();
             victim.discard();
             TestPlayers.leave(player);
         });
@@ -228,11 +236,19 @@ public final class SpecialTests {
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
         target.setHealth(500);
         check(Dance.weapon(player.getOffhandItem()) == 5, "an iron sword adds " + Dance.weapon(player.getOffhandItem()));
+        // Each hand strikes with what it holds, and so with its runes, its edge and its essences.
+        var struck = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> listener = event -> {
+            if (event.getEntity() == target) struck.add(Dance.striking(player));
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, listener);
         target.hurt(player.damageSources().playerAttack(player), 4);
         float after = target.getHealth();
         check(Dance.steps(player) == 1, "a blow is a step");
         helper.runAfterDelay(8, () -> {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
             check(target.getHealth() < after && Dance.steps(player) == 2, "the other hand did not strike");
+            check(struck.size() == 2 && struck.get(0) == player.getMainHandItem() && struck.get(1) == player.getOffhandItem(), "a blow with the weapon of the wrong hand: " + struck);
             check(use(player, "twin_cuts"), "no cuts");
         });
         helper.runAfterDelay(30, () -> {
@@ -261,7 +277,9 @@ public final class SpecialTests {
             check(use(player, "spirit_pulse") && player.getHealth() > before, "the totems did not act at once");
             check(Fixture.count(player, FixtureKind.Family.TOTEM) == 2, "a totem fell");
             target.discard();
+            var totem = Fixture.of(player, FixtureKind.Family.TOTEM).getFirst();
             TestPlayers.leave(player);
+            check(totem.isRemoved() && Fixture.count(player, FixtureKind.Family.TOTEM) == 0, "a totem outlives its shaman");
             check(Specials.gauge(player).values().size() == 2, "the gauge of the shaman is not two numbers");
             helper.succeed();
         });

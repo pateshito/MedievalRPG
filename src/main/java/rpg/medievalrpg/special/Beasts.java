@@ -55,7 +55,7 @@ final class Beasts {
         var wild = SpecialSkills.nearlyLooked(player, 6, target -> Species.of(target.getType()) != null && !(target instanceof TamableAnimal tame && tame.isTame())
                 && !(target instanceof AbstractHorse) && !target.hasCustomName() && !target.isPassenger() && !target.isVehicle());
         var bond = bond(player);
-        if (wild != null) {
+        if (wild != null && bond.back() <= player.serverLevel().getGameTime()) {
             var species = Species.of(wild.getType());
             var before = of(player);
             if (before != null) before.crumble();
@@ -209,7 +209,9 @@ final class Beasts {
         float taken = (float) (amount * share);
         sharing = true;
         try {
-            beast.hurt(player.damageSources().generic(), taken);
+            // It takes its part of every blow, also of one right after another; what it does not take is of its master.
+            beast.invulnerableTime = 0;
+            if (!beast.hurt(player.damageSources().generic(), taken)) return amount;
         } finally {
             sharing = false;
         }

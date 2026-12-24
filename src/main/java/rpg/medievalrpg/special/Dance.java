@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import rpg.medievalrpg.player.skill.SkillService;
 
@@ -16,7 +17,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /** The dance of the moon dancers: every blow in a row is a step, each step makes the next blow stronger, and the night all of them. */
-final class Dance {
+public final class Dance {
     private static final int STEPS = 5, KEEPS = 80, ECHO = 10;
     private static final double EACH = 0.04, SPENT = 0.2, NIGHT = 0.1, OFFHAND = 0.35;
 
@@ -27,6 +28,15 @@ final class Dance {
     private static boolean echoing;
 
     private Dance() {}
+
+    static void forget(ServerPlayer player) {
+        DANCING.remove(player);
+    }
+
+    /** The weapon behind a blow of {@code player}: that of the other hand while it is the one that strikes. */
+    public static ItemStack striking(Player player) {
+        return echoing ? player.getOffhandItem() : player.getMainHandItem();
+    }
 
     static int most(ServerPlayer player) {
         return STEPS + SkillService.extra(player, "steps");

@@ -201,6 +201,7 @@ public final class NpcLaw {
         // The capital reaches farther than any village.
         var village = rpg.medievalrpg.village.Settlements.get(level).containing(event.getPos()).map(settlement -> settlement.center)
                 .orElseGet(() -> NpcGuilds.villageNear(level, event.getPos(), VILLAGE_RADIUS));
-        if (village != null) crime(level, player, village, VANDALISM, "vandalism");
+        // What the Legion left in a village it took is not of the village.
+        if (village != null && !Conquest.planted(level, village, event.getPos(), event.getState())) crime(level, player, village, VANDALISM, "vandalism");
     }
 }

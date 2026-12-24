@@ -143,6 +143,13 @@ public final class Conquest {
         return village != null && level.dimension() == net.minecraft.world.level.Level.OVERWORLD && Data.get(level).falls.containsKey(village.asLong());
     }
 
+    /** Whether the Legion put the block at {@code pos} there when it took {@code village}. */
+    static boolean planted(ServerLevel level, BlockPos village, BlockPos pos, BlockState state) {
+        var fall = Data.get(level).falls.get(village.asLong());
+        var change = fall == null ? null : fall.changes.get(pos.asLong());
+        return change != null && change.is.is(state.getBlock());
+    }
+
     /** Whether the village has had enough of sieges for now. */
     static boolean rests(ServerLevel level, BlockPos village) {
         return level.getGameTime() < Data.get(level).rests.getOrDefault(village.asLong(), 0L);
@@ -228,7 +235,7 @@ public final class Conquest {
     }
 
     /** The highest block under the open sky, or under the roof of the cavern, near the height of the square. */
-    private static BlockPos top(ServerLevel level, BlockPos column) {
+    static BlockPos top(ServerLevel level, BlockPos column) {
         if (!level.isLoaded(column)) return null;
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) - 1;
         if (Math.abs(surface - column.getY()) <= 24) return column.atY(surface);
@@ -391,8 +398,8 @@ public final class Conquest {
         var fall = data.falls.get(villageOf(villager));
         if (fall == null) return;
         event.setCanceled(true);
-        // Those who would only now be born or called to a post are not of the village yet.
-        if (!event.loadedFromDisk()) return;
+        // Those who would only now be born or called to a post are not of the village yet; whoever comes back through a portal is.
+        if (!event.loadedFromDisk() && !NpcPopulation.get(level).residents.containsKey(villager.getUUID())) return;
         pack(fall, villager);
         data.setDirty();
     }

@@ -101,6 +101,10 @@ public final class Minion extends PathfinderMob implements OwnableEntity {
         return List.copyOf(all);
     }
 
+    static void forget(ServerPlayer owner) {
+        ALL.remove(owner);
+    }
+
     public Kind kind() {
         return Kind.values()[Math.clamp(entityData.get(KIND), 0, Kind.values().length - 1)];
     }

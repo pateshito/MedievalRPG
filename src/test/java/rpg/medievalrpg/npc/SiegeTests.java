@@ -136,6 +136,46 @@ public final class SiegeTests {
         });
     }
 
+    /** A banner high over the roofs brings the defenders all the same, and what the Legion leaves in the ruins may be torn down by anybody. */
+    @GameTest(template = PLATFORM, batch = "siege_high", timeoutTicks = 600)
+    public static void defendersComeWhereverTheBannerIs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var center = helper.absolutePos(new BlockPos(4, 2, 4));
+        TestSettlement.add(level, center, "human", RADIUS);
+        for (var pos : BlockPos.betweenClosed(center.offset(-26, 1, -26), center.offset(26, 24, 26))) if (!level.getBlockState(pos).isAir()) level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+        var evil = join(helper, "rpg-climber", "undead", Side.EVIL);
+        check(Siege.begin(level, evil, center.offset(0, 11, 0)) == null, "the siege does not begin");
+        helper.runAfterDelay(140, () -> {
+            check(people(helper, center).stream().filter(Siege::defender).count() >= 2, "nobody came to defend the village");
+            TestPlayers.leave(evil);
+            var good = join(helper, "rpg-cleaner", "human", Side.GOOD);
+            var home = helper.absolutePos(new BlockPos(1, 2, 1));
+            check(Medievalrpg.villagers().spawnResident(level, home, center, home, "home", null, 0, VillagerProfession.NONE, null, null, ResourceLocation.fromNamespaceAndPath("medievalrpg", "human")), "no neighbour");
+            var neighbour = people(helper, center).stream().filter(one -> !Siege.defender(one)).findFirst().orElseThrow();
+            // Somebody who was in another world when it fell.
+            var away = new net.minecraft.nbt.CompoundTag();
+            neighbour.saveAsPassenger(away);
+            neighbour.discard();
+            check(Conquest.order(level, Settlements.get(level).at(center).orElseThrow(), true), "it does not fall");
+            int torn = 0;
+            for (var pos : BlockPos.betweenClosed(center.offset(-12, -8, -12), center.offset(12, 12, 12))) {
+                if (!level.getBlockState(pos).is(Blocks.BLACK_BANNER)) continue;
+                var at = pos.immutable();
+                good.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                if (good.gameMode.destroyBlock(at)) torn++;
+            }
+            check(torn > 0 && NpcLaw.notoriety(level, center, good.getUUID()) == 0, "tearing down " + torn + " banners of the Legion is a crime");
+            var back = net.minecraft.world.entity.EntityType.loadEntityRecursive(away, level, one -> one);
+            check(!level.addFreshEntity(back), "somebody lives in the ruins");
+            check(Conquest.order(level, Settlements.get(level).at(center).orElseThrow(), false), "it does not recover");
+            TestPlayers.leave(good);
+            helper.succeedWhen(() -> {
+                helper.assertTrue(level.getEntity(away.getUUID("UUID")) instanceof Villager one && one.isAlive(), "who came through the portal is lost");
+                clean(helper, center);
+            });
+        });
+    }
+
     /** With nobody left to attack it, the village holds and its defenders go. */
     @GameTest(template = PLATFORM, batch = "siege_held", timeoutTicks = 1_000)
     public static void aVillageHoldsWhenTheAttackersLeave(GameTestHelper helper) {

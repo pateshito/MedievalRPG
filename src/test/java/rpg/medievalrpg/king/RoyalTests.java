@@ -266,6 +266,35 @@ public final class RoyalTests {
         });
     }
 
+    /** Neither logging out nor a king who is no longer there leaves a duel behind, which would be won by time and spare its player any death. */
+    @GameTest(template = PLATFORM, timeoutTicks = 160)
+    public static void aDuelDoesNotOutliveThoseWhoFight(GameTestHelper helper) {
+        var royal = Medievalrpg.royal();
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-quitter");
+        var player = join(helper, profile, "warrior", 30);
+        var king = king(helper);
+        RoyalQuests.open(player, king);
+        check(royal.duel(player) == null, "the king refused the duel");
+        TestPlayers.leave(player);
+        check(!King.busy(king), "the duel goes on without its player");
+        var back = TestPlayers.join(helper, profile);
+        TestPlayers.moveTo(helper, back, 4, 2, 4);
+        check(!King.fighting(back) && !RoyalQuests.state(back).approved(), "the duel waited for its player");
+        RoyalQuests.change(back, RoyalQuests.state(back).withDuelDay(RoyalQuests.today(back) - 1));
+        RoyalQuests.open(back, king);
+        check(royal.duel(back) == null, "the king refused another duel");
+        king.discard();
+        // Whoever has just come in cannot be hurt for three seconds.
+        helper.runAfterDelay(70, () -> {
+            check(!King.fighting(back) && !RoyalQuests.state(back).approved(), "the duel goes on without the king");
+            back.invulnerableTime = 0;
+            back.hurt(back.damageSources().generic(), 10_000);
+            check(!back.isAlive(), "a duel that is over still keeps its player from dying");
+            TestPlayers.leave(back);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 1_400)
     public static void lastingAMinuteWinsTheDuel(GameTestHelper helper) {
         var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-survivor"), "knight", 30);
@@ -459,6 +488,10 @@ public final class RoyalTests {
         var back = TestPlayers.join(helper, profile);
         check(SkillService.state(back).knows(titan.id()) && RoyalQuests.state(back).trust() == catalog.threshold(KingCatalog.MAX_LEVEL), "progress was lost on logging out");
         check(back.getData(ModAttachments.SKILL_COOLDOWNS).containsKey(titan.id()), "logging out cleared the cooldown of the ultimate skill");
+        back.getData(ModAttachments.SKILL_COOLDOWNS).put(id("power_strike"), Long.MAX_VALUE);
+        back.setHealth(0);
+        back = helper.getLevel().getServer().getPlayerList().respawn(back, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        check(back.getData(ModAttachments.SKILL_COOLDOWNS).keySet().equals(java.util.Set.of(titan.id())), "dying should clear every cooldown but that of the ultimate skill");
         TestPlayers.leave(back);
         helper.succeed();
     }

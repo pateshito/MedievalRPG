@@ -301,7 +301,7 @@ El paquete `king` reúne el camino hasta la habilidad definitiva. `RoyalState` (
 
 La inmortalidad son dos eventos: `LivingIncomingDamageEvent` cancela todo golpe que no sea del rival del duelo, y `LivingDamageEvent.Pre` impide que el duelo mate a ninguno de los dos. El vacío y `/kill` funcionan. Los duelos están solo en memoria: si el servidor se para, el duelo se pierde y el día queda gastado.
 
-Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of` no las devuelve; se piden con `SkillCatalog.ultimate(clase)`. Un efecto principal y varios `extra` se aplican en orden. No se equipan: `SkillState.ULTIMATE` es la posición de su tecla. Su recarga es la única que se guarda.
+Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of` no las devuelve; se piden con `SkillCatalog.ultimate(clase)`. Un efecto principal y varios `extra` se aplican en orden. No se equipan: `SkillState.ULTIMATE` es la posición de su tecla. Su recarga es la única que se guarda, también al morir.
 
 ## Fortines y fortalezas
 

@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -45,6 +46,7 @@ import rpg.medievalrpg.village.RoyalHall;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -66,6 +68,7 @@ public final class King {
     private static final String TAG = "medievalrpg:king", POST = "medievalrpg:king_post";
 
     private static final class Duel {
+        final Mob king;
         final UUID player;
         final long start;
         final ServerBossEvent bar;
@@ -76,12 +79,13 @@ public final class King {
         /** Whether it is no test but an enemy who came for his life: there is no mercy and no time. */
         final boolean deadly;
 
-        Duel(ServerPlayer player, long start, Component name, boolean deadly) {
+        Duel(Mob king, ServerPlayer player, long start, boolean deadly) {
+            this.king = king;
             this.deadly = deadly;
             this.player = player.getUUID();
             this.start = start;
             lastBlow = start + 20;
-            bar = new ServerBossEvent(name, deadly ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
+            bar = new ServerBossEvent(king.getDisplayName(), deadly ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
             bar.addPlayer(player);
         }
     }
@@ -111,6 +115,7 @@ public final class King {
     // ---- his place
 
     public void onServerTick(ServerTickEvent.Post event) {
+        watch(event.getServer());
         var level = event.getServer().overworld();
         if (level.getGameTime() % 40 != 0) return;
         var capital = Settlements.get(level).capital().orElse(null);
@@ -257,7 +262,7 @@ public final class King {
         var level = player.serverLevel();
         king.setHealth(king.getMaxHealth());
         king.setTarget(player);
-        DUELS.put(king.getUUID(), new Duel(player, level.getGameTime(), king.getDisplayName(), false));
+        DUELS.put(king.getUUID(), new Duel(king, player, level.getGameTime(), false));
         level.playSound(null, king.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 2, 1);
         say(king, player, "duel_start", ChatFormatting.GOLD, NpcLifeSettings.KING_DUEL_SECONDS.get());
     }
@@ -266,9 +271,20 @@ public final class King {
     private static void war(Mob king, ServerPlayer player) {
         king.setHealth(king.getMaxHealth());
         king.setTarget(player);
-        DUELS.put(king.getUUID(), new Duel(player, player.level().getGameTime(), king.getDisplayName(), true));
+        DUELS.put(king.getUUID(), new Duel(king, player, player.level().getGameTime(), true));
         player.level().playSound(null, king.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 3, 0.8F);
         say(king, player, "war", ChatFormatting.RED);
+    }
+
+    /** Ends the duels whose king is dead or whose hall has gone to sleep: he judges them himself only while he is awake. */
+    private static void watch(MinecraftServer server) {
+        if (DUELS.isEmpty()) return;
+        for (var duel : List.copyOf(DUELS.values())) {
+            boolean gone = duel.king.isRemoved() || !duel.king.isAlive();
+            if (!gone && ((ServerLevel) duel.king.level()).isPositionEntityTicking(duel.king.blockPosition())) continue;
+            // With the king dead there is nobody left to say who has lost.
+            end(duel.king, duel, server.getPlayerList().getPlayer(duel.player), duel.king.isDeadOrDying() ? "" : "duel_left");
+        }
     }
 
     private static void fight(ServerLevel level, Mob king, Duel duel) {
@@ -373,18 +389,19 @@ public final class King {
         king.discard();
     }
 
-    /** Ends a duel: {@code reason} is why it was lost, or null if the king is satisfied. */
+    /** Ends a duel: {@code reason} is why it was lost, empty if there is nothing to say, or null if the king is satisfied. */
     private static void end(Mob king, Duel duel, ServerPlayer player, String reason) {
         DUELS.remove(king.getUUID());
         duel.bar.removeAllPlayers();
         king.setTarget(null);
         king.getNavigation().stop();
-        king.setHealth(king.getMaxHealth());
+        // Whoever is dying is not to be brought back.
+        if (!king.isDeadOrDying()) king.setHealth(king.getMaxHealth());
         if (king instanceof Lord lord) lord.calm();
         if (player == null || duel.deadly) return;
         SPARED.put(player.getUUID(), king.level().getGameTime());
         if (reason != null) {
-            say(king, player, reason, ChatFormatting.RED);
+            if (!reason.isEmpty()) say(king, player, reason, ChatFormatting.RED);
             return;
         }
         player.heal(player.getMaxHealth());
@@ -464,7 +481,8 @@ public final class King {
     }
 
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        DUELS.values().stream().filter(duel -> duel.player.equals(event.getEntity().getUUID())).forEach(duel -> duel.bar.removeAllPlayers());
+        // Whoever leaves in the middle of a duel has lost it.
+        for (var duel : List.copyOf(DUELS.values())) if (duel.player.equals(event.getEntity().getUUID())) end(duel.king, duel, null, "duel_left");
         SPARED.remove(event.getEntity().getUUID());
     }
 

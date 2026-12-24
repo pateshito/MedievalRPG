@@ -93,6 +93,16 @@ public final class Fixture extends Entity {
         return (int) of(owner, family).stream().filter(fixture -> !fixture.free).count();
     }
 
+    /** Takes away all that {@code owner} set. Each one holds its owner, so the map alone would never let go of them. */
+    static void forget(ServerPlayer owner) {
+        var all = STANDING.remove(owner);
+        if (all != null) all.forEach(Fixture::fade);
+    }
+
+    static void clear() {
+        STANDING.clear();
+    }
+
     public FixtureKind kind() {
         return FixtureKind.values()[Mth.clamp(entityData.get(KIND), 0, FixtureKind.values().length - 1)];
     }

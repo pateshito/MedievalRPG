@@ -108,12 +108,12 @@ public final class ModAttachments {
                             rpg.medievalrpg.player.skill.SkillState.EMPTY))
                     .copyOnDeath().build());
 
-    /** Game time at which each skill is ready again. Only those of the ultimate skills are saved; logging out clears the rest. */
+    /** Game time at which each skill is ready again. Only those of the ultimate skills are saved and kept on death; logging out or dying clears the rest. */
     public static final Supplier<AttachmentType<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>> SKILL_COOLDOWNS =
             TYPES.register("skill_cooldowns", () -> AttachmentType.<java.util.Map<net.minecraft.resources.ResourceLocation, Long>>builder(
                     () -> new java.util.HashMap<>())
                     .serialize(Codec.unboundedMap(net.minecraft.resources.ResourceLocation.CODEC, Codec.LONG).xmap(java.util.HashMap::new,
-                            ModAttachments::ultimateCooldowns), cooldowns -> !ultimateCooldowns(cooldowns).isEmpty()).build());
+                            ModAttachments::ultimateCooldowns), cooldowns -> !ultimateCooldowns(cooldowns).isEmpty()).copyOnDeath().build());
 
     private static java.util.Map<net.minecraft.resources.ResourceLocation, Long> ultimateCooldowns(
             java.util.Map<net.minecraft.resources.ResourceLocation, Long> cooldowns) {

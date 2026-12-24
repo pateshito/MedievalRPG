@@ -189,7 +189,7 @@ public final class TrainingService {
             return bow != null && bow.getItem() instanceof ProjectileWeaponItem ? TrainingTrack.BOWS : null;
         }
         if (!blow(player, source)) return null;
-        var weapon = player.getMainHandItem();
+        var weapon = rpg.medievalrpg.special.Dance.striking(player);
         return weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
     }
 

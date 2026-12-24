@@ -29,7 +29,7 @@ final class BossPowers {
         var source = event.getSource();
         if (!(source.getEntity() instanceof Player player) || source.getDirectEntity() != player || event.getNewDamage() <= 0
                 || !(event.getEntity().level() instanceof ServerLevel level)) return;
-        var weapon = BossWeapon.of(player.getMainHandItem());
+        var weapon = BossWeapon.of(rpg.medievalrpg.special.Dance.striking(player));
         if (weapon == null || !weapon.lord()) return;
         long now = level.getGameTime();
         if (now - LAST.getOrDefault(player, -1000L) < REST_TICKS) return;

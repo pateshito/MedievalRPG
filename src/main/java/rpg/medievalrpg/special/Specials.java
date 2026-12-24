@@ -77,7 +77,10 @@ public final class Specials {
         game.addListener(Later::onTick);
         game.addListener((ServerTickEvent.Post event) -> Plague.tick());
         game.addListener(Later::onStopped);
-        game.addListener((ServerStoppedEvent event) -> Plague.clear());
+        game.addListener((ServerStoppedEvent event) -> {
+            Plague.clear();
+            Fixture.clear();
+        });
     }
 
     static boolean is(ServerPlayer player, ResourceLocation archetype) {
@@ -88,6 +91,9 @@ public final class Specials {
         Beasts.stash(player);
         Graves.forget(player);
         Hunt.forget(player);
+        Fixture.forget(player);
+        Minion.forget(player);
+        Dance.forget(player);
         Plague.forget(player.getUUID());
         TOLD.remove(player);
     }

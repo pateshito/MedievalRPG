@@ -132,10 +132,8 @@ public final class Siege {
     private boolean turn(ServerLevel level) {
         long now = level.getGameTime();
         var attackers = attackers(level);
-        for (var player : level.players()) {
-            if (near(player)) bar.addPlayer(player);
-            else bar.removePlayer(player);
-        }
+        for (var player : List.copyOf(bar.getPlayers())) if (!level.players().contains(player) || !near(player)) bar.removePlayer(player);
+        for (var player : level.players()) if (near(player)) bar.addPlayer(player);
         if (!attackers.isEmpty()) alone = now;
         else if (now - alone > ABANDONED) {
             tell(level, "held", ChatFormatting.GOLD);
@@ -174,13 +172,18 @@ public final class Siege {
     }
 
     private void muster(ServerLevel level, int attackers) {
-        wave++;
-        since = level.getGameTime();
-        boolean last = wave == WAVES - 1;
-        int count = GuardKit.of(village.race).garrison + wave + 1 + 2 * (attackers - 1);
+        boolean last = wave + 1 == WAVES - 1;
+        int count = GuardKit.of(village.race).garrison + wave + 2 + 2 * (attackers - 1);
         for (int k = 0; k < count; k++) call(level, false);
         if (last) call(level, true);
-        size = Math.max(1, defenders.size());
+        // A wave of nobody is not a wave: it is called again.
+        if (defenders.isEmpty()) {
+            next = level.getGameTime() + BREATH;
+            return;
+        }
+        wave++;
+        since = level.getGameTime();
+        size = defenders.size();
         tell(level, last ? "champion" : "wave", ChatFormatting.RED);
         level.playSound(null, village.center, SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 4, 0.8F);
     }
@@ -190,7 +193,7 @@ public final class Siege {
         for (int tries = 0; tries < 40; tries++) {
             double angle = random.nextDouble() * Math.PI * 2, reach = Math.min(1, village.radius() / 24.0),
                     far = (10 + random.nextDouble() * 12 - tries * 0.2) * reach;
-            var at = Conquest.ground(level, banner.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far)), 7);
+            var at = foothold(level, banner.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far)));
             if (at == null) continue;
             var one = Medievalrpg.villagers().createDefender(level, village.race);
             if (one == null) return;
@@ -200,6 +203,15 @@ public final class Siege {
             if (level.addFreshEntity(one)) defenders.add(one);
             return;
         }
+    }
+
+    /** Where a defender may stand in the column of {@code pos}: at its height, at that of the square, or on the land, wherever the banner is. */
+    private BlockPos foothold(ServerLevel level, BlockPos pos) {
+        var at = Conquest.ground(level, pos, 7);
+        if (at == null) at = Conquest.ground(level, pos.atY(village.center.getY()), 7);
+        if (at != null) return at;
+        var top = Conquest.top(level, pos.atY(village.center.getY()));
+        return top == null ? null : Conquest.ground(level, top.above(), 1);
     }
 
     /** Makes {@code one} a defender of {@code village}, or its champion: four times as hard to kill and half as strong again. */

@@ -705,3 +705,11 @@ Al medir golpes en una prueba hay que contar con que el 5 % son críticos: `Spec
 `mortarBurstsAndShoulderGunShoots` (robot) falla de vez en cuando: falló en dos de las pasadas completas del 24 de diciembre de 2026 y pasó en las demás, y también 150 repeticiones seguidas ella sola. El mortero no falla: sus dos zombis ya no existen cuando dispara. No se sabe qué los quita; la prueba dice ahora el motivo si vuelve a pasar.
 
 No probado: la fuerza de cada clase en una partida seguida, varios jugadores a la vez ni un combate entre jugadores.
+
+## Revisión en busca de errores
+
+Un agente sin contexto revisó el código de los dos bandos y de las clases especiales: 11 avisos, diez arreglados. El otro (11 textos `*.female` que solo están en español) no es un error: `DialogueScreen.genderKey` usa la forma común si falta.
+
+`./gradlew build runGameTestServer` termina con las 232 pruebas correctas. Nuevas: `aDuelDoesNotOutliveThoseWhoFight` y `defendersComeWhereverTheBannerIs` (con los estandartes de la Legión y el vecino que vuelve de otro mundo). Se ampliaron las de la bestia, la danzante, los tótems y la definitiva.
+
+No probado: la barra del asedio al cambiar de dimensión ni la muerte del Rey Oscuro en pleno duelo de otro jugador; se siguió el código.
