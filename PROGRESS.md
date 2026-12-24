@@ -246,6 +246,18 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Guardias propios de cada raza en lugar de gólems, con gnomos en robot, y relevo de los caídos.
 - [ ] Ajustar jugando la sospecha, la dificultad de las cerraduras y la fuerza de los guardias.
 
+## Logros, runas y especialidades · Implementación jugable probada en servidor
+
+- [x] Cacerías de encargo contra las tropas de los fortines y maestrías de espada, hacha, arco y escudo con efecto propio.
+- [x] Pestaña de logros sin premios y recetas en el libro.
+- [x] Forja de runas de los enanos, también como servicio en sus aldeas.
+- [x] Especialidades del ingeniero: artillero, excavador, coracero e inventor.
+- [x] Icono propio para las 231 habilidades, ropa del rey y aspecto de las armas de los jefes.
+- [x] Rasgos de cada raza en la creación de personaje y capítulos que faltaban en el manual.
+- [ ] Ver en el cliente la forja de runas, la pantalla y la pintura de las especialidades, los iconos, la corona sobre cada raza y las armas en la mano.
+- [ ] Ajustar jugando los números de las runas y de las especialidades.
+- [ ] Decidir una mecánica propia para elfos, elfos oscuros, orcos, bestiales, goblins y gigantes.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

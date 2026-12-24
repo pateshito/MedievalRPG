@@ -385,6 +385,7 @@ public final class FoundationChecks {
             keys.put(step.translationKey() + ".how", step.keys());
         }
         for (var race : characters.races().keySet()) keys.put("manual.medievalrpg.race." + race.getPath(), 0);
+        for (var race : characters.races().keySet()) keys.put("character.medievalrpg.trait." + race.getPath(), 0);
         for (var archetype : characters.classes().keySet()) keys.put("manual.medievalrpg.class." + archetype.getPath(), 0);
         for (var language : languages) {
             keys.forEach((key, count) -> {

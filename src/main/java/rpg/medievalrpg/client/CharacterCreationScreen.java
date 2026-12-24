@@ -479,6 +479,15 @@ public final class CharacterCreationScreen extends MedievalScreen {
         if (dragging == Drag.NONE && overFigure(mouseX, mouseY) && mouseY < figureTop()) {
             graphics.renderTooltip(font, Component.translatable(KEY + "view_help"), mouseX, mouseY);
         }
+        explain(graphics, "race", races.get(raceIndex), top + 28, mouseX, mouseY);
+        explain(graphics, "class", classes.get(classIndex), top + 62, mouseX, mouseY);
+    }
+
+    /** What the manual says of the race or class shown by the selector at {@code y}, while the pointer is on it. */
+    private void explain(GuiGraphics graphics, String kind, ResourceLocation chosen, int y, int mouseX, int mouseY) {
+        int x = left + 14;
+        if (dragging != Drag.NONE || mouseX < x || mouseX >= x + LEFT_COLUMN || mouseY < y || mouseY >= y + 20) return;
+        graphics.renderTooltip(font, font.split(Component.translatable("manual.medievalrpg." + kind + "." + chosen.getPath()), 210), mouseX, mouseY);
     }
 
     private void drawTabs(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -868,7 +877,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         drawFigure(graphics);
     }
 
-    /** Height, attributes in two columns and the first skill, in small print so they fit under the selectors. */
+    /** Height, attributes in two columns, the first skill and what the race is like, in small print to fit under the selectors. */
     private void drawStats(GuiGraphics graphics) {
         int boxLeft = left + 12;
         int boxTop = top + 156;
@@ -910,6 +919,13 @@ public final class CharacterCreationScreen extends MedievalScreen {
             var skillText = Component.translatable(KEY + "skill_preview",
                     Component.translatable("skill." + skillId.getNamespace() + "." + skillId.getPath()), skill.unlockLevel());
             graphics.drawString(font, font.plainSubstrByWidth(skillText.getString(), width), 0, y + 1, MedievalGui.CRIMSON, false);
+            y += line;
+        }
+        y += 4;
+        for (var text : font.split(Component.translatable(KEY + "trait." + races.get(raceIndex).getPath()), width)) {
+            if (y + line > (boxBottom - boxTop - 5) / small) break;
+            graphics.drawString(font, text, 0, y, MedievalGui.INK, false);
+            y += line;
         }
         pose.popPose();
     }

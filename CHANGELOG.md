@@ -1,5 +1,10 @@
 # Historial de cambios
 
+## Creación de personaje y manual
+
+- **Al crear el personaje se ve en qué destaca cada raza,** y al pasar el ratón por la raza o la clase se explica entera.
+- **El manual cuenta lo que faltaba:** gremios de mercaderes, herreros y magos, cacerías compartidas, caravanas, árbol genealógico, qué da cada oficio, maestrías, piedra de afilar, capa de viajero, armas de los jefes y cómo entregarse a un guardia para pagar la multa.
+
 ## Especialidades del ingeniero
 
 - **Los gnomos eligen una especialidad en el nivel 10,** en la pestaña Habilidades: artillero (armas del robot), excavador (herramientas), coracero (aguante) o inventor (torreta, bombas, mochila propulsora…).

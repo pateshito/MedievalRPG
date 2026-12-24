@@ -662,3 +662,9 @@ No probado: una partida seguida con el robot (ritmo de gasto del combustible, di
 ## Cierre del mundo
 
 El bloqueo en «Guardando mundo» se reprodujo saliendo unos segundos después de cargar el mundo y teletransportarse: ocurrió en varias de las repeticiones, con y sin mesa abierta. En el bloqueo había 65 órdenes en `unloadQueue` y ninguna en `pendingUnloads`. Con `StaleUnloadMixin`, los diez cierres seguidos terminaron, y en cada uno se descartaron entre 89 y 95 órdenes viejas. `staleUnloadsAreDropped` lo comprueba sin depender del azar y falla si se quita el mixin.
+
+## Runas, especialidades y arte propio
+
+`./gradlew build runGameTestServer` termina con las 198 pruebas correctas. `RuneTests` cubre las runas y la forja; `RobotTests`, la elección y el cambio de especialidad, sus ventajas y desventajas en el robot, el aguante final del coracero y el guardado; `ArtTests`, que no falte ningún icono ni modelo; y `FoundationChecks`, que cada raza tenga su rasgo y su página del manual en los dos idiomas.
+
+No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot, iconos en pantalla, corona del rey y armas en la mano) ni en una partida seguida.
