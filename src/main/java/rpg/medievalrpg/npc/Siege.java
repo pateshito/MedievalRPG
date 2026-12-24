@@ -94,6 +94,10 @@ public final class Siege {
         return ACTIVE.containsKey(village.asLong()) && attacker(player);
     }
 
+    static boolean active(BlockPos village) {
+        return ACTIVE.containsKey(village.asLong());
+    }
+
     /** Plants the banner at {@code pos}: a siege begins, or the key of why it cannot. */
     public static String begin(ServerLevel level, ServerPlayer player, BlockPos pos) {
         if (!attacker(player)) return "side";
@@ -102,7 +106,7 @@ public final class Siege {
         if (village.dark()) return "own";
         if (village.capital()) return "capital";
         if (Conquest.fallen(level, village.center)) return "fallen";
-        if (ACTIVE.containsKey(village.center.asLong())) return "active";
+        if (active(village.center) || War.fighting(village.center)) return "active";
         if (Conquest.rests(level, village.center)) return "rests";
         if (Math.hypot(pos.getX() - village.center.getX(), pos.getZ() - village.center.getZ()) > PLANT) return "far";
         var siege = new Siege(level, village, pos.immutable());
@@ -193,7 +197,7 @@ public final class Siege {
         for (int tries = 0; tries < 40; tries++) {
             double angle = random.nextDouble() * Math.PI * 2, reach = Math.min(1, village.radius() / 24.0),
                     far = (10 + random.nextDouble() * 12 - tries * 0.2) * reach;
-            var at = foothold(level, banner.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far)));
+            var at = foothold(level, village, banner.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far)));
             if (at == null) continue;
             var one = Medievalrpg.villagers().createDefender(level, village.race);
             if (one == null) return;
@@ -206,7 +210,7 @@ public final class Siege {
     }
 
     /** Where a defender may stand in the column of {@code pos}: at its height, at that of the square, or on the land, wherever the banner is. */
-    private BlockPos foothold(ServerLevel level, BlockPos pos) {
+    static BlockPos foothold(ServerLevel level, Settlement village, BlockPos pos) {
         var at = Conquest.ground(level, pos, 7);
         if (at == null) at = Conquest.ground(level, pos.atY(village.center.getY()), 7);
         if (at != null) return at;
@@ -242,7 +246,7 @@ public final class Siege {
         }
     }
 
-    /** What taking a village for one's side, or setting it free, is worth: experience, spoils and the trust of the king. */
+    /** What taking a village for one's side, setting it free or keeping it, is worth: experience, spoils and the trust of the king. */
     static void reward(ServerLevel level, ServerPlayer player, String how) {
         var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, player.position()).withParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.GIFT);
         var table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "siege/" + how)));
@@ -250,7 +254,11 @@ public final class Siege {
         Medievalrpg.progression().awardXp(player, XP);
         var royal = RoyalQuests.state(player);
         if (royal.approved()) RoyalQuests.change(player, royal.withTrust(royal.trust() + TRUST));
-        Milestones.grant(player, how.equals("free") ? "free_village" : "conquer_village");
+        Milestones.grant(player, switch (how) {
+            case "free" -> "free_village";
+            case "defend" -> "defend_village";
+            default -> "conquer_village";
+        });
     }
 
     private void end() {

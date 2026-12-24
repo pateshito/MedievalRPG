@@ -109,6 +109,7 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.BreedPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.WarPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
         modBus.addListener(FamilySnapshot::register);
@@ -179,6 +180,10 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Conquest::onJoin);
         gameBus.addListener(rpg.medievalrpg.npc.Siege::onTick);
         gameBus.addListener(rpg.medievalrpg.npc.Conquest::onTick);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.War::onJoin);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onTarget);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onStopped);
         gameBus.addListener(rpg.medievalrpg.npc.Siege::onStopped);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Siege::onDeath);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Conquest::onDeath);

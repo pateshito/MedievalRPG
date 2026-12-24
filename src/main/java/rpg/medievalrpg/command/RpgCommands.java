@@ -132,6 +132,9 @@ public final class RpgCommands {
                         }))
                         .then(literal("fall").executes(context -> conquest(context.getSource(), true)))
                         .then(literal("recover").executes(context -> conquest(context.getSource(), false)))
+                        .then(literal("attack").executes(context -> attack(context.getSource(), 60))
+                                .then(argument("seconds", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3_600))
+                                        .executes(context -> attack(context.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "seconds")))))
                         .then(literal("capital").executes(context -> {
                             var source = context.getSource();
                             var found = rpg.medievalrpg.village.Settlements.get(source.getServer().overworld()).capital();
@@ -302,6 +305,21 @@ public final class RpgCommands {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements." + (fall ? "fallen" : "recovered")), true);
+        return 1;
+    }
+
+    /** Sends an army to the nearest village: of the Legion, or of the Crown if it has fallen. */
+    private static int attack(CommandSourceStack source, int seconds) {
+        var level = source.getServer().overworld();
+        var at = source.getPosition();
+        var village = rpg.medievalrpg.village.Settlements.get(level).all().stream().filter(found -> !found.great())
+                .min(java.util.Comparator.comparingDouble(found -> found.center.distToCenterSqr(at))).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.translatable("command.medievalrpg.settlements.no_change"));
+            return 0;
+        }
+        boolean fallen = rpg.medievalrpg.npc.Conquest.fallen(level, village.center);
+        rpg.medievalrpg.npc.War.march(level, village, fallen ? rpg.medievalrpg.player.character.Side.GOOD : rpg.medievalrpg.player.character.Side.EVIL, seconds * 20);
         return 1;
     }
 

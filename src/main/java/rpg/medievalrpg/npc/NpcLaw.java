@@ -113,7 +113,7 @@ public final class NpcLaw {
     /** Whether the village fights for the other side: there is no law between them, only war. */
     public static boolean war(ServerLevel level, BlockPos village, ServerPlayer player) {
         return rpg.medievalrpg.village.Settlements.get(level).at(village).filter(found -> found.side() != rpg.medievalrpg.player.character.Sides.of(player)).isPresent()
-                || Siege.attacks(village, player);
+                || Siege.attacks(village, player) || War.attacks(village, player);
     }
 
     public static boolean wanted(ServerLevel level, BlockPos village, ServerPlayer player) {

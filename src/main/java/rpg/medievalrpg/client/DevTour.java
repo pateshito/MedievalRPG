@@ -417,6 +417,41 @@ final class DevTour {
     }
 
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
+    /** The map of the war with villages of both sides, and an army of the Legion in the nearest. */
+    private static void war(Minecraft game) {
+        there(20, player -> {
+            become(player, "human", "warrior", 20);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100_000, 9));
+        });
+        then(20, () -> game.setScreen(new WarScreen(new rpg.medievalrpg.networking.WarPackets.Chart(List.of(
+                place("Valdeoro", "human", 300, 200, 0), place("Piedrahonda", "dwarf", 900, -500, 0), place("Hojaluna", "elf", -700, 300, 4),
+                place("Barrofresco", "goblin", 100, 900, 1), place("Cumbregris", "giant", -400, -800, 0), place("Altarreal, Capital", "", 1_500, 700, 2),
+                place("Umbra, Capital Malvada", "", -1_600, -600, 3)), 384))));
+        then(20, () -> point(game, 40, 40));
+        shot("war_map");
+        then(5, () -> game.setScreen(null));
+        command(10, "rpg settlements attack 0", "gamemode creative");
+        there(20, player -> rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all().stream().filter(village -> !village.great())
+                .min(java.util.Comparator.comparingDouble(village -> village.center.distSqr(player.blockPosition()))).ifPresent(village -> {
+                    player.setNoGravity(true);
+                    player.teleportTo(village.center.getX() - 15, village.center.getY() + 11, village.center.getZ() - 15);
+                }));
+        look(20, -45, 32);
+        then(260, () -> {});
+        shot("war_battle");
+        for (int k = 0; k < 6; k++) {
+            command(5, "tick sprint 200");
+            there(70, player -> log("army {}", player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.stronghold.Renegade.class, player.getBoundingBox().inflate(90)).stream()
+                    .map(one -> one.role() + " " + (int) Math.hypot(one.getX() - player.getX() - 15, one.getZ() - player.getZ() - 15) + " " + one.getBlockY() + (one.getTarget() == null ? "" : "!")).toList()));
+        }
+        shot("war_battle_2");
+        there(10, player -> player.setNoGravity(false));
+    }
+
+    private static rpg.medievalrpg.networking.WarPackets.Place place(String name, String race, int x, int z, int state) {
+        return new rpg.medievalrpg.networking.WarPackets.Place(name, race, new BlockPos(x, 70, z), state);
+    }
+
     private static void looks(Minecraft game) {
         String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
         camera(1, CameraType.THIRD_PERSON_FRONT, true);
@@ -561,6 +596,7 @@ final class DevTour {
         if (all || only.contains("breeds")) breeds(game);
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("leap")) leap(game);
+        if (all || only.contains("war")) war(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

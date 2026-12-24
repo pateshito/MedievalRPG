@@ -95,6 +95,18 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
 
+        // The same tests in two halves that can run at once: ./gradlew build runGameTestCommon runGameTestApart
+        // (see rpg.medievalrpg.gametest.TestParts).
+        ['common', 'apart'].each { part ->
+            "gameTest${part.capitalize()}" {
+                type = "gameTestServer"
+                systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+                systemProperty 'medievalrpg.testPart', part
+                gameDirectory = project.file("build/gametest/${part}")
+                jvmArgument '-Xmx2G'
+            }
+        }
+
         data {
             data()
 

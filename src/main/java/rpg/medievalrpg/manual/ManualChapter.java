@@ -34,7 +34,7 @@ public enum ManualChapter {
     PROFESSIONS(p(), p(), p(), p(), p()),
     DANGERS(p(), p(), p(), p()),
     KING(p(), p(), p("key.medievalrpg.ultimate")),
-    SIDES(p(), p(), p(), p(), p());
+    SIDES(p(), p(), p(), p(), p(), p("key.medievalrpg.war"), p());
 
     private final List<String[]> paragraphs;
 
