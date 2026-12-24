@@ -185,7 +185,8 @@ public final class StarterSettlement {
                 || !(event.getLevel() instanceof ServerLevel level) || level != level.getServer().overworld()) {
             return;
         }
-        if (Settlements.get(level).containing(event.getEntity().blockPosition()).isPresent()) {
+        // The garrison of the dark capital is always at its posts.
+        if (Settlements.get(level).containing(event.getEntity().blockPosition()).filter(village -> !village.dark() || !(event.getEntity() instanceof rpg.medievalrpg.stronghold.Renegade)).isPresent()) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
         }
     }
@@ -215,12 +216,12 @@ public final class StarterSettlement {
         return Settlements.get(player.serverLevel()).starter(race).flatMap(village -> spawn(player, village, scale));
     }
 
-    /** A free spot on the avenue of the capital where a new character can appear. */
-    public static Optional<BlockPos> spawnInCapital(ServerPlayer player, double scale) {
+    /** A free spot on the avenue of the capital of a side where a new character can appear. */
+    public static Optional<BlockPos> spawnInCapital(ServerPlayer player, rpg.medievalrpg.player.character.Side side, double scale) {
         if (player.serverLevel() != player.getServer().overworld()) {
             return Optional.empty();
         }
-        return Settlements.get(player.serverLevel()).capital().flatMap(capital -> spawn(player, capital, scale));
+        return Settlements.get(player.serverLevel()).capital(side).flatMap(capital -> spawn(player, capital, scale));
     }
 
     private static Optional<BlockPos> spawn(ServerPlayer player, Settlement village, double scale) {

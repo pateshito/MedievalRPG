@@ -206,7 +206,7 @@ public final class NpcCaravans {
      */
     private static BlockPos search(ServerLevel level, BlockPos village) {
         var own = rpg.medievalrpg.village.Settlements.get(level).all().stream()
-                .filter(other -> !other.center.equals(village) && horizontal(other.center, village) >= MIN_DISTANCE
+                .filter(other -> !other.dark() && !Conquest.fallen(level, other.center) && !other.center.equals(village) && horizontal(other.center, village) >= MIN_DISTANCE
                         && horizontal(other.center, village) <= SEARCH_CHUNKS * 16)
                 .min(java.util.Comparator.comparingDouble(other -> horizontal(other.center, village)));
         return own.map(other -> other.center).orElse(null);

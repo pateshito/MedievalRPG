@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:black_letter"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.betrayal.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.betrayal.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

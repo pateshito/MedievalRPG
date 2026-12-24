@@ -24,14 +24,17 @@ public enum ManualChapter {
     HUNTER(p(), p(), p(), p(), p(), p("key.use"), p()),
     /** Only for dwarves. */
     RUNES(p(), p(), p(), p(), p(), p()),
+    /** Only for the beastfolk. */
+    BREEDS(p(), p(), p(), p("key.medievalrpg.species"), p()),
     CHARACTER(p("key.medievalrpg.progression"), p(), p(), p("key.medievalrpg.hud")),
-    APPEARANCE(p("key.medievalrpg.appearance"), p(), p(), p()),
+    APPEARANCE(p("key.medievalrpg.appearance"), p(), p(), p(), p()),
     SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),
     VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p("key.use"), p(), p(), p()),
     ERRANDS(p(), p("key.medievalrpg.errands"), p(), p(), p(), p()),
     PROFESSIONS(p(), p(), p(), p(), p()),
     DANGERS(p(), p(), p(), p()),
-    KING(p(), p(), p("key.medievalrpg.ultimate"));
+    KING(p(), p(), p("key.medievalrpg.ultimate")),
+    SIDES(p(), p(), p(), p(), p());
 
     private final List<String[]> paragraphs;
 
@@ -49,6 +52,7 @@ public enum ManualChapter {
             case ROBOT -> rpg.medievalrpg.robot.Gnomes.RACE.equals(race);
             case HUNTER -> rpg.medievalrpg.hunter.Hunter.RACE.equals(race);
             case RUNES -> rpg.medievalrpg.rune.RuneSmith.RACE.equals(race);
+            case BREEDS -> rpg.medievalrpg.player.character.Breed.RACE.equals(race);
             default -> true;
         }).toList();
     }

@@ -15,11 +15,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.networking.RaceLooks;
 import rpg.medievalrpg.player.character.CharacterAppearance;
+import rpg.medievalrpg.player.wardrobe.Outfit;
+import rpg.medievalrpg.player.wardrobe.Part;
 import rpg.medievalrpg.player.wardrobe.Wardrobe;
 
 import java.io.IOException;
@@ -65,6 +69,7 @@ public final class ArmorLooks {
     private static final Map<String, String> KINDS = new HashMap<>();
     private static final Map<Shape, Fitted> FITTED = new HashMap<>();
     private static final Map<String, Worn> WORN = new HashMap<>();
+    private static final Map<String, ItemStack> HELD = new HashMap<>(), SHINING = new HashMap<>();
     private static final Map<String, Sheet> SHEETS = new HashMap<>();
     private static final ArrayDeque<ResourceLocation> FREE = new ArrayDeque<>();
     private static int named;
@@ -91,15 +96,15 @@ public final class ArmorLooks {
         WORN.clear();
     }
 
-    /** A look on trial in the wardrobe: only for the figure drawn next. */
-    private record Tried(int entity, EquipmentSlot slot, String key) {}
+    /** An outfit on trial in the wardrobe: only for the figure drawn next. */
+    private record Tried(int entity, Outfit outfit) {}
 
     @Nullable
     private static Tried tried;
 
-    /** Until it is called with a null {@code key}, {@code entity} shows that look on {@code slot}. */
-    public static void tryOn(int entity, EquipmentSlot slot, @Nullable String key) {
-        tried = key == null ? null : new Tried(entity, slot, key);
+    /** Until it is called with a null {@code outfit}, {@code entity} shows it instead of its own. */
+    public static void tryOn(int entity, @Nullable Outfit outfit) {
+        tried = outfit == null ? null : new Tried(entity, outfit);
     }
 
     /** What the player {@code entity} shows on {@code slot} over the clothes of their class, or null. */
@@ -107,12 +112,36 @@ public final class ArmorLooks {
     public static Worn shown(int entity, EquipmentSlot slot) {
         var look = RaceLooks.look(entity).orElse(null);
         if (look == null) return null;
-        String key = tried == null || tried.entity() != entity || tried.slot() != slot ? look.armor(slot) : tried.key();
-        return key.isEmpty() ? null : worn(look.archetype() == null ? "" : look.archetype().getPath(), slot, key);
+        var part = Part.of(slot);
+        var outfit = tried != null && tried.entity() == entity ? tried.outfit() : look.outfit();
+        String key = outfit.look(part);
+        // A hidden piece is only seen while another look is on trial there.
+        if (key.isEmpty() || look.hides(slot) && key.equals(look.outfit().look(part))) return null;
+        var worn = worn(look.archetype() == null ? "" : look.archetype().getPath(), slot, key);
+        var dye = outfit.dye(part);
+        if (worn == null || dye.equals(Outfit.Dye.NONE)) return worn;
+        var palette = new ArrayList<>(worn.palette());
+        if (dye.plates() != Outfit.Dye.NATURAL) palette.set(0, dye.plates());
+        if (dye.trims() != Outfit.Dye.NATURAL) palette.set(1, dye.trims());
+        return new Worn(worn.job(), slot, worn.kind(), palette, worn.keeps(), worn.closed());
     }
 
+    /** What is seen in a hand of {@code holder} that holds {@code real}. */
+    public static ItemStack held(LivingEntity holder, ItemStack real) {
+        if (!(holder instanceof Player) || real.isEmpty()) return real;
+        var look = RaceLooks.look(holder.getId()).orElse(null);
+        if (look == null) return real;
+        var outfit = tried != null && tried.entity() == holder.getId() ? tried.outfit() : look.outfit();
+        if (outfit.looks().isEmpty()) return real;
+        var part = Part.of(real);
+        if (part == null || !part.weapon() || outfit.look(part).isEmpty()) return real;
+        var shown = (real.hasFoil() ? SHINING : HELD).computeIfAbsent(outfit.look(part), key -> Wardrobe.disguise(key, real.hasFoil()));
+        return shown.isEmpty() ? real : shown;
+    }
+
+    /** How the look called {@code key} is worn by {@code archetype}, or null if it has none. */
     @Nullable
-    static Worn worn(String archetype, EquipmentSlot slot, String key) {
+    public static Worn worn(String archetype, EquipmentSlot slot, String key) {
         load();
         String job = looks.containsKey(archetype) ? archetype : "warrior";
         String name = job + " " + slot.getName() + " " + key;
@@ -308,7 +337,7 @@ public final class ArmorLooks {
         int[] t = box.texels();
         float gx = (x1 - x0 - t[0]) / 2, gy = (to[1] - from[1] - t[1]) / 2, gz = (to[2] - from[2] - t[2]) / 2;
         return new ModelPart.Cube(box.u(), box.v(), x0 + gx + offset[0], from[1] + gy + offset[1], from[2] + gz + offset[2], t[0], t[1], t[2], gx, gy, gz,
-                left, 256, 128, EnumSet.allOf(Direction.class));
+                left, 256, 160, EnumSet.allOf(Direction.class));
     }
 
     /**

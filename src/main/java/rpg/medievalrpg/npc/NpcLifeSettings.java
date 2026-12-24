@@ -15,6 +15,8 @@ public final class NpcLifeSettings {
     public static final ModConfigSpec.IntValue KING_LEVEL;
     public static final ModConfigSpec.IntValue KING_DUEL_SECONDS;
     public static final ModConfigSpec.IntValue KING_DUEL_DAMAGE;
+    public static final ModConfigSpec.IntValue DARK_KING_DAYS;
+    public static final ModConfigSpec.IntValue CONQUEST_DAYS;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -32,6 +34,8 @@ public final class NpcLifeSettings {
         KING_LEVEL = builder.comment("RPG level from which the king accepts a duel.").defineInRange("duelLevel", 30, 0, 500);
         KING_DUEL_SECONDS = builder.comment("Seconds a player has to last against the king.").defineInRange("duelSeconds", 60, 10, 600);
         KING_DUEL_DAMAGE = builder.comment("Damage dealt to the king that ends the duel at once.").defineInRange("duelDamage", 100, 1, 900);
+        DARK_KING_DAYS = builder.comment("Days until the king of the dark capital is back on his throne after being killed.").defineInRange("darkKingDays", 7, 1, 365);
+        CONQUEST_DAYS = builder.comment("Days a village taken by the Legion stays in ruins before its people return.").defineInRange("conquestDays", 5, 1, 365);
         builder.pop();
         SPEC = builder.build();
     }

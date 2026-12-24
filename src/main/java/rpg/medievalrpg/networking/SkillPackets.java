@@ -23,6 +23,8 @@ import java.util.function.Consumer;
 public final class SkillPackets {
     private static final StreamCodec<ByteBuf, ResourceLocation> ID = ByteBufCodecs.stringUtf8(96)
             .map(ResourceLocation::parse, ResourceLocation::toString);
+    /** More skills than there will ever be: somebody who has had many classes keeps those of all. */
+    private static final int MOST = 4096;
     private static Consumer<OpenQuests> showQuests = ignored -> {};
 
     private SkillPackets() {}
@@ -76,10 +78,10 @@ public final class SkillPackets {
         static final Type<Snapshot> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "skills"));
         static final StreamCodec<ByteBuf, Snapshot> CODEC = StreamCodec.composite(
                 ByteBufCodecs.stringUtf8(96), Snapshot::archetype,
-                ID.apply(ByteBufCodecs.list(256)), Snapshot::unlocked,
+                ID.apply(ByteBufCodecs.list(MOST)), Snapshot::unlocked,
                 ByteBufCodecs.stringUtf8(96).apply(ByteBufCodecs.list(8)), Snapshot::slots,
-                ID.apply(ByteBufCodecs.list(256)), Snapshot::disabled,
-                Cooldown.CODEC.apply(ByteBufCodecs.list(256)), Snapshot::cooldowns,
+                ID.apply(ByteBufCodecs.list(MOST)), Snapshot::disabled,
+                Cooldown.CODEC.apply(ByteBufCodecs.list(MOST)), Snapshot::cooldowns,
                 Quest.CODEC.apply(ByteBufCodecs.list(16)), Snapshot::quests,
                 Snapshot::new);
 

@@ -30,10 +30,15 @@ import rpg.medievalrpg.king.RegaliaItems;
 import rpg.medievalrpg.networking.CharacterPackets;
 import rpg.medievalrpg.networking.ProgressionPackets;
 import rpg.medievalrpg.player.PlayerProfile;
+import rpg.medievalrpg.player.character.Breed;
+import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.progression.ProgressionState;
 import rpg.medievalrpg.player.skill.SkillCatalog;
+import rpg.medievalrpg.player.wardrobe.Outfit;
+import rpg.medievalrpg.player.wardrobe.Part;
 import rpg.medievalrpg.player.wardrobe.Wardrobe;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.RobotModule;
@@ -62,7 +67,7 @@ final class DevTour {
     private static final boolean ENABLED = System.getenv("MEDIEVALRPG_DEVTOUR") != null;
     private static final double X = 6015.5, Y = 220, Z = 6015.5;
     private static final List<Step> STEPS = new ArrayList<>();
-    private static int ticks, next, due;
+    private static int ticks, next, due, waited;
     private static LivingEntity target;
 
     private record Step(int pause, Runnable action) {}
@@ -72,7 +77,20 @@ final class DevTour {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
-        if (!ENABLED || game.player == null || game.getSingleplayerServer() == null) return;
+        if (!ENABLED) return;
+        if (game.player == null || game.getSingleplayerServer() == null) {
+            if (++waited % 200 == 0) log("still waits before {}", game.screen);
+            if (game.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen) {
+                log("failed: thrown out of the world");
+                game.stop();
+                return;
+            }
+            // A world without a character asks for one before it lets anybody in.
+            if (waited % 40 == 0 && game.screen instanceof CharacterCreationScreen sheet) sheet.submit();
+            return;
+        }
+        // "enter" only gets into the world, for other aids to go on.
+        if (System.getenv("MEDIEVALRPG_DEVTOUR").equals("enter")) return;
         game.options.pauseOnLostFocus = false;
         game.getToasts().clear();
         if (game.screen instanceof PauseScreen) game.setScreen(null);
@@ -133,8 +151,12 @@ final class DevTour {
     }
 
     private static void become(ServerPlayer player, String race, String archetype, int level) {
+        become(player, race, archetype, level, CharacterAppearance.DEFAULT);
+    }
+
+    private static void become(ServerPlayer player, String race, String archetype, int level, CharacterAppearance look) {
         var profile = PlayerProfile.create(System.currentTimeMillis())
-                .createCharacter(new CharacterIdentity(player.getGameProfile().getName(), id(race), id(archetype))).orElseThrow();
+                .createCharacter(new CharacterIdentity(player.getGameProfile().getName(), id(race), id(archetype), look, Side.GOOD)).orElseThrow();
         var old = profile.progression().orElse(ProgressionState.INITIAL);
         var state = new ProgressionState(level, 0, old.earnedPoints(), old.revision() + ticks, old.invested());
         player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(state));
@@ -217,7 +239,7 @@ final class DevTour {
             if (stack.isEmpty()) continue;
             var slot = ((ArmorItem) stack.getItem()).getEquipmentSlot();
             player.setItemSlot(slot, stack);
-            wardrobe = wardrobe.unlock(key).choose(slot, key);
+            wardrobe = wardrobe.unlock(key).choose(Part.of(slot), key);
         }
         player.setData(ModAttachments.WARDROBE, wardrobe);
         CharacterPackets.synchronize(player);
@@ -225,6 +247,173 @@ final class DevTour {
 
     private static String[] set(String name) {
         return new String[]{name + "_helmet", name + "_chestplate", name + "_leggings", name + "_boots"};
+    }
+
+    /** Dyes, weapons and outfits: the three pages of the wardrobe and what others see. */
+    private static void wardrobe(Minecraft game) {
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        there(14, player -> {
+            clear(player);
+            become(player, "human", "knight", 30);
+            player.getInventory().clearContent();
+            show(player, set("minecraft:iron"));
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_AXE));
+        });
+        then(6, () -> {
+            for (var part : Part.ARMOUR) rpg.medievalrpg.networking.RaceLooks.dye(part, new Outfit.Dye(0x7A2A24, 0xE0B040));
+        });
+        shot("dyed");
+        there(4, player -> {
+            Wardrobe.award(player, rpg.medievalrpg.king.RegaliaItems.items());
+            player.setData(ModAttachments.WARDROBE, player.getData(ModAttachments.WARDROBE).unlock("boss:worldrender").unlock("minecraft:diamond_axe"));
+        });
+        then(8, () -> rpg.medievalrpg.networking.RaceLooks.choose(Part.AXE, "boss:worldrender"));
+        shot("weapon_look");
+        camera(4, CameraType.FIRST_PERSON, false);
+        shot("weapon_look_hand");
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        then(6, () -> rpg.medievalrpg.networking.RaceLooks.saveOutfit("Hierro rojo"));
+        then(6, () -> {
+            for (var item : rpg.medievalrpg.king.RegaliaItems.items()) rpg.medievalrpg.networking.RaceLooks.choose(Part.of(new ItemStack(item)),
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+            for (var part : Part.ARMOUR) rpg.medievalrpg.networking.RaceLooks.dye(part, Outfit.Dye.NONE);
+        });
+        shot("royal");
+        then(6, () -> rpg.medievalrpg.networking.RaceLooks.saveOutfit("  Rey por un día  "));
+        for (var mode : AppearanceScreen.Mode.values()) {
+            for (var part : new Part[]{Part.CHEST, Part.AXE}) {
+                if (mode == AppearanceScreen.Mode.OUTFITS && part == Part.AXE) continue;
+                then(8, () -> {
+                    AppearanceScreen.select(part, mode);
+                    game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE));
+                });
+                shot("mode_" + mode.name().toLowerCase(java.util.Locale.ROOT) + "_" + part.getSerializedName());
+            }
+        }
+        then(4, () -> rpg.medievalrpg.networking.RaceLooks.wearOutfit(0));
+        then(6, () -> point(game, 760, 250));
+        shot("mode_outfits_over");
+        then(1, () -> log("outfits: {}", game.player.getData(ModAttachments.WARDROBE).saved()));
+        then(4, () -> {
+            point(game, 1, 1);
+            AppearanceScreen.select(Part.HEAD, AppearanceScreen.Mode.LOOKS);
+            game.setScreen(null);
+        });
+    }
+
+    /** The special classes on each of their races: in their clothes, from the front and from behind, and in iron. */
+    private static void outfits(Minecraft game) {
+        String[][] all = {{"undead", "necromancer"}, {"demon", "necromancer"}, {"dark_elf", "necromancer"}, {"ratman", "plague_alchemist"}, {"goblin", "plague_alchemist"},
+                {"beastfolk", "beast_master"}, {"lizardman", "beast_master"}, {"giant", "colossus"}, {"troll", "colossus"}, {"dwarf", "rune_guardian"},
+                {"elf", "moon_dancer"}, {"dark_elf", "moon_dancer"}, {"orc", "totem_shaman"}, {"human", "monster_hunter"}};
+        for (var one : all) {
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(9, player -> {
+                clear(player);
+                become(player, one[0], one[1], 30);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                show(player);
+            });
+            shot("outfit_" + one[1] + "_" + one[0]);
+            camera(4, CameraType.THIRD_PERSON_BACK, true);
+            shot("outfit_" + one[1] + "_" + one[0] + "_back");
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(6, player -> show(player, set("minecraft:iron")));
+            shot("outfit_" + one[1] + "_" + one[0] + "_iron");
+        }
+    }
+
+    /** The species of the beastfolk: neighbours of each, men, women and children, and a player of each dressed and armoured. */
+    private static void breeds(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        int[][] groups = {{0, 30}, {1, 30}, {0, 8}}; // female, years
+        String[] names = {"men", "women", "children"};
+        for (int group = 0; group < groups.length; group++) {
+            int[] who = groups[group];
+            there(9, player -> {
+                clear(player);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                for (var breed : Breed.values()) {
+                    var one = EntityType.VILLAGER.create(player.serverLevel());
+                    int place = breed.ordinal(), row = place / 6;
+                    one.setData(ModAttachments.NPC_IDENTITY, Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Test", Breed.RACE, "curious", who[0] == 1, who[1],
+                            Optional.empty(), Optional.of(breed))));
+                    if (who[1] < 18) one.setAge(-1_000_000);
+                    one.setNoAi(true);
+                    one.moveTo(X + (place % 6 - 2.5 + row * .5) * -1.5, Y + row * 1.4, Z + 4.5 + row * 2, 180, 0);
+                    one.setNoGravity(true);
+                    one.setYHeadRot(180);
+                    one.setYBodyRot(180);
+                    player.serverLevel().addFreshEntity(one);
+                }
+            });
+            then(12, () -> {});
+            shot("breed_" + names[group]);
+        }
+        String[] jobs = {"ranger", "warrior", "assassin", "knight", "paladin", "assassin", "druid", "beast_master", "mage", "archer", "sorcerer"};
+        for (var breed : Breed.values()) {
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(9, player -> {
+                clear(player);
+                var look = CharacterAppearance.DEFAULT.withBreed(breed);
+                if (breed == Breed.FROG) look = look.withChoice(CharacterAppearance.STYLE, 1).withChoice(CharacterAppearance.BEARD, 5).withColour(CharacterAppearance.HAIR, 0x3A6AD0);
+                become(player, "beastfolk", jobs[breed.ordinal()], 30, look);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                show(player);
+            });
+            shot("breed_" + breed.getSerializedName());
+            camera(4, CameraType.THIRD_PERSON_BACK, true);
+            shot("breed_" + breed.getSerializedName() + "_back");
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+            there(6, player -> show(player, set("minecraft:iron")));
+            shot("breed_" + breed.getSerializedName() + "_iron");
+        }
+    }
+
+    /** A frog catching a husk, seen from its eyes. */
+    private static void tongue(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(45, player -> {
+            clear(player);
+            become(player, "beastfolk", "warrior", 30, CharacterAppearance.DEFAULT.withBreed(Breed.FROG));
+            player.teleportTo(player.serverLevel(), X, Y, Z, 25, 5);
+            show(player);
+            var husk = EntityType.HUSK.create(player.serverLevel());
+            var at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, 25).scale(7));
+            husk.moveTo(at.x, Y, at.z, 180, 0);
+            husk.setNoAi(true);
+            player.serverLevel().addFreshEntity(husk);
+        });
+        there(3, player -> rpg.medievalrpg.player.character.FrogTongue.use(player));
+        shot("tongue");
+    }
+
+    /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
+    private static void leap(Minecraft game) {
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        for (boolean alone : new boolean[]{true, false}) {
+            there(90, player -> {
+                clear(player);
+                become(player, "beastfolk", "warrior", 30, CharacterAppearance.DEFAULT.withBreed(Breed.RABBIT));
+                player.teleportTo(player.serverLevel(), X, Y, Z, 25, 15);
+                show(player);
+                if (alone) return;
+                var husk = EntityType.HUSK.create(player.serverLevel());
+                var at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, 25).scale(5));
+                husk.moveTo(at.x, Y, at.z, 180, 0);
+                husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                player.serverLevel().addFreshEntity(husk);
+            });
+            there(8, player -> rpg.medievalrpg.player.character.RabbitLeap.use(player));
+            shot(alone ? "leap" : "leap_kick");
+            there(30, player -> {});
+            there(1, player -> {
+                double way = Math.hypot(player.getX() - X, player.getZ() - Z);
+                var husks = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(30));
+                LogUtils.getLogger().info("Leap: {} blocks, health {} of {}, husks {}", way, player.getHealth(), player.getMaxHealth(),
+                        husks.stream().map(husk -> Math.hypot(husk.getX() - X, husk.getZ() - Z) + " with " + husk.getHealth()).toList());
+            });
+        }
     }
 
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
@@ -297,7 +486,7 @@ final class DevTour {
         }
         then(8, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE)));
         then(8, () -> press(game, "class_clothes"));
-        then(1, () -> log("class clothes: {}", rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(rpg.medievalrpg.networking.RaceLooks.PlayerLook::armor)));
+        then(1, () -> log("class clothes: {}", rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(rpg.medievalrpg.networking.RaceLooks.PlayerLook::outfit)));
         shot("press_class_clothes");
         there(8, player -> show(player, set("minecraft:iron")));
         then(2, () -> game.setScreen(null));
@@ -365,6 +554,13 @@ final class DevTour {
             dressed(game);
         }
         if (all || only.contains("looks")) looks(game);
+        if (all || only.contains("wardrobe")) wardrobe(game);
+        if (all || only.contains("lords")) lords(game);
+        if (all || only.contains("special")) special(game);
+        if (all || only.contains("outfits")) outfits(game);
+        if (all || only.contains("breeds")) breeds(game);
+        if (all || only.contains("tongue")) tongue(game);
+        if (all || only.contains("leap")) leap(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }
@@ -526,6 +722,183 @@ final class DevTour {
             shot("manual_" + chapter.name().toLowerCase(java.util.Locale.ROOT));
         }
         then(5, () -> game.setScreen(null));
+    }
+
+    /** Uses {@code skill} whatever it costs. */
+    private static void use(ServerPlayer player, String skill) {
+        player.setData(ModAttachments.VITALS, rpg.medievalrpg.player.progression.Vitals.FULL);
+        player.getData(ModAttachments.SKILL_COOLDOWNS).clear();
+        player.setData(ModAttachments.SKILLS, player.getData(ModAttachments.SKILLS).equip(0, Optional.of(id(skill))));
+        log("{}: {}", skill, Medievalrpg.skills().use(player, 0));
+    }
+
+    /** A class with some monsters in front; {@code foes} is their distance. */
+    private static void scene(Minecraft game, String race, String archetype, double foes, EntityType<? extends Mob> type, int many) {
+        then(2, () -> {
+            game.setScreen(null);
+            game.gui.getChat().clearMessages(false);
+        });
+        camera(1, CameraType.FIRST_PERSON, false);
+        there(25, player -> {
+            clear(player);
+            player.getInventory().clearContent();
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 12);
+            become(player, race, archetype, 30);
+            for (int i = 0; i < many; i++) {
+                var foe = mob(player, type, X + (i - (many - 1) / 2.0) * 2, Z + foes);
+                foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(400);
+                foe.setHealth(400);
+            }
+        });
+    }
+
+    /** What only the special classes can do. */
+    private static void special(Minecraft game) {
+        scene(game, "undead", "necromancer", 9, EntityType.PILLAGER, 1);
+        there(10, player -> {
+            var level = player.serverLevel();
+            for (var type : List.of(EntityType.HUSK, rpg.medievalrpg.stronghold.Strongholds.type(rpg.medievalrpg.stronghold.Faction.ORC), EntityType.SPIDER)) {
+                mob(player, type, X + (type == EntityType.HUSK ? -2.5 : type == EntityType.SPIDER ? 2.5 : 0), Z + 4).hurt(player.damageSources().playerAttack(player), 5000);
+            }
+        });
+        there(14, player -> use(player, "mass_grave"));
+        shot("special_risen");
+        there(6, player -> use(player, "withering_cloud"));
+        shot("special_cloud");
+        scene(game, "ratman", "plague_alchemist", 7, EntityType.PILLAGER, 3);
+        there(7, player -> use(player, "plague_flask"));
+        shot("special_flask");
+        then(45, () -> {});
+        shot("special_plague");
+        there(8, player -> use(player, "miasma"));
+        shot("special_miasma");
+        then(30, () -> {});
+        shot("special_sick");
+        then(1, () -> log("gauge {}", rpg.medievalrpg.special.Gauge.shown()));
+        for (var species : List.of(EntityType.WOLF, EntityType.POLAR_BEAR, EntityType.AXOLOTL, EntityType.FROG, EntityType.HOGLIN, EntityType.OCELOT)) {
+            scene(game, species == EntityType.AXOLOTL || species == EntityType.FROG ? "lizardman" : "beastfolk", "beast_master", 9, EntityType.PILLAGER, 1);
+            there(4, player -> mob(player, species, X, Z + 3));
+            there(18, player -> {
+                player.setXRot(20);
+                use(player, "call_beast");
+            });
+            then(1, () -> log("beast {}", game.level.getEntitiesOfClass(rpg.medievalrpg.special.Minion.class, game.player.getBoundingBox().inflate(20)).stream().map(one -> one.form().getString("id")).toList()));
+            shot("special_beast_" + EntityType.getKey(species).getPath());
+        }
+        there(25, player -> use(player, "spirit_pack"));
+        shot("special_spirits");
+        scene(game, "troll", "colossus", 8, EntityType.PILLAGER, 3);
+        there(4, player -> use(player, "great_boulder"));
+        shot("special_boulder");
+        there(6, player -> use(player, "stone_rain"));
+        shot("special_rocks");
+        there(6, player -> use(player, "fissure"));
+        shot("special_fissure");
+        scene(game, "dwarf", "rune_guardian", 6, EntityType.PILLAGER, 2);
+        there(6, player -> {
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 24);
+            use(player, "ward_rune");
+            player.setXRot(18);
+            player.setYRot(-20);
+            use(player, "fire_rune");
+            player.setYRot(22);
+            use(player, "anchor_rune");
+            player.setYRot(0);
+        });
+        then(12, () -> {});
+        shot("special_runes");
+        there(12, player -> {
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            player.teleportTo(player.serverLevel(), X, Y + 9, Z + 2, 0, 80);
+        });
+        shot("special_runes_above");
+        there(4, player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        for (var archetype : new String[]{"totem_shaman", "monster_hunter"}) {
+            boolean totems = archetype.equals("totem_shaman");
+            scene(game, totems ? "orc" : "human", archetype, 8, EntityType.PILLAGER, 1);
+            var set = totems ? List.of("healing_totem", "storm_totem", "war_totem", "earth_totem") : List.of("snare_trap", "fire_trap", "spike_trap");
+            for (int i = 0; i < set.size(); i++) {
+                int at = i;
+                there(8, player -> {
+                    player.teleportTo(player.serverLevel(), X + (at - (set.size() - 1) / 2.0) * 2, Y, Z + 2, 0, 12);
+                    use(player, set.get(at));
+                });
+            }
+            there(14, player -> {
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, totems ? 8 : 26);
+                if (!totems) {
+                    player.setXRot(0);
+                    use(player, "mark_prey");
+                    use(player, "silver_oil");
+                    player.setXRot(20);
+                }
+            });
+            shot("special_" + archetype);
+        }
+        scene(game, "elf", "moon_dancer", 2.6, EntityType.PILLAGER, 2);
+        there(10, player -> {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            player.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Items.GOLDEN_SWORD));
+            player.setYRot(20);
+        });
+        there(12, player -> use(player, "hundred_cuts"));
+        shot("special_cuts");
+        there(3, player -> use(player, "eclipse"));
+        shot("special_eclipse");
+        for (var archetype : new String[]{"necromancer", "plague_alchemist", "beast_master", "colossus", "rune_guardian", "moon_dancer", "totem_shaman", "monster_hunter"}) {
+            there(8, player -> become(player, "human", archetype, 30));
+            then(12, () -> {
+                ProgressionScreen.show(ProgressionScreen.Tab.SKILLS);
+                game.setScreen(new ProgressionScreen());
+            });
+            shot("special_page_" + archetype);
+        }
+        then(3, () -> game.setScreen(null));
+    }
+
+    /** The lords of the evil peoples, two by two, their soldiers and a moment of each fight. */
+    private static void lords(Minecraft game) {
+        var kinds = rpg.medievalrpg.stronghold.LordKind.values();
+        there(10, player -> become(player, "human", "knight", 30));
+        then(2, () -> game.setScreen(null));
+        camera(1, CameraType.FIRST_PERSON, true);
+        boolean only = System.getenv("MEDIEVALRPG_DEVTOUR").equals("lords fight");
+        for (int k = 0; k < kinds.length && !only; k += 2) {
+            int first = k;
+            there(22, player -> {
+                clear(player);
+                player.getInventory().clearContent();
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 2);
+                for (int i = first; i < Math.min(first + 2, kinds.length); i++) mob(player, rpg.medievalrpg.stronghold.Strongholds.lord(kinds[i]), X + (i == first ? 1.4 : -1.4), Z + 4.6);
+            });
+            shot("lords_" + k / 2);
+        }
+        there(22, player -> {
+            clear(player);
+            var factions = rpg.medievalrpg.stronghold.Faction.values();
+            for (int i = 0; i < 4; i++) {
+                var faction = factions[factions.length - 4 + i];
+                mob(player, rpg.medievalrpg.stronghold.Strongholds.type(faction), X + 3.6 - i * 2.4, Z + 5);
+                var captain = (rpg.medievalrpg.stronghold.Renegade) mob(player, rpg.medievalrpg.stronghold.Strongholds.type(faction), X + 4.8 - i * 2.4, Z + 6.4);
+                captain.takeUp(rpg.medievalrpg.stronghold.Faction.Role.CAPTAIN);
+            }
+        });
+        shot("soldiers");
+        for (var kind : kinds) {
+            there(26, player -> {
+                clear(player);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                player.teleportTo(player.serverLevel(), X, Y + 9, Z - 5, 0, 42);
+                var golem = mob(player, EntityType.HUSK, X + 1, Z + 1);
+                golem.setInvulnerable(true);
+                var lord = (rpg.medievalrpg.stronghold.Lord) mob(player, rpg.medievalrpg.stronghold.Strongholds.lord(kind), X, Z + 8);
+                lord.setNoAi(false);
+                lord.station(lord.blockPosition(), 25);
+                lord.rehearse(golem);
+            });
+            shot("fight_" + kind.id());
+        }
+        there(5, player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
     }
 
     /** What is worn and held: the regalia, the weapons of the bosses and every new item in a frame. */

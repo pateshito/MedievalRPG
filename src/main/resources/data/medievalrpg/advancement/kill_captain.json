@@ -60,6 +60,66 @@
         ]
       },
       "trigger": "minecraft:player_killed_entity"
+    },
+    "risen_soldier": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:risen_soldier",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "ratman_raider": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:ratman_raider",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "lizardman_hunter": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:lizardman_hunter",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "demon_legionary": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:demon_legionary",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
     }
   },
   "display": {
@@ -80,7 +140,11 @@
       "rebel_orc",
       "goblin_raider",
       "fallen_dark_elf",
-      "war_troll"
+      "war_troll",
+      "risen_soldier",
+      "ratman_raider",
+      "lizardman_hunter",
+      "demon_legionary"
     ]
   ]
 }

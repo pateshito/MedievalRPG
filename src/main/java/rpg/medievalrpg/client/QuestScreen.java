@@ -151,7 +151,7 @@ final class QuestScreen extends MedievalScreen {
 
     /** Progress to show: kills or visit from the server, items carried for a gather quest. */
     private int done(SkillCatalog.Skill skill, SkillPackets.Quest quest) {
-        var objective = skill.quest().objective();
+        var objective = Foes.facing(skill.quest().objective(), KingScreen.side());
         if (objective.type().equals("gather")) {
             var player = Minecraft.getInstance().player;
             return player == null ? 0 : Math.min(objective.count(),
@@ -166,7 +166,7 @@ final class QuestScreen extends MedievalScreen {
         int level = progression == null ? 0 : progression.state().level();
         var after = skill.quest().after();
         if (after.isPresent() && !snapshot.unlocked().contains(after.get())) {
-            return Component.translatable(KEY + "locked_after", Component.translatable(ClassQuests.questKey(after.get())));
+            return Component.translatable(KEY + "locked_after", Component.translatable(ClassQuests.questKey(after.get(), KingScreen.side())));
         }
         if (level < skill.quest().minLevel()) return Component.translatable(KEY + "locked_level", skill.quest().minLevel());
         if (snapshot.quests().size() >= SkillState.MAX_QUESTS) {
@@ -233,13 +233,13 @@ final class QuestScreen extends MedievalScreen {
         int textWidth = innerWidth() - 26 - BUTTON - 10;
         var status = status(skill);
         var quest = skill.quest();
-        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(ClassQuests.questKey(skill.id())).getString(),
+        graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(ClassQuests.questKey(skill.id(), KingScreen.side())).getString(),
                 textWidth), textX, y + 3, status == Status.LOCKED ? MedievalGui.INK_SOFT : MedievalGui.INK, false);
         var unlocks = Component.translatable(KEY + "unlocks", Component.translatable(skill.translationKey()),
                 Component.translatable(KEY + (skill.active() ? "kind_active" : "kind_passive")));
         graphics.drawString(font, font.plainSubstrByWidth(unlocks.getString(), textWidth), textX, y + 13,
                 MedievalGui.CRIMSON, false);
-        var objective = quest.objective();
+        var objective = Foes.facing(quest.objective(), KingScreen.side());
         Component line = objectiveText(objective);
         var snapshot = SkillClient.snapshot();
         var active = snapshot == null ? java.util.Optional.<SkillPackets.Quest>empty() : snapshot.quest(skill.id());

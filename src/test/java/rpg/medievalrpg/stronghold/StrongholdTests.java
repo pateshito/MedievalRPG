@@ -31,7 +31,8 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class StrongholdTests {
     private static final String PLATFORM = "rpg_platform";
-    private static final String[] PLANS = {"orc", "goblin", "dark_elf", "troll", "fortress"};
+    private static final String[] PLANS = java.util.stream.Stream.concat(java.util.Arrays.stream(Faction.values()).map(Faction::getSerializedName)
+            .flatMap(people -> java.util.stream.Stream.of(people, people + BastionPlan.SUFFIX)), java.util.stream.Stream.of("fortress")).toArray(String[]::new);
 
     private StrongholdTests() {}
 
@@ -66,7 +67,7 @@ public final class StrongholdTests {
             var problems = StrongholdChecks.problems(b);
             check(problems.isEmpty(), plan + " with seed " + seed + ": " + problems);
             long captains = b.posts.stream().filter(post -> post.role() == Role.CAPTAIN).count(), lords = b.posts.stream().filter(post -> post.role() == Role.WARLORD).count();
-            check(plan.equals("fortress") ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
+            check(plan.equals("fortress") || plan.endsWith(BastionPlan.SUFFIX) ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
             for (var chest : b.chests) check(!loot(helper, chest.loot(), true).isEmpty(), chest.loot().location() + " is empty");
             check(b.reach() <= 135, plan + " is wider than a structure may be");
         }
@@ -86,6 +87,32 @@ public final class StrongholdTests {
         helper.succeed();
     }
 
+    /** The capital has the trades of any town and enough homes, each with its beds, what its trade needs and a door one can go through. */
+    @GameTest(template = PLATFORM)
+    public static void theCapitalHasPeople(GameTestHelper helper) {
+        for (long seed : new long[] {5, 77, -1234567, 991, 20_000_003L, -7}) {
+            var b = StrongholdPlans.draw(new StrongholdPlans.Key("fortress", seed));
+            for (var role : DarkCity.SHOPS) check(b.houses.stream().anyMatch(house -> house.role().equals(role)), "no " + role + " with seed " + seed);
+            long homes = b.houses.stream().filter(house -> house.role().equals("home")).count();
+            check(homes >= 6, "only " + homes + " homes with seed " + seed);
+            for (var house : b.houses) {
+                check(house.beds().size() == (house.role().equals("home") ? 2 : 1), house + " has other beds");
+                for (var bed : house.beds()) {
+                    var state = b.turned(bed.getX(), bed.getY(), bed.getZ());
+                    check(state != null && state.getBlock() instanceof net.minecraft.world.level.block.BedBlock, house + " has no bed but " + state);
+                }
+                for (int far = -2; far <= 1; far++) for (int up = 0; up < 2; up++) {
+                    var at = house.door().relative(house.front(), far).above(up);
+                    var state = b.turned(at.getX(), at.getY(), at.getZ());
+                    check(state == null || state.isAir(), house + " cannot be entered: " + state);
+                }
+                var station = b.turned(house.station().getX(), house.station().getY(), house.station().getZ());
+                check(station != null && !station.isAir(), house + " has nothing to work with");
+            }
+        }
+        helper.succeed();
+    }
+
     // ---- the world
 
     /** Neither vanilla nor Towns and Towers' pillager towers, nor the mansions, are built any more. */
@@ -97,7 +124,7 @@ public final class StrongholdTests {
             boolean old = path.contains("pillager_outpost") || path.equals("mansion");
             check(StrongholdStructure.replaced(structure) == old, structure.key().location() + (old ? " is still built" : " is no longer built"));
             check(structure.is(StrongholdStructure.TAG) == structure.value() instanceof StrongholdStructure, structure.key().location() + " and the tag of the strongholds do not agree");
-            check(structure.is(StructureTags.ON_WOODLAND_EXPLORER_MAPS) == path.equals("dark_fortress"), "the woodland map and " + structure.key().location());
+            check(structure.is(StructureTags.ON_WOODLAND_EXPLORER_MAPS) == path.endsWith("_bastion"), "the woodland map and " + structure.key().location());
         }
         for (var set : access.registryOrThrow(Registries.STRUCTURE_SET).holders().toList()) {
             var structures = set.value().structures();
@@ -181,13 +208,13 @@ public final class StrongholdTests {
         check(again.role() == Role.CAPTAIN && again.getHealth() == 50 && again.getMaxHealth() == captain.getMaxHealth(), "came back as " + again.role() + " with " + again.getHealth());
         check(again.getMainHandItem().is(Items.MACE) && again.isPersistenceRequired(), "came back without its weapon or its place");
         check(again.hasRestriction() && again.getRestrictCenter().equals(post) && again.getRestrictRadius() == 9, "came back without its post");
-        var lord = Strongholds.WARLORD.get().create(helper.getLevel());
+        var lord = Strongholds.lord(LordKind.WARLORD).create(helper.getLevel());
         lord.setHealth(120);
         tag = new CompoundTag();
         lord.saveWithoutId(tag);
-        var lordAgain = Strongholds.WARLORD.get().create(helper.getLevel());
+        var lordAgain = Strongholds.lord(LordKind.WARLORD).create(helper.getLevel());
         lordAgain.load(tag);
-        check(lordAgain.role() == Role.WARLORD && lordAgain.getHealth() == 120 && lordAgain.getMaxHealth() == Warlord.HEALTH, "the lord came back with " + lordAgain.getHealth() + " of " + lordAgain.getMaxHealth());
+        check(lordAgain.role() == Role.WARLORD && lordAgain.getHealth() == 120 && lordAgain.getMaxHealth() == LordKind.WARLORD.health, "the lord came back with " + lordAgain.getHealth() + " of " + lordAgain.getMaxHealth());
         helper.succeed();
     }
 
@@ -222,40 +249,109 @@ public final class StrongholdTests {
         helper.succeedWhen(() -> check(golem.getHealth() < golem.getMaxHealth() || troll.getTarget() == golem, "the troll does nothing"));
     }
 
-    /** The lord calls for help twice, and each time only once. */
-    @GameTest(template = PLATFORM, timeoutTicks = 200)
-    public static void theWarlordCallsHisGuards(GameTestHelper helper) {
-        var lord = helper.spawn(Strongholds.WARLORD.get(), new BlockPos(2, 2, 2));
+    /** At each third of their strength every lord stops, is out of reach for a moment and comes back worse. */
+    @GameTest(template = PLATFORM, timeoutTicks = 300)
+    public static void lordsChangeTwice(GameTestHelper helper) {
+        var lord = helper.spawn(Strongholds.lord(LordKind.WARLORD), new BlockPos(2, 2, 2));
         lord.station(lord.blockPosition(), 20);
-        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 2, 3));
-        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
-        golem.setHealth(1000);
+        var golem = golem(helper);
         lord.setTarget(golem);
         lord.setHealth(140);
         double damage = lord.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        helper.runAfterDelay(40, () -> {
-            check(lord.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, "the lord is not enraged");
-            check(Math.abs(lord.getHealth() - 140) < 60, "calling for help healed him to " + lord.getHealth());
+        helper.runAfterDelay(20, () -> check(!lord.hurt(helper.getLevel().damageSources().generic(), 50), "he is hurt while he roars"));
+        helper.runAfterDelay(130, () -> {
+            check(lord.phase() == 3 && lord.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, "the lord is not enraged but in phase " + lord.phase());
+            check(Math.abs(lord.getHealth() - 140) < 90, "changing healed him to " + lord.getHealth());
             var tag = new CompoundTag();
             lord.saveWithoutId(tag);
-            check(tag.getInt("Calls") == 2, "he called " + tag.getInt("Calls") + " times");
+            check(tag.getInt("Phase") == 3, "his phase is not kept");
             helper.succeed();
         });
+    }
+
+    private static net.minecraft.world.entity.animal.IronGolem golem(GameTestHelper helper) {
+        var golem = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(3, 2, 3));
+        golem.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000);
+        golem.setHealth(1000);
+        return golem;
+    }
+
+    /** Every move of every lord runs from its beginning to its end, and most of them hurt who does not leave. */
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void everyMoveOfTheLordsWorks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int harmful = 0, all = 0;
+        for (var kind : LordKind.values()) for (var id : Strongholds.lord(kind).create(level).fight().moves()) {
+            var lord = helper.spawn(Strongholds.lord(kind), new BlockPos(2, 2, 2));
+            lord.station(lord.blockPosition(), 20);
+            var golem = golem(helper);
+            golem.setNoAi(true);
+            check(lord.fight().begin(id, golem), kind + " cannot " + id);
+            int ticks = 0;
+            while (lord.fight().busy() && ticks < 200) {
+                lord.tickCount++;
+                golem.invulnerableTime = 0;
+                lord.fight().tick(level, golem, 3);
+                ticks++;
+            }
+            check(ticks > 3 && ticks < 200, kind + " " + id + " lasts " + ticks + " ticks");
+            check(!lord.isInvisible() && !lord.isNoGravity() && !lord.charging(), kind + " is left strange by " + id);
+            all++;
+            if (golem.getHealth() < golem.getMaxHealth()) harmful++;
+            golem.discard();
+            lord.discard();
+            for (var one : level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(lord.blockPosition()).inflate(12),
+                    one -> one instanceof Renegade || one instanceof net.minecraft.world.entity.projectile.Projectile)) one.discard();
+        }
+        check(all >= 40 && harmful > all / 2, "only " + harmful + " of " + all + " moves hurt");
+        helper.succeed();
+    }
+
+    /** Each lord has their weapon, their armour and somebody to rule over, and what they call does not stay. */
+    @GameTest(template = PLATFORM)
+    public static void lordsAreAllTheirOwn(GameTestHelper helper) {
+        var weapons = new java.util.HashSet<BossWeapon>();
+        for (var kind : LordKind.values()) {
+            check(kind == LordKind.DARK_KING || LordKind.of(kind.faction()) == kind, kind + " does not rule their people");
+            check(weapons.add(kind.weapon) && kind.weapon.lord() && kind.weapon.lootTable().equals("entities/" + kind.id()), kind + " has the weapon of another");
+            check(LordArmor.of(kind).size() == 4, kind + " has no armour");
+            var drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
+            check(drop.stream().anyMatch(item -> BossWeapon.of(item) == kind.weapon), kind + " keeps the weapon: " + drop);
+            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING ? 4 : 2), kind + " leaves no two pieces: " + drop);
+        }
+        for (var faction : Faction.values()) check(!BossWeapon.captain(faction).lord(), faction + " captains have the weapon of a lord");
+        var guest = add(helper, Faction.UNDEAD, Role.SOLDIER, new BlockPos(1, 2, 1));
+        guest.pass(5);
+        helper.runAfterDelay(20, () -> {
+            check(guest.isRemoved(), "who was called stays");
+            helper.succeed();
+        });
+    }
+
+    /** The four pieces of a lord give their gift, and three do not. */
+    @GameTest(template = PLATFORM)
+    public static void fullSetsAreRecognised(GameTestHelper helper) {
+        var stand = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 2, 2));
+        for (var kind : LordKind.values()) {
+            for (var item : LordArmor.of(kind)) {
+                check(LordArmor.worn(stand) != kind, kind + " with too few pieces");
+                stand.setItemSlot(((net.minecraft.world.item.ArmorItem) item).getEquipmentSlot(), new ItemStack(item));
+            }
+            check(LordArmor.worn(stand) == kind, kind + " set is not seen");
+        }
+        helper.succeed();
     }
 
     // ---- the loot
 
     @GameTest(template = PLATFORM)
     public static void leadersLeaveTreasure(GameTestHelper helper) {
-        var keys = new ArrayList<String>(List.of("entities/warlord", "entities/rebel_orc", "entities/goblin_raider", "entities/fallen_dark_elf", "entities/war_troll"));
+        var keys = new ArrayList<String>(List.of("entities/rebel_orc", "entities/goblin_raider", "entities/fallen_dark_elf", "entities/war_troll", "entities/risen_soldier", "entities/ratman_raider",
+                "entities/lizardman_hunter", "entities/demon_legionary"));
         for (var faction : Faction.values()) keys.add("entities/captain/" + faction.getSerializedName());
         for (var path : keys) {
             var found = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path)), false);
             if (path.contains("captain")) check(found.stream().anyMatch(item -> item.is(Items.DIAMOND)), path + " has no diamonds: " + found);
-            if (path.contains("warlord")) {
-                check(found.stream().anyMatch(item -> item.is(Items.NETHERITE_INGOT)) && found.stream().anyMatch(item -> item.is(Items.TOTEM_OF_UNDYING)), "poor lord: " + found);
-                check(found.stream().anyMatch(item -> item.is(Items.NETHERITE_AXE) && item.isEnchanted()), "the lord takes his axe with him: " + found);
-            }
         }
         helper.succeed();
     }

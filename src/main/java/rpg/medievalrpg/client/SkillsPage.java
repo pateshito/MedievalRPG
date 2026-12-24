@@ -388,15 +388,15 @@ final class SkillsPage {
         if (!learned(skill) && skill.ultimate()) {
             add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
             var royal = KingScreen.snapshot();
-            var catalog = rpg.medievalrpg.king.KingCatalog.get();
+            var catalog = KingScreen.catalog();
             String step = royal == null || !royal.pass() ? "pass" : !royal.approved() ? "duel"
                     : catalog.level(royal.trust()) < catalog.last().level() ? "trust" : "oath";
-            add(lines, font, Component.translatable("king.medievalrpg.road." + step, royal == null ? 0 : royal.trust(),
+            add(lines, font, KingScreen.say("road." + step, royal == null ? 0 : royal.trust(),
                     catalog.threshold(catalog.last().level())), pw - 16, MedievalGui.INK);
         } else if (!learned(skill)) {
             var quest = skill.quest();
             add(lines, font, Component.translatable(KEY + "how"), pw - 16, MedievalGui.CRIMSON);
-            add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id()))),
+            add(lines, font, Component.translatable(KEY + "quest", Component.translatable(ClassQuests.questKey(skill.id(), KingScreen.side()))),
                     pw - 16, MedievalGui.INK);
             var active = snapshot.quest(skill.id());
             if (active.isPresent()) {
@@ -405,7 +405,7 @@ final class SkillsPage {
             } else {
                 add(lines, font, Component.translatable(KEY + "where", quest.minLevel()), pw - 16, MedievalGui.INK_SOFT);
                 quest.after().ifPresent(after -> add(lines, font, Component.translatable("quest.medievalrpg.locked_after",
-                        Component.translatable(ClassQuests.questKey(after))), pw - 16, MedievalGui.INK_SOFT));
+                        Component.translatable(ClassQuests.questKey(after, KingScreen.side()))), pw - 16, MedievalGui.INK_SOFT));
             }
         }
         int textTop = py + 28;

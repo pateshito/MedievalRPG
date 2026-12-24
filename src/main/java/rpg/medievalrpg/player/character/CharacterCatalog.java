@@ -38,7 +38,7 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
             if (skills.stream().distinct().count() != skills.size() || !catalog.skills.keySet().containsAll(skills)) {
                 return DataResult.error(() -> "Duplicate or unknown skill in " + entry.getKey());
             }
-            if (entry.getValue().onlyRace().filter(race -> !catalog.races.containsKey(race)).isPresent()) {
+            if (!catalog.races.keySet().containsAll(entry.getValue().onlyRaces())) {
                 return DataResult.error(() -> "Unknown race of " + entry.getKey());
             }
         }
@@ -51,17 +51,35 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
         skills = Map.copyOf(skills);
     }
 
-    /** A class of a single race is only for it, and that race has no other. */
+    /** Whether {@code race} can take the class: a special one is only for its races, and some of them have no other. */
     public boolean allows(ResourceLocation race, ResourceLocation archetype) {
         var chosen = classes.get(archetype);
         if (chosen == null || !races.containsKey(race)) return false;
-        return chosen.onlyRace().map(race::equals).orElseGet(() ->
-                classes.values().stream().noneMatch(other -> other.onlyRace().filter(race::equals).isPresent()));
+        return chosen.special() ? chosen.onlyRaces().contains(race)
+                : classes.values().stream().noneMatch(other -> other.sole() && other.onlyRaces().contains(race));
     }
 
-    /** The classes a character of {@code race} can have, in the order of their names. */
+    /** Whether someone of {@code race} can fight for {@code side}. */
+    public boolean allows(ResourceLocation race, Side side) {
+        var chosen = races.get(race);
+        return chosen != null && chosen.allegiance().allows(side);
+    }
+
+    /** The races of one group of peoples, in the order of their names. */
+    public List<ResourceLocation> racesOf(Allegiance allegiance) {
+        return races.entrySet().stream().filter(entry -> entry.getValue().allegiance() == allegiance).map(Map.Entry::getKey).sorted().toList();
+    }
+
+    /** Whether the class is only for some races. */
+    public boolean special(ResourceLocation archetype) {
+        var chosen = classes.get(archetype);
+        return chosen != null && chosen.special();
+    }
+
+    /** The classes a character of {@code race} can have: the special ones first, each group in the order of their names. */
     public List<ResourceLocation> classesFor(ResourceLocation race) {
-        return classes.keySet().stream().filter(archetype -> allows(race, archetype)).sorted().toList();
+        return classes.keySet().stream().filter(archetype -> allows(race, archetype))
+                .sorted(java.util.Comparator.<ResourceLocation, Boolean>comparing(this::special).reversed().thenComparing(java.util.Comparator.naturalOrder())).toList();
     }
 
     public double multiplier(CharacterIdentity identity, RpgAttribute attribute) {
@@ -86,9 +104,10 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
     /**
      * {@code heightStep}: blocks each step of the chosen height adds to or takes from the body itself, collisions
      * included. At 0 the chosen height is only a small change of the drawing. {@code startingHealth}: health of a new
-     * character of the race, whatever its class; without it, the usual 20 changed by its vitality.
+     * character of the race, whatever its class; without it, the usual 20 changed by its vitality. {@code allegiance}: the
+     * side its people fight for.
      */
-    public record Race(double standingScale, double heightStep, int lifeExpectancy, double spawnWeight, Optional<Double> startingHealth,
+    public record Race(double standingScale, double heightStep, int lifeExpectancy, double spawnWeight, Optional<Double> startingHealth, Allegiance allegiance,
                        Map<RpgAttribute, Double> multipliers,
                        Map<ResourceLocation, Double> professionAffinities,
                        Map<ResourceLocation, Double> masteryAffinities) {
@@ -98,6 +117,7 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
                 Codec.intRange(1, 1000).fieldOf("life_expectancy").forGetter(Race::lifeExpectancy),
                 Codec.doubleRange(0, 100).fieldOf("spawn_weight").forGetter(Race::spawnWeight),
                 Codec.doubleRange(1, 100).optionalFieldOf("starting_health").forGetter(Race::startingHealth),
+                Allegiance.CODEC.optionalFieldOf("side", Allegiance.GOOD).forGetter(Race::allegiance),
                 MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Race::multipliers),
                 AFFINITIES.optionalFieldOf("profession_xp_multipliers", Map.of()).forGetter(Race::professionAffinities),
                 AFFINITIES.optionalFieldOf("mastery_xp_multipliers", Map.of()).forGetter(Race::masteryAffinities)
@@ -132,16 +152,23 @@ public record CharacterCatalog(Map<ResourceLocation, Race> races, Map<ResourceLo
         }
     }
 
-    public record Archetype(Map<RpgAttribute, Double> multipliers, List<ResourceLocation> skills, Optional<ResourceLocation> onlyRace) {
+    /** {@code onlyRaces}: those that can take it, empty for all; {@code sole}: they can take no other. */
+    public record Archetype(Map<RpgAttribute, Double> multipliers, List<ResourceLocation> skills, List<ResourceLocation> onlyRaces, boolean sole) {
         static final Codec<Archetype> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 MULTIPLIERS.fieldOf("attribute_multipliers").forGetter(Archetype::multipliers),
                 ResourceLocation.CODEC.listOf().fieldOf("skills").forGetter(Archetype::skills),
-                ResourceLocation.CODEC.optionalFieldOf("only_race").forGetter(Archetype::onlyRace)
+                ResourceLocation.CODEC.listOf().optionalFieldOf("only_races", List.of()).forGetter(Archetype::onlyRaces),
+                com.mojang.serialization.Codec.BOOL.optionalFieldOf("sole", false).forGetter(Archetype::sole)
         ).apply(instance, Archetype::new));
 
         public Archetype {
             multipliers = Map.copyOf(multipliers);
             skills = List.copyOf(skills);
+            onlyRaces = List.copyOf(onlyRaces);
+        }
+
+        public boolean special() {
+            return !onlyRaces.isEmpty();
         }
 
         public double multiplier(RpgAttribute attribute) {

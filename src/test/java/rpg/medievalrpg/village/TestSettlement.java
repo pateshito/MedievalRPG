@@ -21,4 +21,18 @@ public final class TestSettlement {
             registry.all().remove(village);
         }
     }
+
+    /** One that stays until {@link #remove}, for tests that take a while: give them a batch of their own. */
+    public static void add(ServerLevel level, BlockPos center, String race, int radius) {
+        var people = ResourceLocation.fromNamespaceAndPath("medievalrpg", race);
+        var village = new Settlement(center, people, Culture.of(people).habitat(), false, false);
+        village.radius = radius;
+        village.below = 6;
+        village.above = 12;
+        Settlements.get(level).add(village);
+    }
+
+    public static void remove(ServerLevel level, BlockPos center) {
+        Settlements.get(level).all().removeIf(village -> village.center.equals(center));
+    }
 }

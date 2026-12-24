@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.free_village.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.free_village.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

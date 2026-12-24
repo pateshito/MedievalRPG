@@ -528,7 +528,7 @@ public final class ProceduralSettlement {
         return settlement;
     }
 
-    private static int inhabit(ServerLevel level, Building building, BlockPos center, net.minecraft.resources.ResourceLocation race,
+    static int inhabit(ServerLevel level, Building building, BlockPos center, net.minecraft.resources.ResourceLocation race,
                                MedievalVillagers villagers) {
         int count = 0;
         {

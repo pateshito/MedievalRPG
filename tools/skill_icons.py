@@ -18,7 +18,9 @@ DATA = 'src/main/resources/data/medievalrpg/skills'
 OUT = ASSETS + '/textures/gui/skill'
 CLASSES = {'warrior': (178, 50, 44), 'knight': (84, 116, 172), 'archer': (44, 140, 128), 'ranger': (82, 134, 60), 'assassin': (104, 70, 142),
            'mage': (58, 84, 204), 'sorcerer': (180, 52, 130), 'paladin': (204, 152, 48), 'cleric': (108, 172, 204), 'druid': (126, 112, 50),
-           'engineer': (180, 104, 62)}
+           'engineer': (180, 104, 62), 'necromancer': (158, 196, 170), 'plague_alchemist': (176, 204, 28), 'beast_master': (214, 164, 112),
+           'colossus': (130, 122, 114), 'rune_guardian': (248, 112, 16), 'moon_dancer': (196, 184, 236), 'totem_shaman': (40, 206, 176),
+           'monster_hunter': (112, 28, 58)}
 # The letter of each material. In capitals, its highlight. Besides, x is almost black, * white and a comma
 # a seam: the shadow of the letter before it.
 MATERIALS = {'i': (176, 184, 200), 'g': (232, 178, 60), 'w': (146, 96, 54), 'l': (128, 78, 48), 'r': (204, 48, 44), 'b': (232, 220, 188), 'k': (78, 70, 88),
@@ -211,6 +213,25 @@ def blob(points, name, level=None):
 
 def white(*points):
     return lambda art: art.flat(points, WHITE)
+
+
+def marks(text, x, y):
+    """Details on the layer behind, without an outline: letters from the corner {x}, {y}, the capitals brighter."""
+    def paint(art):
+        for j, row in enumerate(text.split()):
+            for i, c in enumerate(row):
+                if c in 'x*':
+                    art.cells[x + i, y + j] = DARK if c == 'x' else WHITE, None
+                elif c != '.':
+                    art.set([(x + i, y + j)], c.lower(), 4 if c.isupper() else 3, False)
+    return paint
+
+
+def bone(a, b, width=0.9, knob=1.3, name='b'):
+    """A shaft with two knobs at each end."""
+    size = math.hypot(b[0] - a[0], b[1] - a[1])
+    nx, ny = -(b[1] - a[1]) / size * knob, (b[0] - a[0]) / size * knob
+    return group(beam(a, b, width, name), *[ball(p[0] + nx * s, p[1] + ny * s, knob, name, False) for p in (a, b) for s in (-0.95, 0.95)])
 
 
 def rays(cx, cy, near, far, count, name, turn=0.0, level=4, second=0):

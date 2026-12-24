@@ -11,6 +11,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterIdentity;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.village.StartPlace;
 
@@ -53,14 +54,14 @@ public final class CharacterPackets {
             .map(ResourceLocation::parse, ResourceLocation::toString);
     private static final StreamCodec<ByteBuf, CharacterIdentity> IDENTITY = StreamCodec.composite(
             ByteBufCodecs.stringUtf8(64), CharacterIdentity::name, ID, CharacterIdentity::race, ID, CharacterIdentity::archetype,
-            CharacterAppearance.STREAM_CODEC, CharacterIdentity::appearance, CharacterIdentity::new);
+            CharacterAppearance.STREAM_CODEC, CharacterIdentity::appearance, Side.STREAM_CODEC, CharacterIdentity::side, CharacterIdentity::new);
 
     /** The character the player chose and where it starts. It has no name: the character takes the player's account name. */
-    public record Create(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance, StartPlace start)
+    public record Create(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance, Side side, StartPlace start)
             implements CustomPacketPayload {
         static final Type<Create> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "create_character"));
         static final StreamCodec<ByteBuf, Create> CODEC = StreamCodec.composite(
-                ID, Create::race, ID, Create::archetype, CharacterAppearance.STREAM_CODEC, Create::appearance,
+                ID, Create::race, ID, Create::archetype, CharacterAppearance.STREAM_CODEC, Create::appearance, Side.STREAM_CODEC, Create::side,
                 StartPlace.CODEC, Create::start, Create::new);
 
         @Override

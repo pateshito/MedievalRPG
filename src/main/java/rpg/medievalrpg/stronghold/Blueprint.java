@@ -48,6 +48,7 @@ final class Blueprint {
     final List<Chest> chests = new ArrayList<>();
     final List<Post> posts = new ArrayList<>();
     final List<Flag> flags = new ArrayList<>();
+    final List<House> houses = new ArrayList<>();
     final Long2ObjectOpenHashMap<Ground> grounds = new Long2ObjectOpenHashMap<>();
     private final Rotation turn;
     private final long seed;
@@ -162,10 +163,24 @@ final class Blueprint {
         posts.add(new Post(at(x, y, z), faction, role, reach));
     }
 
+    void house(String role, Faction faction, BlockPos door, Direction front, BlockPos station, List<BlockPos> beds, BlockPos from, BlockPos to) {
+        BlockPos a = at(from.getX(), 0, from.getZ()), b = at(to.getX(), 0, to.getZ());
+        houses.add(new House(role, faction, at(door.getX(), door.getY(), door.getZ()), turn.rotate(front), at(station.getX(), station.getY(), station.getZ()),
+                beds.stream().map(bed -> at(bed.getX(), bed.getY(), bed.getZ())).toList(), BlockPos.min(a, b), BlockPos.max(a, b)));
+    }
+
     /** A banner hanging from the wall behind it. */
     void flag(int x, int y, int z, Direction facing, Faction faction) {
-        put(x, y, z, (faction == Faction.DARK_ELF ? Blocks.PURPLE_WALL_BANNER : faction == Faction.GOBLIN ? Blocks.YELLOW_WALL_BANNER
-                : faction == Faction.TROLL ? Blocks.GREEN_WALL_BANNER : Blocks.RED_WALL_BANNER).defaultBlockState()
+        put(x, y, z, (switch (faction) {
+            case ORC -> Blocks.RED_WALL_BANNER;
+            case GOBLIN -> Blocks.YELLOW_WALL_BANNER;
+            case DARK_ELF -> Blocks.PURPLE_WALL_BANNER;
+            case TROLL -> Blocks.GREEN_WALL_BANNER;
+            case UNDEAD -> Blocks.LIGHT_GRAY_WALL_BANNER;
+            case RATMAN -> Blocks.LIME_WALL_BANNER;
+            case LIZARDMAN -> Blocks.CYAN_WALL_BANNER;
+            case DEMON -> Blocks.BLACK_WALL_BANNER;
+        }).defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
         flags.add(new Flag(at(x, y, z), faction));
     }

@@ -115,7 +115,7 @@ public final class NpcGuards {
 
     /** Whether the guard answers for all of the village. The capital is too large: there each keeps to their part. */
     private static boolean wholeVillage(ServerLevel level, NpcPopulation.Resident resident) {
-        return Settlements.get(level).at(resident.village).filter(village -> !village.capital()).isPresent();
+        return Settlements.get(level).at(resident.village).filter(village -> !village.great()).isPresent();
     }
 
     /** Whether a guard goes where the alert calls. */
@@ -194,16 +194,21 @@ public final class NpcGuards {
         if (kit == GuardKit.ELF) {
             var arrow = ProjectileUtil.getMobArrow(guard, new ItemStack(Items.ARROW), 1, guard.getMainHandItem());
             // An arrow hurts its base times its speed.
-            arrow.setBaseDamage(kit.damage / ARROW_SPEED);
+            arrow.setBaseDamage(kit.damage * might(guard) / ARROW_SPEED);
             shoot(level, guard, threat, arrow, (float) ARROW_SPEED);
             guard.playSound(SoundEvents.ARROW_SHOOT, 1, 0.9F + level.random.nextFloat() * 0.3F);
         } else if (kit == GuardKit.GNOME) {
-            shoot(level, guard, threat, new ScrapShot(level, guard, kit.damage), 2.2F);
+            shoot(level, guard, threat, new ScrapShot(level, guard, kit.damage * might(guard)), 2.2F);
             guard.playSound(SoundEvents.DISPENSER_LAUNCH, 0.7F, 1.5F);
-        } else if (threat.hurt(level.damageSources().mobAttack(guard), kit.damage)) {
+        } else if (threat.hurt(level.damageSources().mobAttack(guard), kit.damage * might(guard))) {
             if (kit.knockback > 0) threat.knockback(kit.knockback, guard.getX() - threat.getX(), guard.getZ() - threat.getZ());
             if (kit == GuardKit.DARK_ELF && level.random.nextInt(4) == 0) threat.addEffect(new MobEffectInstance(MobEffects.POISON, 60), guard);
         }
+    }
+
+    /** The champion of a village hits half as hard again. */
+    private static float might(Villager guard) {
+        return guard.getPersistentData().getBoolean(rpg.medievalrpg.stronghold.Foes.CHAMPION_TAG) ? 1.5F : 1;
     }
 
     /** Aims {@code shot} at the body of {@code target}, a little over it for the fall. */
@@ -282,7 +287,7 @@ public final class NpcGuards {
         }
         // A village whose barracks found no room, or no guard, posts them at its door or in the square.
         for (var village : Settlements.get(level).all()) {
-            if (village.capital() || guarded.contains(village.center) || !inhabited.contains(village.center)) continue;
+            if (village.great() || guarded.contains(village.center) || !inhabited.contains(village.center) || Conquest.fallen(level, village.center)) continue;
             var work = village.landmarks().stream().filter(landmark -> landmark.role().equals("barracks")).findFirst()
                     .map(landmark -> landmark.pos()).orElse(village.center);
             posts.putIfAbsent(work, new Garrison(village.center, work, null, village.race));
@@ -290,7 +295,7 @@ public final class NpcGuards {
         long now = level.getGameTime();
         posts.forEach((work, garrison) -> {
             var village = Settlements.get(level).at(garrison.village).orElse(null);
-            if (village == null || village.sentry(work) || !level.isPositionEntityTicking(work)) return;
+            if (village == null || village.sentry(work) || Conquest.fallen(level, village.center) || !level.isPositionEntityTicking(work)) return;
             int missing = GuardKit.of(garrison.race).garrison - holders.getOrDefault(work, 0);
             Long next = population.recruits.get(work.asLong());
             if (missing <= 0) {

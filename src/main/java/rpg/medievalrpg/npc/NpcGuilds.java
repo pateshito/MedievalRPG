@@ -213,7 +213,7 @@ public final class NpcGuilds {
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         return resident != null && resident.alive && resident.adult() && MASTER_ROLE.equals(resident.role)
                 && rpg.medievalrpg.village.Settlements.get(level).at(resident.village)
-                .filter(rpg.medievalrpg.village.Settlement::capital).isPresent();
+                .filter(rpg.medievalrpg.village.Settlement::great).isPresent();
     }
 
     // ---- what the themed guilds give their members
@@ -396,7 +396,8 @@ public final class NpcGuilds {
             guild.treasury -= copper;
             Data.get(level.getServer()).setDirty();
         }
-        var errand = new NpcErrands.Errand(UUID.randomUUID(), contract.id(), contract.type(), target, count, copper,
+        var errand = new NpcErrands.Errand(UUID.randomUUID(), contract.id(), contract.type(), rpg.medievalrpg.stronghold.Foes.facing(target,
+                rpg.medievalrpg.village.Settlements.get(level).at(village).map(found -> found.side()).orElse(rpg.medievalrpg.player.character.Side.GOOD)), count, copper,
                 contract.xp(), 0, contract.timeLimitMinutes() * 1_200, master.id, NpcErrands.fullName(master), village,
                 errands.clock, errands.clock + settings.contractOfferTicks(), funded);
         errand.targetName = targetName;
@@ -430,6 +431,18 @@ public final class NpcGuilds {
             }
         }
         return posted;
+    }
+
+    /** Strikes {@code player} off the guilds of every village of {@code side}. */
+    public static void expel(ServerPlayer player, rpg.medievalrpg.player.character.Side side) {
+        var data = Data.get(player.server);
+        var villages = rpg.medievalrpg.village.Settlements.get(player.server.overworld());
+        var all = new ArrayList<Map<Long, Guild>>(data.themed.values());
+        all.add(data.guilds);
+        for (var guilds : all) guilds.forEach((village, guild) -> {
+            if (villages.at(BlockPos.of(village)).map(found -> found.side()).orElse(rpg.medievalrpg.player.character.Side.GOOD) == side) guild.members.remove(player.getUUID());
+        });
+        data.setDirty();
     }
 
     /**

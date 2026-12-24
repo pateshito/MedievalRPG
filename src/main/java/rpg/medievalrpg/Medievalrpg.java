@@ -50,6 +50,7 @@ public final class Medievalrpg {
     private static rpg.medievalrpg.player.skill.ClassQuests quests;
     private static rpg.medievalrpg.king.RoyalQuests royal;
     private static rpg.medievalrpg.king.King king;
+    private static MedievalVillagers villagers;
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public Medievalrpg(IEventBus modBus, ModContainer container) {
@@ -86,12 +87,14 @@ public final class Medievalrpg {
         rpg.medievalrpg.npc.NpcNames.setOverride(configDirectory.resolve("villager_names.json"));
         rpg.medievalrpg.village.VillageNames.setOverride(configDirectory.resolve("village_names.json"));
         var villagers = new MedievalVillagers(catalog, skinSettings);
+        Medievalrpg.villagers = villagers;
         ModItems.register(modBus, villagers);
         rpg.medievalrpg.stronghold.Strongholds.register(modBus);
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
         rpg.medievalrpg.rune.RuneItems.register(modBus);
+        rpg.medievalrpg.special.Specials.register(modBus);
         rpg.medievalrpg.king.RegaliaItems.register(modBus);
         rpg.medievalrpg.registry.ModCreativeTab.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
@@ -105,6 +108,7 @@ public final class Medievalrpg {
         modBus.addListener(TradePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.BreedPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
         modBus.addListener(FamilySnapshot::register);
@@ -150,6 +154,9 @@ public final class Medievalrpg {
         gameBus.addListener(arrival::onPlayerTick);
         gameBus.addListener(arrival::onLogout);
         gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> rpg.medievalrpg.stronghold.StrongholdStructure.forget());
+        var dark = new rpg.medievalrpg.village.DarkCapital(villagers);
+        gameBus.addListener(dark::onTick);
+        gameBus.addListener(dark::onStopping);
         king = new rpg.medievalrpg.king.King(villagers);
         gameBus.addListener(king::onServerTick);
         gameBus.addListener(king::onJoin);
@@ -168,6 +175,14 @@ public final class Medievalrpg {
         gameBus.addListener(onboarding::onTick);
         gameBus.addListener(onboarding::onStopping);
         gameBus.addListener(EventPriority.LOWEST, settlement::protectPlaza);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Siege::onJoin);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Conquest::onJoin);
+        gameBus.addListener(rpg.medievalrpg.npc.Siege::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Conquest::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Siege::onStopped);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Siege::onDeath);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Conquest::onDeath);
+        gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.character.Betrayal::onDeath);
         gameBus.addListener(villagers::onJoin);
         gameBus.addListener(villagers::onCure);
         gameBus.addListener(villagers::onConversion);
@@ -200,6 +215,15 @@ public final class Medievalrpg {
         var attributeEffects = new rpg.medievalrpg.player.progression.AttributeEffects(progression);
         gameBus.addListener(attributeEffects::onIncomingDamage);
         gameBus.addListener(attributeEffects::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onVisibility);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onDamaged);
+        gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onLogout);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onJoin);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onTarget);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.character.BreedGifts::onDrops);
         gameBus.addListener(vitals::onPlayerTick);
         gameBus.addListener(skills::onPlayerTick);
         gameBus.addListener(skills::onIncomingDamage);
@@ -260,6 +284,10 @@ public final class Medievalrpg {
     }
     public static TrainingService training() {
         return training;
+    }
+
+    public static MedievalVillagers villagers() {
+        return villagers;
     }
 
     public static ProgressionService progression() {

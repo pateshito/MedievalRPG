@@ -1,6 +1,15 @@
 {
   "values": [
     "medievalrpg:scrap_leggings",
-    "medievalrpg:hunter_leggings"
+    "medievalrpg:hunter_leggings",
+    "medievalrpg:warlord_leggings",
+    "medievalrpg:bomb_king_leggings",
+    "medievalrpg:night_matron_leggings",
+    "medievalrpg:mountain_eater_leggings",
+    "medievalrpg:lich_leggings",
+    "medievalrpg:plague_king_leggings",
+    "medievalrpg:tide_lord_leggings",
+    "medievalrpg:archdemon_leggings",
+    "medievalrpg:dark_king_leggings"
   ]
 }

@@ -110,8 +110,15 @@ public final class NpcLaw {
         return (int) Math.max(0, record.points() - faded);
     }
 
+    /** Whether the village fights for the other side: there is no law between them, only war. */
+    public static boolean war(ServerLevel level, BlockPos village, ServerPlayer player) {
+        return rpg.medievalrpg.village.Settlements.get(level).at(village).filter(found -> found.side() != rpg.medievalrpg.player.character.Sides.of(player)).isPresent()
+                || Siege.attacks(village, player);
+    }
+
     public static boolean wanted(ServerLevel level, BlockPos village, ServerPlayer player) {
-        return !player.isCreative() && !player.isSpectator() && notoriety(level, village, player.getUUID()) >= WANTED;
+        if (player.isCreative() || player.isSpectator()) return false;
+        return war(level, village, player) || notoriety(level, village, player.getUUID()) >= WANTED;
     }
 
     public static boolean guard(net.minecraft.world.entity.npc.Villager villager) {
@@ -120,7 +127,7 @@ public final class NpcLaw {
 
     /** Adds a crime to the player's record in {@code village}, tells the player and calls the guards if wanted. */
     public static void crime(ServerLevel level, ServerPlayer player, BlockPos village, int points, String kind) {
-        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null) return;
+        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null || war(level, village, player)) return;
         var data = Data.get(level);
         int next = Math.min(MAX, notoriety(level, village, player.getUUID()) + points);
         data.villages.computeIfAbsent(village.asLong(), key -> new HashMap<>())
@@ -194,6 +201,7 @@ public final class NpcLaw {
         // The capital reaches farther than any village.
         var village = rpg.medievalrpg.village.Settlements.get(level).containing(event.getPos()).map(settlement -> settlement.center)
                 .orElseGet(() -> NpcGuilds.villageNear(level, event.getPos(), VILLAGE_RADIUS));
-        if (village != null) crime(level, player, village, VANDALISM, "vandalism");
+        // What the Legion left in a village it took is not of the village.
+        if (village != null && !Conquest.planted(level, village, event.getPos(), event.getState())) crime(level, player, village, VANDALISM, "vandalism");
     }
 }

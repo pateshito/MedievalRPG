@@ -41,7 +41,10 @@ final class StrongholdPlans {
 
     static Blueprint draw(Key key) {
         if (key.plan().equals(FORTRESS)) return FortressPlan.draw(key.seed());
-        for (var faction : Faction.values()) if (faction.getSerializedName().equals(key.plan())) return FortPlans.draw(faction, key.seed());
+        for (var faction : Faction.values()) {
+            if (faction.getSerializedName().equals(key.plan())) return FortPlans.draw(faction, key.seed());
+            if (key.plan().equals(faction.getSerializedName() + BastionPlan.SUFFIX)) return BastionPlan.draw(faction, key.seed());
+        }
         throw new IllegalArgumentException("Unknown stronghold " + key.plan());
     }
 }

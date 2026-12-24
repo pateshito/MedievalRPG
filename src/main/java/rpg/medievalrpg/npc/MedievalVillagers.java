@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
+import rpg.medievalrpg.player.character.Breed;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -130,9 +131,20 @@ public final class MedievalVillagers {
         return king;
     }
 
-    /** Someone to be king: a man of any race, in the middle of his life. */
-    public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random) {
-        var races = catalog.races().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList();
+    /** Somebody who comes to defend a village of {@code race}, not yet in the world. */
+    Villager createDefender(ServerLevel level, ResourceLocation race) {
+        var one = EntityType.VILLAGER.create(level);
+        if (one == null) return null;
+        var random = level.getRandom();
+        boolean female = random.nextBoolean();
+        configure(one, new NpcIdentity(NpcNames.firstName(female, random, java.util.Set.of()), race, PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female,
+                20 + random.nextInt(15), skins.pick(female, false, random)));
+        return one;
+    }
+
+    /** Someone to be king of {@code side}: a man of any race that fights for it, in the middle of his life. */
+    public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random, rpg.medievalrpg.player.character.Side side) {
+        var races = catalog.races().entrySet().stream().filter(entry -> entry.getValue().allegiance().allows(side)).sorted(java.util.Map.Entry.comparingByKey()).toList();
         var race = races.get(random.nextInt(races.size()));
         return new NpcIdentity(NpcNames.firstName(false, random, java.util.Set.of()), race.getKey(),
                 PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), false, Math.max(30, race.getValue().lifeExpectancy() / 2),
@@ -146,9 +158,12 @@ public final class MedievalVillagers {
         if (child == null) return false;
         var random = level.getRandom();
         boolean female = random.nextBoolean();
-        var race = random.nextBoolean() ? mother.identity.race() : father.identity.race();
+        // The race of one of them and, among the beastfolk, the species of one who is of that race.
+        var heir = random.nextBoolean() ? mother : father;
+        var race = heir.identity.race();
         var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)), race,
-                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random));
+                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random),
+                race.equals(Breed.RACE) ? java.util.Optional.of(heir.identity.breed(heir.id)) : java.util.Optional.empty());
         configure(child, identity);
         for (var position : BlockPos.withinManhattan(bed, 2, 1, 2)) {
             if (!level.hasChunkAt(position) || !level.getBlockState(position).isAir()
@@ -177,7 +192,7 @@ public final class MedievalVillagers {
         if (old != null && old.years() < 18 && identity.years() >= 18) {
             villager.setAge(0);
             var grown = new NpcIdentity(identity.name(), identity.race(), identity.trait(), identity.female(),
-                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()));
+                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known());
             configure(villager, grown);
             return grown;
         } else {
@@ -266,6 +281,12 @@ public final class MedievalVillagers {
     }
 
     public void onTalk(PlayerInteractEvent.EntityInteract event) {
+        if (event.getHand() == InteractionHand.MAIN_HAND && event.getEntity() instanceof ServerPlayer server && event.getTarget() instanceof rpg.medievalrpg.stronghold.Renegade soldier
+                && rpg.medievalrpg.stronghold.Audience.talk(server, soldier)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (event.getHand() != InteractionHand.MAIN_HAND || !(event.getEntity() instanceof ServerPlayer player)
                 || !(clicked(event.getTarget()) instanceof AbstractVillager target)) {
             return;
@@ -273,6 +294,15 @@ public final class MedievalVillagers {
         if (target instanceof Villager villager && rpg.medievalrpg.king.King.is(villager)) {
             // Whatever is in the hand: nobody names, feeds or trades with the king.
             rpg.medievalrpg.king.RoyalQuests.open(player, villager);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (target instanceof Villager villager && !player.isCreative() && rpg.medievalrpg.player.character.Sides.enemies(player, villager)) {
+            // There is a war between them: neither trade nor talk.
+            boolean guard = NpcLaw.guard(villager);
+            player.displayClientMessage(Component.translatable("siege.medievalrpg.enemy." + (guard ? "guard" : rpg.medievalrpg.player.character.Sides.evil(player) ? "good" : "evil"),
+                    villager.getDisplayName()).withStyle(net.minecraft.ChatFormatting.RED), true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;

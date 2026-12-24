@@ -1,0 +1,48 @@
+{
+  "parent": "medievalrpg:kill_captain",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "medievalrpg:orc_bastion",
+                  "medievalrpg:goblin_bastion",
+                  "medievalrpg:dark_elf_bastion",
+                  "medievalrpg:troll_bastion",
+                  "medievalrpg:undead_bastion",
+                  "medievalrpg:ratman_bastion",
+                  "medievalrpg:lizardman_bastion",
+                  "medievalrpg:demon_bastion"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:iron_bars"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_bastion.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_bastion.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

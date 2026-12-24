@@ -4,12 +4,14 @@
       "standing_scale": 1,
       "life_expectancy": 85,
       "spawn_weight": 40,
+      "side": "neutral",
       "attribute_multipliers": {}
     },
     "medievalrpg:elf": {
       "standing_scale": 1.0556,
       "life_expectancy": 250,
       "spawn_weight": 15,
+      "side": "good",
       "attribute_multipliers": {
         "strength": 0.9,
         "dexterity": 1.2,
@@ -24,6 +26,7 @@
       "standing_scale": 0.9167,
       "life_expectancy": 230,
       "spawn_weight": 10,
+      "side": "neutral",
       "attribute_multipliers": {
         "dexterity": 1.15,
         "agility": 1.25,
@@ -35,6 +38,7 @@
       "height_step": 0.075,
       "life_expectancy": 170,
       "spawn_weight": 15,
+      "side": "good",
       "attribute_multipliers": {
         "strength": 1.2,
         "vitality": 1.3,
@@ -55,6 +59,7 @@
       "standing_scale": 1.25,
       "life_expectancy": 70,
       "spawn_weight": 10,
+      "side": "neutral",
       "attribute_multipliers": {
         "strength": 1.3,
         "vitality": 1.2,
@@ -68,6 +73,7 @@
       "standing_scale": 1.1389,
       "life_expectancy": 90,
       "spawn_weight": 10,
+      "side": "neutral",
       "attribute_multipliers": {
         "dexterity": 1.15,
         "agility": 1.25
@@ -77,6 +83,7 @@
       "standing_scale": 0.54,
       "life_expectancy": 60,
       "spawn_weight": 10,
+      "side": "neutral",
       "attribute_multipliers": {
         "strength": 0.8,
         "dexterity": 1.25,
@@ -95,6 +102,7 @@
       "standing_scale": 1.6,
       "life_expectancy": 300,
       "spawn_weight": 5,
+      "side": "neutral",
       "attribute_multipliers": {
         "strength": 1.4,
         "dexterity": 0.8,
@@ -114,6 +122,7 @@
       "life_expectancy": 200,
       "spawn_weight": 8,
       "starting_health": 12,
+      "side": "good",
       "attribute_multipliers": {
         "strength": 0.5,
         "dexterity": 1.2,
@@ -125,6 +134,93 @@
       "profession_xp_multipliers": {
         "medievalrpg:smithing": 1.4,
         "medievalrpg:mining": 1.15
+      }
+    },
+    "medievalrpg:undead": {
+      "standing_scale": 1,
+      "life_expectancy": 900,
+      "spawn_weight": 0,
+      "side": "evil",
+      "attribute_multipliers": {
+        "vitality": 1.2,
+        "wisdom": 1.15,
+        "resistance": 1.15,
+        "agility": 0.85,
+        "charisma": 0.75
+      },
+      "mastery_xp_multipliers": {
+        "medievalrpg:swords": 1.15
+      }
+    },
+    "medievalrpg:ratman": {
+      "standing_scale": 0.8,
+      "life_expectancy": 45,
+      "spawn_weight": 0,
+      "side": "evil",
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "dexterity": 1.2,
+        "vitality": 0.9,
+        "agility": 1.3,
+        "intelligence": 1.05,
+        "charisma": 0.8
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:mining": 1.25,
+        "medievalrpg:trading": 1.15
+      }
+    },
+    "medievalrpg:lizardman": {
+      "standing_scale": 1.18,
+      "life_expectancy": 95,
+      "spawn_weight": 0,
+      "side": "evil",
+      "attribute_multipliers": {
+        "strength": 1.15,
+        "vitality": 1.15,
+        "resistance": 1.2,
+        "intelligence": 0.9,
+        "charisma": 0.85
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:hunting": 1.25
+      }
+    },
+    "medievalrpg:demon": {
+      "standing_scale": 1.2,
+      "life_expectancy": 500,
+      "spawn_weight": 0,
+      "side": "evil",
+      "attribute_multipliers": {
+        "strength": 1.15,
+        "intelligence": 1.2,
+        "vitality": 1.1,
+        "wisdom": 0.9,
+        "charisma": 0.8
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:smithing": 1.2
+      }
+    },
+    "medievalrpg:troll": {
+      "standing_scale": 1.45,
+      "life_expectancy": 130,
+      "spawn_weight": 0,
+      "side": "evil",
+      "attribute_multipliers": {
+        "strength": 1.35,
+        "vitality": 1.4,
+        "resistance": 1.15,
+        "dexterity": 0.8,
+        "agility": 0.8,
+        "intelligence": 0.8,
+        "charisma": 0.75
+      },
+      "profession_xp_multipliers": {
+        "medievalrpg:woodcutting": 1.2
+      },
+      "mastery_xp_multipliers": {
+        "medievalrpg:axes": 1.15
       }
     }
   },
@@ -138,9 +234,7 @@
         "agility": 0.9,
         "resistance": 1.4
       },
-      "skills": [
-        "medievalrpg:power_strike"
-      ]
+      "skills": ["medievalrpg:power_strike"]
     },
     "medievalrpg:knight": {
       "attribute_multipliers": {
@@ -149,9 +243,7 @@
         "resistance": 1.4,
         "agility": 0.9
       },
-      "skills": [
-        "medievalrpg:iron_guard"
-      ]
+      "skills": ["medievalrpg:iron_guard"]
     },
     "medievalrpg:archer": {
       "attribute_multipliers": {
@@ -160,9 +252,7 @@
         "agility": 1.3,
         "luck": 1.1
       },
-      "skills": [
-        "medievalrpg:steady_aim"
-      ]
+      "skills": ["medievalrpg:steady_aim"]
     },
     "medievalrpg:ranger": {
       "attribute_multipliers": {
@@ -170,9 +260,7 @@
         "agility": 1.25,
         "wisdom": 1.1
       },
-      "skills": [
-        "medievalrpg:trailcraft"
-      ]
+      "skills": ["medievalrpg:trailcraft"]
     },
     "medievalrpg:assassin": {
       "attribute_multipliers": {
@@ -185,9 +273,7 @@
         "charisma": 0.9,
         "luck": 1.2
       },
-      "skills": [
-        "medievalrpg:shadow_step"
-      ]
+      "skills": ["medievalrpg:shadow_step"]
     },
     "medievalrpg:mage": {
       "attribute_multipliers": {
@@ -198,9 +284,7 @@
         "wisdom": 1.4,
         "resistance": 0.8
       },
-      "skills": [
-        "medievalrpg:arcane_bolt"
-      ]
+      "skills": ["medievalrpg:arcane_bolt"]
     },
     "medievalrpg:sorcerer": {
       "attribute_multipliers": {
@@ -209,9 +293,7 @@
         "wisdom": 1.2,
         "luck": 1.1
       },
-      "skills": [
-        "medievalrpg:wild_magic"
-      ]
+      "skills": ["medievalrpg:wild_magic"]
     },
     "medievalrpg:paladin": {
       "attribute_multipliers": {
@@ -220,9 +302,7 @@
         "resistance": 1.2,
         "wisdom": 1.2
       },
-      "skills": [
-        "medievalrpg:beacon_of_light"
-      ]
+      "skills": ["medievalrpg:beacon_of_light"]
     },
     "medievalrpg:cleric": {
       "attribute_multipliers": {
@@ -231,9 +311,7 @@
         "wisdom": 1.5,
         "charisma": 1.15
       },
-      "skills": [
-        "medievalrpg:mending_prayer"
-      ]
+      "skills": ["medievalrpg:mending_prayer"]
     },
     "medievalrpg:druid": {
       "attribute_multipliers": {
@@ -241,9 +319,7 @@
         "intelligence": 1.2,
         "agility": 1.1
       },
-      "skills": [
-        "medievalrpg:roots_grasp"
-      ]
+      "skills": ["medievalrpg:roots_grasp"]
     },
     "medievalrpg:engineer": {
       "attribute_multipliers": {
@@ -252,10 +328,99 @@
         "vitality": 0.9,
         "intelligence": 1.4
       },
-      "skills": [
-        "medievalrpg:quick_fix"
-      ],
-      "only_race": "medievalrpg:gnome"
+      "skills": ["medievalrpg:quick_fix"],
+      "only_races": ["medievalrpg:gnome"],
+      "sole": true
+    },
+    "medievalrpg:necromancer": {
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "vitality": 0.9,
+        "intelligence": 1.45,
+        "wisdom": 1.3
+      },
+      "skills": ["medievalrpg:raise_dead"],
+      "only_races": ["medievalrpg:undead", "medievalrpg:demon", "medievalrpg:dark_elf"]
+    },
+    "medievalrpg:plague_alchemist": {
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "dexterity": 1.4,
+        "intelligence": 1.15,
+        "agility": 1.1,
+        "luck": 1.2
+      },
+      "skills": ["medievalrpg:plague_flask"],
+      "only_races": ["medievalrpg:ratman", "medievalrpg:goblin"]
+    },
+    "medievalrpg:beast_master": {
+      "attribute_multipliers": {
+        "dexterity": 1.2,
+        "vitality": 1.1,
+        "wisdom": 1.25,
+        "agility": 1.2,
+        "charisma": 1.15,
+        "intelligence": 0.85
+      },
+      "skills": ["medievalrpg:call_beast"],
+      "only_races": ["medievalrpg:beastfolk", "medievalrpg:lizardman"]
+    },
+    "medievalrpg:colossus": {
+      "attribute_multipliers": {
+        "strength": 1.4,
+        "vitality": 1.3,
+        "resistance": 1.35,
+        "intelligence": 0.8,
+        "agility": 0.85
+      },
+      "skills": ["medievalrpg:hurl_rock"],
+      "only_races": ["medievalrpg:giant", "medievalrpg:troll"]
+    },
+    "medievalrpg:rune_guardian": {
+      "attribute_multipliers": {
+        "strength": 1.05,
+        "vitality": 1.2,
+        "wisdom": 1.35,
+        "resistance": 1.3,
+        "agility": 0.9
+      },
+      "skills": ["medievalrpg:fire_rune"],
+      "only_races": ["medievalrpg:dwarf"]
+    },
+    "medievalrpg:moon_dancer": {
+      "attribute_multipliers": {
+        "strength": 1.05,
+        "dexterity": 1.4,
+        "vitality": 0.95,
+        "agility": 1.4,
+        "charisma": 1.1,
+        "resistance": 0.9
+      },
+      "skills": ["medievalrpg:twin_cuts"],
+      "only_races": ["medievalrpg:elf", "medievalrpg:dark_elf"]
+    },
+    "medievalrpg:totem_shaman": {
+      "attribute_multipliers": {
+        "strength": 1.1,
+        "vitality": 1.2,
+        "wisdom": 1.4,
+        "intelligence": 1.05,
+        "agility": 0.95
+      },
+      "skills": ["medievalrpg:healing_totem"],
+      "only_races": ["medievalrpg:orc"]
+    },
+    "medievalrpg:monster_hunter": {
+      "attribute_multipliers": {
+        "strength": 1.15,
+        "dexterity": 1.3,
+        "vitality": 1.05,
+        "wisdom": 1.1,
+        "agility": 1.1,
+        "luck": 1.1
+      },
+      "skills": ["medievalrpg:mark_prey"],
+      "only_races": ["medievalrpg:human"]
     }
   },
   "skills": {
@@ -300,6 +465,38 @@
       "unlock_level": 2
     },
     "medievalrpg:quick_fix": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:raise_dead": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:plague_flask": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:call_beast": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:hurl_rock": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:fire_rune": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:twin_cuts": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:healing_totem": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:mark_prey": {
       "kind": "active",
       "unlock_level": 2
     }

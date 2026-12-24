@@ -34,7 +34,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class NpcLife {
-    static final String VILLAGE = "medievalrpg:starter_village";
+    public static final String VILLAGE = "medievalrpg:starter_village";
     static final String ROLE = "medievalrpg:village_role";
     static final String ASSIGNMENT = "medievalrpg:village_assignment";
     static final String WORK_AREA = "medievalrpg:work_area";
@@ -66,7 +66,7 @@ public final class NpcLife {
 
     public void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Villager villager)
-                || !villager.getPersistentData().contains(VILLAGE)
+                || !villager.getPersistentData().contains(VILLAGE) || Siege.defender(villager)
                 || MedievalVillagers.identity(villager).isEmpty()) {
             return;
         }
@@ -250,7 +250,7 @@ public final class NpcLife {
         int age = (int) Math.min(1000, old.years() + years);
         resident.nextBirthday += years * year();
         if (age != old.years()) {
-            resident.identity = new NpcIdentity(old.name(), old.race(), old.trait(), old.female(), age, old.skinUrl());
+            resident.identity = new NpcIdentity(old.name(), old.race(), old.trait(), old.female(), age, old.skinUrl(), old.known());
         }
         var race = catalog.races().get(old.race());
         if (NpcLifeSettings.NATURAL_DEATH.get() && race != null
@@ -319,7 +319,7 @@ public final class NpcLife {
             if (level.getGameTime() % 1_200 == 0) NpcWork.lodgeWorkers(level, population);
             NpcGuards.recruit(level, population, this::spawnGuard);
             for (var post : NpcRoles.missingInstructors(population)) {
-                spawnInstructor(level, post);
+                if (!Conquest.fallen(level, post.village())) spawnInstructor(level, post);
             }
         }
         if (level.getGameTime() % 100 == 0) NpcDaily.maybeLunch(level, population);

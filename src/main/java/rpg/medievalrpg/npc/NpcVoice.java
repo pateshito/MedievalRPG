@@ -46,7 +46,8 @@ public enum NpcVoice {
 
     /** Races with their own syllable samples, made by tools/villager_voice.py. */
     public static final java.util.Set<String> RACES =
-            java.util.Set.of("human", "elf", "dark_elf", "dwarf", "orc", "beastfolk", "goblin", "giant", "gnome");
+            java.util.Set.of("human", "elf", "dark_elf", "dwarf", "orc", "beastfolk", "goblin", "giant", "gnome",
+                    "undead", "ratman", "lizardman", "demon", "troll");
 
     public static boolean knownRace(String race) {
         return RACES.contains(race);
@@ -55,11 +56,11 @@ public enum NpcVoice {
     /** How fast each race talks, against a human: giants slowly, goblins in a rush. */
     public static float raceSpeed(String race) {
         return switch (race) {
-            case "giant" -> 0.78F;
-            case "orc" -> 0.88F;
+            case "giant", "troll" -> 0.78F;
+            case "orc", "undead" -> 0.88F;
             case "dark_elf" -> 0.9F;
-            case "elf", "beastfolk" -> 0.95F;
-            case "goblin" -> 1.25F;
+            case "elf", "beastfolk", "demon", "lizardman" -> 0.95F;
+            case "goblin", "ratman" -> 1.25F;
             case "gnome" -> 1.18F;
             default -> 1F;
         };

@@ -38,6 +38,22 @@ Si tu perfil aún no tiene personaje, el menú se abre durante la conexión y el
 
 El servidor aplica la escala racial y los multiplicadores de raza y clase al confirmar. La actualización del protocolo requiere el mismo build en el cliente y el servidor.
 
+### Clases especiales
+
+Además de las diez clases de todos, cada raza tiene al menos una que casi nadie más puede elegir. Llevan una estrella en la lista:
+
+| Clase | Razas | Lo que solo hace ella |
+|---|---|---|
+| Nigromante | No muertos, demonios, elfos oscuros | Levanta a los enemigos caídos |
+| Alquimista de la peste | Hombres rata, goblins | Frascos, bombas y una peste que se contagia |
+| Señor de las bestias | Bestiales, hombres lagarto | Un animal salvaje de compañero, que crece |
+| Coloso | Gigantes, trols | Lanza rocas y enemigos |
+| Guardián rúnico | Enanos | Runas en el suelo |
+| Danzante lunar | Elfos, elfos oscuros | Un arma en cada mano y golpes encadenados |
+| Chamán de tótems | Orcos | Tótems que curan o atacan |
+| Cazador de monstruos | Humanos | Presas marcadas, trampas y aceites |
+| Ingeniero | Gnomos (la única que tienen) | El robot de vapor |
+
 ## Manual del aventurero
 
 Al empezar recibes el **Manual del aventurero**. Ábrelo con clic derecho: explica tu raza y tu clase, los sistemas del mod con tus propias teclas y una lista de primeros pasos que se marca sola. Si lo pierdes, fabrica otro con 2 de papel y un palo.
@@ -61,6 +77,16 @@ La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CO
 ## El rey de la capital
 
 En lo alto de la Torre de la capital vive el rey. Para subir, pide el salvoconducto al maestro del gremio de la capital: necesitas rango B en cualquier gremio y no ser buscado allí. Desde el nivel 30 puedes aceptar su duelo; si lo superas te dará misiones con grandes recompensas, y cuando confíe del todo en ti, la que enseña la **habilidad definitiva** de tu clase, que se usa con **V**.
+
+## La Corona y la Legión
+
+Al crear el personaje eliges entre los Reinos de la Corona, los Pueblos Divididos y la Legión Sombría. Los divididos deciden por qué bando luchan. La Corona es el juego de siempre; con la Legión empiezas en la **Capital Malvada**, sirves al **Rey Oscuro** de su torre central y las aldeas son tus enemigas.
+
+- **Asedio:** fabrica un estandarte de guerra (un estandarte negro, dos lingotes de oro, una espada de hierro y dos huesos) y clávalo cerca de la plaza de una aldea. Tras tres oleadas y un campeón, la aldea cae y se recupera a los 5 días. La capital no cae así: hay que matar a su rey.
+- **Liberación:** alguien de la Corona puede matar al capitán que ocupa la aldea para que los vecinos vuelvan al momento.
+- **Traición:** usa la Carta del Rey Oscuro (la sueltan a veces los capitanes) y toma una aldea, o el Indulto real (lo sueltan a veces los campeones) y mata al jefe de un bastión.
+
+Para probarlo, `/rpg settlements fall` y `/rpg settlements recover` hacen caer o recuperan la aldea en la que estás.
 
 ## Habilidades de clase
 

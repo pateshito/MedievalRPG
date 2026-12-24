@@ -25,6 +25,8 @@ import rpg.medievalrpg.player.character.RacialScale;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.village.Capital;
+import rpg.medievalrpg.player.character.Side;
+import rpg.medievalrpg.village.DarkCapital;
 import rpg.medievalrpg.village.RandomStart;
 import rpg.medievalrpg.village.StartPlace;
 import rpg.medievalrpg.village.StarterSettlement;
@@ -45,7 +47,7 @@ public final class CharacterOnboarding {
     private static final Map<java.util.UUID, StartPlace> WITHOUT_START = new HashMap<>();
 
     /** A confirmed character waiting for the place where it starts; {@code random} is null unless it is a random one. */
-    private record Awaiting(IPayloadContext context, ResourceLocation race, StartPlace start, RandomStart random) {}
+    private record Awaiting(IPayloadContext context, ResourceLocation race, Side side, StartPlace start, RandomStart random) {}
     private final CharacterCatalog catalog;
     private final ProgressionService progression;
 
@@ -139,21 +141,23 @@ public final class CharacterOnboarding {
                 return;
             }
             if (!catalog.allows(packet.race(), packet.archetype())
+                    || !catalog.allows(packet.race(), packet.side()) || !packet.start().open(packet.side())
                     || !packet.appearance().valid()) {
                 context.reply(Prompt.INSTANCE);
                 return;
             }
             SESSIONS.put(context.connection(), new Session(this,
-                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance()), packet.start(), null));
+                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance(), packet.side()), packet.start(), null));
         }
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
             // Only what this character needs is built: its village if it starts there, or the capital.
             if (packet.start() == StartPlace.RACE_VILLAGE) StarterSettlement.requestStarter(server.overworld(), packet.race());
+            else if (packet.start() == StartPlace.CAPITAL && packet.side() == Side.EVIL) DarkCapital.want();
             else if (packet.start() == StartPlace.CAPITAL) Capital.want();
         }
         var random = packet.start() == StartPlace.RANDOM ? new RandomStart(catalog.races().get(packet.race()).scale(packet.appearance().height())) : null;
-        awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race(), packet.start(), random));
+        awaitingSettlement.put(context.connection(), new Awaiting(context, packet.race(), packet.side(), packet.start(), random));
     }
 
     public void onTick(ServerTickEvent.Post event) {
@@ -164,7 +168,7 @@ public final class CharacterOnboarding {
             var waiting = entry.getValue();
             boolean ready = switch (waiting.start()) {
                 case RACE_VILLAGE -> !StarterSettlement.preparing(level, waiting.race());
-                case CAPITAL -> !Capital.pending(level);
+                case CAPITAL -> waiting.side() == Side.EVIL ? !DarkCapital.pending(level) : !Capital.pending(level);
                 case RANDOM -> waiting.random().advance(level);
             };
             if (!ready) return false;
@@ -186,7 +190,8 @@ public final class CharacterOnboarding {
         synchronized (WITHOUT_START) {
             missing = WITHOUT_START.remove(player.getUUID());
         }
-        if (missing != null) player.sendSystemMessage(Component.translatable("creation.medievalrpg.unavailable." + missing.key()));
+        if (missing != null) player.sendSystemMessage(Component.translatable("creation.medievalrpg.unavailable." + missing.key()
+                + (missing == StartPlace.CAPITAL && rpg.medievalrpg.player.character.Sides.evil(player) ? ".evil" : "")));
     }
 
     public void onStopping(ServerStoppingEvent event) {
@@ -211,7 +216,7 @@ public final class CharacterOnboarding {
         double scale = race.scale(session.identity.appearance().height());
         var start = switch (session.start) {
             case RACE_VILLAGE -> StarterSettlement.spawn(player, session.identity.race(), scale);
-            case CAPITAL -> StarterSettlement.spawnInCapital(player, scale);
+            case CAPITAL -> StarterSettlement.spawnInCapital(player, session.identity.side(), scale);
             case RANDOM -> java.util.Optional.ofNullable(session.place);
         };
         start.ifPresent(pos -> {

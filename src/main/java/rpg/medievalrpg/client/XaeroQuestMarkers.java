@@ -54,7 +54,7 @@ public final class XaeroQuestMarkers {
                     if (quest.destination().isEmpty() || quest.progress() >= 1) continue;
                     var pos = quest.destination().get();
                     var waypoint = new Waypoint(pos.getX(), pos.getY(), pos.getZ(),
-                            I18n.get(ClassQuests.questKey(quest.skill())), "!", WaypointColor.GOLD, WaypointPurpose.DESTINATION);
+                            I18n.get(ClassQuests.questKey(quest.skill(), KingScreen.side())), "!", WaypointColor.GOLD, WaypointPurpose.DESTINATION);
                     waypoint.setVisibility(WaypointVisibilityType.LOCAL);
                     waypoints.add("quest_" + index++, waypoint);
                 }

@@ -13,7 +13,11 @@
                   "medievalrpg:orc_fort",
                   "medievalrpg:goblin_fort",
                   "medievalrpg:dark_elf_fort",
-                  "medievalrpg:troll_fort"
+                  "medievalrpg:troll_fort",
+                  "medievalrpg:undead_fort",
+                  "medievalrpg:ratman_fort",
+                  "medievalrpg:lizardman_fort",
+                  "medievalrpg:demon_fort"
                 ]
               }
             }

@@ -8,6 +8,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 
 import java.io.IOException;
@@ -25,7 +26,7 @@ import java.util.Optional;
  * class ({@link SkillCatalog#ultimate}).
  */
 public record KingCatalog(List<Integer> trustLevels, Quest pass, List<Quest> quests, Quest last) {
-    private static final String RESOURCE = "/data/medievalrpg/king/quests.json";
+    private static final String FOLDER = "/data/medievalrpg/king/";
     public static final int MAX_LEVEL = 5;
     /** The king keeps count of no more trust than this. */
     public static final int MAX_TRUST = 200;
@@ -67,21 +68,26 @@ public record KingCatalog(List<Integer> trustLevels, Quest pass, List<Quest> que
             Quest.CODEC.fieldOf("final").forGetter(KingCatalog::last)
     ).apply(instance, KingCatalog::new)).validate(KingCatalog::validate);
 
-    private static KingCatalog builtIn;
+    private static final java.util.EnumMap<Side, KingCatalog> BUILT_IN = new java.util.EnumMap<>(Side.class);
 
-    public static synchronized KingCatalog get() {
-        if (builtIn == null) builtIn = load();
-        return builtIn;
+    /** The quests of the king of the Crown. */
+    public static KingCatalog get() {
+        return get(Side.GOOD);
     }
 
-    private static KingCatalog load() {
-        var stream = KingCatalog.class.getResourceAsStream(RESOURCE);
-        if (stream == null) throw new IllegalStateException("Missing " + RESOURCE);
+    /** The quests of the king of {@code side}: as many, of the same levels and as well paid. */
+    public static synchronized KingCatalog get(Side side) {
+        return BUILT_IN.computeIfAbsent(side, wanted -> load(FOLDER + (wanted == Side.EVIL ? "dark_quests.json" : "quests.json")));
+    }
+
+    private static KingCatalog load(String path) {
+        var stream = KingCatalog.class.getResourceAsStream(path);
+        if (stream == null) throw new IllegalStateException("Missing " + path);
         try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
             return CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(reader))
-                    .getOrThrow(message -> new IllegalStateException(RESOURCE + ": " + message));
+                    .getOrThrow(message -> new IllegalStateException(path + ": " + message));
         } catch (IOException ex) {
-            throw new IllegalStateException("Cannot read " + RESOURCE, ex);
+            throw new IllegalStateException("Cannot read " + path, ex);
         }
     }
 
@@ -122,7 +128,7 @@ public record KingCatalog(List<Integer> trustLevels, Quest pass, List<Quest> que
     /** The last quest as asked of a class: with the objective of its ultimate skill. */
     public Quest lastFor(ResourceLocation archetype) {
         var objectives = new ArrayList<>(last.objectives);
-        SkillCatalog.get().ultimate(archetype).ifPresent(skill -> objectives.add(skill.quest().objective()));
+        SkillCatalog.get().ultimate(archetype).ifPresent(skill -> objectives.add(rpg.medievalrpg.stronghold.Foes.facing(skill.quest().objective(), this == get(Side.EVIL) ? Side.EVIL : Side.GOOD)));
         return new Quest(last.id, last.level, List.copyOf(objectives), last.xp, last.copper, last.trust, last.items);
     }
 

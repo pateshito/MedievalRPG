@@ -53,10 +53,10 @@ public final class StrongholdPreview {
                     b.bottom, b.top, b.posts.size(), b.chests.size()));
             for (var problem : StrongholdChecks.problems(b)) report.append("  ").append(problem).append('\n');
             System.out.print(report);
-            int scale = plan.equals("fortress") ? 5 : 12;
+            int scale = plan.equals("fortress") ? 5 : plan.endsWith("_bastion") ? 8 : 12;
             write(view(b, scale, false), new File(out, name.replace(':', '-') + ".png"));
             write(view(b, scale, true), new File(out, name.replace(':', '-') + "-cut.png"));
-            write(top(b, plan.equals("fortress") ? 5 : 14), new File(out, name.replace(':', '-') + "-top.png"));
+            write(top(b, plan.equals("fortress") ? 5 : plan.endsWith("_bastion") ? 9 : 14), new File(out, name.replace(':', '-') + "-top.png"));
         });
     }
 

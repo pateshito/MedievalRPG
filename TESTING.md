@@ -676,8 +676,54 @@ No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot,
 
 ## Apariencia y armario
 
-`./gradlew build runGameTestServer` termina con las 209 pruebas correctas. `WardrobeTests` comprueba que ponerse una armadura desbloquea su aspecto y no cambia la ropa, que solo se pueden elegir los desbloqueados de esa parte del cuerpo, que todo sobrevive a la muerte y al guardado y que cada clase y cada armadura tienen diseño. `ArmorLookChecks` dibuja cada diseño en cada raza y sexo y comprueba que no se sale del cuerpo ni del suelo.
+`./gradlew build runGameTestServer` termina con las 211 pruebas correctas. `WardrobeTests` comprueba que ponerse una armadura desbloquea su aspecto y no cambia la ropa, que solo se pueden elegir los desbloqueados de esa parte del cuerpo, que todo sobrevive a la muerte y al guardado y que cada clase y cada armadura tienen diseño. `ArmorLookChecks` dibuja cada diseño en cada raza y sexo y comprueba que no se sale del cuerpo ni del suelo.
 
 `MEDIEVALRPG_DEVTOUR=looks` se vio entero en el cliente: las once clases de hierro por delante y por detrás, siete armaduras en tres clases, doce combinaciones de raza y clase, los botones del menú y el jugador andando con el modelo del mod, con las animaciones de Minecraft y con su skin.
 
 No probado: varios jugadores a la vez, armaduras de otros mods ni una partida seguida.
+
+## La Corona y la Legión
+
+`./gradlew build runGameTestServer` termina con las 222 pruebas correctas. `SiegeTests` recorre un asedio entero, desde el estandarte hasta las ruinas, comprueba bloque a bloque que todo se repone y que los vecinos vuelven, que la aldea resiste si los atacantes se van y que la traición pide su prueba y quita la confianza. `RoyalTests` cubre el duelo del Rey Oscuro, la pelea a muerte con el rey de la Corona y a quién atacan las tropas. `StrongholdTests` revisa con seis semillas las casas, tiendas y camas de la Capital Malvada.
+
+`MEDIEVALRPG_DEVSTRONGHOLDS=court` y `=siege` (cliente, con un personaje de la Legión) fotografían el trono y las tiendas, y un asedio en la aldea humana más cercana. Los demás valores son los planos: `undead`, `ratman_bastion`, `fortress`...
+
+Visto en el cliente: un no muerto que empieza en la Capital Malvada, el Rey Oscuro y sus dos ventanas, el asedio, la ruina y la recuperación de una aldea humana y otra enana, los cuatro fortines nuevos, los ocho bastiones y los ocho jefes.
+
+No probado: ganar un asedio o al Rey Oscuro jugando de verdad, la dificultad, varios jugadores a la vez, ni la traición en el cliente.
+
+## Clases especiales
+
+`SpecialTests` tiene una prueba por clase: los alzados pelean y estallan, la peste salta de un enemigo a otro y no toca a una vaca, la bestia se doma, reparte el daño, crece y vuelve, el coloso agarra y lanza, las runas queman y se rompen, la danzante golpea con las dos manos, los tótems curan y atacan, y el cazador marca, unta y atrapa. `foundationChecks` comprueba que cada clase tenga diez activas, diez pasivas, su definitiva, sus razas y todos los textos.
+
+`MEDIEVALRPG_DEVTOUR=special ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (un minuto y medio) usa en el cliente las habilidades más vistosas de las ocho y fotografía sus páginas de habilidades. Se cierra solo.
+
+`MEDIEVALRPG_DEVTOUR=outfits` viste cada clase especial en cada una de sus razas, por delante, por detrás y con armadura de hierro.
+
+Al medir golpes en una prueba hay que contar con que el 5 % son críticos: `SpecialTests.blow` se queda con el menor de cinco.
+
+`mortarBurstsAndShoulderGunShoots` (robot) falla de vez en cuando: falló en dos de las pasadas completas del 24 de diciembre de 2026 y pasó en las demás, y también 150 repeticiones seguidas ella sola. El mortero no falla: sus dos zombis ya no existen cuando dispara. No se sabe qué los quita; la prueba dice ahora el motivo si vuelve a pasar.
+
+No probado: la fuerza de cada clase en una partida seguida, varios jugadores a la vez ni un combate entre jugadores.
+
+## Revisión en busca de errores
+
+Un agente sin contexto revisó el código de los dos bandos y de las clases especiales: 11 avisos, diez arreglados. El otro (11 textos `*.female` que solo están en español) no es un error: `DialogueScreen.genderKey` usa la forma común si falta.
+
+`./gradlew build runGameTestServer` termina con las 232 pruebas correctas. Nuevas: `aDuelDoesNotOutliveThoseWhoFight` y `defendersComeWhereverTheBannerIs` (con los estandartes de la Legión y el vecino que vuelve de otro mundo). Se ampliaron las de la bestia, la danzante, los tótems y la definitiva.
+
+No probado: la barra del asedio al cambiar de dimensión ni la muerte del Rey Oscuro en pleno duelo de otro jugador; se siguió el código.
+
+## Especies bestiales
+
+`BreedTests` comprueba la ventaja de cada especie y que las demás no la tienen. `BreedVillageTests`, que los niños salen de la especie de uno de sus padres y la conservan de adultos, que las aldeas salen repartidas y que las identidades antiguas se leen. `FoundationChecks` guarda y manda las once.
+
+`MEDIEVALRPG_DEVTOUR=breeds ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (menos de un minuto) fotografía hombres, mujeres y niños de las once especies, y a un jugador de cada una de frente, de espaldas y con armadura de hierro. `MEDIEVALRPG_DEVBREED=<0-10>`, junto a `MEDIEVALRPG_DEVSHOTS=beastfolk`, abre la creación del personaje con esa especie.
+
+`art/blockbench/previews/beastfolk_breeds.png` reúne todas las especies y los dibujos de las ranas.
+
+`dancersCountTheirSteps` fallaba a veces porque contaba también las quemaduras del sol en su zombi. Ahora solo cuenta los golpes del jugador.
+
+Las ventajas se rehicieron porque apenas se notaban. `blowsLeaveTheirMark`, `creepersLeaveCatsAlone`, `raccoonsFindMore`, `frogsCatchWithTheirTongue` y `rabbitsLeapAndKick` cubren las nuevas. `MEDIEVALRPG_DEVTOUR=tongue` fotografía la lengua en primera persona. `MEDIEVALRPG_DEVTOUR=leap` hace dar el brinco al conejo y escribe en el registro cuánto avanza (8 bloques desde parado) y a dónde va el enemigo pateado (unos 7 bloques). `./gradlew build runGameTestServer`: 243 pruebas correctas.
+
+No probado: las ventajas en una partida seguida, la tecla G pulsada a mano ni el brinco con el jugador ya corriendo ni las especies con cada ropa de clase.

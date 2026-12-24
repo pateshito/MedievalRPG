@@ -22,7 +22,19 @@ public enum Faction implements StringRepresentable {
             new String[]{"Xal", "Vhae", "Ilz", "Drae", "Zar", "Nyx", "Mal", "Sza"}, new String[]{"thys", "ryn", "vyr", "neth", "zara", "ith", "drel", "quar"}),
     /** Trolls: slow, huge, and they heal by themselves. */
     TROLL(80, 11, 0.23, 4, 1.5, 0x3A3426, 0x46562E,
-            new String[]{"Gorm", "Ugg", "Brok", "Hrum", "Dolg", "Mur", "Trog", "Bul"}, new String[]{"mul", "gor", "dar", "bash", "un", "stein", "grub", "loh"});
+            new String[]{"Gorm", "Ugg", "Brok", "Hrum", "Dolg", "Mur", "Trog", "Bul"}, new String[]{"mul", "gor", "dar", "bash", "un", "stein", "grub", "loh"}),
+    /** The risen: slow and patient, and what they touch withers. */
+    UNDEAD(32, 6, 0.24, 4, 1, 0x26282C, 0x3E6A5A,
+            new String[]{"Mor", "Vol", "Sark", "Neth", "Dre", "Ash", "Karn", "Ossu"}, new String[]{"dred", "tus", "ghast", "kar", "wyn", "veil", "mort", "rius"}),
+    /** Rat men: they fight in packs, dirty and quick. */
+    RATMAN(20, 4.5, 0.34, 2, 0.82, 0x3A3222, 0x6E7A1E,
+            new String[]{"Skrit", "Squee", "Kritt", "Nib", "Chik", "Vrisk", "Tik", "Ratch"}, new String[]{"tail", "gnaw", "ik", "pox", "whisk", "rot", "it", "scab"}),
+    /** Lizard men: they are at home in the water, and strike from it. */
+    LIZARDMAN(38, 6.5, 0.28, 7, 1.12, 0x1E3A34, 0xB0862E,
+            new String[]{"Ssar", "Izt", "Tlax", "Zok", "Chaq", "Hass", "Itza", "Quet"}, new String[]{"lan", "oatl", "ssk", "zal", "chi", "tec", "rex", "xotl"}),
+    /** Demons: few, and all of them burn. */
+    DEMON(48, 8, 0.28, 6, 1.14, 0x241012, 0xD0561A,
+            new String[]{"Az", "Bael", "Mal", "Rav", "Zeph", "Khor", "Bel", "Ux"}, new String[]{"goth", "phas", "roth", "zul", "mor", "gorn", "ial", "tharion"});
 
     final double health, damage, speed, armour, scale;
     /** The two dyes of the clothes everybody of the faction wears. */
@@ -62,19 +74,22 @@ public enum Faction implements StringRepresentable {
     Item weapon(Role role, RandomSource random) {
         return switch (role) {
             case ARCHER -> Items.BOW;
-            case SHAMAN -> this == DARK_ELF ? Items.BLAZE_ROD : this == TROLL ? Items.BONE : Items.STICK;
-            case WARLORD -> Items.NETHERITE_AXE;
-            case CAPTAIN -> switch (this) {
-                case ORC -> Items.NETHERITE_AXE;
-                case GOBLIN -> Items.DIAMOND_SWORD;
-                case DARK_ELF -> Items.NETHERITE_SWORD;
-                case TROLL -> Items.MACE;
+            case SHAMAN -> switch (this) {
+                case DARK_ELF, DEMON -> Items.BLAZE_ROD;
+                case TROLL, UNDEAD -> Items.BONE;
+                case LIZARDMAN -> Items.BREEZE_ROD;
+                default -> Items.STICK;
             };
+            case WARLORD, CAPTAIN -> BossWeapon.captain(this).base();
             case GUARD, SOLDIER -> switch (this) {
                 case ORC -> role == Role.GUARD ? Items.DIAMOND_AXE : Items.IRON_AXE;
                 case GOBLIN -> random.nextBoolean() ? Items.STONE_SWORD : Items.STONE_AXE;
                 case DARK_ELF -> Items.IRON_SWORD;
                 case TROLL -> role == Role.GUARD || random.nextInt(3) == 0 ? Items.MACE : Items.WOODEN_AXE;
+                case UNDEAD -> role == Role.GUARD ? Items.IRON_AXE : random.nextBoolean() ? Items.IRON_SWORD : Items.STONE_AXE;
+                case RATMAN -> random.nextBoolean() ? Items.STONE_SWORD : Items.IRON_HOE;
+                case LIZARDMAN -> role == Role.GUARD || random.nextInt(3) == 0 ? Items.TRIDENT : Items.STONE_AXE;
+                case DEMON -> role == Role.GUARD ? Items.NETHERITE_SWORD : random.nextBoolean() ? Items.GOLDEN_AXE : Items.IRON_SWORD;
             };
         };
     }
@@ -88,7 +103,7 @@ public enum Faction implements StringRepresentable {
         GUARD(1.5, 1.2, 6, "knight"),
         /** The head of a fort. */
         CAPTAIN(3.5, 1.4, 8, "knight"),
-        /** The lord of a great fortress. */
+        /** The lord of a people, in their bastion. */
         WARLORD(1, 1, 0, "paladin");
 
         final double health, damage, armour;

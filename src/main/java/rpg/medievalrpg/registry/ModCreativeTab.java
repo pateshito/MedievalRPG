@@ -16,6 +16,7 @@ import rpg.medievalrpg.hunter.HunterItems;
 import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.rune.RuneItems;
 import rpg.medievalrpg.stronghold.BossWeapon;
+import rpg.medievalrpg.stronghold.LordArmor;
 import rpg.medievalrpg.stronghold.Strongholds;
 
 /**
@@ -35,6 +36,7 @@ public final class ModCreativeTab {
                 Robots.items().forEach(output::accept);
                 Gadgets.items().forEach(output::accept);
                 for (var weapon : BossWeapon.values()) output.accept(weapon.stack(parameters.holders()));
+                LordArmor.items().forEach(output::accept);
                 output.accept(ModItems.villagerToken());
                 Strongholds.eggs().forEach(output::accept);
             }).build());

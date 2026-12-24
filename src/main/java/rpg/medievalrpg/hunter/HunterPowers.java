@@ -133,7 +133,8 @@ public final class HunterPowers {
     @Nullable
     private static ItemStack weapon(ServerPlayer hunter, DamageSource source) {
         if (source.getDirectEntity() == hunter && source.is(DamageTypes.PLAYER_ATTACK)) {
-            return hunter.getMainHandItem().getItem() instanceof HunterGear.Sword ? hunter.getMainHandItem() : null;
+            var held = rpg.medievalrpg.special.Dance.striking(hunter);
+            return held.getItem() instanceof HunterGear.Sword ? held : null;
         }
         return source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getWeaponItem() != null
                 && arrow.getWeaponItem().getItem() instanceof HunterGear.Bow ? arrow.getWeaponItem() : null;
@@ -329,7 +330,7 @@ public final class HunterPowers {
     /** The ailments of whoever dies to a weapon with the plague go on to the enemies around. */
     static void spread(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer hunter) || hunter instanceof FakePlayer || hunter == event.getEntity()) return;
-        var weapon = event.getSource().getDirectEntity() instanceof AbstractArrow arrow ? arrow.getWeaponItem() : hunter.getMainHandItem();
+        var weapon = event.getSource().getDirectEntity() instanceof AbstractArrow arrow ? arrow.getWeaponItem() : rpg.medievalrpg.special.Dance.striking(hunter);
         if (weapon == null || !Hunter.loadout(hunter, weapon).weaponMixes().contains(Mix.PLAGUE)) return;
         var dead = event.getEntity();
         // One blow may be enough, before the weapon has given it any.

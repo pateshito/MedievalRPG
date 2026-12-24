@@ -57,7 +57,11 @@ public final class VillageWelcome {
         if (place != null) {
             if (visit.place == null || !visit.place.key().equals(place.key())) {
                 visit.place = place;
-                MapPackets.welcome(player, name(player.serverLevel(), place.key()));
+                var settlement = Settlements.get(player.server.overworld()).containing(pos).filter(found -> found.nameKey().equals(place.key())).orElse(null);
+                // Those of the Crown are not welcome in the dark capital: its own title warns them.
+                if (settlement != null && settlement.dark() && !rpg.medievalrpg.player.character.Sides.evil(player)) return;
+                boolean fallen = settlement != null && rpg.medievalrpg.npc.Conquest.fallen(player.serverLevel(), settlement.center);
+                MapPackets.welcome(player, name(player.serverLevel(), place.key()) + (fallen ? ", en ruinas" : ""));
             }
         } else if (visit.place != null && !visit.place.contains(pos, LEAVE_MARGIN)) {
             visit.place = null;
@@ -92,6 +96,7 @@ public final class VillageWelcome {
     public static String name(ServerLevel level, String key) {
         var server = level.getServer();
         String name = VillageNameData.get(server).nameFor(key, server.overworld().getSeed(), VillageNames.get());
+        if (Settlements.get(server.overworld()).dark().filter(capital -> capital.nameKey().equals(key)).isPresent()) return name + ", Capital Malvada";
         return Settlements.get(server.overworld()).capital().filter(capital -> capital.nameKey().equals(key)).isPresent() ? name + ", Capital" : name;
     }
 

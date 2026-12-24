@@ -32,6 +32,11 @@ final class DevShots {
         return out;
     }
 
+    /** The number of the species to show, from MEDIEVALRPG_DEVBREED. */
+    static int breed() {
+        return (int) numbers("MEDIEVALRPG_DEVBREED", "0")[0];
+    }
+
     /** The look tab to open, from MEDIEVALRPG_DEVTAB. */
     static int tab() {
         return (int) numbers("MEDIEVALRPG_DEVTAB", "0")[0];

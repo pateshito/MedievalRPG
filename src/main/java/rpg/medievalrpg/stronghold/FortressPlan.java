@@ -464,7 +464,7 @@ final class FortressPlan {
             b.post(side * 4, 1, 4, side > 0 ? Faction.ORC : Faction.DARK_ELF, Role.GUARD, 16);
             b.post(side * 4, 1, 12, Faction.ORC, Role.GUARD, 16);
         }
-        b.post(0, 4, -13, Faction.ORC, Role.WARLORD, 20);
+        b.post(0, 4, -13, Faction.DEMON, Role.WARLORD, 20);
     }
 
     /** Lamps that hang from the ceiling at {@code y}, one over each quarter of a floor. */

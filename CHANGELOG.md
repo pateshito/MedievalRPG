@@ -1,5 +1,75 @@
 # Historial de cambios
 
+## Especies bestiales
+
+- **Los bestiales son ahora de once especies:** zorro, lobo, gato, tigre, león, pantera, oso, jabalí, conejo, mapache y rana. Se elige al crear el personaje, en la pestaña Cuerpo. Cada una tiene su hocico, sus orejas, su cola, el dibujo de su pelaje y sus colores.
+- **Cada especie es mejor en algo y ninguna es peor en nada:**
+  - Zorro: los enemigos lo ven desde la mitad de lejos, y casi nada si va agachado. Agachado se mueve el doble de rápido.
+  - Lobo: ve brillar a través de las paredes a quien ha herido. 20 % más de daño con otro jugador o una criatura suya cerca.
+  - Gato: los creepers huyen de él y no lo atacan. Cae de 8 bloques más de altura sin hacerse daño.
+  - Tigre: 35 % más de daño en el primer golpe a un enemigo ileso.
+  - León: al bajar del 40 % de vida ruge, aparta y debilita a los enemigos de alrededor (cada 30 segundos como mucho). Mientras siga así, 25 % más de daño.
+  - Pantera: en la oscuridad ve con claridad y corre un 20 % más.
+  - Oso: sus golpes lanzan lejos y dejan lento. A él lo empujan la mitad.
+  - Jabalí: golpear corriendo es una embestida, con un 35 % más de daño y el enemigo despedido.
+  - Conejo: salta dos bloques. Con la tecla G da un gran brinco hacia delante; si alcanza a un enemigo, lo patea lejos y rebota.
+  - Mapache: uno de cada tres enemigos que mata suelta algo más. La mitad de las ganzúas que se iban a romper aguanta.
+  - Rana: lanza la lengua con la tecla G. Trae enemigos, animales y objetos desde 12 bloques; si pesan demasiado, la lleva a ella.
+- **Las ranas no tienen pelo.** En su lugar eligen el dibujo de la piel (seis), su color y un rasgo de la cabeza: cresta, cuernecillos, verrugas, saco en la garganta o branquias. Tienen los ojos encima de la cabeza, de tres formas.
+- En las aldeas bestiales viven todas las especies mezcladas, también en las que ya existían. Los niños salen de la especie de su padre o de su madre.
+- Los personajes bestiales que ya existían siguen siendo zorros, con el mismo aspecto.
+- El manual tiene un capítulo sobre las especies, solo para los bestiales.
+
+## Clases especiales
+
+- **Ocho clases que solo pueden elegir algunas razas,** marcadas con una estrella al crear el personaje. Cada una tiene 20 habilidades, una definitiva, ropa propia y algo que ninguna otra puede hacer:
+  - **Nigromante** (no muertos, demonios, elfos oscuros): levanta a los enemigos que caen cerca, con su mismo aspecto, para que peleen por él.
+  - **Alquimista de la peste** (hombres rata, goblins): lanza frascos y bombas, y contagia una peste que salta de un enemigo a otro.
+  - **Señor de las bestias** (bestiales, hombres lagarto): hace compañero a un animal salvaje de once especies. Crece hasta el nivel 20 y aprende cuatro trucos.
+  - **Coloso** (gigantes, trols): lanza rocas, agarra enemigos y los arroja, y manda olas por el suelo.
+  - **Guardián rúnico** (enanos): clava runas en el suelo que amparan, curan, queman, frenan o fulminan.
+  - **Danzante lunar** (elfos, elfos oscuros): pelea con un arma en cada mano, y las dos golpean. Cada golpe seguido suma daño, y de noche más.
+  - **Chamán de tótems** (orcos): planta tótems que curan, dan fuerza o atacan solos.
+  - **Cazador de monstruos** (humanos): marca a su presa, le hace más daño cuanto mejor conoce a su especie, pone trampas y unta su arma con aceites.
+- El Ingeniero de los gnomos pasa a ser también una clase especial. No cambia nada en ella.
+- Encima de las habilidades se ve lo que cada clase especial necesita saber: alzados, runas, pasos de la danza, vida de la bestia...
+- Cada una tiene su ropa, su postura y su manera de lucir cada armadura en el armario.
+- **Las 399 habilidades tienen icono propio.**
+- Las habilidades de zona ya no hieren a las tropas de tu propio bando.
+- Arreglado: un personaje con más de 256 habilidades aprendidas perdía la conexión.
+
+### Errores corregidos tras una revisión de todo el código nuevo
+
+- El duelo con el rey ya no se gana desconectándose, ni deja a nadie casi inmortal si el rey desaparece o muere a mitad. Quien se va, pierde.
+- Un asedio ya no se gana solo por clavar el estandarte muy alto o bajo tierra: los defensores salen a la altura de la aldea, y una oleada sin nadie no cuenta.
+- Quitar los estandartes que la Legión deja en una aldea tomada ya no es delito.
+- Un vecino que vuelve de otro mundo a su aldea tomada ya no se pierde: regresa cuando ella se recupera.
+- La barra del asedio desaparece al irse a otra dimensión.
+- El servidor ya no guarda en memoria a los jugadores que pusieron una runa, un tótem o una trampa y se fueron.
+- La bestia comparte también los golpes muy seguidos, y mientras se recupera de una caída no la sustituye otro animal.
+- El golpe de la segunda mano del Danzante lunar usa las runas, el filo y las esencias del arma de esa mano.
+- Morir ya no recarga la habilidad definitiva.
+
+## La Corona y la Legión
+
+- **Tres grupos de pueblos al crear el personaje:** Reinos de la Corona, Pueblos Divididos y Legión Sombría. Los divididos (humanos, goblins, orcos, elfos oscuros...) eligen por qué bando luchan.
+- **Cinco razas malvadas para jugar:** no muertos, hombres rata, hombres lagarto, demonios y trols. Las cuatro primeras son nuevas y tienen también sus fortines y tropas.
+- **Jefes rehechos:** ocho, uno por cada pueblo malvado, con su propia pelea por fases, su arma y su armadura. Sustituyen al señor de la guerra único.
+- **Bastiones:** construcciones nuevas entre el fortín y la capital, una por pueblo, donde viven los jefes.
+- **Una sola Capital Malvada,** con vecinos, tiendas, gremio y casas. En la torre central reina el **Rey Oscuro**, la pelea más dura del mod: deja su espada y su armadura entera, y vuelve a los 7 días.
+- **Jugar con la Legión lo invierte todo:** empiezas en la Capital Malvada, sus tropas son tus aliadas, el Rey Oscuro te da salvoconducto, duelo y 14 misiones propias, y las aldeas te atacan. También puedes matar al rey de la Corona.
+- **Asedios:** clava un estandarte de guerra en la plaza de una aldea, vence a tres oleadas y a su campeón, y quedará en ruinas. Se recupera entera a los 5 días, o antes si alguien de la Corona mata al capitán que la ocupa.
+- **Traición:** los pueblos divididos pueden cambiar de bando con la Carta del Rey Oscuro o el Indulto real y una prueba. Se pierden los rangos y la confianza del bando que dejas.
+- Las misiones que piden cazar gente de los fortines piden guardias y campeones de aldea si eres de la Legión.
+- Las fortalezas de mundos antiguos conservan sus bloques; las que estuvieran a medio generar pueden mostrar un corte.
+
+## Armario: conjuntos, tintes y armas
+
+- **Conjuntos guardados:** hasta seis, con nombre, tintes y armas. Un clic y te lo pones entero.
+- **Tintes:** cada pieza se tiñe por separado, las placas y los adornos, con 16 colores a mano o el que quieras.
+- **Aspecto de las armas:** cada espada, hacha o maza que empuñas una vez se puede lucir en lugar de otra de su misma clase. También vale con tu skin.
+- **La corona y el manto del rey** se desbloquean al ganar su duelo.
+
 ## Apariencia y armario
 
 - **Menú nuevo de apariencia,** con la tecla K o la percha del inventario. Cada uno decide cómo se ve su propio personaje, y los demás lo ven así.

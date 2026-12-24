@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The named weapons of the captains and the warlord, for the creative tab. What they drop comes from their loot tables,
+ * The named weapons of the captains and the lords, for the creative tab. What they drop comes from their loot tables,
  * written by {@code tools/stronghold_loot.py}: a change there goes here too, and a game test compares both.
  */
 public enum BossWeapon {
@@ -33,7 +33,31 @@ public enum BossWeapon {
     BONECRUSHER("bonecrusher", "captain/troll", Items.MACE, ChatFormatting.GREEN,
             Map.of(Enchantments.DENSITY, 4, Enchantments.WIND_BURST, 1, Enchantments.UNBREAKING, 3)),
     WORLDRENDER("worldrender", "warlord", Items.NETHERITE_AXE, ChatFormatting.GOLD,
-            Map.of(Enchantments.SHARPNESS, 7, Enchantments.UNBREAKING, 5, Enchantments.LOOTING, 3, Enchantments.MENDING, 1));
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.UNBREAKING, 5, Enchantments.LOOTING, 3, Enchantments.MENDING, 1)),
+    GRAVEBRAND("gravebrand", "captain/undead", Items.NETHERITE_SWORD, ChatFormatting.AQUA,
+            Map.of(Enchantments.SMITE, 5, Enchantments.SWEEPING_EDGE, 3, Enchantments.UNBREAKING, 3)),
+    GNAWER("gnawer", "captain/ratman", Items.DIAMOND_SWORD, ChatFormatting.YELLOW,
+            Map.of(Enchantments.SHARPNESS, 5, Enchantments.LOOTING, 2, Enchantments.UNBREAKING, 3)),
+    JAWBONE("jawbone", "captain/lizardman", Items.NETHERITE_AXE, ChatFormatting.GREEN,
+            Map.of(Enchantments.SHARPNESS, 5, Enchantments.EFFICIENCY, 3, Enchantments.UNBREAKING, 3)),
+    CINDERBRAND("cinderbrand", "captain/demon", Items.NETHERITE_SWORD, ChatFormatting.RED,
+            Map.of(Enchantments.SHARPNESS, 4, Enchantments.FIRE_ASPECT, 2, Enchantments.UNBREAKING, 3)),
+    SHORTFUSE("shortfuse", "bomb_king", Items.MACE, ChatFormatting.GOLD,
+            Map.of(Enchantments.DENSITY, 5, Enchantments.WIND_BURST, 2, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    ECLIPSE("eclipse", "night_matron", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.SWEEPING_EDGE, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    AVALANCHE("avalanche", "mountain_eater", Items.MACE, ChatFormatting.GOLD,
+            Map.of(Enchantments.DENSITY, 6, Enchantments.BREACH, 3, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    REAPER("reaper", "lich", Items.NETHERITE_AXE, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 6, Enchantments.LOOTING, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    PLAGUEFANG("plaguefang", "plague_king", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 6, Enchantments.LOOTING, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    STORMTIDE("stormtide", "tide_lord", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.KNOCKBACK, 2, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    EMBERFALL("emberfall", "archdemon", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.FIRE_ASPECT, 3, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    KINGSBANE("kingsbane", "dark_king", Items.NETHERITE_SWORD, ChatFormatting.DARK_PURPLE,
+            Map.of(Enchantments.SHARPNESS, 9, Enchantments.SWEEPING_EDGE, 5, Enchantments.LOOTING, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1));
 
     private final String id;
     private final String key;
@@ -74,12 +98,31 @@ public enum BossWeapon {
         return lootTable;
     }
 
-    public ItemStack stack(HolderLookup.Provider registries) {
+    /** Whether a lord carries it, and not a captain: these have a power of their own, told in {@link BossPowers}. */
+    public boolean lord() {
+        return !lootTable.contains("/captain/");
+    }
+
+    /** What the captains of {@code faction} fight with. */
+    static BossWeapon captain(Faction faction) {
+        for (var weapon : values()) if (weapon.lootTable.equals("entities/captain/" + faction.getSerializedName())) return weapon;
+        throw new IllegalArgumentException("No weapon for the captains of " + faction);
+    }
+
+    /** Only what it looks like and its name. */
+    public ItemStack bare() {
         var stack = new ItemStack(base);
+        stack.set(DataComponents.ITEM_NAME, Component.translatable(key).withStyle(colour));
+        return stack;
+    }
+
+    public ItemStack stack(HolderLookup.Provider registries) {
+        var stack = bare();
         var known = registries.lookupOrThrow(Registries.ENCHANTMENT);
         enchantments.forEach((enchantment, level) -> stack.enchant(known.getOrThrow(enchantment), level));
-        stack.set(DataComponents.ITEM_NAME, Component.translatable(key).withStyle(colour));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable(key + ".lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC))));
+        var lore = new java.util.ArrayList<Component>(List.of(Component.translatable(key + ".lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC)));
+        if (lord()) lore.add(Component.translatable(key + ".power").withStyle(style -> style.withColor(ChatFormatting.GOLD).withItalic(false)));
+        stack.set(DataComponents.LORE, new ItemLore(lore));
         stack.set(DataComponents.RARITY, Rarity.EPIC);
         return stack;
     }

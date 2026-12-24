@@ -336,7 +336,7 @@ public final class FoundationChecks {
 
     private static void checkCharacterCatalog() {
         var catalog = CharacterCatalog.loadBuiltIn();
-        require(catalog.races().size() == 9 && catalog.classes().size() == 11, "Incomplete character catalog");
+        require(catalog.races().size() == 14 && catalog.classes().size() == 19, "Incomplete character catalog");
         var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
@@ -362,10 +362,11 @@ public final class FoundationChecks {
         var gnome = ResourceLocation.parse("medievalrpg:gnome");
         var engineer = ResourceLocation.parse("medievalrpg:engineer");
         require(catalog.classesFor(gnome).equals(java.util.List.of(engineer)), "A gnome must be an engineer and nothing else");
-        require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)
-                && (race.equals(gnome) || catalog.classesFor(race).size() == 10)), "The engineer must be only for gnomes");
+        require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)), "The engineer must be only for gnomes");
+        checkSpecialClasses(catalog);
+        checkSides(catalog);
         var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
-        require(catalog.skills().size() == 11, "Incomplete skill catalog");
+        require(catalog.skills().size() == 19, "Incomplete skill catalog");
         var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
         require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 2,
                 "Mage skill or level requirement was not loaded");
@@ -373,7 +374,71 @@ public final class FoundationChecks {
                 "Mage strengths and weaknesses changed");
     }
 
+    /** Every race but the gnomes has the ten classes of all and at least one that few have, which comes first. */
+    private static void checkSpecialClasses(CharacterCatalog catalog) {
+        var special = java.util.Map.of("necromancer", "dark_elf demon undead", "plague_alchemist", "goblin ratman", "beast_master", "beastfolk lizardman", "colossus", "giant troll",
+                "rune_guardian", "dwarf", "moon_dancer", "dark_elf elf", "totem_shaman", "orc", "monster_hunter", "human", "engineer", "gnome");
+        special.forEach((archetype, races) -> {
+            var id = ResourceLocation.parse("medievalrpg:" + archetype);
+            require(catalog.special(id), archetype + " must be special");
+            require(catalog.races().keySet().stream().filter(race -> catalog.allows(race, id)).map(ResourceLocation::getPath).sorted().collect(java.util.stream.Collectors.joining(" ")).equals(races),
+                    archetype + " must be only for " + races);
+        });
+        for (var race : catalog.races().keySet()) {
+            var classes = catalog.classesFor(race);
+            long own = classes.stream().filter(catalog::special).count();
+            require(own >= 1 && catalog.special(classes.getFirst()), race + " has no special class at the head of its list");
+            require(race.getPath().equals("gnome") || classes.size() - own == 10, race + " must have the ten classes of all");
+        }
+    }
+
+    /** Each people is in one of three groups, and only those in the middle can choose whom to fight for. */
+    private static void checkSides(CharacterCatalog catalog) {
+        var good = rpg.medievalrpg.player.character.Side.GOOD;
+        var evil = rpg.medievalrpg.player.character.Side.EVIL;
+        int listed = 0;
+        for (var group : rpg.medievalrpg.player.character.Allegiance.values()) {
+            var races = catalog.racesOf(group);
+            require(races.size() >= 3, "Too few peoples in the group " + group);
+            listed += races.size();
+            for (var race : races) {
+                require(catalog.allows(race, group.usual()), race + " cannot fight for its own side");
+                require((catalog.allows(race, good) && catalog.allows(race, evil)) == (group == rpg.medievalrpg.player.character.Allegiance.NEUTRAL),
+                        race + " chooses side when it should not, or the other way round");
+                require(group != rpg.medievalrpg.player.character.Allegiance.EVIL || catalog.races().get(race).spawnWeight() == 0,
+                        race + " would live among the villagers of the Crown");
+            }
+        }
+        require(listed == catalog.races().size(), "Some people belongs to no group");
+        require(!rpg.medievalrpg.village.StartPlace.RACE_VILLAGE.open(evil) && rpg.medievalrpg.village.StartPlace.CAPITAL.open(evil),
+                "The Legion starts in its capital or at random, never in a village");
+        require(!catalog.allows(ResourceLocation.parse("medievalrpg:nobody"), good), "An unknown race was accepted");
+    }
+
     /** Every page of the manual is written in both languages and names the keys it is given, no more and no less. */
+    /** The quests of a king have their texts and earn enough trust to go on. */
+    private static void checkKing(rpg.medievalrpg.king.KingCatalog king, Iterable<com.google.gson.JsonObject> languages) {
+        var royal = new java.util.ArrayList<>(king.quests());
+        royal.add(king.pass());
+        royal.add(king.last());
+        for (var language : languages) {
+            for (var quest : royal) {
+                require(language.has(quest.translationKey()) && language.has(quest.translationKey() + ".description"),
+                        "Missing translation " + quest.translationKey());
+            }
+            for (int level = 1; level <= rpg.medievalrpg.king.KingCatalog.MAX_LEVEL; level++) {
+                require(language.has("king.medievalrpg.trust." + level), "Missing name of trust level " + level);
+            }
+        }
+        // Without repeating any, the quests open at each level are enough to reach the next one.
+        int trust = 0;
+        for (int level = 1; level < king.last().level(); level++) {
+            int at = level;
+            trust += king.quests().stream().filter(quest -> quest.level() == at).mapToInt(rpg.medievalrpg.king.KingCatalog.Quest::trust).sum();
+            require(king.level(trust) > level, "The king's quests of level " + level + " do not reach the next level");
+        }
+    }
+
     private static void checkManual(java.util.List<com.google.gson.JsonObject> languages, CharacterCatalog characters) {
         var keys = new java.util.HashMap<String, Integer>();
         for (var chapter : rpg.medievalrpg.manual.ManualChapter.values()) {
@@ -398,7 +463,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 231, "The four batches have twenty skills per class, and the king teaches one more");
+        require(skills.list().size() == 19 * 21, "Nineteen classes have twenty skills each, and the king teaches one more");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -439,26 +504,7 @@ public final class FoundationChecks {
             }
         }
         checkManual(languages, characters);
-        var king = rpg.medievalrpg.king.KingCatalog.get();
-        var royal = new java.util.ArrayList<>(king.quests());
-        royal.add(king.pass());
-        royal.add(king.last());
-        for (var language : languages) {
-            for (var quest : royal) {
-                require(language.has(quest.translationKey()) && language.has(quest.translationKey() + ".description"),
-                        "Missing translation " + quest.translationKey());
-            }
-            for (int level = 1; level <= rpg.medievalrpg.king.KingCatalog.MAX_LEVEL; level++) {
-                require(language.has("king.medievalrpg.trust." + level), "Missing name of trust level " + level);
-            }
-        }
-        // Without repeating any, the quests open at each level are enough to reach the next one.
-        int trust = 0;
-        for (int level = 1; level < king.last().level(); level++) {
-            int at = level;
-            trust += king.quests().stream().filter(quest -> quest.level() == at).mapToInt(rpg.medievalrpg.king.KingCatalog.Quest::trust).sum();
-            require(king.level(trust) > level, "The king's quests of level " + level + " do not reach the next level");
-        }
+        for (var side : rpg.medievalrpg.player.character.Side.values()) checkKing(rpg.medievalrpg.king.KingCatalog.get(side), languages);
         for (var skill : skills.list()) {
             var path = skill.id().getPath();
             for (var language : languages) {
@@ -469,6 +515,8 @@ public final class FoundationChecks {
                 var effect = skill.effect();
                 if (effect.type().equals("bonus")) require(language.has("skill.medievalrpg.bonus." + effect.target().orElseThrow()),
                         "Missing bonus text for " + path);
+                if (effect.type().equals("extra")) require(language.has("skill.medievalrpg.extra." + effect.target().orElseThrow()), "Missing extra text for " + path);
+                if (effect.type().equals("trigger")) require(language.has("skill.medievalrpg.effect.trigger." + effect.kind().orElseThrow()), "Missing effect text for " + path);
                 if (effect.type().equals("attribute")) require(language.has("skill.medievalrpg.effect.attribute."
                         + effect.target().orElseThrow().replace(':', '.')), "Missing attribute text for " + path);
                 var objective = skill.quest().objective();
@@ -557,23 +605,32 @@ public final class FoundationChecks {
         } catch (java.io.IOException exception) {
             throw new IllegalStateException(exception);
         }
+        for (var breed : rpg.medievalrpg.player.character.Breed.values()) {
+            var one = CharacterAppearance.DEFAULT.withFemale(true).withBreed(breed).withColour(CharacterAppearance.SKIN, 0x123456);
+            var saved = CharacterAppearance.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, one).getOrThrow();
+            require(CharacterAppearance.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow().equals(one), "The species was not saved: " + breed);
+            var sent = Unpooled.buffer();
+            CharacterAppearance.STREAM_CODEC.encode(sent, one);
+            require(CharacterAppearance.STREAM_CODEC.decode(sent).equals(one) && !sent.isReadable(), "The species was not sent: " + breed);
+            sent.release();
+        }
         var buffer = Unpooled.buffer();
         try {
             for (var start : rpg.medievalrpg.village.StartPlace.values()) {
-                var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance(), start);
+                var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance(), rpg.medievalrpg.player.character.Side.EVIL, start);
                 CharacterPackets.Create.CODEC.encode(buffer, request);
                 require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
             }
-            var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
+            var status = new CharacterPackets.Status(false, java.util.Optional.of(looked.withSide(rpg.medievalrpg.player.character.Side.EVIL)));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
             var view = new RaceLooks.Look(15, java.util.Optional.of(dwarf), java.util.Optional.of(mage), appearance, 3, 2,
-                    java.util.List.of("minecraft:iron_helmet", "", "medievalrpg:hunter_leggings#zombie", ""));
+                    rpg.medievalrpg.player.wardrobe.Outfit.CLASS_CLOTHES.with(rpg.medievalrpg.player.wardrobe.Part.CHEST, "minecraft:iron_chestplate"));
             RaceLooks.Look.CODEC.encode(buffer, view);
             require(view.equals(RaceLooks.Look.CODEC.decode(buffer)), "Other players lost the character's proportions");
             require(!buffer.isReadable(), "Unexpected bytes after character packets");
             CharacterAppearance.STREAM_CODEC.encode(buffer, appearance);
-            buffer.setByte(buffer.writerIndex() - 1, 255);
+            buffer.setByte(buffer.writerIndex() - 2, 255); // the last proportion, before the species
             try {
                 CharacterAppearance.STREAM_CODEC.decode(buffer);
                 throw new AssertionError("Accepted an invalid body size over the network");

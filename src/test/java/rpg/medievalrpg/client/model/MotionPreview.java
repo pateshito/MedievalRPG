@@ -212,7 +212,7 @@ public final class MotionPreview {
         }
     }
 
-    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk", "troll", "gnome"};
+    static final String[] RACES = {"human", "elf", "dark_elf", "dwarf", "goblin", "orc", "giant", "beastfolk", "troll", "gnome", "undead", "ratman", "lizardman", "demon"};
 
     private static void gaits(File folder, String sex) throws IOException {
         var sheet = sheet(12, RACES.length);

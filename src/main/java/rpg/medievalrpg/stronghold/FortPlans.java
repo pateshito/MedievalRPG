@@ -21,11 +21,15 @@ final class FortPlans {
             case GOBLIN -> goblin(b, works);
             case DARK_ELF -> darkElf(b, works);
             case TROLL -> troll(b, works);
+            case UNDEAD -> UnholyForts.undead(b, works);
+            case RATMAN -> UnholyForts.ratman(b, works);
+            case LIZARDMAN -> UnholyForts.lizardman(b, works);
+            case DEMON -> UnholyForts.demon(b, works);
         }
         return b;
     }
 
-    private static void floor(Blueprint b, Block... blocks) {
+    static void floor(Blueprint b, Block... blocks) {
         b.band(0, PAD + 0.01, 0, 0, b.mix(blocks));
     }
 

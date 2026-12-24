@@ -279,7 +279,7 @@ La pantalla de creación (`CharacterCreationScreen`) muestra la raza, clase, cue
 
 Cada jugador decide cómo se dibuja **su** personaje y todos lo ven así. Las dos opciones (`raceModel` y `modMotion` de `HudSettings`) viven en la configuración del cliente, para que valgan en cualquier mundo; `RaceLooks.DrawAs` las manda al entrar y al cambiarlas, el servidor las guarda en `DRAWN_AS` y `RaceLooks.Look` las reparte. Con su skin, `NpcClient.modelKey` devuelve null y el juego dibuja al jugador, su mano y su armadura real; `HiddenArmorMixin` respeta las piezas ocultas y `ArmorDetailLayer` y `GadgetLayer` se añaden también al dibujo normal. Con las animaciones de Minecraft, `RaceModel.moveAsPerson` usa las del juego sobre los huesos de la raza y `motionKey` apaga los golpes en primera persona.
 
-Con el modelo de la raza **no se dibuja la armadura real de los jugadores** (los aldeanos sí la llevan). `Wardrobe` guarda los aspectos desbloqueados y el elegido por parte del cuerpo: se desbloquean en `LivingEquipmentChangeEvent`, el servidor comprueba cada elección y la clave es el objeto, con `#presa` si es equipo de cazador con esencia. `ArmorLookLayer` los dibuja sobre la ropa de la clase.
+Con el modelo de la raza **no se dibuja la armadura real de los jugadores** (los aldeanos sí la llevan). `Wardrobe` guarda los aspectos desbloqueados y el elegido por parte del cuerpo: se desbloquean en `LivingEquipmentChangeEvent`, el servidor comprueba cada elección y la clave es el objeto, con `#presa` si es equipo de cazador con esencia, o `boss:nombre` para las armas de los jefes. `Outfit` es lo que se luce (aspecto y tinte por `Part`), y es también lo que se guarda con nombre y lo que se manda a los demás. `WeaponLookMixin` cambia el arma dibujada en la mano por otra de su mismo tipo. `ArmorLookLayer` los dibuja sobre la ropa de la clase.
 
 `tools/armor_looks.py` es la fuente de los diseños: cajas por clase y parte escritas para un cuerpo humano, adornos y superficie por tipo de armadura y paletas. `ArmorLooks` las ajusta a cada raza (dentro del cuerpo se estiran con él, fuera conservan el grosor) y pinta la textura con la paleta y el tinte de la ropa del jugador. Una armadura desconocida usa el tipo `plain` con los colores de su icono; para darle uno propio se añade su material a `KINDS`.
 
@@ -301,15 +301,15 @@ El paquete `king` reúne el camino hasta la habilidad definitiva. `RoyalState` (
 
 La inmortalidad son dos eventos: `LivingIncomingDamageEvent` cancela todo golpe que no sea del rival del duelo, y `LivingDamageEvent.Pre` impide que el duelo mate a ninguno de los dos. El vacío y `/kill` funcionan. Los duelos están solo en memoria: si el servidor se para, el duelo se pierde y el día queda gastado.
 
-Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of` no las devuelve; se piden con `SkillCatalog.ultimate(clase)`. Un efecto principal y varios `extra` se aplican en orden. No se equipan: `SkillState.ULTIMATE` es la posición de su tecla. Su recarga es la única que se guarda.
+Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of` no las devuelve; se piden con `SkillCatalog.ultimate(clase)`. Un efecto principal y varios `extra` se aplican en orden. No se equipan: `SkillState.ULTIMATE` es la posición de su tecla. Su recarga es la única que se guarda, también al morir.
 
 ## Fortines y fortalezas
 
 El paquete `stronghold` cambia las torres de saqueadores y las mansiones por estructuras propias. `StrongholdStructure` (`medievalrpg:stronghold`) es un tipo de estructura normal: biomas, frecuencia y aparición de tropas están en `worldgen/structure` y `worldgen/structure_set`, y `/locate` las encuentra. `plan` dice qué se construye, `from_origin` la distancia mínima al origen y `steepest` el desnivel admitido. La puerta mira al lado con mejor acceso.
 
-`StrongholdPlans` dibuja cada plano en memoria (`Blueprint`) a partir de su clave (plan y semilla) y guarda los seis últimos. `FortPlans` tiene los cuatro fortines, `FortressPlan` las murallas y el torreón de la fortaleza, `DarkCity` los barrios y su estilo, y `Buildings` las piezas comunes. `DarkCity` da a cada barrio un oficio (`Trade`), coloca primero su edificio principal y luego casas, torres y adornos en rectángulos libres, con calles de al menos dos bloques entre ellos; por eso todo se alcanza a pie. Un edificio nuevo se añade ahí, con `place` y los pinceles `stone`, `roof`, `trim` y `glass`. `StrongholdPiece` copia en cada chunk la parte que le toca, con sus cofres y sus tropas. Una estructura no puede pasar de 8 chunks desde su inicio: la fortaleza ocupa justo ese límite (135 bloques).
+`StrongholdPlans` dibuja cada plano en memoria (`Blueprint`) a partir de su clave (plan y semilla) y guarda los seis últimos. `FortPlans` tiene los ocho fortines, `BastionPlan` los bastiones de los jefes, `FortressPlan` las murallas y el torreón de la capital malvada, `DarkCity` los barrios y su estilo, y `Buildings` las piezas comunes. `DarkCity` da a cada barrio un oficio (`Trade`), coloca primero su edificio principal y luego casas, torres y adornos en rectángulos libres, con calles de al menos dos bloques entre ellos; por eso todo se alcanza a pie. Un edificio nuevo se añade ahí, con `place` y los pinceles `stone`, `roof`, `trim` y `glass`. `StrongholdPiece` copia en cada chunk la parte que le toca, con sus cofres y sus tropas. Una estructura no puede pasar de 8 chunks desde su inicio: la fortaleza ocupa justo ese límite (135 bloques).
 
-`Faction` define razas, papeles y atuendos. `Renegade` es la entidad común y `Warlord` el jefe. El papel y el puesto se guardan en el NBT; quien aparece después de la guarnición nunca es capitán. `RenegadeRenderer` usa los modelos de raza de `tools/race_models.py`.
+`Faction` define razas, papeles y atuendos. `Renegade` es la entidad común y `Lord` la de los jefes: `LordKind` da a cada uno sus datos y `Fights` sus ataques. El papel y el puesto se guardan en el NBT; quien aparece después de la guarnición nunca es capitán. `RenegadeRenderer` usa los modelos de raza de `tools/race_models.py`.
 
 La etiqueta `medievalrpg:replaced_by_strongholds` lista lo sustituido. `ReplacedSetsMixin` quita los conjuntos que solo contienen eso y `ReplacedGenerationMixin` lo impide en los mezclados. Hace falta porque Cristel Lib y Lithostitched cambian los conjuntos al arrancar. `StrongholdStructure.near` calcula desde la semilla si habrá una fortaleza cerca, sin generar terreno; lo consultan `Capital`, `ProceduralSettlement` y `WorldVillages`.
 
@@ -318,6 +318,20 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 `Foes` es la gente de los fortines como objetivo de una cacería, para misiones de clase, del rey y contratos. Se pide por tipo, por una etiqueta (`#medievalrpg:raiders`, `stronghold_warriors`, `war_beasts`) o por lo que hace, `medievalrpg:captain` y `medievalrpg:shaman`, que no son tipos sino papeles. Al aceptar una, `StrongholdStructure.nearest` busca el fortín más cercano a partir de la semilla, sin cargar chunks y fuera del hilo del servidor. `StrongholdTests.huntsAskForWhoCanBeFound` impide que vuelva a haber un objetivo que no se pueda encontrar.
+
+## Los dos bandos
+
+`Allegiance` dice de qué grupo es una raza y `Side` por quién lucha un personaje (`CharacterIdentity.side`). `Sides` responde quién es de quién; no guarda nada propio.
+
+`DarkCapital` convierte en `Settlement` (`dark`) la fortaleza generada cuando un jugador se acerca o alguien va a empezar allí: `StrongholdPiece.houses` dice qué casa es de quién y `ProceduralSettlement.inhabit` la puebla. `DarkThrone` (`medievalrpg_dark_throne`) cuida de que haya un solo Rey Oscuro y lo hace volver. `King` y `RoyalQuests` sirven para los dos reyes; las misiones salen de `quests.json` o `dark_quests.json` según el bando.
+
+`NpcLaw.war` dice si una aldea y un jugador son enemigos. Entre enemigos no hay delitos: `wanted` es siempre cierto, y eso basta para que los guardias ataquen y las tiendas se nieguen.
+
+`Siege` lleva los asedios en curso, solo en memoria: al cerrar el servidor se olvidan y los defensores guardados no vuelven a cargarse. No están en `NpcPopulation`. `Conquest` (`medievalrpg_conquests`) guarda las aldeas caídas: el NBT de sus vecinos y, por cada bloque cambiado, el que había y el que se puso. Al recuperarse solo se repone lo que sigue como lo dejó la ruina, así que no se pisa lo que haya construido un jugador. Los vecinos vuelven cuando su chunk está activo.
+
+`Betrayal` guarda el juramento en los datos persistentes del jugador. `Foes.facing` traduce un objetivo de caza al bando de quien lo pide; lo usan las misiones de clase, los contratos, el rey y el cliente. Una misión nueva contra los fortines necesita además su título `.evil` si está en `ClassQuests.OF_WAR`.
+
+Los iconos salen de `python3 tools/side_art.py`.
 
 ## Manual del aventurero
 
@@ -367,7 +381,7 @@ El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y l
 
 ## Gnomos y robot de vapor
 
-`catalog.json` marca la clase Ingeniero con `only_race`. `CharacterCatalog.allows(raza, clase)` exige que esa clase y esa raza vayan juntas en los dos sentidos: lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
+`catalog.json` marca la clase Ingeniero con `only_races` y `sole`: solo es de los gnomos y ellos no tienen otra. `CharacterCatalog.allows(raza, clase)` lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
 
 El paquete `robot` contiene todo lo demás:
 
@@ -421,6 +435,42 @@ El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 El modelo del gnomo solo tiene dos atuendos, el de diario y el del Ingeniero. `RaceModelLayers.OUTFITS` lista todos los del juego y `Looks.wardrobe` los traduce por nombre a los de cada modelo; el que falta se cambia por la ropa de diario. Las tiendas de `TradeCatalog` admiten una versión por raza con el nombre `<raza>_<oficio>` (`gnome_smithy`).
 
 El hábitat `WORKSHOP` es subterráneo: usa `CavernLayout`, siempre con canal de lava, y se busca en desiertos y tierras baldías (`cultures.json`). `rockAt` pone las vetas de carbón y cobre con ruido, `mineHead` construye la entrada y `chimneys` las chimeneas de la superficie. El túnel mide 5 de ancho para que quepa el robot. Sus casas están en `RaceHouses` y sus lugares en `CavernPlaces.workshop`. No deben llevar bloques que devuelvan lingotes, carbón o piezas; lo vigila `gnomeBuildingsAreNoMine`.
+
+## Clases especiales
+
+`only_races` en `catalog.json` dice qué razas pueden tomar una clase; sin ese campo es de todas. `classesFor(raza)` pone primero las especiales.
+
+Sus habilidades usan los mismos `skills.json` y `ultimates.json`, con tipos de efecto que solo tienen ellas (`SpecialSkills.TYPES`). `SkillService` las comprueba y cobra como las demás y pasa el efecto a `SpecialSkills.perform`. Los campos nuevos de un efecto son `kind` (qué se lanza, se planta o se activa) y las pasivas `extra` (uno más de algo a la vez). El paquete `special` contiene:
+
+- `Minion`: la criatura que pelea por un jugador (alzado, bestia o espíritu). No se guarda nunca. Lleva en `FORM` el NBT de lo que parece, y `SpecialRenderers.Puppet` crea en el cliente una criatura de ese tipo que copia sus movimientos. Golpea con `Blows.strike`, que da la muerte a su dueño.
+- `Graves` recuerda a los caídos cerca de un nigromante y sus alzados. `Beasts` y `Bond` llevan la bestia: `Bond` se guarda en `ModAttachments.BOND`, con experiencia y nombre por especie (`Species`).
+- `Fixture` y `FixtureKind`: runas, tótems, trampas y nubes. Trabajan solas mientras su dueño siga en ese mundo. Al pasar del límite se va la más vieja; las de las definitivas (`free`) no cuentan.
+- `Missile`: frascos, bombas y rocas. No rompen bloques.
+- `Plague` (contagio), `Dance` (pasos y segunda arma) y `Hunt` (presa y aceites) guardan su estado en memoria y lo aplican en los eventos de daño de `Specials`.
+- `Later`: tareas de unos pocos ticks (olas, enemigos por el aire, cortes seguidos).
+- `Gauge`: los números que `SpecialHud` enseña encima de las habilidades. Se mandan solo cuando cambian.
+
+La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_models.py`, solo en los modelos de sus razas; sus armaduras, en `tools/armor_looks.py`, y sus posturas, en `RaceMotion.Stance`. Los colores van a mano en `race_appearance.json`. A las texturas de armadura (256×160) les quedan 4 filas libres: otra clase más pide agrandarlas también en `ArmorLooks`.
+
+`Blows.threatens` decide a quién atacan solas las criaturas y los tótems: nunca a los tranquilos ni a los aliados. `tools/special_art.py` pinta runas, tótems y trampas con las mismas cajas que `SpecialRenderers`.
+
+## Especies bestiales
+
+`Breed` (`player.character`) enumera las once especies en el orden de `BREEDS` de `tools/race_models.py`; las nuevas van al final. Se guarda en `CharacterAppearance` por su nombre (`breed`, si falta es zorro) y viaja como un byte más. Solo cuenta para la raza bestial.
+
+**Modelo.** Todas comparten el cuerpo, la cabeza y la ropa. `breed_library` añade una séptima categoría de huesos, `breed` (letra `k`), con la cola y las piezas de la cabeza de cada una, y sus hocicos y orejas al final de las listas de siempre. `RaceModelLayers.BREED_NOSES` y `BREED_EARS` dicen cuáles puede elegir cada especie: la elección guardada es la posición dentro de esa lista y `Looks` la traduce. Los huesos `tail` y `brush` están vacíos y solo dan movimiento a la cola que cuelga de ellos.
+
+**Pelaje.** `coat_mask` escribe por especie una máscara (`<modelo>_coat_<especie>.png`) solo con los texels del pelo que cambian de canal o de brillo. `RaceTextures` la pone sobre la máscara base antes de los sellos de la cara. Los canales 10 a 12 son colores fijos: tinta, hueso y carne. Los colores ofrecidos están en `races.beastfolk.breeds` de `race_appearance.json`.
+
+**Ranas** (`Breed.bare`). No tienen pelo ni sellos de ojos y cejas. Los números del peinado y de la barba les sirven para el rasgo de la cabeza (`FROG_HEADS`) y el dibujo de la piel (`FROG_PATTERNS`, una máscara por dibujo), y el color del pelo es el del dibujo.
+
+**Vecinos.** `NpcIdentity.breed(uuid)` da la especie: la guardada o, si no hay, una sacada del UUID. `spawnChild` guarda la de uno de los padres.
+
+**Ventajas.** `BreedGifts` da los atributos en `ProgressionService.restore` y aplica el resto en los eventos de daño, visibilidad, objetivo, botín y tick. Cada modificador lleva la especie en su nombre, porque dos especies pueden mejorar lo mismo. Toda ventaja debe verse o sentirse (partículas, sonido, empujón) y ninguna especie debe perder nada frente a otra. El mapache no repite lo que el enemigo llevaba en las manos ni lo que no se apila, para que no sirva para duplicar.
+
+`FrogTongue` es la lengua de las ranas. El cliente solo pide usarla (`BreedPackets.Use`); el servidor busca qué hay delante, lo hiere y tira de ello, y manda `BreedPackets.Tongue` a quien esté cerca. `TongueClient` tiene la tecla y la dibuja. No alcanza a los vecinos tranquilos.
+
+`RabbitLeap` es el brinco de los conejos, con la misma tecla y el mismo paquete. El servidor empuja al jugador y, mientras está en el aire, mira en cada tick si toca a un enemigo para darle la patada (una por brinco).
 
 ## Lugar de inicio
 

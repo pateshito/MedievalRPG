@@ -59,8 +59,9 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
         var known = child ? children : adults;
         var found = known.get(villager.getUUID());
         if (found == null) {
-            var look = RaceTextures.villager(villager.getUUID(), key);
-            if (child) look = look.withChoice(CharacterAppearance.BEARD, 0);
+            var look = RaceTextures.villager(villager.getUUID(), key, villager.getData(rpg.medievalrpg.registry.ModAttachments.NPC_IDENTITY)
+                    .map(identity -> identity.breed(villager.getUUID())).orElseGet(() -> rpg.medievalrpg.player.character.Breed.of(villager.getUUID())));
+            if (child && !look.breed().bare()) look = look.withChoice(CharacterAppearance.BEARD, 0);
             found = new Outward(look, RaceTextures.id(key, look));
             if (known.size() >= REMEMBERED) known.clear();
             known.put(villager.getUUID(), found);

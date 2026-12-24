@@ -1,10 +1,12 @@
 package rpg.medievalrpg.stronghold;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import rpg.medievalrpg.stronghold.Blueprint.Brush;
 import rpg.medievalrpg.stronghold.Faction.Role;
@@ -25,8 +27,11 @@ final class DarkCity {
     /** What a quarter is for. A fortress has four of the six. */
     enum Trade { GARRISON, FOUNDRY, TEMPLE, GRAVES, TOWERS, PIT }
 
-    /** What a hall is for inside. */
-    private enum Use { BUNKS, MESS, STORE, TOMBS }
+    /** What a hall is for inside. In a shop and in a home there are people who belong to no garrison. */
+    private enum Use { BUNKS, MESS, STORE, TOMBS, SHOP, HOME }
+
+    /** The trades of the people of the capital, two for each quarter. */
+    static final List<String> SHOPS = List.of("guild", "smithy", "market", "inn", "storehouse", "town_hall", "smithy", "market");
 
     /** The ring of land between the two walls where one can build, leaving a street along each. */
     private static final double FROM = 51, TO = 90;
@@ -45,6 +50,8 @@ final class DarkCity {
     private final Trade[] trades;
     private final List<Lot> lots = new ArrayList<>();
     private int quarter;
+    /** The trade of the shop or home that is being drawn. */
+    private String shop;
 
     DarkCity(Blueprint b, Buildings works, RandomSource random) {
         this.b = b;
@@ -110,6 +117,8 @@ final class DarkCity {
     private void district() {
         var trade = trades[quarter];
         landmark(trade);
+        for (int k = 0; k < 2; k++) settle(SHOPS.get(quarter * 2 + k), Use.SHOP, between(5, 7), between(4, 5));
+        for (int k = 0; k < 3; k++) settle("home", Use.HOME, between(3, 5), between(3, 4));
         // Something to find in every quarter, more of what its trade is about.
         var loot = new ArrayList<>(List.of("armory", "barracks", "pantry", "smithy", "shaman"));
         loot.add(switch (trade) {
@@ -125,16 +134,16 @@ final class DarkCity {
             var at = place(radius + 2, radius + 2, 3, 80);
             if (at != null) tower(at[0], at[1], radius, 7 * between(2, 4) + between(6, 10), door, loot.isEmpty() ? null : loot.removeLast(), indoors(), k == 0 ? Role.SHAMAN : Role.SOLDIER, any(Crown.values()));
         }
-        int halls = trade == Trade.GARRISON ? 8 : trade == Trade.TOWERS ? 5 : 6;
+        int halls = trade == Trade.GARRISON ? 6 : trade == Trade.TOWERS ? 3 : 4;
         for (int k = 0; k < halls; k++) {
             boolean turned = random.nextBoolean();
             int length = between(6, 10), width = between(4, 6), hx = turned ? width : length, hz = turned ? length : width;
             var at = place(hx + 2, hz + 2, 3, 200);
             if (at == null) continue;
-            var use = trade == Trade.GARRISON ? Use.BUNKS : trade == Trade.GRAVES && k > 1 ? Use.TOMBS : Use.values()[k % 3];
+            var use = trade == Trade.GARRISON ? Use.BUNKS : trade == Trade.GRAVES ? Use.TOMBS : Use.values()[k % 3];
             hall(at[0], at[1], hx, hz, random.nextInt(3) == 0 ? 2 : 1, side(), use, loot.isEmpty() ? null : loot.removeLast(), k % 2 == 0 ? Role.SOLDIER : null);
         }
-        int hovels = trade == Trade.GRAVES ? 10 : 8;
+        int hovels = trade == Trade.GRAVES ? 8 : 5;
         for (int k = 0; k < hovels; k++) {
             int hx = between(3, 4), hz = between(3, 4);
             var at = place(hx + 2, hz + 2, 3, 200);
@@ -147,6 +156,20 @@ final class DarkCity {
             if (at != null) ornament(at[0], at[1], trade == Trade.GRAVES && k < 8 ? k % 2 : random.nextInt(8));
         }
         soldiers(own() == Faction.TROLL ? 6 : 10);
+    }
+
+    /** The first houses of a quarter, so that there is always room for them. */
+    private void settle(String trade, Use use, int length, int width) {
+        var door = side();
+        boolean along = door.getAxis() == Direction.Axis.X;
+        var at = place((along ? length : width) + 2, (along ? width : length) + 2, 2, 900);
+        if (at == null) {
+            length = width = use == Use.HOME ? 3 : 4;
+            at = place(length + 2, width + 2, 1, 900);
+            if (at == null) return;
+        }
+        shop = trade;
+        hall(at[0], at[1], along ? length : width, along ? width : length, 1, door, use, null, null);
     }
 
     private void landmark(Trade trade) {
@@ -315,7 +338,8 @@ final class DarkCity {
                         storey + 1 < storeys ? Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState() : Buildings.log(Blocks.POLISHED_BASALT, right.getAxis()));
                 b.put(cx + door.getStepX() * a, y + 3, cz + door.getStepZ() * a, Buildings.lantern(false, true));
             }
-            furnish(storey == 0 ? use : Use.BUNKS, cx, y, cz, door, in, edge, wide > 4);
+            if (use == Use.SHOP || use == Use.HOME) settle(use, cx, cz, door, out, in, edge, new BlockPos(x0, 0, z0), new BlockPos(x1, 0, z1));
+            else furnish(storey == 0 ? use : Use.BUNKS, cx, y, cz, door, in, edge, wide > 4);
         }
         int bx = cx - door.getStepX() * in, bz = cz - door.getStepZ() * in;
         if (loot != null) {
@@ -325,6 +349,44 @@ final class DarkCity {
         if (storeys > 1) b.barrel(cx + door.getStepX() * in, 6, cz + door.getStepZ() * in, wide > 7 ? "armory" : "barracks");
         if (role != null) b.post(cx + door.getStepX() * (in - 1), 1, cz + door.getStepZ() * (in - 1), indoors(), role, 12);
         if (wide > 5 && role != null) b.post(cx - right.getStepX() * 2, 1, cz - right.getStepZ() * 2, indoors(), Role.SOLDIER, 14);
+    }
+
+    /** Beds along the walls and, in a shop, what its trade needs at the end. */
+    private void settle(Use use, int cx, int cz, Direction door, int out, int in, int edge, BlockPos from, BlockPos to) {
+        var right = door.getClockWise();
+        var beds = new ArrayList<BlockPos>();
+        for (int side : use == Use.HOME ? new int[] {-1, 1} : new int[] {-1}) {
+            for (int k = 0; k < 2; k++) {
+                int a = -in + 1 + k;
+                b.put(cx + door.getStepX() * a + right.getStepX() * side * edge, 1, cz + door.getStepZ() * a + right.getStepZ() * side * edge, Blocks.RED_BED.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, door.getOpposite()).setValue(BlockStateProperties.BED_PART, k == 0 ? BedPart.HEAD : BedPart.FOOT));
+            }
+            beds.add(new BlockPos(cx - door.getStepX() * (in - 1) + right.getStepX() * side * edge, 1, cz - door.getStepZ() * (in - 1) + right.getStepZ() * side * edge));
+        }
+        int bx = cx - door.getStepX() * in, bz = cz - door.getStepZ() * in;
+        String role = shop;
+        b.put(bx, 1, bz, switch (role) {
+            case "guild" -> Buildings.facing(Blocks.LECTERN, door);
+            case "smithy" -> Blocks.SMITHING_TABLE.defaultBlockState();
+            case "market" -> Blocks.BARREL.defaultBlockState();
+            case "inn" -> Buildings.facing(Blocks.SMOKER, door);
+            case "storehouse" -> Blocks.CAULDRON.defaultBlockState();
+            case "town_hall" -> Blocks.CARTOGRAPHY_TABLE.defaultBlockState();
+            default -> Blocks.SOUL_CAMPFIRE.defaultBlockState();
+        });
+        // What is for sale stands along the other wall.
+        if (use == Use.SHOP) for (int a = -in; a <= in - 2; a++) {
+            var ware = switch (role) {
+                case "guild" -> Blocks.BOOKSHELF;
+                case "smithy" -> a % 3 == 0 ? Blocks.ANVIL : a % 3 == 1 || a % 3 == -2 ? Blocks.IRON_BLOCK : Blocks.GRINDSTONE;
+                case "market" -> a % 2 == 0 ? Blocks.DECORATED_POT : Blocks.HAY_BLOCK;
+                case "inn" -> a % 2 == 0 ? Blocks.CRIMSON_STEM : Blocks.DRIED_KELP_BLOCK;
+                case "storehouse" -> a % 2 == 0 ? Blocks.LOOM : Blocks.COAL_BLOCK;
+                default -> a % 2 == 0 ? Blocks.CHISELED_BOOKSHELF : Blocks.BOOKSHELF;
+            };
+            b.put(cx + door.getStepX() * a + right.getStepX() * edge, 1, cz + door.getStepZ() * a + right.getStepZ() * edge, ware);
+        }
+        b.house(role, indoors(), new BlockPos(cx + door.getStepX() * (out + 1), 1, cz + door.getStepZ() * (out + 1)), door, new BlockPos(bx, 1, bz), beds, from, to);
     }
 
     private void furnish(Use use, int cx, int y, int cz, Direction door, int in, int edge, boolean table) {
@@ -347,6 +409,7 @@ final class DarkCity {
                         if (row % 3 == 0) b.put(x, y + 1, z, b.noise(x, y, z) < 0.5 ? Blocks.SKELETON_SKULL : Blocks.WITHER_SKELETON_SKULL);
                         if (row % 3 == 1) b.put(x, y, z, Buildings.log(Blocks.BONE_BLOCK, door.getAxis()));
                     }
+                    case SHOP, HOME -> {}
                     case MESS -> {
                         if (row % 4 == 1) b.put(x, y, z, Blocks.POLISHED_BLACKSTONE_BRICK_WALL);
                         if (row % 4 == 1) b.put(x, y + 1, z, Blocks.RED_CANDLE.defaultBlockState().setValue(BlockStateProperties.CANDLES, 3).setValue(BlockStateProperties.LIT, true));

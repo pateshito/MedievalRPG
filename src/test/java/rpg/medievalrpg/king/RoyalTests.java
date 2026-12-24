@@ -34,7 +34,13 @@ import rpg.medievalrpg.player.progression.ProgressionState;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.player.skill.SkillState;
+import rpg.medievalrpg.player.character.Side;
+import rpg.medievalrpg.player.character.Sides;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.stronghold.Faction;
+import rpg.medievalrpg.stronghold.Lord;
+import rpg.medievalrpg.stronghold.LordKind;
+import rpg.medievalrpg.stronghold.Strongholds;
 import rpg.medievalrpg.village.RoyalHall;
 import rpg.medievalrpg.village.TestCapital;
 
@@ -260,6 +266,35 @@ public final class RoyalTests {
         });
     }
 
+    /** Neither logging out nor a king who is no longer there leaves a duel behind, which would be won by time and spare its player any death. */
+    @GameTest(template = PLATFORM, timeoutTicks = 160)
+    public static void aDuelDoesNotOutliveThoseWhoFight(GameTestHelper helper) {
+        var royal = Medievalrpg.royal();
+        var profile = new GameProfile(UUID.randomUUID(), "rpg-quitter");
+        var player = join(helper, profile, "warrior", 30);
+        var king = king(helper);
+        RoyalQuests.open(player, king);
+        check(royal.duel(player) == null, "the king refused the duel");
+        TestPlayers.leave(player);
+        check(!King.busy(king), "the duel goes on without its player");
+        var back = TestPlayers.join(helper, profile);
+        TestPlayers.moveTo(helper, back, 4, 2, 4);
+        check(!King.fighting(back) && !RoyalQuests.state(back).approved(), "the duel waited for its player");
+        RoyalQuests.change(back, RoyalQuests.state(back).withDuelDay(RoyalQuests.today(back) - 1));
+        RoyalQuests.open(back, king);
+        check(royal.duel(back) == null, "the king refused another duel");
+        king.discard();
+        // Whoever has just come in cannot be hurt for three seconds.
+        helper.runAfterDelay(70, () -> {
+            check(!King.fighting(back) && !RoyalQuests.state(back).approved(), "the duel goes on without the king");
+            back.invulnerableTime = 0;
+            back.hurt(back.damageSources().generic(), 10_000);
+            check(!back.isAlive(), "a duel that is over still keeps its player from dying");
+            TestPlayers.leave(back);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 1_400)
     public static void lastingAMinuteWinsTheDuel(GameTestHelper helper) {
         var player = join(helper, new GameProfile(UUID.randomUUID(), "rpg-survivor"), "knight", 30);
@@ -301,6 +336,89 @@ public final class RoyalTests {
             king.discard();
             TestPlayers.leave(player);
             helper.succeed();
+        });
+    }
+
+    // ---- the other side
+
+    private static ServerPlayer legionary(GameTestHelper helper, String name) {
+        var player = join(helper, new GameProfile(UUID.randomUUID(), name), "warrior", 30);
+        var profile = player.getData(ModAttachments.PLAYER_PROFILE);
+        player.setData(ModAttachments.PLAYER_PROFILE, profile.withCharacter(profile.character().orElseThrow().withSide(Side.EVIL)));
+        check(Sides.evil(player), "the side is not changed");
+        return player;
+    }
+
+    private static Lord darkKing(GameTestHelper helper) {
+        var king = helper.spawn(Strongholds.lord(LordKind.DARK_KING), new BlockPos(4, 2, 7));
+        king.station(king.blockPosition(), 20);
+        return king;
+    }
+
+    /** The soldiers of the Legion attack those of the Crown and leave their own alone, until one of these strikes them. */
+    @GameTest(template = PLATFORM)
+    public static void theLegionKnowsItsOwn(GameTestHelper helper) {
+        var good = join(helper, new GameProfile(UUID.randomUUID(), "rpg-loyal"), "warrior", 30);
+        var evil = legionary(helper, "rpg-legion");
+        var soldier = helper.spawn(Strongholds.type(Faction.ORC), new BlockPos(2, 2, 2));
+        check(soldier.isAlliedTo(evil) && !soldier.isAlliedTo(good), "the soldiers do not know their own");
+        check(Sides.legion(evil) && !Sides.legion(good), "the sides are mixed up");
+        soldier.hurt(evil.damageSources().playerAttack(evil), 1);
+        check(!soldier.isAlliedTo(evil), "who strikes a soldier is still a friend");
+        soldier.discard();
+        TestPlayers.leave(good);
+        TestPlayers.leave(evil);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theDarkKingTestsHisOwn(GameTestHelper helper) {
+        var royal = Medievalrpg.royal();
+        var player = legionary(helper, "rpg-dark-duelist");
+        var king = darkKing(helper);
+        check(King.serves(player, king), "he is not the king of the Legion");
+        float health = king.getHealth();
+        king.hurt(player.damageSources().playerAttack(player), 100);
+        check(king.getHealth() == health, "one of his own wounded him outside a duel");
+        RoyalQuests.open(player, king);
+        check("not_approved".equals(royal.accept(player, "crown_patrols")), "a quest before the duel");
+        check("unknown".equals(royal.accept(player, "road_wardens")), "the quests of the other king are offered too");
+        check(royal.duel(player) == null, "the duel was refused");
+        check(King.busy(king) && King.fighting(king, player) && !king.isAlliedTo(player), "the duel did not start");
+        for (int k = 0; k < 4; k++) {
+            king.invulnerableTime = 0;
+            king.hurt(player.damageSources().playerAttack(player), 170);
+        }
+        helper.succeedWhen(() -> {
+            helper.assertTrue(RoyalQuests.state(player).approved() && !King.busy(king), "he has not approved of the player");
+            helper.assertTrue(king.isAlive() && king.getHealth() == king.getMaxHealth() && king.isAlliedTo(player), "the duel left something behind");
+            helper.assertTrue(royal.accept(player, "crown_patrols") == null, "he gives no quests");
+            king.discard();
+            TestPlayers.leave(player);
+        });
+    }
+
+    /** For an enemy of the Crown there is no duel in the tower but a fight to the death. */
+    @GameTest(template = PLATFORM, timeoutTicks = 100)
+    public static void theLegionCanKillTheKing(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = legionary(helper, "rpg-regicide");
+        var king = king(helper);
+        check(!King.serves(player, king), "he is their king");
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 2_000, 9));
+        king.hurt(player.damageSources().playerAttack(player), 1);
+        check(King.fighting(king, player), "he did not answer");
+        for (int k = 0; k < 16; k++) {
+            king.invulnerableTime = 0;
+            king.hurt(player.damageSources().playerAttack(player), 5_000);
+        }
+        check(king.isAlive(), "a few blows were enough");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(king.isRemoved() && !King.busy(king), "the king lives");
+            helper.assertTrue(KingData.get(level).fallen >= 0, "nobody knows he is dead");
+            KingData.get(level).fallen = -1;
+            for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, player.getBoundingBox().inflate(12))) item.discard();
+            TestPlayers.leave(player);
         });
     }
 
@@ -370,6 +488,10 @@ public final class RoyalTests {
         var back = TestPlayers.join(helper, profile);
         check(SkillService.state(back).knows(titan.id()) && RoyalQuests.state(back).trust() == catalog.threshold(KingCatalog.MAX_LEVEL), "progress was lost on logging out");
         check(back.getData(ModAttachments.SKILL_COOLDOWNS).containsKey(titan.id()), "logging out cleared the cooldown of the ultimate skill");
+        back.getData(ModAttachments.SKILL_COOLDOWNS).put(id("power_strike"), Long.MAX_VALUE);
+        back.setHealth(0);
+        back = helper.getLevel().getServer().getPlayerList().respawn(back, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        check(back.getData(ModAttachments.SKILL_COOLDOWNS).keySet().equals(java.util.Set.of(titan.id())), "dying should clear every cooldown but that of the ultimate skill");
         TestPlayers.leave(back);
         helper.succeed();
     }

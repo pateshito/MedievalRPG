@@ -26,7 +26,17 @@ final class RaceMotion {
         PALADIN  (.64F, .61F, .103F,-.040F,   0,    .24F, 0),
         CLERIC   (.65F, .65F, 0,    -.003F,  .50F,  .50F, 0),
         DRUID    (.16F, .37F,-.115F, .008F,   0,    0,   .10F),
-        ENGINEER (.52F, .36F, .040F, .046F,   0,    0,   .03F);
+        ENGINEER (.52F, .36F, .040F, .046F,   0,    0,   .03F),
+        // The special classes: hunched with a hand out, low and quick, about to pounce, wide and heavy, planted, sideways with
+        // both hands up, arms open to the spirits, and low with the weapon ready.
+        NECROMANCER     (.30F, .98F,-.080F, .115F,   0,    0,   .08F),
+        PLAGUE_ALCHEMIST(.76F, .42F, .125F, .075F,  .18F, .10F,  0),
+        BEAST_MASTER    (.44F, .40F, .020F, .140F,   0,    0,   .16F),
+        COLOSSUS        (.18F, .21F, 0,     .030F,   0,    0,   .25F),
+        RUNE_GUARDIAN   (.42F, .74F, .050F,-.032F,  .12F, .34F,  0),
+        MOON_DANCER     (.90F, .94F, .310F,-.030F,   0,    0,   .13F),
+        TOTEM_SHAMAN    (.60F, .57F,-.040F,-.016F,   0,    0,   .31F),
+        MONSTER_HUNTER  (.71F, .53F, .165F, .088F,  .08F, .17F,  0);
 
         final float weapon, support, turn, lean, weaponIn, supportIn, open;
 
@@ -278,7 +288,15 @@ final class RaceMotion {
             }
             // Forever wondering how things are made: the head tilts to one side, then to the other.
             case GNOME_MALE, GNOME_FEMALE -> p[HEAD_Z] += .13F * (1 - move) * Mth.sin((a.ticks + a.seed * 13.7F) * .7F * style.breath);
-            case ORC_MALE, GIANT_MALE, TROLL_MALE -> p[HEAD_Y] += .30F * p[TURN] * move;
+            // The neck no longer holds: the head lolls after each step, and rolls by itself when it stands.
+            case UNDEAD_MALE, UNDEAD_FEMALE -> {
+                p[HEAD_Z] += .16F + .10F * move * Mth.sin(s.phase - 1.2F) + .05F * (1 - move) * Mth.sin((a.ticks + a.seed * 9.1F) * .021F);
+                p[RIGHT_ARM] -= .22F * move;
+            }
+            // Smelling the air in short bursts.
+            case RATMAN_MALE, RATMAN_FEMALE -> p[HEAD_X] += .05F * (1 - move) * Mth.sin(a.ticks * .9F)
+                    * Math.max(0, Mth.sin((a.ticks + a.seed * 17.3F) * .045F));
+            case ORC_MALE, GIANT_MALE, TROLL_MALE, DEMON_MALE -> p[HEAD_Y] += .30F * p[TURN] * move;
             default -> { }
         }
         if (a.child && move > 0) {
@@ -429,7 +447,7 @@ final class RaceMotion {
                 legs(Mth.lerp(up, -.70F, -1.30F), Mth.lerp(up, .75F, 2.05F), Mth.lerp(up, -.60F, -1.30F), Mth.lerp(up, .75F, 2.05F), .36F);
                 q[LEAN] = Mth.lerp(up, .15F, .45F);
             }
-            case ORC_MALE, ORC_FEMALE -> {
+            case ORC_MALE, ORC_FEMALE, DEMON_MALE, DEMON_FEMALE -> {
                 arms(Mth.lerp(up, -.75F, -1.55F), .25F, Mth.lerp(up, .75F, .42F), Mth.lerp(up, -.75F, -1.35F), -.3F);
                 legs(Mth.lerp(up, -.45F, -1.15F), Mth.lerp(up, .55F, 1.45F), Mth.lerp(up, .05F, .30F), Mth.lerp(up, .35F, 1.05F), .12F);
                 q[LEAN] = Mth.lerp(up, .16F, .34F);
@@ -439,7 +457,7 @@ final class RaceMotion {
                 legs(Mth.lerp(up, -.28F, -.62F), Mth.lerp(up, .35F, .85F), Mth.lerp(up, -.05F, .16F), Mth.lerp(up, .25F, .50F), .10F);
                 q[LEAN] = .08F;
             }
-            case BEASTFOLK_MALE, BEASTFOLK_FEMALE -> {
+            case BEASTFOLK_MALE, BEASTFOLK_FEMALE, RATMAN_MALE, RATMAN_FEMALE, LIZARDMAN_MALE, LIZARDMAN_FEMALE -> {
                 arms(Mth.lerp(up, -1.15F, -1.95F), -.12F, .12F, Mth.lerp(up, -.55F, -.35F), 0);
                 legs(Mth.lerp(up, -1.05F, .55F), Mth.lerp(up, 1.05F, .85F), Mth.lerp(up, -.90F, .75F), Mth.lerp(up, 1.05F, .75F), .06F);
                 q[LEAN] = Mth.lerp(up, .32F, .62F);
@@ -461,7 +479,8 @@ final class RaceMotion {
     private void swim(MotionState s) {
         float t = s.waterPhase * 1.5F, kick = Mth.sin(t * 2.6F);
         switch (style) {
-            case DWARF_MALE, DWARF_FEMALE, GNOME_MALE, GNOME_FEMALE, GOBLIN_MALE, GOBLIN_FEMALE, BEASTFOLK_MALE, BEASTFOLK_FEMALE -> {
+            case DWARF_MALE, DWARF_FEMALE, GNOME_MALE, GNOME_FEMALE, GOBLIN_MALE, GOBLIN_FEMALE, BEASTFOLK_MALE, BEASTFOLK_FEMALE,
+                 RATMAN_MALE, RATMAN_FEMALE -> {
                 // Paddles with the hands under the chin.
                 float c = Mth.cos(t * 1.7F), d = Mth.sin(t * 1.7F);
                 arms(-2.05F, -.12F, .16F, -.95F, 0);
@@ -471,10 +490,10 @@ final class RaceMotion {
                 q[LEFT_ARM + ELBOW] -= .55F * d;
                 legs(-.25F + .42F * d, .75F + .45F * c, -.25F - .42F * d, .75F - .45F * c, .16F);
             }
-            case DARK_ELF_MALE, DARK_ELF_FEMALE, ELF_MALE, ELF_FEMALE -> {
+            case DARK_ELF_MALE, DARK_ELF_FEMALE, ELF_MALE, ELF_FEMALE, LIZARDMAN_MALE, LIZARDMAN_FEMALE -> {
                 // One wave from the hands to the feet.
                 float wave = Mth.sin(t * 1.3F), after = Mth.sin(t * 1.3F - 1.3F), last = Mth.sin(t * 1.3F - 2.3F);
-                boolean dark = style == MotionStyle.DARK_ELF_MALE || style == MotionStyle.DARK_ELF_FEMALE;
+                boolean dark = style != MotionStyle.ELF_MALE && style != MotionStyle.ELF_FEMALE;
                 if (dark) arms(.16F + .10F * wave, 0, .12F, -.08F, 0);
                 else arms(-2.95F + .18F * wave, -.12F, -.05F, -.12F, 0);
                 legs(.26F * after, .34F + .34F * last, .26F * after, .34F + .34F * last, .01F);

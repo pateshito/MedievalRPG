@@ -61,7 +61,7 @@ final class RunePowers {
     private static List<Rune> weapon(ServerPlayer player, DamageSource source) {
         if (striking) return List.of();
         if (source.getDirectEntity() instanceof AbstractArrow arrow) return arrow.getWeaponItem() == null ? List.of() : working(arrow.getWeaponItem());
-        return source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK) ? working(player.getMainHandItem()) : List.of();
+        return source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK) ? working(rpg.medievalrpg.special.Dance.striking(player)) : List.of();
     }
 
     static void onIncomingDamage(LivingIncomingDamageEvent event) {

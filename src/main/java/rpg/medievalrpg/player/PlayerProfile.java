@@ -89,6 +89,14 @@ public final class PlayerProfile {
         });
     }
 
+    /** The same player with a character that has changed in something but is still the same. */
+    public PlayerProfile withCharacter(CharacterIdentity identity) {
+        if (character().isEmpty()) throw new IllegalStateException("There is no character to change");
+        var updated = ((CompoundTag) data).copy();
+        updated.put(CHARACTER_KEY, CharacterIdentity.CODEC.encodeStart(NbtOps.INSTANCE, identity).getOrThrow());
+        return new PlayerProfile(updated);
+    }
+
     public OptionalLong firstLoginEpochMillis() {
         if (data instanceof CompoundTag tag && tag.contains(VERSION_KEY, Tag.TAG_INT)
                 && tag.getInt(VERSION_KEY) == SCHEMA_VERSION && tag.contains(FIRST_LOGIN_KEY, Tag.TAG_LONG)) {

@@ -1,6 +1,15 @@
 {
   "values": [
     "medievalrpg:scrap_chestplate",
-    "medievalrpg:hunter_chestplate"
+    "medievalrpg:hunter_chestplate",
+    "medievalrpg:warlord_chestplate",
+    "medievalrpg:bomb_king_chestplate",
+    "medievalrpg:night_matron_chestplate",
+    "medievalrpg:mountain_eater_chestplate",
+    "medievalrpg:lich_chestplate",
+    "medievalrpg:plague_king_chestplate",
+    "medievalrpg:tide_lord_chestplate",
+    "medievalrpg:archdemon_chestplate",
+    "medievalrpg:dark_king_chestplate"
   ]
 }
