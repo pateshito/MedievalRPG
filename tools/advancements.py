@@ -29,6 +29,8 @@ DEFINING = [
     ["minecraft:copper_ingot"],
     ["minecraft:brick"],
     ["minecraft:diamond"],
+    ["minecraft:gold_ingot"],
+    ["minecraft:iron_ingot", "minecraft:leather"],
 ]
 SHOWN = {"minecraft:crafting_shaped", "minecraft:crafting_shapeless"}
 
@@ -105,6 +107,9 @@ TAB = [
     ("wedding", "family_home", f"{MOD}:wedding_ring", GOAL, GRANTED),
     ("first_child", "wedding", "minecraft:cake", GOAL, GRANTED),
     ("grown_child", "first_child", "minecraft:iron_sword", CHALLENGE, GRANTED),
+    ("mount", "root", "minecraft:saddle", TASK, GRANTED),
+    ("mount_bred", "mount", "minecraft:hay_block", GOAL, GRANTED),
+    ("mount_master", "mount", f"{MOD}:netherite_mount_armor", CHALLENGE, GRANTED),
     ("royal_pass", "guild_rank_b", "minecraft:paper", GOAL, GRANTED),
     ("kings_duel", "royal_pass", "minecraft:golden_sword", CHALLENGE, GRANTED),
     ("ultimate_skill", "kings_duel", "minecraft:nether_star", CHALLENGE, GRANTED),

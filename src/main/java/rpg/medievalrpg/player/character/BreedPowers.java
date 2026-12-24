@@ -127,7 +127,7 @@ public final class BreedPowers {
     }
 
     /** Whether {@code one} is too much for anybody to move, hold, change or mislead: kings, lords and the great monsters. */
-    static boolean firm(LivingEntity one) {
+    public static boolean firm(LivingEntity one) {
         return one instanceof Lord || one instanceof Villager villager && King.is(villager) || one.getType().is(Tags.EntityTypes.BOSSES);
     }
 
@@ -348,7 +348,7 @@ public final class BreedPowers {
         RUSHES.remove(player.getUUID());
     }
 
-    static void strike(ServerPlayer player, LivingEntity enemy, float damage) {
+    public static void strike(ServerPlayer player, LivingEntity enemy, float damage) {
         enemy.invulnerableTime = 0;
         enemy.hurt(player.damageSources().playerAttack(player), damage * strength(player));
         // The blow that follows must not wait.
@@ -362,16 +362,16 @@ public final class BreedPowers {
     }
 
     /** Whether {@code target} is minding its own business, or somebody of a village. */
-    static boolean calm(ServerPlayer player, LivingEntity target) {
+    public static boolean calm(ServerPlayer player, LivingEntity target) {
         return !(target instanceof net.minecraft.world.entity.player.Player) && (!SkillService.enemy(player, target) || target instanceof NeutralMob && ((Mob) target).getTarget() == null);
     }
 
     /** The enemy {@code player} looks at, whoever of their own may be standing between; or null. */
-    static LivingEntity aimed(ServerPlayer player, double range) {
+    public static LivingEntity aimed(ServerPlayer player, double range) {
         return SkillService.lookTarget(player, range, one -> !calm(player, one));
     }
 
-    static List<LivingEntity> enemies(ServerPlayer player, double radius) {
+    public static List<LivingEntity> enemies(ServerPlayer player, double radius) {
         return SkillService.enemiesAround(player, radius).stream().filter(enemy -> !calm(player, enemy)).toList();
     }
 
@@ -382,7 +382,7 @@ public final class BreedPowers {
                 : each instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()) || rpg.medievalrpg.npc.Kinfolk.is(each) && rpg.medievalrpg.npc.Families.related(player, each)));
     }
 
-    static void show(ServerPlayer player, ParticleOptions particle, Vec3 at, int count, double spread, SoundEvent sound, float pitch) {
+    public static void show(ServerPlayer player, ParticleOptions particle, Vec3 at, int count, double spread, SoundEvent sound, float pitch) {
         player.serverLevel().sendParticles(particle, at.x, at.y, at.z, count, spread, spread / 2, spread, 0.03);
         if (sound != null) player.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 1, pitch);
     }

@@ -279,13 +279,13 @@ public final class Festival {
     }
 
     /** Air, or grass and flowers, which come back later. */
-    private static boolean free(BlockState state) {
+    public static boolean free(BlockState state) {
         return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 
     /** Where something may stand in the column of {@code pos}, near its height, or null. */
     @Nullable
-    private static BlockPos floor(ServerLevel level, BlockPos pos) {
+    public static BlockPos floor(ServerLevel level, BlockPos pos) {
         if (!level.isLoaded(pos)) return null;
         for (int k = 0; k <= 6; k++) {
             var at = pos.above(k % 2 == 0 ? k / 2 : -(k + 1) / 2);
@@ -310,7 +310,7 @@ public final class Festival {
     }
 
     /** The columns around the middle of the village, the nearest first. */
-    private static List<BlockPos> around(Settlement village, int from, int to) {
+    public static List<BlockPos> around(Settlement village, int from, int to) {
         int most = Math.min(to, village.radius() - 2);
         var all = new ArrayList<BlockPos>();
         for (int x = -most; x <= most; x++) for (int z = -most; z <= most; z++) {

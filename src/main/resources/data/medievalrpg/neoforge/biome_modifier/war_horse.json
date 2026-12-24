@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/war_horse",
+  "spawners": {
+    "type": "medievalrpg:war_horse",
+    "weight": 3,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

@@ -582,6 +582,109 @@ final class DevTour {
         });
     }
 
+    /** Every mount ridden, still and doing what only it does, and the stable. MEDIEVALRPG_MOUNTS=stag,goose takes only those. */
+    private static void mounts(Minecraft game) {
+        var only = System.getenv("MEDIEVALRPG_MOUNTS");
+        camera(1, CameraType.FIRST_PERSON, true);
+        String[] metals = {"leather", "iron", "golden", "diamond", null, "netherite"};
+        for (var kind : rpg.medievalrpg.mount.MountKind.values()) {
+            if (only != null && !List.of(only.split(",")).contains(kind.id())) continue;
+            var metal = metals[kind.ordinal() % metals.length];
+            there(12, player -> {
+                player.stopRiding();
+                clear(player);
+                if (kind.ordinal() % 5 == 0) rpg.medievalrpg.mount.Stable.forget(player);
+                become(player, kind.race() == null ? "beastfolk" : kind.race().getPath(), "warrior", 30);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 45, 5);
+                var mount = kind.type().spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND);
+                mount.setAge(0);
+                mount.tameWithName(player);
+                mount.equipSaddle(new ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+                if (metal != null) mount.setBodyArmorItem(new ItemStack(metal.equals("netherite") ? rpg.medievalrpg.mount.Mounts.NETHERITE_ARMOR.get()
+                        : net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(metal + "_horse_armor"))));
+                mount.moveTo(X, Y, Z, 45, 0);
+                player.startRiding(mount, true);
+                for (int coat = 0; coat < 3; coat++) {
+                    var other = kind.type().create(player.serverLevel());
+                    other.pose(coat, coat == 2, false, ItemStack.EMPTY);
+                    other.setNoAi(true);
+                    other.moveTo(X - 4.5 + coat * 4, Y, Z - 6, 60, 0);
+                    other.setYBodyRot(60);
+                    other.setYHeadRot(60);
+                    player.serverLevel().addFreshEntity(other);
+                }
+            });
+            look(6, 20, 8);
+            aside(2, 3 + kind.type().getWidth() * 1.2 + kind.type().getHeight() * 0.8, 62);
+            shot("mount_" + kind.id());
+            there(2, player -> {
+                var husk = EntityType.HUSK.create(player.serverLevel());
+                var at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, 20).scale(4.5));
+                husk.moveTo(at.x, Y, at.z, 180, 0);
+                husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+                husk.setHealth(100);
+                player.serverLevel().addFreshEntity(husk);
+            });
+            there(3, player -> log("gift of {}: {}", kind, rpg.medievalrpg.mount.MountGifts.use(player)));
+            shot("mount_" + kind.id() + "_gift");
+        }
+        then(1, () -> game.setCameraEntity(game.player));
+        camera(5, CameraType.FIRST_PERSON, false);
+        then(5, () -> Screenshot.grab(game.gameDirectory, "tour_mount_hud.png", game.getMainRenderTarget(), message -> {}));
+        there(3, player -> rpg.medievalrpg.mount.Stable.act(player, rpg.medievalrpg.networking.MountPackets.LIST, player.getUUID()));
+        then(8, () -> {});
+        shot("mount_screen");
+        then(2, () -> game.setScreen(null));
+        there(2, player -> {
+            if (player.getVehicle() instanceof rpg.medievalrpg.mount.Mount mount) mount.openCustomInventoryScreen(player);
+        });
+        then(6, () -> {});
+        shot("mount_gear");
+        then(2, () -> game.player.closeContainer());
+        there(2, player -> {
+            player.stopRiding();
+            clear(player);
+            rpg.medievalrpg.mount.Stable.forget(player);
+        });
+    }
+
+    /** What the villages of the world sell. */
+    private static void stables(Minecraft game) {
+        command(5, "time set noon", "weather clear", "gamemode creative");
+        camera(1, CameraType.FIRST_PERSON, true);
+        var found = new java.util.ArrayList<rpg.medievalrpg.village.Settlement>();
+        there(10, player -> {
+            var races = new java.util.HashSet<ResourceLocation>();
+            rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all().stream().sorted(java.util.Comparator.comparingDouble(village -> village.center.distSqr(player.blockPosition())))
+                    .filter(village -> village.great() || races.add(village.race)).forEach(found::add);
+            log("{} villages with stables", found.size());
+        });
+        for (int k = 0; k < 6; k++) {
+            int number = k;
+            there(120, player -> {
+                player.setNoGravity(true);
+                if (number >= found.size()) return;
+                var at = found.get(number).center;
+                player.teleportTo(player.serverLevel(), at.getX() + 0.5, at.getY() + 14, at.getZ() + 0.5, 180, 58);
+            });
+            there(15, player -> {
+                if (number >= found.size()) return;
+                var village = found.get(number);
+                var sold = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.mount.Mount.class, new net.minecraft.world.phys.AABB(village.center).inflate(60), mount -> mount.price() > 0);
+                log("{} sells {}", village.race, sold.stream().map(mount -> mount.kind() + " at " + mount.blockPosition()).toList());
+                if (sold.isEmpty()) return;
+                var front = net.minecraft.world.phys.Vec3.directionFromRotation(0, sold.getFirst().getYRot());
+                var eye = sold.getFirst().position().add(front.scale(7)).add(front.yRot(1.57F).scale(3)).add(0, 2.2, 0);
+                player.teleportTo(player.serverLevel(), eye.x, eye.y, eye.z, 0, 0);
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, sold.getFirst().position().add(0, 1.2, 0));
+            });
+            shot("stable_" + k);
+        }
+        there(2, player -> player.setNoGravity(false));
+        command(2, "gamemode survival");
+    }
+
     /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
     private static void leap(Minecraft game) {
         camera(1, CameraType.THIRD_PERSON_BACK, true);
@@ -929,6 +1032,22 @@ final class DevTour {
         return player.serverLevel().getEntitiesOfClass(SteamRobot.class, player.getBoundingBox().inflate(40)).getFirst();
     }
 
+    /** The camera to one side of what the player rides, {@code angle} degrees from where it looks, on something that is only here. */
+    private static void aside(int wait, double far, float angle) {
+        then(wait, () -> {
+            var game = Minecraft.getInstance();
+            var seen = game.player.getRootVehicle();
+            float yaw = game.player.getYRot() + angle;
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(EntityType.ARMOR_STAND, game.level);
+            var at = seen.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, yaw).scale(far * 0.55)).add(0, seen.getBbHeight() * 0.8 - 1.2, 0);
+            stand.moveTo(at.x, at.y, at.z, yaw + 180, 6);
+            stand.setYHeadRot(yaw + 180);
+            stand.setOldPosAndRot();
+            stand.yHeadRotO = yaw + 180;
+            game.setCameraEntity(stand);
+        });
+    }
+
     private static void camera(int wait, CameraType type, boolean hidden) {
         then(wait, () -> {
             Minecraft.getInstance().options.setCameraType(type);
@@ -967,6 +1086,8 @@ final class DevTour {
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("powers")) powers(game);
         if (all || only.contains("leap")) leap(game);
+        if (all || only.contains("mounts")) mounts(game);
+        if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);

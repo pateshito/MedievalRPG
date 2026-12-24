@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/giant_rat",
+  "spawners": {
+    "type": "medievalrpg:giant_rat",
+    "weight": 4,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

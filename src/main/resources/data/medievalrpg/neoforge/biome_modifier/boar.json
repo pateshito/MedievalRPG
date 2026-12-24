@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/boar",
+  "spawners": {
+    "type": "medievalrpg:boar",
+    "weight": 4,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

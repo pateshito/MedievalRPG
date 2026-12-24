@@ -23,7 +23,7 @@ public final class ModSounds {
             ULTIMATE_HOLY = sound("skill.ultimate_holy"), ULTIMATE_SHADOW = sound("skill.ultimate_shadow"), ULTIMATE_WILD = sound("skill.ultimate_wild");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_APPEAR = sound("boss.appear"), BOSS_FALL = sound("boss.fall"), ROAR = sound("boss.roar"), WAIL = sound("boss.wail"),
             DUEL = sound("king.duel"), HORN_CROWN = sound("war.horn_crown"), HORN_LEGION = sound("war.horn_legion"), VICTORY = sound("war.victory"), DEFEAT = sound("war.defeat");
-    public static final DeferredHolder<SoundEvent, SoundEvent> FEAST = sound("festival.start"), PRIZE = sound("festival.prize"), POP = sound("festival.pop"), GATE = sound("festival.gate");
+    public static final DeferredHolder<SoundEvent, SoundEvent> FEAST = sound("festival.start"), PRIZE = sound("festival.prize"), POP = sound("festival.pop"), GATE = sound("festival.gate"), HONK = sound("mount.honk");
 
     static {
         for (var mood : Mood.values()) if (mood != Mood.NONE) sound(mood.track());

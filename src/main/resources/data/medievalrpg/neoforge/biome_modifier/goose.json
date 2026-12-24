@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/goose",
+  "spawners": {
+    "type": "medievalrpg:goose",
+    "weight": 4,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}
