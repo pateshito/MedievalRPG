@@ -898,17 +898,17 @@ public final class CharacterCreationScreen extends MedievalScreen {
         graphics.drawString(font, size, 0, y, MedievalGui.INK, false);
         y += line;
         var attributes = RpgAttribute.values();
-        int column = (width - 8) / 2;
+        int column = (width - 4) / 2;
         for (int i = 0; i < attributes.length; i++) {
             var attribute = attributes[i];
             double amount = RpgAttribute.BASE * race.multiplier(attribute) * archetype.multiplier(attribute);
             String value = String.format(Locale.ROOT, "%.1f", amount);
-            int cx = (i % 2) * (column + 8);
+            int cx = (i % 2) * (column + 4);
             int cy = y + (i / 2) * line;
             int colour = amount > RpgAttribute.BASE + 0.05 ? 0xFF2E6B2A : amount < RpgAttribute.BASE - 0.05 ? MedievalGui.CRIMSON
                     : MedievalGui.INK;
             String label = font.plainSubstrByWidth(Component.translatable(attribute.translationKey()).getString(),
-                    column - font.width(value) - 4);
+                    column - font.width(value) - 1);
             graphics.drawString(font, label, cx, cy, MedievalGui.INK, false);
             graphics.drawString(font, value, cx + column - font.width(value), cy, colour, false);
         }

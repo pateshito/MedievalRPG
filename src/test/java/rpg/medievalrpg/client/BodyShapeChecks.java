@@ -63,7 +63,7 @@ public final class BodyShapeChecks {
                         if (Math.abs(inner) >= RaceModelLayers.BONE_SIZES.get(key)[5] / 2) {
                             throw new AssertionError(key + " disconnected front panel " + i + " " + n);
                         }
-                        model.wearing(false, true);
+                        model.wearing(false, true, false);
                         if (panel.visible) throw new AssertionError("Cloth visible through chestplate");
                         model.setLook(look, i);
                         if (panel.visible != (n > 0)) throw new AssertionError("Incorrect fit after unequipping");

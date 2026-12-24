@@ -39,6 +39,11 @@ final class ProgressionScreen extends MedievalScreen {
     private Button clear;
     private final SkillsPage skills = new SkillsPage(this);
 
+    /** The page that opens next. */
+    static void show(Tab page) {
+        tab = page;
+    }
+
     ProgressionScreen() {
         super(Component.translatable(KEY + "title"));
     }

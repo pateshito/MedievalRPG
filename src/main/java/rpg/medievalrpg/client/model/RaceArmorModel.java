@@ -60,13 +60,35 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
                 dx - .08F, dy, dz - .08F, left, 64, 32, EnumSet.complementOf(EnumSet.of(Direction.UP)));
         var end = new ModelPart.Cube(u, 16, cx - 2, y, -2 - pivot.z, 4, 6, 4,
                 dx - .08F, dy, dz - .08F, left, 64, 32, Set.of(Direction.UP));
-        var joint = new ModelPart(List.of(lower, end), Map.of());
+        var cubes = new java.util.ArrayList<>(List.of(lower, end));
+        if (!arm && !capped) toe(source.getChild(name), length, depth).ifPresent(toe -> {
+            // Over the tip of the foot, which stands out of the shin, with the last rows of the front of the boot.
+            float back = -depth / 2, front = toe[1] - .35F, under = length + padding - .04F, over = toe[0] - .4F;
+            float height = under - over, reach = back - front;
+            cubes.add(new ModelPart.Cube(2, 27, -2, (over + under) / 2 - 1.5F - pivot.y, (front + back) / 2 - 1 - pivot.z, 4, 3, 2,
+                    dx - .04F, (height - 3) / 2, (reach - 2) / 2, left, 64, 32, EnumSet.allOf(Direction.class)));
+        });
+        var joint = new ModelPart(cubes, Map.of());
         joint.setInitialPose(pivot);
         joint.resetPose();
         var limb = new ModelPart(List.of(upper), Map.of(name, joint));
         limb.setInitialPose(source.getInitialPose());
         limb.resetPose();
         return limb;
+    }
+
+    /** The height at which the tips of the feet of a race start and how far forward they reach, over all its clothes. */
+    private static java.util.Optional<float[]> toe(ModelPart knee, float length, float depth) {
+        float[] found = {length, -depth / 2 - .5F};
+        boolean[] any = {false};
+        knee.visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, index, cube) -> {
+            float y = pose.pose().m31() * 16, z = pose.pose().m32() * 16;
+            if (y + cube.maxY < length - .6F || z + cube.minZ >= -depth / 2 - .5F || cube.maxY - cube.minY > 4) return;
+            found[0] = Math.min(found[0], y + cube.minY);
+            found[1] = Math.min(found[1], z + cube.minZ);
+            any[0] = true;
+        });
+        return any[0] ? java.util.Optional.of(found) : java.util.Optional.empty();
     }
 
     void copyBends(ModelPart rightArmJoint, ModelPart leftArmJoint, ModelPart rightLegJoint, ModelPart leftLegJoint) {

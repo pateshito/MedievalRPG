@@ -18,7 +18,7 @@ final class BakedPartsChecks {
         for (int i = 0; i < 3 * RaceModelLayers.OUTFITS.length; i++) {
             var look = CharacterAppearance.random(i * 7919L, model.key().endsWith("_female"));
             model.setLook(look, i % RaceModelLayers.OUTFITS.length);
-            model.wearing(i % 3 == 1, i % 4 == 1);
+            model.wearing(i % 3 == 1, i % 4 == 1, i % 5 == 1);
             model.standStill();
             if (i % 2 == 1) model.pose(MotionChecks.walking(i % 4 == 1), MotionChecks.midway(i));
             var pose = new PoseStack();

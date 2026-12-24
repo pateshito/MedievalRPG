@@ -169,6 +169,11 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
             arm.upper.xRot -= push * 1.35F;
             arm.fore.xRot += push * 0.7F;
         }
+        if (module == RobotModule.TOWER_SHIELD) {
+            // Always upright: beside the machine while it rests, and in front of it when it covers.
+            if (!robot.shielding(slot)) arm.fore.xRot -= 0.7F;
+            arm.tools.get(module).xRot = -Mth.HALF_PI - arm.upper.xRot - arm.fore.xRot;
+        }
         if (module == RobotModule.SAW) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_saw_wheel").xRot += turned * 1.6F;
         if (module == RobotModule.DRILL) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_drill_bit").yRot += turned * 1.4F;
         if (module == RobotModule.BORER) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_borer_bit").yRot += turned;

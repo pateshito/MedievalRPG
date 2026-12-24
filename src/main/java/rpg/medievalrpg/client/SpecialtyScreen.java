@@ -80,7 +80,8 @@ final class SpecialtyScreen extends MedievalScreen {
             y += 24;
         }
         int x = left + LIST + 22, width = panelWidth - LIST - 34;
-        MedievalGui.inset(graphics, x - 4, top + 20, width + 8, panelHeight - 52);
+        MedievalGui.inset(graphics, x - 4, top + 20, width + 4, panelHeight - 52);
+        width -= 4;
         y = write(graphics, open.about(), x, top + 26, width, MedievalGui.INK) + 3;
         for (int rank = 1; rank <= Specialty.RANKS; rank++) {
             int asked = Specialty.level(rank);

@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Arreglos vistos en el juego
+
+- **Las botas de cualquier armadura cubren el pie entero.** Antes asomaba la punta del calzado de cada raza. Las grebas tapan también tabardos y faldones.
+- Los avisos de la forja de runas, la mesa del inventor y la del cazador ya no se salen de la ventana, ni el recuadro de las especialidades.
+- El escudo de torre del robot va siempre derecho, también en reposo.
+
 ## Creación de personaje y manual
 
 - **Al crear el personaje se ve en qué destaca cada raza,** y al pasar el ratón por la raza o la clase se explica entera.

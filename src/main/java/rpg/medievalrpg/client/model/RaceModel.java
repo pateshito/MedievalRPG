@@ -39,6 +39,8 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Pieces that would poke through a helmet (hats, hoods, horns, tall hair) or clash with a chestplate. */
     private final List<ModelPart> underHelmet = new ArrayList<>();
     private final List<ModelPart> underChest = new ArrayList<>();
+    /** What hangs over the legs and would show through the leggings. */
+    private final List<ModelPart> underLeggings = new ArrayList<>();
     private final List<ModelPart> underHat = new ArrayList<>();
     private int hoodOutfit = -1;
     private int hatOutfit = -1;
@@ -123,6 +125,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
                     ".*(pauldron|spike|collar|cowl|mantle|shoulder|guard|brooch|pouch|bodice).*")) {
                 underChest.add(part);
             }
+            if (letter == 'o' && name.matches(".*(tabard|tasset|skirt|apron).*")) underLeggings.add(part);
         }
         this.boxes = RaceModelLayers.BONE_SIZES.get(key);
         this.motion = new RaceMotion(this, boxes);
@@ -155,9 +158,10 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     }
 
     /** Hides what would poke through the armour shown: call after {@link #setLook}. */
-    public void wearing(boolean helmet, boolean chestplate) {
+    public void wearing(boolean helmet, boolean chestplate, boolean leggings) {
         if (helmet) underHelmet.forEach(part -> part.visible = false);
         if (chestplate) underChest.forEach(part -> part.visible = false);
+        if (leggings) underLeggings.forEach(part -> part.visible = false);
     }
 
     /** Copies the pose to an armour model and stretches its pieces to this race's head, body, arms and legs. */

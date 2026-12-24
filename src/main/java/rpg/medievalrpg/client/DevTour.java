@@ -1,0 +1,444 @@
+package rpg.medievalrpg.client;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.king.RegaliaItems;
+import rpg.medievalrpg.networking.CharacterPackets;
+import rpg.medievalrpg.networking.ProgressionPackets;
+import rpg.medievalrpg.player.PlayerProfile;
+import rpg.medievalrpg.player.character.CharacterIdentity;
+import rpg.medievalrpg.player.character.RacialScale;
+import rpg.medievalrpg.player.progression.ProgressionState;
+import rpg.medievalrpg.player.skill.SkillCatalog;
+import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.robot.RobotModule;
+import rpg.medievalrpg.robot.RobotSlot;
+import rpg.medievalrpg.robot.Robots;
+import rpg.medievalrpg.robot.Specialty;
+import rpg.medievalrpg.robot.SteamRobot;
+import rpg.medievalrpg.rune.ForgeState;
+import rpg.medievalrpg.rune.Rune;
+import rpg.medievalrpg.rune.RuneItems;
+import rpg.medievalrpg.stronghold.BossWeapon;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Consumer;
+
+/**
+ * Development aid: with the environment variable MEDIEVALRPG_DEVTOUR set, plays through the specialties of the engineer,
+ * the rune forge, the skill icons, the regalia and the weapons of the bosses in a singleplayer world, logs what each
+ * piece does and saves tour_{name}.png of all of it; with robots, screens or worn, only that part. Closes the game at the end.
+ */
+@EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
+final class DevTour {
+    private static final boolean ENABLED = System.getenv("MEDIEVALRPG_DEVTOUR") != null;
+    private static final double X = 6015.5, Y = 220, Z = 6015.5;
+    private static final List<Step> STEPS = new ArrayList<>();
+    private static int ticks, next, due;
+    private static LivingEntity target;
+
+    private record Step(int pause, Runnable action) {}
+
+    private DevTour() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        var game = Minecraft.getInstance();
+        if (!ENABLED || game.player == null || game.getSingleplayerServer() == null) return;
+        game.options.pauseOnLostFocus = false;
+        game.getToasts().clear();
+        if (game.screen instanceof PauseScreen) game.setScreen(null);
+        if (ticks++ == 0) {
+            plan(game);
+            due = 40;
+        }
+        if (ticks < due) return;
+        if (next == STEPS.size()) {
+            game.stop();
+            return;
+        }
+        var step = STEPS.get(next++);
+        try {
+            step.action.run();
+        } catch (RuntimeException problem) {
+            LogUtils.getLogger().error("DevTour step {} failed", next, problem);
+        }
+        due = ticks + step.pause;
+    }
+
+    private static void then(int wait, Runnable action) {
+        STEPS.add(new Step(wait, action));
+    }
+
+    private static void there(int wait, Consumer<ServerPlayer> action) {
+        then(wait, () -> {
+            var game = Minecraft.getInstance();
+            var server = game.getSingleplayerServer();
+            var id = game.player.getUUID();
+            server.execute(() -> {
+                try {
+                    action.accept(server.getPlayerList().getPlayer(id));
+                } catch (RuntimeException problem) {
+                    LogUtils.getLogger().error("DevTour failed on the server", problem);
+                }
+            });
+        });
+    }
+
+    private static void shot(String name) {
+        then(3, () -> Screenshot.grab(Minecraft.getInstance().gameDirectory, "tour_" + name + ".png",
+                Minecraft.getInstance().getMainRenderTarget(), message -> {}));
+    }
+
+    private static void command(int wait, String... commands) {
+        then(wait, () -> {
+            for (var command : commands) Minecraft.getInstance().player.connection.sendCommand(command);
+        });
+    }
+
+    private static void log(String text, Object... with) {
+        LogUtils.getLogger().info("DevTour " + text, with);
+    }
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path);
+    }
+
+    private static void become(ServerPlayer player, String race, String archetype, int level) {
+        var profile = PlayerProfile.create(System.currentTimeMillis())
+                .createCharacter(new CharacterIdentity(player.getGameProfile().getName(), id(race), id(archetype))).orElseThrow();
+        var old = profile.progression().orElse(ProgressionState.INITIAL);
+        var state = new ProgressionState(level, 0, old.earnedPoints(), old.revision() + ticks, old.invested());
+        player.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(state));
+        RacialScale.applyAtSpawn(player, 0.5);
+        CharacterPackets.synchronize(player);
+        PacketDistributor.sendToPlayer(player, new ProgressionPackets.Snapshot(state, 100));
+        var skills = player.getData(ModAttachments.SKILLS);
+        for (var skill : SkillCatalog.get().of(id(archetype))) skills = skills.unlock(skill.id());
+        player.setData(ModAttachments.SKILLS, skills);
+        Medievalrpg.skills().synchronize(player);
+    }
+
+    private static Mob mob(ServerPlayer player, EntityType<? extends Mob> type, double x, double z) {
+        var mob = type.create(player.serverLevel());
+        mob.moveTo(x, Y, z, 180, 0);
+        mob.setYHeadRot(180);
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        player.serverLevel().addFreshEntity(mob);
+        return mob;
+    }
+
+    private static Mob villager(ServerPlayer player, String race, double x, double z) {
+        var villager = EntityType.VILLAGER.create(player.serverLevel());
+        villager.moveTo(x, Y, z, 180, 0);
+        villager.setNoAi(true);
+        villager.setData(ModAttachments.NPC_IDENTITY, Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Rey", id(race), "cheerful", false, 60, Optional.empty())));
+        player.serverLevel().addFreshEntity(villager);
+        return villager;
+    }
+
+    /** The player, in iron, as somebody of every race. */
+    private static void armour(Minecraft game) {
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        String[][] all = {{"dwarf", "warrior"}, {"human", "knight"}, {"human", "mage"}, {"elf", "druid"}, {"dark_elf", "sorcerer"}, {"orc", "warrior"},
+                {"goblin", "assassin"}, {"giant", "paladin"}, {"beastfolk", "ranger"}, {"gnome", "engineer"}};
+        for (var one : all) {
+            there(20, player -> {
+                clear(player);
+                become(player, one[0], one[1], 30);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                Item[] iron = {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS};
+                for (var piece : iron) player.setItemSlot(((ArmorItem) piece).getEquipmentSlot(), new ItemStack(piece));
+            });
+            shot("iron_" + one[0] + "_" + one[1]);
+        }
+    }
+
+    private static void clear(ServerPlayer player) {
+        for (var entity : player.serverLevel().getEntities(player, player.getBoundingBox().inflate(60))) entity.discard();
+    }
+
+    private static SteamRobot robot(ServerPlayer player) {
+        return player.serverLevel().getEntitiesOfClass(SteamRobot.class, player.getBoundingBox().inflate(40)).getFirst();
+    }
+
+    private static void camera(int wait, CameraType type, boolean hidden) {
+        then(wait, () -> {
+            Minecraft.getInstance().options.setCameraType(type);
+            Minecraft.getInstance().options.hideGui = hidden;
+        });
+    }
+
+    private static void look(int wait, float yaw, float pitch) {
+        then(wait, () -> {
+            Minecraft.getInstance().player.setYRot(yaw);
+            Minecraft.getInstance().player.setXRot(pitch);
+        });
+    }
+
+    private static void plan(Minecraft game) {
+        command(60, "gamemode creative", "time set noon", "weather clear", "gamerule doMobSpawning false", "gamerule doDaylightCycle false",
+                "effect give @s minecraft:resistance infinite 4 true", "tp @s " + X + " " + (Y + 1) + " " + Z + " 0 0");
+        command(10, "fill 6000 219 6000 6030 219 6030 minecraft:smooth_stone", "fill 6000 220 6000 6030 230 6030 minecraft:air",
+                "tp @s " + X + " " + Y + " " + Z + " 0 0", "gamemode survival");
+        var only = System.getenv("MEDIEVALRPG_DEVTOUR");
+        boolean all = only.equals("1");
+        if (all || only.contains("robots")) for (var specialty : Specialty.values()) specialty(game, specialty);
+        if (all || only.contains("screens")) screens(game);
+        if (all || only.contains("worn")) {
+            armour(game);
+            dressed(game);
+        }
+        // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
+        if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
+    }
+
+    private static void specialty(Minecraft game, Specialty specialty) {
+        var name = specialty.name().toLowerCase(java.util.Locale.ROOT);
+        there(30, player -> {
+            player.stopRiding();
+            clear(player);
+            player.getInventory().clearContent();
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 0);
+            become(player, "gnome", "engineer", 30);
+            player.setData(ModAttachments.SPECIALTY, Optional.of(specialty));
+            player.getInventory().add(new ItemStack(Robots.GEAR.get(), 20));
+            var robot = SteamRobot.place(player.serverLevel(), new Vec3(X, Y, Z), 0, player.getUUID());
+            robot.assemble();
+            robot.repair(1000);
+            for (var module : RobotModule.values()) {
+                if (module.specialty() != specialty) continue;
+                for (var slot : RobotSlot.values()) {
+                    if (!slot.accepts(module) || !robot.modules().getItem(slot.ordinal()).isEmpty()) continue;
+                    robot.modules().setItem(slot.ordinal(), new ItemStack(Robots.item(module)));
+                    break;
+                }
+            }
+            robot.addPressure(5000);
+            log("{}: mounted {}", name, player.startRiding(robot, true));
+        });
+        look(1, 0, 5);
+        camera(10, CameraType.THIRD_PERSON_FRONT, true);
+        shot(name + "_front");
+        camera(10, CameraType.THIRD_PERSON_BACK, true);
+        shot(name + "_back");
+        camera(5, CameraType.FIRST_PERSON, false);
+        then(15, () -> game.player.sendOpenInventory());
+        shot(name + "_panel");
+        then(5, () -> game.player.closeContainer());
+        camera(5, CameraType.THIRD_PERSON_BACK, false);
+        switch (specialty) {
+            case ARTILLERY -> {
+                there(5, player -> target = mob(player, EntityType.HUSK, X, Z + 9));
+                there(5, player -> mob(player, EntityType.HUSK, X + 2, Z + 10));
+                look(1, 0, 12);
+                then(4, () -> game.options.keyAttack.setDown(true));
+                for (int i = 0; i < 4; i++) shot(name + "_shot" + i);
+                then(30, () -> game.options.keyAttack.setDown(false));
+                shot(name + "_after");
+                there(5, player -> log("mortar and shoulder gun: the husk has {} of {}, steam {}", target.getHealth(), target.getMaxHealth(), robot(player).pressure()));
+            }
+            case EXCAVATION -> {
+                there(5, player -> {
+                    var level = player.serverLevel();
+                    for (var pos : BlockPos.betweenClosed(6010, 220, 6018, 6020, 227, 6022)) level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(new BlockPos(6017, 221, 6021), Blocks.DIAMOND_ORE.defaultBlockState());
+                });
+                look(30, 0, 0);
+                shot(name + "_ore");
+                then(30, () -> game.options.keyAttack.setDown(true));
+                shot(name + "_borer");
+                then(20, () -> game.options.keyAttack.setDown(false));
+                there(10, player -> {
+                    int left = 0;
+                    for (var pos : BlockPos.betweenClosed(6010, 220, 6018, 6020, 227, 6022)) if (!player.level().getBlockState(pos).isAir()) left++;
+                    log("borer: {} blocks of 440 left, steam {}", left, robot(player).pressure());
+                    for (var pos : BlockPos.betweenClosed(6010, 220, 6018, 6020, 227, 6022)) player.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                });
+            }
+            case BULWARK -> {
+                look(1, 0, 5);
+                camera(1, CameraType.THIRD_PERSON_FRONT, true);
+                then(10, () -> game.options.keyAttack.setDown(true));
+                shot(name + "_shield");
+                there(2, player -> {
+                    var foe = mob(player, EntityType.HUSK, X, Z + 2.2);
+                    target = foe;
+                    var robot = robot(player);
+                    float before = robot.getHealth();
+                    robot.hurt(robot.damageSources().mobAttack(foe), 8);
+                    log("shield and plates: a blow of 8 took {}, the husk has {} of {}", before - robot.getHealth(), foe.getHealth(), foe.getMaxHealth());
+                });
+                shot(name + "_burst");
+                then(10, () -> game.options.keyAttack.setDown(false));
+            }
+            case INVENTION -> {
+                there(5, player -> {
+                    player.stopRiding();
+                    player.teleportTo(player.serverLevel(), X, Y, Z + 9, 180, 5);
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Robots.GEAR.get(), 3));
+                });
+                there(5, player -> robot(player).interact(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+                camera(50, CameraType.FIRST_PERSON, false);
+                shot(name + "_follows");
+                there(40, player -> {
+                    log("pilot: {} blocks away, alone {}", robot(player).distanceTo(player), robot(player).alone());
+                    target = mob(player, EntityType.HUSK, X + 3, Z + 5);
+                });
+                shot(name + "_fights");
+                there(5, player -> {
+                    log("pilot: the husk has {} of {}", target.getHealth(), target.getMaxHealth());
+                    target.discard();
+                    robot(player).discard();
+                    target = mob(player, EntityType.HUSK, X - 5, Z - 1);
+                    player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(rpg.medievalrpg.gadget.Gadgets.WALKING_MINE.get(), 4));
+                });
+                look(5, 180, 45);
+                then(6, () -> game.gameMode.useItemOn(game.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                        new Vec3(X, Y, Z + 7), net.minecraft.core.Direction.UP, BlockPos.containing(X, Y - 1, Z + 7), false)));
+                shot(name + "_mine");
+                then(20, () -> {});
+                shot(name + "_mine_runs");
+                there(5, player -> {});
+                then(60, () -> {});
+                there(5, player -> log("mine: the husk has {} of {}", target.getHealth(), target.getMaxHealth()));
+            }
+        }
+    }
+
+    /** The windows: the specialties, the skills of every class, the forge, a new character and the manual. */
+    private static void screens(Minecraft game) {
+        camera(5, CameraType.FIRST_PERSON, false);
+        then(15, () -> game.setScreen(new SpecialtyScreen(null)));
+        shot("specialties");
+        for (var archetype : SkillCatalog.get().list().stream().map(SkillCatalog.Skill::archetype).distinct().toList()) {
+            there(8, player -> become(player, "human", archetype.getPath(), 30));
+            then(12, () -> {
+                ProgressionScreen.show(ProgressionScreen.Tab.SKILLS);
+                game.setScreen(new ProgressionScreen());
+            });
+            shot("skills_" + archetype.getPath());
+        }
+        for (String race : new String[]{"gnome", "human"}) {
+            there(12, player -> become(player, race, race.equals("gnome") ? "engineer" : "warrior", 30));
+            for (var chapter : new rpg.medievalrpg.manual.ManualChapter[]{rpg.medievalrpg.manual.ManualChapter.ROBOT, rpg.medievalrpg.manual.ManualChapter.HUNTER}) {
+                then(6, () -> game.setScreen(ManualScreen.at(chapter)));
+                then(6, () -> game.screen.mouseScrolled(0, 0, 0, -1000));
+                shot("own_" + race + "_" + chapter.name().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        then(5, () -> game.setScreen(null));
+        there(20, player -> {
+            become(player, "dwarf", "warrior", 30);
+            player.setData(ModAttachments.FORGE, new ForgeState(700, Set.of(Rune.FURY, Rune.FROST, Rune.EMBER)));
+            player.getInventory().clearContent();
+            var sword = new ItemStack(Items.DIAMOND_SWORD);
+            sword.set(RuneItems.RUNES.get(), List.of(Rune.FURY, Rune.EMBER));
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            for (var item : RuneItems.items()) player.getInventory().add(new ItemStack(item, Math.min(4, item.getDefaultMaxStackSize())));
+            player.serverLevel().setBlockAndUpdate(new BlockPos(6015, 220, 6027), RuneItems.FORGE.get().defaultBlockState());
+            player.teleportTo(player.serverLevel(), X, Y, 6024.5, 0, 25);
+        });
+        shot("forge_block");
+        then(15, () -> game.gameMode.useItemOn(game.player, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                new Vec3(X, Y + 0.9, 6027.5), net.minecraft.core.Direction.UP, new BlockPos(6015, 220, 6027), false)));
+        shot("forge");
+        then(5, () -> game.player.closeContainer());
+        for (var chapter : rpg.medievalrpg.manual.ManualChapter.values()) {
+            then(8, () -> game.setScreen(ManualScreen.at(chapter)));
+            shot("manual_" + chapter.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        then(5, () -> game.setScreen(null));
+    }
+
+    /** What is worn and held: the regalia, the weapons of the bosses and every new item in a frame. */
+    private static void dressed(Minecraft game) {
+        there(10, player -> {
+            clear(player);
+            player.getInventory().clearContent();
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+            var king = villager(player, "human", X - 1, Z + 3);
+            var dwarf = villager(player, "dwarf", X + 1, Z + 3);
+            for (Item piece : RegaliaItems.items()) {
+                var slot = ((ArmorItem) piece).getEquipmentSlot();
+                for (var wearer : new Mob[]{king, dwarf}) wearer.setItemSlot(slot, new ItemStack(piece));
+                player.setItemSlot(slot, new ItemStack(piece));
+            }
+        });
+        camera(30, CameraType.FIRST_PERSON, true);
+        shot("king");
+        camera(15, CameraType.THIRD_PERSON_FRONT, true);
+        shot("regalia");
+        there(30, player -> {
+            clear(player);
+            var weapons = BossWeapon.values();
+            for (int i = 0; i < weapons.length; i++) {
+                var holder = mob(player, EntityType.SKELETON, X - (weapons.length - 1) / 2.0 * 1.1 + i * 1.1, Z + 3);
+                holder.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                holder.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, weapons[i].stack(player.registryAccess()));
+            }
+        });
+        camera(15, CameraType.FIRST_PERSON, true);
+        shot("weapons_held");
+        there(20, player -> {
+            clear(player);
+            player.getInventory().clearContent();
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            var stacks = new ArrayList<ItemStack>();
+            for (var weapon : BossWeapon.values()) stacks.add(weapon.stack(player.registryAccess()));
+            for (var item : RegaliaItems.items()) stacks.add(new ItemStack(item));
+            for (var item : RuneItems.items()) stacks.add(new ItemStack(item));
+            for (var module : RobotModule.values()) if (module.specialty() != null) stacks.add(new ItemStack(Robots.item(module)));
+            stacks.add(new ItemStack(rpg.medievalrpg.gadget.Gadgets.WALKING_MINE.get()));
+            for (var stack : stacks) if (!player.getInventory().add(stack)) log("no room for {}", stack);
+        });
+        then(15, () -> game.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(game.player)));
+        shot("items");
+        then(5, () -> game.setScreen(null));
+        then(5, () -> {
+            for (var item : BuiltInRegistries.ITEM) {
+                if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(Medievalrpg.MODID)) continue;
+                var model = game.getItemRenderer().getItemModelShaper().getItemModel(item);
+                if (model == null || model == game.getModelManager().getMissingModel()) log("no model for {}", item);
+                if (item.getDescription().getString().contains("medievalrpg")) log("no name for {}", item.getDescriptionId());
+            }
+            for (Block block : BuiltInRegistries.BLOCK) {
+                if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Medievalrpg.MODID)) continue;
+                for (var state : block.getStateDefinition().getPossibleStates()) {
+                    if (state.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL
+                            && game.getBlockRenderer().getBlockModel(state) == game.getModelManager().getMissingModel()) log("no model for {}", state);
+                }
+            }
+            log("done");
+        });
+    }
+}

@@ -44,7 +44,7 @@ public final class LimbChecks {
                 float rest = right.xRot;
                 grip(model, HumanoidArm.RIGHT, right);
                 grip(model, HumanoidArm.LEFT, left);
-                model.wearing(true, true);
+                model.wearing(true, true, true);
                 for (var target : java.util.List.of(inner, outer)) {
                     model.copyPropertiesTo(target);
                     aligned(right, target.rightArm.getChild("right_elbow"));
@@ -52,6 +52,8 @@ public final class LimbChecks {
                     aligned(knee, target.rightLeg.getChild("right_knee"));
                     aligned(other, target.leftLeg.getChild("left_knee"));
                 }
+                covered(key + " right foot of outfit " + job, model.rightLeg, outer.rightLeg);
+                covered(key + " left foot of outfit " + job, model.leftLeg, outer.leftLeg);
                 var rider = new Actor();
                 rider.riding = true;
                 model.pose(rider, new MotionState());
@@ -70,6 +72,54 @@ public final class LimbChecks {
     private static RaceArmorModel<LivingEntity> armour(RaceModel<LivingEntity> model, boolean inner) {
         var mesh = HumanoidArmorModel.createBodyLayer(new CubeDeformation(inner ? .5F : 1));
         return new RaceArmorModel<>(LayerDefinition.create(mesh, 64, 32).bakeRoot(), model, inner);
+    }
+
+    /** The tip of the foot, whatever the clothes, stays inside the boot. */
+    private static void covered(String what, ModelPart leg, ModelPart boot) {
+        var foot = reach(leg);
+        var plate = reach(boot);
+        if (plate[0] > foot[0] || plate[1] < foot[1]) {
+            throw new AssertionError(what + " shows through the boot: " + java.util.Arrays.toString(foot) + " of " + java.util.Arrays.toString(plate));
+        }
+    }
+
+    /** How far forward and how far down the visible boxes of a leg reach. */
+    private static float[] reach(ModelPart part) {
+        float[] found = {Float.MAX_VALUE, -Float.MAX_VALUE};
+        part.render(new PoseStack(), new com.mojang.blaze3d.vertex.VertexConsumer() {
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer addVertex(float x, float y, float z) {
+                found[0] = Math.min(found[0], z * 16);
+                found[1] = Math.max(found[1], y * 16);
+                return this;
+            }
+
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer setColor(int red, int green, int blue, int alpha) {
+                return this;
+            }
+
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer setUv(float u, float v) {
+                return this;
+            }
+
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int u, int v) {
+                return this;
+            }
+
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer setUv2(int u, int v) {
+                return this;
+            }
+
+            @Override
+            public com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) {
+                return this;
+            }
+        }, 0, 0);
+        return found;
     }
 
     private static void aligned(ModelPart limb, ModelPart plate) {
