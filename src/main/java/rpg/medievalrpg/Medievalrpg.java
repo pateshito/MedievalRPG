@@ -109,6 +109,12 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.BreedPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.WarPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.FestivalPackets::register);
+        rpg.medievalrpg.npc.FestivalGoods.register(modBus);
+        rpg.medievalrpg.sound.ModSounds.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent event) -> rpg.medievalrpg.sound.Moods.register(event));
+        modBus.addListener(rpg.medievalrpg.networking.PartyPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
         modBus.addListener(FamilySnapshot::register);
@@ -179,6 +185,17 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.Conquest::onJoin);
         gameBus.addListener(rpg.medievalrpg.npc.Siege::onTick);
         gameBus.addListener(rpg.medievalrpg.npc.Conquest::onTick);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.npc.War::onJoin);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onTarget);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onTick);
+        gameBus.addListener(rpg.medievalrpg.npc.Festival::onTick);
+        rpg.medievalrpg.npc.FestivalGames.register(gameBus);
+        rpg.medievalrpg.sound.Moods.register(gameBus);
+        gameBus.addListener(rpg.medievalrpg.npc.War::onStopped);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.party.Parties::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.party.Parties::onTick);
+        gameBus.addListener(rpg.medievalrpg.party.Parties::onLogout);
+        gameBus.addListener(rpg.medievalrpg.party.Parties::onStopped);
         gameBus.addListener(rpg.medievalrpg.npc.Siege::onStopped);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Siege::onDeath);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.Conquest::onDeath);
@@ -220,6 +237,7 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onVisibility);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onDamaged);
         gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedPowers::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onLogout);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onJoin);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onTarget);

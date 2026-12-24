@@ -129,7 +129,6 @@ public final class SpecialSkills {
                     minion.heal((float) (power * (1 + SkillService.bonus(player, "healing")) + minion.getMaxHealth() * effect.value("share")));
                     level.sendParticles(ParticleTypes.HEART, minion.getX(), minion.getY(1), minion.getZ(), 5, 0.4, 0.2, 0.4, 0);
                 }
-                if (!minions.isEmpty()) sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8F);
                 return !minions.isEmpty();
             }
             case "minion_burst" -> {
@@ -287,7 +286,6 @@ public final class SpecialSkills {
         var level = player.serverLevel();
         var struck = new HashSet<Entity>();
         double[] at = {player.getX(), player.getY(), player.getZ(), 0};
-        sound(player, SoundEvents.MACE_SMASH_GROUND_HEAVY, 0.7F);
         Later.add(() -> {
             if (player.level() != level) return false;
             for (int i = 0; i < 2; i++) {

@@ -198,10 +198,6 @@ final class SkillText {
 
     /** Compass direction of a horizontal offset, as a translated abbreviation. */
     static Component bearing(double dx, double dz) {
-        // Minecraft: north is -Z, east is +X.
-        double angle = Math.toDegrees(Math.atan2(dx, -dz));
-        int sector = Math.floorMod((int) Math.round(angle / 45), 8);
-        String[] names = {"n", "ne", "e", "se", "s", "sw", "w", "nw"};
-        return Component.translatable("direction.medievalrpg." + names[sector]);
+        return rpg.medievalrpg.npc.War.direction(dx, dz);
     }
 }

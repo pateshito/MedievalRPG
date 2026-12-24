@@ -110,7 +110,8 @@ final class NpcRoutine {
     private static boolean homebound(NpcPopulation.Resident resident, Villager villager, long dayClock) {
         if (!resident.adult() || !resident.role.equals(NpcRoles.NEIGHBOR) || resident.home == null
                 || villager.isPassenger() || villager.isLeashed() || villager.isSleeping()
-                || errand(resident, dayClock) != null || NpcDaily.feast(dayClock)) {
+                || errand(resident, dayClock) != null || NpcDaily.feast(dayClock)
+                || villager.level() instanceof ServerLevel level && Festival.on(level, resident.village)) {
             return false;
         }
         var brain = villager.getBrain();

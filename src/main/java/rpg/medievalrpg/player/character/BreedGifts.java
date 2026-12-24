@@ -45,8 +45,7 @@ import java.util.UUID;
 
 /**
  * What each species of the beastfolk is better at, always with something to see or feel. None is worse than another at
- * anything. The tongue of the frogs is in {@link FrogTongue} and the leap of the
- * rabbits in {@link RabbitLeap}.
+ * anything. What they do with their key is in {@link BreedPowers}.
  */
 public final class BreedGifts {
     /** How much of the usual distance a fox is seen from, on foot and crouching. */
@@ -158,7 +157,7 @@ public final class BreedGifts {
     public static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getNewDamage() <= 0) return;
         var target = event.getEntity();
-        if (of(target) == Breed.LION && target.isAlive() && target.getHealth() <= target.getMaxHealth() * WOUNDED) roar((ServerPlayer) target);
+        if (of(target) == Breed.LION && target.isAlive() && target.getHealth() <= target.getMaxHealth() * WOUNDED) wounded((ServerPlayer) target);
         var source = event.getSource();
         if (!(source.getEntity() instanceof ServerPlayer attacker) || target == attacker) return;
         boolean melee = source.getDirectEntity() == attacker && source.is(DamageTypes.PLAYER_ATTACK);
@@ -189,13 +188,18 @@ public final class BreedGifts {
         level.playSound(null, target.blockPosition(), sound, SoundSource.PLAYERS, 0.8F, pitch);
     }
 
-    /** Throws back and weakens the enemies around a lion, once in a while. */
-    private static void roar(ServerPlayer lion) {
+    /** The roar that comes by itself, once in a while. */
+    private static void wounded(ServerPlayer lion) {
         long now = lion.level().getGameTime();
         Long last = ROARED.get(lion.getUUID());
         // Another world may have an earlier time.
         if (last != null && now >= last && now - last < ROAR_COOLDOWN) return;
         ROARED.put(lion.getUUID(), now);
+        roar(lion);
+    }
+
+    /** Throws back and weakens the enemies around a lion. */
+    static boolean roar(ServerPlayer lion) {
         for (var enemy : SkillService.enemiesAround(lion, ROAR_RANGE)) {
             enemy.knockback(1.3, lion.getX() - enemy.getX(), lion.getZ() - enemy.getZ());
             enemy.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120), lion);
@@ -204,6 +208,7 @@ public final class BreedGifts {
         level.sendParticles(ParticleTypes.SONIC_BOOM, lion.getX(), lion.getEyeY(), lion.getZ(), 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.CLOUD, lion.getX(), lion.getY(0.5), lion.getZ(), 40, 1.5, 0.4, 1.5, 0.2);
         level.playSound(null, lion.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.2F, 1.2F);
+        return true;
     }
 
     /** Creepers run from people who are cats as they do from cats. */

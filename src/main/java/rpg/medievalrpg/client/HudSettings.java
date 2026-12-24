@@ -9,7 +9,7 @@ public final class HudSettings {
 
     public static final ModConfigSpec SPEC;
     /** How this player is drawn, for everybody: with the model of the race or their own skin, and moving as the mod or as the game. */
-    public static final ModConfigSpec.BooleanValue RACE_MODEL, MOD_MOTION;
+    public static final ModConfigSpec.BooleanValue RACE_MODEL, MOD_MOTION, OWN_MUSIC;
     public static final ModConfigSpec.IntValue SCALE;
     public static final ModConfigSpec.EnumValue<Corner> CORNER;
     public static final ModConfigSpec.IntValue MARK_SCALE;
@@ -39,6 +39,9 @@ public final class HudSettings {
         VILLAGE_WELCOME = builder.comment("Show a \"Welcome to ...\" sign with the village's name on arriving at a village.")
                 .translation("medievalrpg.configuration.villageWelcome")
                 .define("villageWelcome", true);
+        OWN_MUSIC = builder.comment("Play the music of the mod in the fights with lords and kings, the battles, the capitals, the guild vaults and the feasts. Its volume is that of the game's music.")
+                .translation("medievalrpg.configuration.ownMusic")
+                .define("ownMusic", true);
         SPEC = builder.build();
     }
 
@@ -68,6 +71,10 @@ public final class HudSettings {
 
     static boolean villageWelcome() {
         return !SPEC.isLoaded() || VILLAGE_WELCOME.get();
+    }
+
+    static boolean ownMusic() {
+        return !SPEC.isLoaded() || OWN_MUSIC.get();
     }
 
     static int markDistance() {

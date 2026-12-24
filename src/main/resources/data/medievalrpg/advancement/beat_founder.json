@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:enter_guild_hall",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:guild_seal"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.beat_founder.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.beat_founder.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

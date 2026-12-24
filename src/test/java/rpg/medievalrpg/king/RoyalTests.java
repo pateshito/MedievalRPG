@@ -166,6 +166,8 @@ public final class RoyalTests {
         RoyalHall.build(level, center);
         check(plan.equals(snapshot(level, center)), "building the hall twice gave another hall");
         helper.runAfterDelay(5, () -> {
+            // The top of the tower may be over a chunk that the ground of the test does not keep loaded.
+            level.getChunk(post);
             var climber = EntityType.HUSK.spawn(level, stairStep(center, base, 148), MobSpawnType.COMMAND);
             climber.setBaby(false);
             climber.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(64);

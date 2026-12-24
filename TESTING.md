@@ -702,7 +702,7 @@ No probado: ganar un asedio o al Rey Oscuro jugando de verdad, la dificultad, va
 
 Al medir golpes en una prueba hay que contar con que el 5 % son críticos: `SpecialTests.blow` se queda con el menor de cinco.
 
-`mortarBurstsAndShoulderGunShoots` (robot) falla de vez en cuando: falló en dos de las pasadas completas del 24 de diciembre de 2026 y pasó en las demás, y también 150 repeticiones seguidas ella sola. El mortero no falla: sus dos zombis ya no existen cuando dispara. No se sabe qué los quita; la prueba dice ahora el motivo si vuelve a pasar.
+`mortarBurstsAndShoulderGunShoots` (robot) fallaba de vez en cuando porque el cañón del hombro podía matar a uno de los zombis antes del mortero. Está arreglada.
 
 No probado: la fuerza de cada clase en una partida seguida, varios jugadores a la vez ni un combate entre jugadores.
 
@@ -727,3 +727,16 @@ No probado: la barra del asedio al cambiar de dimensión ni la muerte del Rey Os
 Las ventajas se rehicieron porque apenas se notaban. `blowsLeaveTheirMark`, `creepersLeaveCatsAlone`, `raccoonsFindMore`, `frogsCatchWithTheirTongue` y `rabbitsLeapAndKick` cubren las nuevas. `MEDIEVALRPG_DEVTOUR=tongue` fotografía la lengua en primera persona. `MEDIEVALRPG_DEVTOUR=leap` hace dar el brinco al conejo y escribe en el registro cuánto avanza (8 bloques desde parado) y a dónde va el enemigo pateado (unos 7 bloques). `./gradlew build runGameTestServer`: 243 pruebas correctas.
 
 No probado: las ventajas en una partida seguida, la tecla G pulsada a mano ni el brinco con el jugador ya corriendo ni las especies con cada ropa de clase.
+
+## Un mundo vivo
+
+`./gradlew build runGameTestCommon runGameTestApart` pasa todas las pruebas en medio minuto, en dos servidores a la vez; `runGameTestServer` las pasa seguidas en uno. Nuevas: `WarTests`, `PartyTests`, `HallTests`, `FestivalTests` y `SoundTests`, y las de cada especie con la tecla G.
+
+- `FestivalTests` comprueba el reparto de los días, que la plaza queda bloque por bloque como estaba, que cada juego paga sus fichas una sola vez, que en el torneo no muere nadie y que cada raza cocina lo suyo.
+- `SoundTests` comprueba que cada sonido tiene su fichero y su subtítulo en los dos idiomas y que la música sigue a lo que ocurre.
+
+`MEDIEVALRPG_DEVTOUR=<parte>` admite además `war`, `party`, `festival` (la plaza, el tablero, el puesto y los tres juegos), `feasts` (la plaza de cada raza desde arriba), `music` (reproduce cada sonido y cada tema y lo escribe en el registro) y `moods` (solo los cambios de música). Con `ALSOFT_DRIVERS=null` no sale nada por los altavoces.
+
+Se vieron en el mundo las sedes de los aventureros y de los herreros, y las fiestas humana, élfica oscura, enana y goblin.
+
+No probado: las sedes de los mercaderes y de los magos en el mundo (solo en el dibujo de los planos), las fiestas de las demás razas, varios jugadores de verdad a la vez, las teclas pulsadas a mano ni la dificultad en una partida seguida. Nadie ha escuchado todavía la música ni los efectos: se comprobó que suenan, no cómo suenan.

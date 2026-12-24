@@ -448,9 +448,9 @@ public final class NpcLife {
             target = resident.home != null ? resident.home : resident.village;
         } else if (resident.adult() && resident.work != null && time >= 2_000 && time < 9_500) {
             target = NpcWork.work(level, resident, villager);
-        } else if (NpcDaily.feast(level.getDayTime()) && !NpcWork.confined(resident)) {
+        } else if ((NpcDaily.feast(level.getDayTime()) || Festival.on(level, resident.village)) && !NpcWork.confined(resident)) {
             target = resident.village;
-            near = 5;
+            near = Festival.on(level, resident.village) ? 9 : 5;
         } else if (!resident.adult() && time >= 2_000 && time < 6_000) {
             target = destination(population, resident, "guild");
             NpcDaily.lesson(level, population, resident, villager);

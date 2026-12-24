@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 public final class ErrandPackets {
     public static final int ACCEPT = 0, TURN_IN = 1, ABANDON = 2;
     /** Guild actions from the board or the guild master; they carry no errand. */
-    public static final int JOIN = 3, LEAVE = 4, CLASS_QUESTS = 5;
+    public static final int JOIN = 3, LEAVE = 4, CLASS_QUESTS = 5, HALL = 6;
     /** Marks over a villager: an offer anyone may take, an errand of this player in progress, or one ready to hand in. */
     public static final int MARK_OFFER = 0, MARK_PROGRESS = 1, MARK_READY = 2;
     /** Blue mark over a guild master with contracts on the board. */

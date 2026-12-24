@@ -32,7 +32,7 @@ import java.util.List;
 public final class StrongholdTests {
     private static final String PLATFORM = "rpg_platform";
     private static final String[] PLANS = java.util.stream.Stream.concat(java.util.Arrays.stream(Faction.values()).map(Faction::getSerializedName)
-            .flatMap(people -> java.util.stream.Stream.of(people, people + BastionPlan.SUFFIX)), java.util.stream.Stream.of("fortress")).toArray(String[]::new);
+            .flatMap(people -> java.util.stream.Stream.of(people, people + BastionPlan.SUFFIX)), java.util.stream.Stream.concat(java.util.stream.Stream.of("fortress"), java.util.Arrays.stream(GuildHalls.Guild.values()).map(GuildHalls.Guild::plan))).toArray(String[]::new);
 
     private StrongholdTests() {}
 
@@ -67,8 +67,10 @@ public final class StrongholdTests {
             var problems = StrongholdChecks.problems(b);
             check(problems.isEmpty(), plan + " with seed " + seed + ": " + problems);
             long captains = b.posts.stream().filter(post -> post.role() == Role.CAPTAIN).count(), lords = b.posts.stream().filter(post -> post.role() == Role.WARLORD).count();
-            check(plan.equals("fortress") || plan.endsWith(BastionPlan.SUFFIX) ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
+            if (plan.startsWith(GuildHalls.PLAN)) check(b.posts.isEmpty() && b.traps.size() >= 12 && b.filled.size() == 4, plan + " has " + b.posts.size() + " posts, " + b.traps.size() + " traps and " + b.filled.size() + " cages and vaults");
+            else check(plan.equals("fortress") || plan.endsWith(BastionPlan.SUFFIX) ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
             for (var chest : b.chests) check(!loot(helper, chest.loot(), true).isEmpty(), chest.loot().location() + " is empty");
+            for (var trap : b.traps) check(!loot(helper, trap.loot(), true).isEmpty(), trap.loot().location() + " is empty");
             check(b.reach() <= 135, plan + " is wider than a structure may be");
         }
         helper.succeed();
@@ -312,12 +314,14 @@ public final class StrongholdTests {
     public static void lordsAreAllTheirOwn(GameTestHelper helper) {
         var weapons = new java.util.HashSet<BossWeapon>();
         for (var kind : LordKind.values()) {
-            check(kind == LordKind.DARK_KING || LordKind.of(kind.faction()) == kind, kind + " does not rule their people");
+            check(kind == LordKind.DARK_KING || (kind.founder() ? LordKind.of(kind.guild) : LordKind.of(kind.faction())) == kind, kind + " does not rule their people");
             check(weapons.add(kind.weapon) && kind.weapon.lord() && kind.weapon.lootTable().equals("entities/" + kind.id()), kind + " has the weapon of another");
             check(LordArmor.of(kind).size() == 4, kind + " has no armour");
             var drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
+            // A founder is called again and again: the weapon only comes now and then.
+            for (int k = 0; k < 60 && kind.founder() && drop.stream().noneMatch(item -> BossWeapon.of(item) == kind.weapon); k++) drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
             check(drop.stream().anyMatch(item -> BossWeapon.of(item) == kind.weapon), kind + " keeps the weapon: " + drop);
-            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING ? 4 : 2), kind + " leaves no two pieces: " + drop);
+            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING ? 4 : kind.founder() ? 1 : 2), kind + " leaves the wrong pieces: " + drop);
         }
         for (var faction : Faction.values()) check(!BossWeapon.captain(faction).lord(), faction + " captains have the weapon of a lord");
         var guest = add(helper, Faction.UNDEAD, Role.SOLDIER, new BlockPos(1, 2, 1));

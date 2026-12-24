@@ -154,6 +154,38 @@ LORDS = {
     "dark_king": item("netherite_sword", 1, 1, 1, *named("kingsbane", "dark_purple", sharpness=9, sweeping_edge=5, looting=4, unbreaking=5, mending=1)),
 }
 
+# What is in the halls of the guilds (stronghold/HallPlans.java): the house, the rooms below, and what the traps throw.
+HALLS = {
+    "lodgings": [pool(2, 4, item("bread", 10, 2, 5), item("torch", 10, 6, 16), item("arrow", 8, 8, 20), item("medievalrpg:field_ration", 8, 1, 3), item("medievalrpg:honey_mead", 6, 1, 2), item("medievalrpg:whetstone", 5)),
+                 pool(1, 1, item(COPPER, 10, 8, 24), item("name_tag", 2), item("map", 5))],
+    "supplies": [pool(3, 5, item("cooked_beef", 10, 3, 7), item("torch", 10, 8, 20), item("medievalrpg:field_ration", 8, 1, 3), item("arrow", 9, 12, 32), item("golden_carrot", 5, 2, 5)),
+                 pool(1, 1, item("potion", 6, 1, 1, potion("healing")), item("potion", 3, 1, 1, potion("regeneration")), item("shield", 3))],
+    "room": [pool(3, 5, item("iron_ingot", 10, 3, 8), item("gold_ingot", 8, 2, 7), item("emerald", 7, 2, 6), item("experience_bottle", 8, 3, 8), item("diamond", 4, 1, 2), item("medievalrpg:repair_kit", 5)),
+             pool(1, 1, item("golden_apple", 5), item("book", 8, 1, 1, enchanted(18, 30)), item("potion", 5, 1, 1, potion("strong_healing"))),
+             pool(1, 1, item(SILVER, 8, 1, 3), item(COPPER, 8, 12, 30))],
+    "trap_arrows": [pool(6, 6, item("arrow", 10, 10, 16))],
+    "trap_poison": [pool(5, 5, item("splash_potion", 8, 1, 1, potion("poison")), item("splash_potion", 6, 1, 1, potion("slowness")), item("arrow", 6, 6, 12))],
+    "trap_fire": [pool(6, 6, item("fire_charge", 10, 4, 8))],
+    "trap_wind": [pool(6, 6, item("wind_charge", 10, 6, 10))],
+}
+# The vault of each guild, that opens once for each player.
+HALL_VAULTS = {
+    "adventurers": [item("diamond_sword", 6, 1, 1, enchanted(30, 39)), item("bow", 6, 1, 1, enchanted(30, 39)), item("diamond_chestplate", 6, 1, 1, enchanted(30, 39)), item("trident", 2, 1, 1, enchanted(25, 35))],
+    "merchants": [item(GOLD, 8, 3, 6), item("emerald_block", 7, 3, 7), item("gold_block", 7, 3, 6), item("shulker_box", 2)],
+    "smiths": [item("netherite_ingot", 6, 1, 2), item("netherite_upgrade_smithing_template", 5, 1, 2), item("ancient_debris", 6, 2, 4), item("diamond_pickaxe", 6, 1, 1, enchanted(35, 39))],
+    "mages": [item("book", 8, 1, 1, enchanted(35, 39)), item("experience_bottle", 7, 24, 48), item("enchanted_golden_apple", 4), item("end_crystal", 2, 1, 2)],
+}
+for name, own in HALL_VAULTS.items():
+    HALLS[name] = [pool(4, 6, item("diamond", 9, 3, 7), item("emerald", 9, 6, 14), item("gold_ingot", 9, 8, 18), item("experience_bottle", 8, 6, 14), item("golden_apple", 6, 1, 3), item("netherite_scrap", 4, 1, 2)),
+                   pool(2, 2, *own), pool(1, 1, item("totem_of_undying", 3), item("medievalrpg:scroll_of_rebirth", 4), item("enchanted_golden_apple", 2)), pool(1, 1, item(GOLD, 1, 2, 4))]
+# The founders are called again and again: they leave a piece of their armour, and their weapon only now and then.
+FOUNDERS = {
+    "fallen_champion": item("netherite_sword", 1, 1, 1, *named("last_lesson", "gold", sharpness=6, sweeping_edge=4, unbreaking=5, mending=1)),
+    "smuggler_queen": item("netherite_sword", 1, 1, 1, *named("fair_share", "gold", sharpness=5, looting=5, unbreaking=5, mending=1)),
+    "forge_master": item("mace", 1, 1, 1, *named("first_hammer", "gold", density=5, fire_aspect=2, unbreaking=5, mending=1)),
+    "lost_archmage": item("netherite_sword", 1, 1, 1, *named("fixed_star", "gold", sharpness=5, knockback=1, unbreaking=5, mending=1)),
+}
+
 
 def write(path, kind, pools):
     file = OUT / f"{path}.json"
@@ -178,6 +210,13 @@ for name, weapon in LORDS.items():
         pool(1, 1, item("nether_star", 1), nothing(3))] if name != "dark_king" else [
         pool(1, 1, weapon), *(pool(1, 1, piece) for piece in pieces), pool(1, 1, item("netherite_ingot", 1, 4, 8)), pool(1, 1, item("diamond", 1, 16, 32)),
         pool(1, 1, item(GOLD, 1, 12, 20)), pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])
+for name, pools in HALLS.items():
+    write("chests/stronghold/hall/" + name, "chest", pools)
+for name, weapon in FOUNDERS.items():
+    write("entities/" + name, "entity", [
+        pool(1, 1, *(item(f"medievalrpg:{name}_{piece}", 1) for piece in ("helmet", "chestplate", "leggings", "boots"))), pool(1, 1, weapon, conditions=[chance(0.4, 0.05)]),
+        pool(1, 1, item("diamond", 1, 3, 7)), pool(1, 1, item(GOLD, 1, 1, 3)), pool(1, 1, item("netherite_scrap", 3, 1, 2), item("golden_apple", 5, 1, 3), item("book", 5, 1, 1, enchanted(28, 39)))])
+write("spawners/guild_seal", "chest", [pool(1, 1, item("medievalrpg:guild_seal", 1)), pool(1, 1, item("golden_carrot", 6, 2, 4), item("experience_bottle", 6, 2, 6), item("arrow", 5, 8, 16), item("iron_ingot", 5, 2, 5), item("emerald", 4, 1, 4))])
 # What the king of the Crown leaves when an enemy kills him.
 write("entities/king", "generic", [pool(1, 1, item("netherite_ingot", 1, 4, 8)), pool(1, 1, item("diamond", 1, 16, 32)), pool(1, 1, item(GOLD, 1, 12, 20)),
                                    pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])

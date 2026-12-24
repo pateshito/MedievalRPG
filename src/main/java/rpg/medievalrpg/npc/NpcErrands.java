@@ -121,6 +121,11 @@ public final class NpcErrands {
         boolean coop;
         final java.util.Set<UUID> helpers = new java.util.LinkedHashSet<>();
 
+        /** Whether several share the work and the pay. */
+        boolean shared() {
+            return coop || !helpers.isEmpty();
+        }
+
         /** Whether the player took this errand or helps with it. */
         boolean party(UUID someone) {
             return someone.equals(player) || helpers.contains(someone);
@@ -944,6 +949,10 @@ public final class NpcErrands {
                 }
                 yield NpcGuilds.leave(player, source.guild(), source.theme()) ? null : "not_member";
             }
+            case ErrandPackets.HALL -> {
+                rpg.medievalrpg.stronghold.GuildHalls.direct(player, source.theme());
+                yield null;
+            }
             default -> {
                 if (source.board() == null || Medievalrpg.quests() == null) yield "away";
                 Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(
@@ -1000,10 +1009,28 @@ public final class NpcErrands {
         data.setDirty();
         player.displayClientMessage(Component.translatable("errand.medievalrpg.accepted", title(errand),
                 errand.giverName), false);
-        if (errand.hunt()) rpg.medievalrpg.stronghold.Foes.pointTo(player, errand.target);
+        if (errand.hunt()) {
+            rpg.medievalrpg.stronghold.Foes.pointTo(player, errand.target);
+            share(player, data, errand);
+        }
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.ERRAND);
         return null;
     }
+
+    /** The party close by goes on the hunt too, whoever has room for it and may take it. */
+    private static void share(ServerPlayer player, Data data, Errand errand) {
+        for (var mate : rpg.medievalrpg.party.Parties.mates(player, SHARED)) {
+            if (errand.helpers.size() >= GuildCatalog.COOP_HELPERS) return;
+            if (active(mate, data) >= catalog().maxActivePerPlayer() || errand.contract && contractProblem(mate, errand) != null) continue;
+            errand.helpers.add(mate.getUUID());
+            mate.displayClientMessage(Component.translatable("party.medievalrpg.shares", player.getDisplayName(), title(errand)).withStyle(net.minecraft.ChatFormatting.GOLD), false);
+            rpg.medievalrpg.stronghold.Foes.pointTo(mate, errand.target);
+            sendMarks(mate, data);
+        }
+    }
+
+    /** How near the others of the party must be to go on a hunt with who takes it. */
+    private static final int SHARED = 32;
 
     private static long active(ServerPlayer player, Data data) {
         return data.errands.values().stream().filter(other -> other.party(player.getUUID()) && other.state.taken()).count();
@@ -1058,7 +1085,7 @@ public final class NpcErrands {
             if (errand.progress < errand.count) return "unfinished";
             if (errand.is(ErrandCatalog.RECOVER) && !carries(player, errand)) return "missing_items";
             // A shared hunt splits the money evenly; a helper whose pouch cannot take it leaves it to whoever hands in.
-            var party = errand.coop ? partyOnline(player.server, errand) : List.<ServerPlayer>of();
+            var party = errand.shared() ? partyOnline(player.server, errand) : List.<ServerPlayer>of();
             long share = party.isEmpty() ? 0 : errand.copper / Math.max(1, 1 + errand.helpers.size());
             long given = 0;
             var paid = new ArrayList<ServerPlayer>();
@@ -1108,7 +1135,7 @@ public final class NpcErrands {
             data.setDirty();
             return null;
         }
-        if (errand.coop && player.getUUID().equals(errand.player) && !errand.helpers.isEmpty() && errand.state.taken()) {
+        if (player.getUUID().equals(errand.player) && !errand.helpers.isEmpty() && errand.state.taken()) {
             // The first helper leads the hunt on.
             var next = errand.helpers.iterator().next();
             errand.helpers.remove(next);
@@ -1124,19 +1151,21 @@ public final class NpcErrands {
         return null;
     }
 
-    /** Counts a kill for the killer's hunt errands. */
+    /** Counts a kill for the hunt errands of the killer and of the party close by, once for each errand. */
     public static void onKill(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         var data = Data.get(player.server);
+        var hunters = rpg.medievalrpg.party.Parties.hunters(player);
         for (var errand : data.errands.values()) {
-            if (!errand.party(player.getUUID()) || !errand.state.taken() || !errand.hunt()
+            var those = hunters.stream().filter(hunter -> errand.party(hunter.getUUID())).toList();
+            if (those.isEmpty() || !errand.state.taken() || !errand.hunt()
                     || errand.progress >= errand.count || !ErrandCatalog.counts(errand.target, event.getEntity())) {
                 continue;
             }
             errand.progress++;
             errand.state = errand.progress >= errand.count ? State.READY_TO_TURN_IN : State.IN_PROGRESS;
             data.setDirty();
-            player.displayClientMessage(Component.translatable(errand.state == State.READY_TO_TURN_IN
+            for (var hunter : those) hunter.displayClientMessage(Component.translatable(errand.state == State.READY_TO_TURN_IN
                     ? "errand.medievalrpg.ready" : "errand.medievalrpg.progress", title(errand), errand.progress,
                     errand.count, errand.giverName), true);
         }

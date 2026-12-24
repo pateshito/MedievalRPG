@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
@@ -119,7 +120,25 @@ public final class LordArmor {
                 give(player, MobEffects.DAMAGE_BOOST, 60);
                 give(player, MobEffects.DAMAGE_RESISTANCE, 60);
             }
-            case LICH, PLAGUE_KING -> {}
+            case FALLEN_CHAMPION -> {
+                give(player, MobEffects.DAMAGE_RESISTANCE, 60);
+                if (player.getHealth() < player.getMaxHealth() * 0.4F) player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, false, true));
+            }
+            case SMUGGLER_QUEEN -> {
+                give(player, MobEffects.MOVEMENT_SPEED, 60);
+                give(player, MobEffects.LUCK, 60);
+                // Whoever crouches in her clothes is lost from sight.
+                if (player.isCrouching()) for (var mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), mob -> mob.getTarget() == player && !(mob instanceof Lord))) {
+                    mob.setTarget(null);
+                    mob.setLastHurtByMob(null);
+                }
+            }
+            case FORGE_MASTER -> {
+                give(player, MobEffects.FIRE_RESISTANCE, 60);
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 1, true, false, true));
+            }
+            // That of the archmage is in VitalsService: her mana comes back twice as fast.
+            case LICH, PLAGUE_KING, LOST_ARCHMAGE -> {}
         }
     }
 

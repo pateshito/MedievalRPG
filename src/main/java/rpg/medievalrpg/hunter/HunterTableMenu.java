@@ -118,7 +118,7 @@ public final class HunterTableMenu extends BenchMenu {
         if (!(input.getItem() instanceof HunterItems.PreyItem material) || !material.essence) return Plan.no("wants_essence");
         var gear = HunterGear.of(stack);
         var prey = material.prey;
-        if (state.kills(prey) < HunterState.STUDIED) return Plan.no("needs_study", HunterState.STUDIED - state.kills(prey), prey.title());
+        if (state.kills(prey) < prey.studied()) return Plan.no("needs_study", prey.studied() - state.kills(prey), prey.title());
         if (gear.essences().contains(prey)) return Plan.no("same_essence");
         if (gear.essences().size() >= state.slots()) return Plan.no("full", state.slots());
         if (prey.cost() > state.points()) return Plan.no("too_strong", prey.cost(), state.points());

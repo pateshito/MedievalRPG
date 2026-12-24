@@ -138,6 +138,8 @@ La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capit
 | `duelDamage` | 100 | Daño al rey que gana el duelo en el acto. |
 | `darkKingDays` | 7 | Días hasta que vuelve un rey muerto, el Oscuro o el de la Corona. |
 | `conquestDays` | 5 | Días que sigue en ruinas una aldea tomada por la Legión. |
+| `warDays` | 3 | Días, más o menos, entre dos ejércitos que marchan solos contra una aldea. 0 = ninguno. |
+| `festivalDays` | 12 | Días entre dos fiestas de la misma aldea. 0 = ninguna. |
 
 Las misiones del rey y las habilidades definitivas van dentro del mod (`data/medievalrpg/king/quests.json`, `dark_quests.json` y `data/medievalrpg/skills/ultimates.json`) y no son configurables.
 
@@ -271,6 +273,7 @@ Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, 
 |---|---|
 | `raceModel` | Tu personaje se ve con el modelo de su raza. Apagado, con tu skin y la armadura que llevas. Por defecto, encendido. |
 | `modMotion` | Tu personaje usa las animaciones del mod. Apagado, las de Minecraft; con tu skin siempre son esas. Por defecto, encendido. |
+| `ownMusic` | Música del mod en jefes, batallas, capitales, mazmorras de gremio y fiestas. Su volumen es el de la música del juego. Por defecto, encendida. |
 | `hudScale` | Tamaño de la placa de nivel, XP, maná y estamina, en porcentaje. De 50 a 150; por defecto 75. |
 | `errandMarkScale` | Tamaño de las marcas «!» y «?» sobre los aldeanos, en porcentaje. De 50 a 300; por defecto 100. |
 | `errandMarkDistance` | Distancia máxima, en bloques, a la que se dibujan esas marcas. De 8 a 64; por defecto 64. |

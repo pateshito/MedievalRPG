@@ -245,7 +245,11 @@ public final class RoyalQuests {
     public void onKill(LivingDeathEvent event) {
         var victim = event.getEntity();
         var killer = event.getSource().getEntity() instanceof ServerPlayer direct ? direct : victim.getKillCredit();
-        if (!(killer instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        if (!(killer instanceof ServerPlayer first) || first instanceof FakePlayer) return;
+        for (var player : rpg.medievalrpg.party.Parties.hunters(first)) count(player, victim);
+    }
+
+    private static void count(ServerPlayer player, net.minecraft.world.entity.LivingEntity victim) {
         var active = state(player).quest().orElse(null);
         var quest = active == null ? null : quest(player, active.id());
         if (quest == null) return;

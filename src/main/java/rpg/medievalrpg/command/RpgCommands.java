@@ -89,6 +89,12 @@ public final class RpgCommands {
                                                     "command.medievalrpg.addxp.success", amount, player.getDisplayName()), true);
                                             return 1;
                                         })))))
+                .then(literal("party")
+                        .then(literal("invite").then(argument("player", EntityArgument.player()).executes(context -> party(context, rpg.medievalrpg.party.Parties.invite(
+                                context.getSource().getPlayerOrException(), EntityArgument.getPlayer(context, "player"))))))
+                        .then(literal("accept").executes(context -> party(context, rpg.medievalrpg.party.Parties.accept(context.getSource().getPlayerOrException()))))
+                        .then(literal("decline").executes(context -> party(context, rpg.medievalrpg.party.Parties.decline(context.getSource().getPlayerOrException()))))
+                        .then(literal("leave").executes(context -> party(context, rpg.medievalrpg.party.Parties.leave(context.getSource().getPlayerOrException())))))
                 .then(literal("character").then(literal("options").executes(context -> {
                     var source = context.getSource();
                     source.sendSuccess(() -> options("races", catalog.races().keySet()), false);
@@ -132,6 +138,10 @@ public final class RpgCommands {
                         }))
                         .then(literal("fall").executes(context -> conquest(context.getSource(), true)))
                         .then(literal("recover").executes(context -> conquest(context.getSource(), false)))
+                        .then(literal("attack").executes(context -> attack(context.getSource(), 60))
+                                .then(argument("seconds", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 3_600))
+                                        .executes(context -> attack(context.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "seconds")))))
+                        .then(literal("festival").executes(context -> festival(context.getSource())))
                         .then(literal("capital").executes(context -> {
                             var source = context.getSource();
                             var found = rpg.medievalrpg.village.Settlements.get(source.getServer().overworld()).capital();
@@ -302,6 +312,39 @@ public final class RpgCommands {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements." + (fall ? "fallen" : "recovered")), true);
+        return 1;
+    }
+
+    private static int party(CommandContext<CommandSourceStack> context, String problem) throws CommandSyntaxException {
+        return rpg.medievalrpg.party.Parties.answer(context.getSource().getPlayerOrException(), problem) ? 1 : 0;
+    }
+
+    /** Sends an army to the nearest village: of the Legion, or of the Crown if it has fallen. */
+    private static int attack(CommandSourceStack source, int seconds) {
+        var level = source.getServer().overworld();
+        var at = source.getPosition();
+        var village = rpg.medievalrpg.village.Settlements.get(level).all().stream().filter(found -> !found.great())
+                .min(java.util.Comparator.comparingDouble(found -> found.center.distToCenterSqr(at))).orElse(null);
+        if (village == null) {
+            source.sendFailure(Component.translatable("command.medievalrpg.settlements.no_change"));
+            return 0;
+        }
+        boolean fallen = rpg.medievalrpg.npc.Conquest.fallen(level, village.center);
+        rpg.medievalrpg.npc.War.march(level, village, fallen ? rpg.medievalrpg.player.character.Side.GOOD : rpg.medievalrpg.player.character.Side.EVIL, seconds * 20);
+        return 1;
+    }
+
+    /** The feast of the nearest village begins, or ends if it is on. */
+    private static int festival(CommandSourceStack source) {
+        var level = source.getServer().overworld();
+        var at = source.getPosition();
+        var village = rpg.medievalrpg.village.Settlements.get(level).all().stream().min(java.util.Comparator.comparingDouble(found -> found.center.distToCenterSqr(at))).orElse(null);
+        if (village == null || !rpg.medievalrpg.npc.Festival.peaceful(level, village.center)) {
+            source.sendFailure(Component.translatable("command.medievalrpg.settlements.no_change"));
+            return 0;
+        }
+        if (rpg.medievalrpg.npc.Festival.on(level, village.center)) rpg.medievalrpg.npc.Festival.end(level, village.center);
+        else rpg.medievalrpg.npc.Festival.begin(level, village, 12_000);
         return 1;
     }
 

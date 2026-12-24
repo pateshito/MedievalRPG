@@ -10,9 +10,11 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
@@ -49,6 +51,8 @@ public final class Lord extends Renegade {
     private static final int REST_TICKS = 200, SHIFT_TICKS = 50;
     private final LordKind kind;
     private final ServerBossEvent bar;
+    /** Whether they have already seen whoever comes for them. */
+    private boolean roused;
     private final Fight fight;
     private int phase = 1, crowd = 1, rest, shifting;
 
@@ -75,6 +79,16 @@ public final class Lord extends Renegade {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CHARGING, false);
+    }
+
+    @Override
+    public ResourceLocation race() {
+        return kind.race();
+    }
+
+    @Override
+    public boolean free() {
+        return kind.founder();
     }
 
     public LordKind kind() {
@@ -161,9 +175,16 @@ public final class Lord extends Renegade {
         if (target == null) {
             if (fight.busy()) fight.stop();
             if (++rest > REST_TICKS && rest % 10 == 0) recover();
+            if (rest > REST_TICKS) roused = false;
             return;
         }
         rest = 0;
+        if (!roused) {
+            roused = true;
+            // The founders have already been announced by the altar that called them, and a duel by its trumpets.
+            if (!kind.founder() && !King.busy(this)) playSound(rpg.medievalrpg.sound.ModSounds.BOSS_APPEAR.get(), 3, 1);
+            shout(3);
+        }
         boolean duel = King.busy(this);
         if (tickCount % 40 == 0 && !duel) count(level);
         if (phase < 3 && !duel && getHealth() < getMaxHealth() * (3 - phase) / 3F) {
@@ -191,7 +212,7 @@ public final class Lord extends Renegade {
             harden();
             setHealth(health);
             charge(true);
-            playSound(SoundEvents.ENDER_DRAGON_GROWL, 3, 0.8F);
+            shout(4);
             for (var player : bar.getPlayers()) {
                 player.displayClientMessage(Component.translatable("entity.medievalrpg." + kind.id() + ".phase_" + phase).withStyle(ChatFormatting.RED), true);
             }
@@ -206,6 +227,17 @@ public final class Lord extends Renegade {
             charge(false);
             fight.shift(level, phase);
         }
+    }
+
+    /** Each in their own voice: those who have no throat left, and the women, wail. */
+    private void shout(float volume) {
+        boolean wails = kind.female || kind.founder() || kind == LordKind.LICH;
+        playSound((wails ? rpg.medievalrpg.sound.ModSounds.WAIL : rpg.medievalrpg.sound.ModSounds.ROAR).get(), volume, (float) Math.clamp(1.75 - kind.scale * 0.5, 0.75, 1.3));
+    }
+
+    /** Whether they and {@code player} are at blows. */
+    public boolean fights(ServerPlayer player) {
+        return isAlive() && getTarget() != null && !isAlliedTo(player);
     }
 
     private void recover() {
@@ -255,7 +287,7 @@ public final class Lord extends Renegade {
         var message = winner == null ? Component.translatable("entity.medievalrpg.lord.fell", getDisplayName())
                 : Component.translatable("entity.medievalrpg.lord.slain", winner.getDisplayName(), getDisplayName());
         level.getServer().getPlayerList().broadcastSystemMessage(message.withStyle(ChatFormatting.GOLD), false);
-        level.playSound(null, blockPosition(), SoundEvents.WITHER_DEATH, getSoundSource(), 2, 0.8F);
+        level.playSound(null, blockPosition(), rpg.medievalrpg.sound.ModSounds.BOSS_FALL.get(), getSoundSource(), 4, 1);
         for (var player : level.getPlayers(player -> player.isAlive() && !player.isSpectator() && player.distanceToSqr(this) < 48 * 48)) reward(player, player == winner);
         for (var guard : level.getEntitiesOfClass(Renegade.class, getBoundingBox().inflate(40), fight.own())) guard.pass(1);
         bar.removeAllPlayers();
@@ -266,6 +298,7 @@ public final class Lord extends Renegade {
         var pieces = LordArmor.of(kind);
         Wardrobe.award(player, pieces);
         Wardrobe.change(player, wardrobe -> wardrobe.unlock(Wardrobe.key(kind.arm()).orElseThrow()));
+        if (kind.founder()) GuildHalls.beaten(player, kind.guild);
         if (last) return;
         var share = new ItemStack(pieces.get(random.nextInt(pieces.size())));
         if (!player.getInventory().add(share)) player.drop(share, false);
@@ -285,6 +318,26 @@ public final class Lord extends Renegade {
     @Override
     public boolean canBeAffected(MobEffectInstance effect) {
         return !effect.is(MobEffects.MOVEMENT_SLOWDOWN) && !effect.is(MobEffects.WEAKNESS) && !effect.is(MobEffects.LEVITATION) && super.canBeAffected(effect);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return switch (kind) {
+            case SMUGGLER_QUEEN -> SoundEvents.FOX_AMBIENT;
+            case FORGE_MASTER -> SoundEvents.PIGLIN_BRUTE_AMBIENT;
+            case LOST_ARCHMAGE -> SoundEvents.EVOKER_AMBIENT;
+            default -> super.getAmbientSound();
+        };
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return switch (kind) {
+            case SMUGGLER_QUEEN -> SoundEvents.FOX_HURT;
+            case FORGE_MASTER -> SoundEvents.PIGLIN_BRUTE_HURT;
+            case LOST_ARCHMAGE -> SoundEvents.EVOKER_HURT;
+            default -> super.getHurtSound(source);
+        };
     }
 
     /** Only the troll burns. */

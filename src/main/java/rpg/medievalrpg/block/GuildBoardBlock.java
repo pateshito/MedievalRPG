@@ -176,8 +176,8 @@ public final class GuildBoardBlock extends HorizontalDirectionalBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         // The board shows the contracts of the nearest village's guild, with a button for the class quests. A board far
-        // from every settlement only offers the class quests, as before.
-        if (player instanceof ServerPlayer server && !rpg.medievalrpg.npc.NpcErrands.openBoard(server, pos.immutable())
+        // from every settlement only offers the class quests, as before; that of a guild hall tells what is under it.
+        if (player instanceof ServerPlayer server && !rpg.medievalrpg.stronghold.GuildHalls.explain(server, pos) && !rpg.medievalrpg.npc.NpcErrands.openBoard(server, pos.immutable())
                 && Medievalrpg.quests() != null) {
             Medievalrpg.quests().open(server, new ClassQuests.Giver(Optional.empty(), Optional.of(pos.immutable())), "");
         }

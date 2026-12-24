@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:guild_adventurers",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:guild_merchants",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:guild_smiths",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:guild_mages",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 30,
+    "separation": 12,
+    "salt": 770151304,
+    "exclusion_zone": {
+      "other_set": "medievalrpg:forts",
+      "chunk_count": 7
+    }
+  }
+}

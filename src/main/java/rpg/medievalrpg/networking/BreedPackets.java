@@ -12,8 +12,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
-import rpg.medievalrpg.player.character.FrogTongue;
-import rpg.medievalrpg.player.character.RabbitLeap;
+import rpg.medievalrpg.player.character.BreedPowers;
 
 import java.util.function.Consumer;
 
@@ -30,7 +29,7 @@ public final class BreedPackets {
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(ProfileSnapshot.PROTOCOL);
         registrar.playToServer(Use.TYPE, Use.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player && FrogTongue.use(player) == null) RabbitLeap.use(player);
+            if (context.player() instanceof ServerPlayer player) BreedPowers.use(player);
         });
         registrar.playToClient(Tongue.TYPE, Tongue.CODEC, (packet, context) -> handler.accept(packet));
     }

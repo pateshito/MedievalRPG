@@ -63,6 +63,8 @@ public final class Conquest {
 
     private static final class Fall {
         long until;
+        /** It fell with nobody there: the ruin comes over it as soon as somebody sees it. */
+        boolean unseen;
         final List<CompoundTag> folk = new ArrayList<>();
         final LinkedHashMap<Long, Change> changes = new LinkedHashMap<>();
     }
@@ -86,6 +88,7 @@ public final class Conquest {
                 var row = (CompoundTag) element;
                 var fall = new Fall();
                 fall.until = row.getLong("until");
+                fall.unseen = row.getBoolean("unseen");
                 for (var one : row.getList("folk", Tag.TAG_COMPOUND)) fall.folk.add((CompoundTag) one);
                 for (var one : row.getList("changes", Tag.TAG_COMPOUND)) {
                     var change = (CompoundTag) one;
@@ -106,6 +109,7 @@ public final class Conquest {
                 var row = new CompoundTag();
                 row.putLong("village", village);
                 row.putLong("until", fall.until);
+                if (fall.unseen) row.putBoolean("unseen", true);
                 var folk = new ListTag();
                 folk.addAll(fall.folk);
                 row.put("folk", folk);
@@ -143,6 +147,30 @@ public final class Conquest {
         return village != null && level.dimension() == net.minecraft.world.level.Level.OVERWORLD && Data.get(level).falls.containsKey(village.asLong());
     }
 
+    /** How long the Legion will still hold the village, in ticks; 0 if it does not. */
+    static long left(ServerLevel level, BlockPos village) {
+        var fall = Data.get(level).falls.get(village.asLong());
+        return fall == null ? 0 : Math.max(0, fall.until - level.getGameTime());
+    }
+
+    /** Whether the village is of the Legion as far as the news go: one whose time is up only waits for somebody to come by. */
+    public static boolean held(ServerLevel level, Settlement village) {
+        return left(level, village.center) > 0;
+    }
+
+    /** The Crown takes the village back: at once if somebody is there to see it, or when they next come by. */
+    static void free(ServerLevel level, BlockPos village) {
+        var data = Data.get(level);
+        var fall = data.falls.get(village.asLong());
+        if (fall == null) return;
+        if (fall.unseen || level.isPositionEntityTicking(village)) {
+            recover(level, village);
+            return;
+        }
+        fall.until = level.getGameTime();
+        data.setDirty();
+    }
+
     /** Whether the Legion put the block at {@code pos} there when it took {@code village}. */
     static boolean planted(ServerLevel level, BlockPos village, BlockPos pos, BlockState state) {
         var fall = Data.get(level).falls.get(village.asLong());
@@ -175,6 +203,12 @@ public final class Conquest {
         fall.until = level.getGameTime() + NpcLifeSettings.CONQUEST_DAYS.get() * DAY;
         data.falls.put(village.center.asLong(), fall);
         data.setDirty();
+        fall.unseen = !level.isPositionEntityTicking(village.center);
+        if (!fall.unseen) overrun(level, village, fall);
+        rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
+    }
+
+    private static void overrun(ServerLevel level, Settlement village, Fall fall) {
         var fleeing = new ArrayList<Villager>();
         for (var entity : level.getAllEntities()) if (entity instanceof Villager villager && villageOf(villager) == village.center.asLong()) fleeing.add(villager);
         for (var villager : fleeing) {
@@ -355,6 +389,7 @@ public final class Conquest {
         for (var entity : level.getAllEntities()) if (entity instanceof Renegade soldier && soldier.isAlive() && leaves(level, soldier)) soldiers.add(soldier);
         soldiers.forEach(Entity::discard);
         comeBack(level, data);
+        rpg.medievalrpg.networking.MapPackets.broadcast(level.getServer());
         for (var player : level.players()) {
             if (player.blockPosition().distSqr(village) > 160 * 160) continue;
             player.displayClientMessage(Component.translatable("siege.medievalrpg.recovered").withStyle(ChatFormatting.GREEN), false);
@@ -409,8 +444,14 @@ public final class Conquest {
         var data = Data.get(level);
         comeBack(level, data);
         for (var village : List.copyOf(data.falls.keySet())) {
+            var fall = data.falls.get(village);
+            if (fall.unseen && level.isPositionEntityTicking(BlockPos.of(village))) {
+                fall.unseen = false;
+                data.setDirty();
+                Settlements.get(level).at(BlockPos.of(village)).ifPresent(found -> overrun(level, found, fall));
+            }
             // The blocks are put back with the land awake: the next time somebody comes by.
-            if (level.getGameTime() >= data.falls.get(village).until && level.isPositionEntityTicking(BlockPos.of(village))) recover(level, BlockPos.of(village));
+            if (level.getGameTime() >= fall.until && level.isPositionEntityTicking(BlockPos.of(village))) recover(level, BlockPos.of(village));
         }
     }
 }

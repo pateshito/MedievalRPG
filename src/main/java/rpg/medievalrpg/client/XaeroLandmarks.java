@@ -28,7 +28,7 @@ public final class XaeroLandmarks {
     static final ResourceLocation ORIGIN = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "village");
     // Xaero colour indices follow the chat colours: 4 dark red, 6 gold, 9 blue, 10 green, 14 yellow, 15 white.
     private static final Map<String, Integer> COLORS = Map.of("plaza", 15, "town_hall", 14, "market", 10, "smithy", 6,
-            "inn", 6, "barracks", 4, "farm", 10, "guild", 9, "storehouse", 6);
+            "inn", 6, "barracks", 4, "farm", 10, "guild", 9, "fallen", 4, "attacked", 12);
     private static MapPackets.Landmarks appliedPacket;
     private static MinimapWorldContainer appliedContainer;
     private static boolean broken;

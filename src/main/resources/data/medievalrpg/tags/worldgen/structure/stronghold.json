@@ -16,6 +16,10 @@
     "medievalrpg:ratman_bastion",
     "medievalrpg:lizardman_bastion",
     "medievalrpg:demon_bastion",
-    "medievalrpg:dark_fortress"
+    "medievalrpg:dark_fortress",
+    "medievalrpg:guild_adventurers",
+    "medievalrpg:guild_merchants",
+    "medievalrpg:guild_smiths",
+    "medievalrpg:guild_mages"
   ]
 }

@@ -121,6 +121,12 @@ final class Buildings {
     }
 
     void forge(int cx, int cz) {
+        smithy(cx, cz);
+        b.post(cx, 1, cz + 1, Faction.ORC, Role.SOLDIER, 12);
+    }
+
+    /** A forge under a roof, with nobody in it. */
+    void smithy(int cx, int cz) {
         b.fill(cx - 4, 0, cz - 3, cx + 4, 0, cz + 3, b.mix(Blocks.POLISHED_BLACKSTONE, Blocks.DEEPSLATE_TILES));
         for (int x : new int[] {-4, 4}) for (int z : new int[] {-3, 3}) b.fill(cx + x, 1, cz + z, cx + x, 4, cz + z, logs);
         b.gable(cx - 4, cz - 3, cx + 4, cz + 3, 5, true, Blocks.DEEPSLATE_TILE_STAIRS, Blueprint.of(Blocks.DEEPSLATE_TILES), Blueprint.of(Blocks.DARK_OAK_PLANKS));
@@ -132,7 +138,6 @@ final class Buildings {
         b.put(cx - 2, 1, cz + 1, Blocks.SMITHING_TABLE);
         b.put(cx + 3, 1, cz - 2, Blocks.GRINDSTONE);
         b.chest(cx + 3, 1, cz - 1, Direction.WEST, "smithy");
-        b.post(cx, 1, cz + 1, Faction.ORC, Role.SOLDIER, 12);
     }
 
     /** A watchtower on four legs. */

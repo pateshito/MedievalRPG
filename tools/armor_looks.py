@@ -15,7 +15,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/medievalrpg')
 SIZE = 256
-HEIGHT = 160
+HEIGHT = 208
 STRETCH = .6  # How far the picture of a box of the special classes may be from its size.
 METAL, TRIM, CLOTH, LEATHER, GEM, BONE = range(6)  # The colours of a palette. The cloth is the one the player dyed.
 
@@ -1018,6 +1018,84 @@ ornament('dark_king', 'legs')
 box('leg', -3.1, 0, -2.8, 1.1, 5.8, 5.4, 'cloth')
 spikes('shin', (-.2, 6.4, -2.7, 2.4, 0, 28), role='trim')
 
+# Those who founded the guilds and wait under their halls.
+
+ornament('fallen_champion', 'head')
+box('head', -.7, -13.4, -3.4, 1.4, 4.6, 7.6, 'fur')
+box('head', -.9, -9.2, -4.6, 1.8, 1.4, 9.4, 'trim')
+box('head', -4.7, -5.4, -5.4, 9.4, 1.4, 1.2, 'trim')
+pair('head', -.5, -4.2, -5.3, 1.2, 4.6, 1.1, 'plate', at=(-2.9, -.2, 0), turn=(0, 0, 4))
+ornament('fallen_champion', 'chest')
+box('arm', -3.9, -3.2, -3.1, 5.6, 2.6, 6.2, 'plate')
+box('arm', -4.3, -1, -2.8, 3.4, 2, 5.6, 'trim')
+box('arm', -4.1, .8, -2.4, 2.4, 1.8, 4.8, 'plate')
+box('body', -1.5, 2.2, -3.8, 3, 3.6, 1.2, 'gem')
+pair('body', -4.6, .6, -3.5, 3, 1.2, 1, 'trim')
+box('body', -4.4, .2, 2.7, 6.4, 14.5, .8, 'cloth')
+box('body', 2, .2, 2.7, 2.6, 9, .8, 'cloth')
+ornament('fallen_champion', 'legs')
+box('leg', -3.1, 0, -2.8, 1.2, 5, 5.4, 'plate')
+box('shin', -1.6, 4.8, -3.4, 3, 2.4, 1.4, 'trim')
+
+ornament('smuggler_queen', 'head')
+box('head', -6.6, -8.2, -6, 13.2, 1, 11.4, 'leather')
+box('head', -4.4, -11.4, -4.2, 8.8, 3.6, 8.2, 'leather')
+pair('head', -.5, -3, -5.6, 1, 3.4, 11, 'leather', at=(-6.4, -7.6, -.2), turn=(0, 0, -16))
+box('head', -4.6, -9.2, -4.5, 9.2, 1.1, 8.8, 'trim')
+box('head', -.4, -7.4, -1, .9, 8, 2.6, 'wing', at=(4.2, -9.6, .6), turn=(-26, 0, 24))
+box('head', -1, -10.4, -5, 2, 2, .8, 'gem')
+ornament('smuggler_queen', 'chest')
+for i in range(5):
+    box('body', -3.8 + i * 1.6, 1.4 + i * 1.7, -3.9, 1.7, 1.9, 1.6, 'gem' if i % 2 else 'leather')
+pair('body', -5, -2.6, -.6, 2.4, 4.6, 4, 'cloth', at=(0, 0, 0), turn=(0, 0, 6))
+box('body', -4.4, 8.4, -3.2, 8.8, 1.8, 6.4, 'trim')
+box('arm', -3.4, -2.4, -2.8, 5, 1.6, 5.6, 'trim')
+box('arm', -3.5, 6.2, -2.7, 4.8, 2.6, 5.4, 'cloth')
+box('body', -4.6, 6, 2.7, 9.2, 9, .8, 'cloth')
+ornament('smuggler_queen', 'legs')
+box('leg', -3.7, 1.6, -1.6, 1.6, 3.6, 3.2, 'leather')
+ornament('smuggler_queen', 'feet')
+box('foot', -2.8, 5.6, -2.8, 4.8, 1.6, 5.6, 'leather')
+
+ornament('forge_master', 'head')
+box('head', -4.8, -6.4, -6.2, 9.6, 5, 1.6, 'plate')
+box('head', -3.2, -5, -6.7, 6.4, 1.5, .8, 'gem')
+box('head', -5, -9.6, -4.8, 10, 1.6, 9.8, 'trim')
+pair('head', -1.3, -4.4, -1.3, 2.6, 5, 2.6, 'plate', at=(-3.4, -8.6, 2.4), turn=(-10, 0, -10))
+ornament('forge_master', 'chest')
+box('arm', -4.6, -3.8, -2.2, 6.4, 1.8, 4.4, 'plate')
+box('arm', -3.6, -2, -1.4, 4.4, 1.4, 2.8, 'plate')
+box('arm', -4.2, -.8, -2.6, 5.6, 1.6, 5.2, 'trim')
+box('body', -3.6, 1, 2.7, 7.2, 8.4, 3.2, 'plate')
+box('body', -2.4, 3, 5.6, 4.8, 3.6, .8, 'gem')
+pair('body', -1.1, -8, -1.1, 2.2, 9, 2.2, 'trim', at=(-2.5, 2, 4.6), turn=(-8, 0, -8))
+pair('body', -.8, -9, -.8, 1.6, 1.2, 1.6, 'gem', at=(-2.5, 2, 4.6), turn=(-8, 0, -8))
+box('body', -3.4, 2, -3.9, 6.8, 12, 1, 'leather')
+box('body', -1.4, 3.4, -4.4, 2.8, 2.8, .8, 'gem')
+ornament('forge_master', 'legs')
+box('shin', -2.9, 4.4, -3.5, 4.6, 3, 1.4, 'plate')
+ornament('forge_master', 'feet')
+box('foot', -2.9, 9, -4.8, 4.8, 3.1, 2.8, 'trim')
+
+ornament('lost_archmage', 'head')
+for k in range(8):
+    turn = k * 45
+    box('head', -.5, -8.4 if k % 2 else -10.4, -.4, 1, 2.6 if k % 2 else 4.6, .8, 'trim' if k % 2 else 'gem', at=(0, -6, 5.6), turn=(0, 0, turn))
+box('head', -4.8, -8.8, -4.8, 9.6, 1.2, 9.6, 'trim')
+box('head', -.8, -.8, -.5, 1.6, 1.6, 1, 'gem', at=(0, -8.4, -5.3), turn=(0, 0, 45))
+ornament('lost_archmage', 'chest')
+pair('body', -.5, -7, -1, 1, 8, 5, 'cloth', at=(-3.8, 1.4, 1), turn=(-14, 0, -30))
+for x, y, tall, out in ((-2.6, -1.6, 4.4, -28), (-1, -2.2, 3.2, -8), (-3.2, -.6, 3, -58)):
+    box('arm', -.7, -tall, -.7, 1.4, tall, 1.4, 'gem', at=(x, y, 0), turn=(0, 0, out))
+box('arm', -3.3, -2.2, -2.7, 4.8, 1.6, 5.4, 'trim')
+box('body', -1.3, -1.3, -.6, 2.6, 2.6, 1.2, 'gem', at=(0, 3.6, -3.4), turn=(0, 0, 45))
+box('body', -.8, 5.6, -3.4, 1.6, 9.4, .8, 'trim')
+box('body', -4.6, 9, 2.6, 9.2, 6, .8, 'cloth')
+box('arm', -3.4, 5.4, -2.8, 4.9, 4.2, 5.6, 'cloth')
+ornament('lost_archmage', 'legs')
+box('leg', -3, 0, -2.8, 1, 7.6, 5.6, 'cloth')
+box('leg', -2.6, 0, 2.2, 4.4, 7.6, .9, 'cloth')
+
 # The colours: metal, trim, leather and gem. The cloth is dyed by the player and the bone is always bone.
 PALETTES = {
     'plain': ('9A9CA4', '6E7078', '6A4A32', '9FC0D8'),
@@ -1040,12 +1118,17 @@ PALETTES = {
     'tide_lord': ('1E6E74', 'E0B858', '2A4A4A', '40D0F0'),
     'archdemon': ('4A1A1E', '8A2A1E', '2A1214', 'FF8A20'),
     'dark_king': ('26222C', 'C89A3C', '3A1420', 'E02038'),
+    'fallen_champion': ('8E98A6', 'C8A24A', '5A1E22', '9CE8FF'),
+    'smuggler_queen': ('3A5A5E', 'F0C24A', '4A2A34', 'FFD84A'),
+    'forge_master': ('5A4A44', 'C8743A', '4A2E20', 'FF6A1E'),
+    'lost_archmage': ('3E3A78', 'E8DCA0', '2A2450', '8A7CFF'),
 }
 KINDS = {
     'minecraft:leather': 'leather', 'minecraft:chainmail': 'chain', 'minecraft:iron': 'iron', 'minecraft:gold': 'gold', 'minecraft:diamond': 'diamond',
     'minecraft:netherite': 'netherite', 'minecraft:turtle': 'turtle', 'medievalrpg:scrap': 'scrap', 'medievalrpg:hunter': 'bone', 'medievalrpg:royal': 'royal',
 }
-LORDS = ('warlord', 'bomb_king', 'night_matron', 'mountain_eater', 'lich', 'plague_king', 'tide_lord', 'archdemon', 'dark_king')
+LORDS = ('warlord', 'bomb_king', 'night_matron', 'mountain_eater', 'lich', 'plague_king', 'tide_lord', 'archdemon', 'dark_king',
+         'fallen_champion', 'smuggler_queen', 'forge_master', 'lost_archmage')
 KINDS.update({'medievalrpg:' + lord: lord for lord in LORDS})
 
 # Paint ------------------------------------------------------------------------------------------------------------------
@@ -1134,6 +1217,25 @@ def worked(kind, x, y, w, h, rng):
         if inside and w > 4 and h > 4 and (x in (1, w - 2) or y in (1, h - 2)):
             return .75, TRIM
         return tone + (.14 if (x + 2 * y) % 9 == 0 else 0), METAL
+    if kind == 'fallen_champion':  # Good steel once, scratched by everybody who came down.
+        if inside and (x * 3 - y * 2) % 11 == 0:
+            return .3, METAL
+        return (.7, TRIM) if y == h - 1 and w > 3 else (tone + .05 + rng.uniform(-.06, .06), METAL)
+    if kind == 'smuggler_queen':  # Silk brocade: small coins in diagonals.
+        if inside and (x + y) % 4 == 0 and (x - y) % 4 == 0:
+            return .92, TRIM
+        return tone + (.07 if (x + y) % 2 else -.05), METAL
+    if kind == 'forge_master':  # Riveted plates, red hot at the lower edge.
+        if inside and x % 4 == 1 and y == 1:
+            return .9, TRIM
+        if h > 4 and y >= h - 2:
+            return .5 + .3 * (y == h - 1), GEM if rng.random() < .6 else TRIM
+        return tone + rng.uniform(-.1, .06), METAL
+    if kind == 'lost_archmage':  # The night sky, with its stars.
+        star = zlib.crc32(b'%d %d %d' % (x, y, w)) % 13
+        if inside and star == 0:
+            return .98, TRIM
+        return (.75, GEM) if inside and star == 1 else (tone - .05 + .12 * math.sin((x + y) * .8), METAL)
     if kind == 'iron' and inside and w > 4 and h > 3 and x in (1, w - 2) and y in (1, h - 2):
         return .95, METAL
     return tone, METAL

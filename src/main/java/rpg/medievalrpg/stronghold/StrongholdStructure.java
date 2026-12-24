@@ -38,7 +38,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The strongholds of the evil peoples: small forts, where the towers of the pillagers would be; bastions, instead of the
  * woodland mansions, each with the lord of its people; and the one dark capital of the world, where their king sits. They
- * want land that is dry and not too steep, and keep away from where the world begins.
+ * want land that is dry and not too steep, and keep away from where the world begins. The halls of the guilds are built the
+ * same way, though nobody evil lives there: {@link GuildHalls}.
  */
 public final class StrongholdStructure extends Structure {
     /** All the strongholds. */
@@ -75,7 +76,7 @@ public final class StrongholdStructure extends Structure {
         PIECES.register(bus);
     }
 
-    public enum Kind {FORT, BASTION, CAPITAL}
+    public enum Kind {FORT, BASTION, CAPITAL, HALL}
 
     /** The key of its name: that of the people of a fort or a bastion, or that of the dark capital. */
     public String plan() {
@@ -83,7 +84,13 @@ public final class StrongholdStructure extends Structure {
     }
 
     public Kind kind() {
-        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
+        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.startsWith(GuildHalls.PLAN) ? Kind.HALL : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
+    }
+
+    /** The guild of a hall, or null for a stronghold. */
+    public GuildHalls.@Nullable Guild guild() {
+        for (var guild : GuildHalls.Guild.values()) if (guild.plan().equals(plan)) return guild;
+        return null;
     }
 
     private boolean great() {
@@ -96,6 +103,7 @@ public final class StrongholdStructure extends Structure {
             case FORT -> FortPlans.PAD + FortPlans.SLOPE;
             case BASTION -> BastionPlan.PAD + BastionPlan.SLOPE;
             case CAPITAL -> FortressPlan.PAD + FortressPlan.SLOPE;
+            case HALL -> HallPlans.PAD + HallPlans.SLOPE;
         };
     }
 

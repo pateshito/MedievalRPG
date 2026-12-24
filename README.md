@@ -88,6 +88,18 @@ Al crear el personaje eliges entre los Reinos de la Corona, los Pueblos Dividido
 
 Para probarlo, `/rpg settlements fall` y `/rpg settlements recover` hacen caer o recuperan la aldea en la que estás.
 
+**La guerra sigue sin ti.** Cada pocos días un ejército marcha contra una aldea y se avisa a todos. Con **H** ves el mapa de la guerra. `/rpg settlements attack` lanza un ataque para probarlo.
+
+## Grupos, sedes y fiestas
+
+- **Grupo (Y):** hasta seis jugadores que ven la vida de los demás, no se hacen daño y comparten lo que matan si están cerca.
+- **Sedes de los gremios:** casas repartidas por el mundo con una mazmorra debajo. Pulsa **Sede** en el tablero del gremio para saber dónde está la más cercana, reúne tres sellos y llévalos al altar del fondo.
+- **Fiestas:** cada aldea celebra la suya cada doce días. Usa un puesto de la plaza para jugar o gastar tus fichas. `/rpg settlements festival` empieza o termina la de la aldea más cercana.
+
+## Música
+
+El mod tiene música propia en los combates contra jefes y reyes, las batallas, las capitales, las mazmorras de los gremios y las fiestas. Usa el volumen de música del juego y se apaga en el menú de apariencia (**K**, pestaña Pantalla).
+
 ## Habilidades de clase
 
 Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, un gran panel de 3 bloques de ancho y 2 de alto junto a su puerta. Habla con el instructor, o usa el tablero y pulsa **Misiones de clase**, para ver las misiones de tu clase. Cada clase tiene veinte habilidades, diez activas y diez pasivas, que se desbloquean de los niveles 2 a 49. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.

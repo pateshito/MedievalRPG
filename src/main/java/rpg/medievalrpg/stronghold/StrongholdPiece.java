@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.BannerBlockEntity;
 import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import net.minecraft.world.level.block.entity.BannerPatterns;
 import net.minecraft.world.level.block.state.BlockState;
@@ -92,6 +93,14 @@ public final class StrongholdPiece extends StructurePiece {
         for (var chest : plan.chests) {
             var at = centre.offset(chest.at());
             if (box.isInside(at)) RandomizableContainer.setBlockEntityLootTable(level, random, at, chest.loot());
+        }
+        for (var trap : plan.traps) {
+            var at = centre.offset(trap.at());
+            if (box.isInside(at)) RandomizableContainer.setBlockEntityLootTable(level, random, at, trap.loot());
+        }
+        for (var one : plan.filled) {
+            var at = centre.offset(one.at());
+            if (box.isInside(at) && level.getBlockEntity(at) instanceof BlockEntity block) block.loadWithComponents(one.tag().copy(), level.registryAccess());
         }
         for (var flag : plan.flags) {
             var at = centre.offset(flag.at());

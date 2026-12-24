@@ -98,9 +98,11 @@ public final class GuildSettings {
     private void migrateVersionTwo() throws IOException {
         var json = JsonParser.parseString(Files.readString(path));
         if (!json.isJsonObject() || !json.getAsJsonObject().has("schema_version")
-                || json.getAsJsonObject().get("schema_version").getAsInt() != 2) {
+                || json.getAsJsonObject().get("schema_version").getAsInt() < 2
+                || json.getAsJsonObject().get("schema_version").getAsInt() >= GuildCatalog.SCHEMA_VERSION) {
             return;
         }
+        int old = json.getAsJsonObject().get("schema_version").getAsInt();
         var root = json.getAsJsonObject();
         var kept = new com.google.gson.JsonArray();
         var ids = new java.util.HashSet<String>();
@@ -109,22 +111,22 @@ public final class GuildSettings {
                 if (element.isJsonObject() && element.getAsJsonObject().has("id") && element.getAsJsonObject().has("target")) {
                     var contract = element.getAsJsonObject();
                     var id = contract.get("id").getAsString();
-                    if (contract.get("target").getAsString().equals(ILLAGER_CONTRACTS.get(id))) continue;
+                    if (old == 2 && contract.get("target").getAsString().equals(ILLAGER_CONTRACTS.get(id))) continue;
                     ids.add(id);
                 }
                 kept.add(element);
             }
         }
         for (var contract : GuildCatalog.DEFAULT.contracts()) {
-            if (!rpg.medievalrpg.stronghold.Foes.inStrongholds(contract.target()) || !ids.add(contract.id())) continue;
+            if (!rpg.medievalrpg.stronghold.Foes.inStrongholds(contract.target()) || old > 2 && !rpg.medievalrpg.stronghold.Foes.founder(contract.target()) || !ids.add(contract.id())) continue;
             kept.add(GuildCatalog.Contract.CODEC.encodeStart(JsonOps.INSTANCE, contract).getOrThrow());
         }
         root.add("contracts", kept);
         root.addProperty("schema_version", GuildCatalog.SCHEMA_VERSION);
-        var backup = path.resolveSibling("guilds.v2.json");
+        var backup = path.resolveSibling("guilds.v" + old + ".json");
         Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
-        LOGGER.warn("Upgraded the guild catalog to version {} with the contracts of the strongholds; the old file is {}",
+        LOGGER.warn("Upgraded the guild catalog to version {} with the new contracts; the old file is {}",
                 GuildCatalog.SCHEMA_VERSION, backup);
     }
 

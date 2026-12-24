@@ -1118,5 +1118,392 @@
         "preload": true
       }
     ]
+  },
+  "music.boss": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/boss",
+        "stream": true
+      }
+    ]
+  },
+  "music.king": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/king",
+        "stream": true
+      }
+    ]
+  },
+  "music.war": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/war",
+        "stream": true
+      }
+    ]
+  },
+  "music.crown": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/crown",
+        "stream": true
+      }
+    ]
+  },
+  "music.legion": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/legion",
+        "stream": true
+      }
+    ]
+  },
+  "music.dungeon": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/dungeon",
+        "stream": true
+      }
+    ]
+  },
+  "music.festival": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/festival",
+        "stream": true
+      }
+    ]
+  },
+  "music.festival_dark": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/festival_dark",
+        "stream": true
+      }
+    ]
+  },
+  "boss.appear": {
+    "subtitle": "subtitles.medievalrpg.boss.appear",
+    "sounds": [
+      {
+        "name": "medievalrpg:boss/appear"
+      }
+    ]
+  },
+  "boss.fall": {
+    "subtitle": "subtitles.medievalrpg.boss.fall",
+    "sounds": [
+      {
+        "name": "medievalrpg:boss/fall"
+      }
+    ]
+  },
+  "king.duel": {
+    "subtitle": "subtitles.medievalrpg.king.duel",
+    "sounds": [
+      {
+        "name": "medievalrpg:king/duel"
+      }
+    ]
+  },
+  "war.horn_crown": {
+    "subtitle": "subtitles.medievalrpg.war.horn_crown",
+    "sounds": [
+      {
+        "name": "medievalrpg:war/horn_crown"
+      }
+    ]
+  },
+  "war.horn_legion": {
+    "subtitle": "subtitles.medievalrpg.war.horn_legion",
+    "sounds": [
+      {
+        "name": "medievalrpg:war/horn_legion"
+      }
+    ]
+  },
+  "war.victory": {
+    "subtitle": "subtitles.medievalrpg.war.victory",
+    "sounds": [
+      {
+        "name": "medievalrpg:war/victory"
+      }
+    ]
+  },
+  "war.defeat": {
+    "subtitle": "subtitles.medievalrpg.war.defeat",
+    "sounds": [
+      {
+        "name": "medievalrpg:war/defeat"
+      }
+    ]
+  },
+  "festival.start": {
+    "subtitle": "subtitles.medievalrpg.festival.start",
+    "sounds": [
+      {
+        "name": "medievalrpg:festival/start"
+      }
+    ]
+  },
+  "festival.prize": {
+    "subtitle": "subtitles.medievalrpg.festival.prize",
+    "sounds": [
+      {
+        "name": "medievalrpg:festival/prize"
+      }
+    ]
+  },
+  "skill.strike": {
+    "subtitle": "subtitles.medievalrpg.skill.strike",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/strike0"
+      },
+      {
+        "name": "medievalrpg:skill/strike1"
+      },
+      {
+        "name": "medievalrpg:skill/strike2"
+      }
+    ]
+  },
+  "skill.cleave": {
+    "subtitle": "subtitles.medievalrpg.skill.cleave",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/cleave0"
+      },
+      {
+        "name": "medievalrpg:skill/cleave1"
+      }
+    ]
+  },
+  "skill.arrow": {
+    "subtitle": "subtitles.medievalrpg.skill.arrow",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/arrow0"
+      },
+      {
+        "name": "medievalrpg:skill/arrow1"
+      }
+    ]
+  },
+  "skill.arcane": {
+    "subtitle": "subtitles.medievalrpg.skill.arcane",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/arcane0"
+      },
+      {
+        "name": "medievalrpg:skill/arcane1"
+      }
+    ]
+  },
+  "skill.frost": {
+    "subtitle": "subtitles.medievalrpg.skill.frost",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/frost0"
+      },
+      {
+        "name": "medievalrpg:skill/frost1"
+      }
+    ]
+  },
+  "skill.venom": {
+    "subtitle": "subtitles.medievalrpg.skill.venom",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/venom0"
+      },
+      {
+        "name": "medievalrpg:skill/venom1"
+      }
+    ]
+  },
+  "skill.holy": {
+    "subtitle": "subtitles.medievalrpg.skill.holy",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/holy"
+      }
+    ]
+  },
+  "skill.shadow": {
+    "subtitle": "subtitles.medievalrpg.skill.shadow",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/shadow0"
+      },
+      {
+        "name": "medievalrpg:skill/shadow1"
+      }
+    ]
+  },
+  "skill.wild": {
+    "subtitle": "subtitles.medievalrpg.skill.wild",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/wild0"
+      },
+      {
+        "name": "medievalrpg:skill/wild1"
+      }
+    ]
+  },
+  "skill.quake": {
+    "subtitle": "subtitles.medievalrpg.skill.quake",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/quake0"
+      },
+      {
+        "name": "medievalrpg:skill/quake1"
+      }
+    ]
+  },
+  "skill.nova": {
+    "subtitle": "subtitles.medievalrpg.skill.nova",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/nova0"
+      },
+      {
+        "name": "medievalrpg:skill/nova1"
+      }
+    ]
+  },
+  "skill.dash": {
+    "subtitle": "subtitles.medievalrpg.skill.dash",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/dash0"
+      },
+      {
+        "name": "medievalrpg:skill/dash1"
+      }
+    ]
+  },
+  "skill.heal": {
+    "subtitle": "subtitles.medievalrpg.skill.heal",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/heal"
+      }
+    ]
+  },
+  "skill.rally": {
+    "subtitle": "subtitles.medievalrpg.skill.rally",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/rally"
+      }
+    ]
+  },
+  "skill.summon": {
+    "subtitle": "subtitles.medievalrpg.skill.summon",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/summon"
+      }
+    ]
+  },
+  "skill.ultimate_might": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_might",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_might"
+      }
+    ]
+  },
+  "skill.ultimate_arrow": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_arrow",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_arrow"
+      }
+    ]
+  },
+  "skill.ultimate_arcane": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_arcane",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_arcane"
+      }
+    ]
+  },
+  "skill.ultimate_holy": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_holy",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_holy"
+      }
+    ]
+  },
+  "skill.ultimate_shadow": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_shadow",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_shadow"
+      }
+    ]
+  },
+  "skill.ultimate_wild": {
+    "subtitle": "subtitles.medievalrpg.skill.ultimate_wild",
+    "sounds": [
+      {
+        "name": "medievalrpg:skill/ultimate_wild"
+      }
+    ]
+  },
+  "boss.roar": {
+    "subtitle": "subtitles.medievalrpg.boss.roar",
+    "sounds": [
+      {
+        "name": "medievalrpg:boss/roar0"
+      },
+      {
+        "name": "medievalrpg:boss/roar1"
+      },
+      {
+        "name": "medievalrpg:boss/roar2"
+      }
+    ]
+  },
+  "boss.wail": {
+    "subtitle": "subtitles.medievalrpg.boss.wail",
+    "sounds": [
+      {
+        "name": "medievalrpg:boss/wail0"
+      },
+      {
+        "name": "medievalrpg:boss/wail1"
+      }
+    ]
+  },
+  "festival.pop": {
+    "subtitle": "subtitles.medievalrpg.festival.pop",
+    "sounds": [
+      {
+        "name": "medievalrpg:festival/pop0"
+      },
+      {
+        "name": "medievalrpg:festival/pop1"
+      },
+      {
+        "name": "medievalrpg:festival/pop2"
+      }
+    ]
+  },
+  "festival.gate": {
+    "subtitle": "subtitles.medievalrpg.festival.gate",
+    "sounds": [
+      {
+        "name": "medievalrpg:festival/gate"
+      }
+    ]
   }
 }

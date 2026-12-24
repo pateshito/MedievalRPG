@@ -77,6 +77,6 @@ public final class Betrayal {
 
     /** The lord of a bastion killed by one of the Legion who has sworn to the Crown. */
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Lord lord && lord.kind() != LordKind.DARK_KING && event.getSource().getEntity() instanceof ServerPlayer player && sworn(player) == Side.GOOD) fulfil(player);
+        if (event.getEntity() instanceof Lord lord && lord.kind() != LordKind.DARK_KING && !lord.free() && event.getSource().getEntity() instanceof ServerPlayer player && sworn(player) == Side.GOOD) fulfil(player);
     }
 }

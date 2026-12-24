@@ -472,6 +472,27 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 `RabbitLeap` es el brinco de los conejos, con la misma tecla y el mismo paquete. El servidor empuja al jugador y, mientras está en el aire, mira en cada tick si toca a un enemigo para darle la patada (una por brinco).
 
+`BreedPowers` es lo que hacen las otras nueve especies con la misma tecla. Cada una tiene su espera, que se lleva en memoria.
+
+## Guerra viva, sedes y fiestas
+
+- `War` guarda la campaña en curso y elige la aldea entre las cinco más cercanas a un jugador. Con jugadores cerca crea una `Battle` (tres oleadas y un corazón que baja si hay más atacantes que defensores en la plaza); sin ellos sortea el resultado con `odds`. Nunca coincide con un asedio (`Siege`). `Conquest` hace caer y recupera la aldea en ambos casos.
+- `Parties` guarda los grupos y cancela el daño entre sus miembros. `Parties.friend` es lo que consultan las habilidades y las criaturas.
+- `HallPlans` dibuja las sedes y `GuildHalls` lleva los sellos, el altar y la llave. Son `Strongholds` de tipo `HALL`, un conjunto de estructuras aparte (`guild_halls`). Los fundadores son `LordKind` con `guild` y pelean en `GuildFights`.
+- `Festival` decide el día de cada aldea con su posición, viste la plaza y apunta cada bloque que cambia para dejarla como estaba. Solo quita lo suyo: si alguien puso otra cosa, se queda. No hay fiesta en una aldea caída, asediada o amenazada.
+- `FestivalGames` lleva los tres juegos en memoria y paga solo lo que falta para la mejor marca del día (`Feast.paid`). Los globos son `BlockDisplay` marcados que se descartan si aparecen al cargar un mundo. En el torneo el último golpe se cancela por los dos lados.
+- `FestivalGoods` registra el puesto, las fichas y los platos, y abre el comercio normal del juego con un `Merchant` propio.
+
+## Música y sonidos
+
+`Moods` mira una vez por segundo qué vive cada jugador (`Mood`, por orden de importancia) y se lo dice a su cliente solo cuando cambia. `MusicClient` funde un tema con el siguiente y calla la música del juego con `SelectMusicEvent`. Los combates suenan sin parar; los lugares descansan entre una vez y otra.
+
+`tools/music.py` tiene las partituras. Genera MIDI, lo toca `fluidsynth` con un banco de instrumentos General MIDI (GeneralUser GS, cuya licencia permite usar lo que se toca con él) y guarda la segunda de dos vueltas para que el final enlace con el principio. `tools/sounds.py` sintetiza los efectos y escribe `sounds.json`; las voces siguen siendo de `tools/villager_voice.py`. `SkillSounds` elige el sonido de cada habilidad por su efecto y la escuela de su clase. Un sonido nuevo necesita su entrada en `ModSounds` y su subtítulo: lo vigila `SoundTests`.
+
+## Pruebas repartidas
+
+`runGameTestCommon` y `runGameTestApart` son las mismas pruebas de `runGameTestServer` en dos mitades: las que van en un lote propio y las demás. `TestParts` las separa y pueden correr a la vez.
+
 ## Lugar de inicio
 
 `CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.

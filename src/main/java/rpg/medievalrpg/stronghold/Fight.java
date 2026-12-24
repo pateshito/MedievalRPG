@@ -277,12 +277,26 @@ abstract class Fight {
         lord.level().playSound(null, at.x, at.y, at.z, sound, lord.getSoundSource(), volume, pitch);
     }
 
+    /** Draws all those in reach to {@code centre}. */
+    protected final void pull(ServerLevel level, Vec3 centre, double reach, double much, ParticleOptions look) {
+        for (var victim : foes(level, centre, reach, 6)) {
+            var to = centre.subtract(victim.position()).multiply(1, 0, 1);
+            if (to.length() < 2) continue;
+            victim.push(to.normalize().x * much, 0, to.normalize().z * much);
+            victim.hurtMarked = true;
+        }
+        for (int k = 0; k < 14; k++) {
+            double angle = lord.tickCount * 0.25 + k * Math.PI / 7, far = reach * (1 - (lord.tickCount * 3 + k * 5) % 40 / 40.0);
+            level.sendParticles(look, centre.x + Math.cos(angle) * far, centre.y + 0.2, centre.z + Math.sin(angle) * far, 2, 0.1, 0.05, 0.1, 0);
+        }
+    }
+
     // ---- moves that several of them share
 
     /** A blow around the lord after {@code warning} ticks. */
     protected final Step slam(double reach, int warning, double share, ParticleOptions look) {
         return (level, target, t) -> {
-            if (t == 0) sound(SoundEvents.RAVAGER_ROAR, 2, 0.7F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 2, 0.7F);
             if (t < warning) circle(level, lord.position(), reach, t / (double) warning);
             else if (t == warning) {
                 lord.strike();
@@ -323,7 +337,7 @@ abstract class Fight {
     /** Runs through whoever stands in the lane that was drawn. */
     protected final Step charge(double length, double half, int warning, int run, double share, Consumer<LivingEntity> more) {
         return (level, target, t) -> {
-            if (t == 0) sound(SoundEvents.RAVAGER_ROAR, 1.6F, 1.1F);
+            if (t == 0) sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 1.6F, 1.1F);
             if (t < warning) lane(level, from, way, length, half);
             else if (t < warning + run) {
                 if (t == warning) lord.strike();
@@ -354,7 +368,7 @@ abstract class Fight {
             if (t == 0) {
                 touched.clear();
                 for (int k = 0; k < count; k++) touched.add(new HashSet<>());
-                sound(SoundEvents.RAVAGER_ROAR, 2, 0.6F);
+                sound(rpg.medievalrpg.sound.ModSounds.ROAR.get(), 2, 0.6F);
             }
             if (t < warning) circle(level, from, 2, t / (double) warning);
             for (int k = 0; k < count; k++) {

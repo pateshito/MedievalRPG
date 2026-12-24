@@ -83,6 +83,7 @@ public final class Strongholds {
         ENTITIES.register(bus);
         ITEMS.register(bus);
         LordArmor.register(bus);
+        GuildHalls.register(bus);
         StrongholdStructure.register(bus);
         bus.addListener((EntityAttributeCreationEvent event) -> {
             for (var faction : Faction.values()) event.put(type(faction), Renegade.attributes(faction).build());

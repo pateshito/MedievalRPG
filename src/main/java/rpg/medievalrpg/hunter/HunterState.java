@@ -25,7 +25,7 @@ public record HunterState(Map<String, Integer> kills, int xp, Set<Mix> mixes) {
     private static final int[] SLOTS = {1, 1, 2, 2, 3};
     public static final int MAX_LEVEL = LEVELS.length;
 
-    /** Kills that open each part of a page of the bestiary: what it is, its ability, its mixes, and mastery over it. */
+    /** Kills that open each part of a page of the bestiary: what it is, its ability, its mixes, and mastery over it. Bosses ask for fewer: see {@link Prey}. */
     public static final int KNOWN = 1, STUDIED = 10, UNDERSTOOD = 30, MASTERED = 60;
 
     public HunterState {
@@ -94,7 +94,7 @@ public record HunterState(Map<String, Integer> kills, int xp, Set<Mix> mixes) {
     /** With every page complete and the highest level, to try things out. */
     static HunterState complete() {
         var kills = new HashMap<String, Integer>();
-        for (var prey : Prey.values()) kills.put(prey.species(), MASTERED);
+        for (var prey : Prey.values()) kills.put(prey.species(), prey.mastered());
         return new HunterState(kills, start(MAX_LEVEL), Set.of());
     }
 }

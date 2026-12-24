@@ -18,6 +18,7 @@ import rpg.medievalrpg.economy.Currency;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -184,7 +185,7 @@ public final class NpcGuilds {
         return reputation(server, village, "", player);
     }
 
-    static int reputation(MinecraftServer server, BlockPos village, String theme, UUID player) {
+    public static int reputation(MinecraftServer server, BlockPos village, String theme, UUID player) {
         var guild = Data.get(server).of(theme).get(village.asLong());
         return guild == null ? -1 : guild.members.getOrDefault(player, -1);
     }
@@ -245,7 +246,7 @@ public final class NpcGuilds {
         return join(player, village, "");
     }
 
-    static boolean join(ServerPlayer player, BlockPos village, String theme) {
+    public static boolean join(ServerPlayer player, BlockPos village, String theme) {
         var guild = guild(player.server, village, theme);
         if (guild.members.containsKey(player.getUUID())) return false;
         guild.members.put(player.getUUID(), 0);
@@ -287,6 +288,16 @@ public final class NpcGuilds {
                     GuildCatalog.RANKS.get(settings.rank(after))), false);
             rpg.medievalrpg.player.Milestones.guildRank(player, settings.rank(after));
         }
+    }
+
+    /** Fame for what {@code player} has done outside the villages: it counts in every guild of {@code theme} they are in. Returns whether there is any. */
+    public static boolean glory(ServerPlayer player, String theme, int amount) {
+        boolean any = false;
+        for (var entry : List.copyOf(Data.get(player.server).of(theme).entrySet())) if (entry.getValue().members.containsKey(player.getUUID())) {
+            award(player, BlockPos.of(entry.getKey()), theme, amount);
+            any = true;
+        }
+        return any;
     }
 
     // ---- posting contracts

@@ -1,0 +1,43 @@
+{
+  "parent": "medievalrpg:join_guild",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "medievalrpg:guild_adventurers",
+                  "medievalrpg:guild_merchants",
+                  "medievalrpg:guild_smiths",
+                  "medievalrpg:guild_mages"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:lantern"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_guild_hall.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_guild_hall.description"
+    }
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

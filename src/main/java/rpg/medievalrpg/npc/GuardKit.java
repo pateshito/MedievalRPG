@@ -70,6 +70,11 @@ enum GuardKit {
         this.outfit = outfit;
     }
 
+    /** How hard a garrison is to beat, for a village that is left to itself. */
+    double might() {
+        return this == GNOME ? 1_200 : garrison * health * damage;
+    }
+
     boolean shoots() {
         return this == ELF || this == GNOME;
     }

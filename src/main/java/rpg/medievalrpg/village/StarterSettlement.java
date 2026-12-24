@@ -893,7 +893,12 @@ public final class StarterSettlement {
 
     /** Buildings of the finished starter village that have a use, in the overworld; plain houses are left out. */
     public static List<VillageLandmark> landmarks(ServerLevel overworld) {
-        return Settlements.get(overworld).all().stream().flatMap(settlement -> settlement.landmarks().stream())
+        var campaign = rpg.medievalrpg.npc.War.campaign(overworld);
+        return Settlements.get(overworld).all().stream().flatMap(settlement -> {
+                    // The square tells how the village stands in the war.
+                    String square = campaign != null && campaign.village().equals(settlement.center) ? "attacked" : rpg.medievalrpg.npc.Conquest.held(overworld, settlement) ? "fallen" : null;
+                    return square == null ? settlement.landmarks().stream() : settlement.landmarks().stream().map(mark -> mark.role().equals("plaza") ? new VillageLandmark(square, mark.pos()) : mark);
+                })
                 .filter(VillageLandmark::shownOnMap).limit(VillageLandmark.MAP_LIMIT).toList();
     }
 

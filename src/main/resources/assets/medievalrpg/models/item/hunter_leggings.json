@@ -77,6 +77,24 @@
         "medievalrpg:prey": 0.12
       },
       "model": "medievalrpg:item/hunter_leggings_troll"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.13
+      },
+      "model": "medievalrpg:item/hunter_leggings_lord"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.14
+      },
+      "model": "medievalrpg:item/hunter_leggings_wither"
+    },
+    {
+      "predicate": {
+        "medievalrpg:prey": 0.15
+      },
+      "model": "medievalrpg:item/hunter_leggings_dragon"
     }
   ]
 }

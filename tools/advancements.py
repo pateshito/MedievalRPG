@@ -96,6 +96,9 @@ TAB = [
     ("first_errand", "root", f"{MOD}:errand_parcel", TASK, GRANTED),
     ("join_guild", "first_errand", f"{MOD}:guild_board", TASK, GRANTED),
     ("guild_rank_b", "join_guild", "minecraft:shield", GOAL, GRANTED),
+    ("enter_guild_hall", "join_guild", "minecraft:lantern", TASK, inside(*(f"guild_{guild}" for guild in ("adventurers", "merchants", "smiths", "mages")))),
+    ("beat_founder", "enter_guild_hall", f"{MOD}:guild_seal", CHALLENGE, GRANTED),
+    ("festival", "root", f"{MOD}:festival_token", TASK, GRANTED),
     ("royal_pass", "guild_rank_b", "minecraft:paper", GOAL, GRANTED),
     ("kings_duel", "royal_pass", "minecraft:golden_sword", CHALLENGE, GRANTED),
     ("ultimate_skill", "kings_duel", "minecraft:nether_star", CHALLENGE, GRANTED),
@@ -112,6 +115,7 @@ TAB = [
     ("kill_dark_king", "enter_fortress", f"{MOD}:dark_king_helmet", CHALLENGE, killed("dark_king")),
     # Only for those who fight for the Legion.
     ("conquer_village", "root", f"{MOD}:war_banner", GOAL, GRANTED),
+    ("defend_village", "root", "minecraft:shield", GOAL, GRANTED),
     ("free_village", "root", "minecraft:bell", GOAL, GRANTED),
     ("betrayal", "root", f"{MOD}:black_letter", GOAL, GRANTED),
     ("kill_king", "root", "minecraft:golden_helmet", CHALLENGE, GRANTED),

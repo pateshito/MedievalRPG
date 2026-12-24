@@ -32,6 +32,14 @@ public final class TestSettlement {
         Settlements.get(level).add(village);
     }
 
+    /** Forgets every village there is, until what it returns is run. */
+    public static Runnable alone(ServerLevel level) {
+        var registry = Settlements.get(level);
+        var others = java.util.List.copyOf(registry.all());
+        registry.all().clear();
+        return () -> others.forEach(registry::add);
+    }
+
     public static void remove(ServerLevel level, BlockPos center) {
         Settlements.get(level).all().removeIf(village -> village.center.equals(center));
     }
