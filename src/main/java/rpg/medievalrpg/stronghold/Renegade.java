@@ -92,6 +92,10 @@ public class Renegade extends Monster implements RangedAttackMob {
     private int blessing;
     /** How long those a lord called have left, or 0 for the rest. */
     private int passing;
+    /** Whom they have their eye on, and where they heard something: until when, in their own ticks. */
+    private @Nullable ServerPlayer eyed;
+    private @Nullable BlockPos heard;
+    private int eyedUntil, heardUntil;
 
     public Renegade(EntityType<? extends Renegade> type, Level level, Faction faction) {
         super(type, level);
@@ -223,9 +227,40 @@ public class Renegade extends Monster implements RangedAttackMob {
             discard();
             return;
         }
+        watch();
         if (faction == Faction.TROLL && tickCount % 40 == 0 && getHealth() < getMaxHealth() && !isOnFire()) heal(1);
         if (faction == Faction.LIZARDMAN && tickCount % 20 == 0 && isInWaterOrRain()) heal(1);
         if (role() == Role.SHAMAN && --blessing <= 0 && getTarget() != null) bless();
+    }
+
+    /** Keeps their eyes on {@code player} for a moment. */
+    public void eye(ServerPlayer player) {
+        eyed = player;
+        eyedUntil = tickCount + 60;
+    }
+
+    /** They go and see what made a noise at {@code pos}; a lord does not leave the throne for that. */
+    public void hear(BlockPos pos) {
+        if (this instanceof Lord) return;
+        heard = pos.immutable();
+        heardUntil = tickCount + 200;
+    }
+
+    /** Goes for {@code player} at once, if the capital wants them. Lords leave that to their soldiers. */
+    public void arrest(ServerPlayer player) {
+        if (!(this instanceof Lord) && getTarget() == null && !isAlliedTo(player) && canAttack(player)) setTarget(player);
+    }
+
+    private void watch() {
+        // Whoever has paid, or whose offence is forgotten, is one of theirs again.
+        if (!(this instanceof Lord) && tickCount % 20 == 0 && getTarget() instanceof ServerPlayer player && isAlliedTo(player)) setTarget(null);
+        if (getTarget() != null || eyed != null && (tickCount > eyedUntil || !eyed.isAlive() || eyed.level() != level())) eyed = null;
+        if (getTarget() != null || tickCount > heardUntil) heard = null;
+        if (eyed != null) getLookControl().setLookAt(eyed, 30, 30);
+        if (heard != null && tickCount % 10 == 0) {
+            if (heard.closerToCenterThan(position(), 3)) heard = null;
+            else getNavigation().moveTo(heard.getX() + 0.5, heard.getY(), heard.getZ() + 0.5, 0.9);
+        }
     }
 
     /** A shaman mends the wounds of those who fight beside them. */

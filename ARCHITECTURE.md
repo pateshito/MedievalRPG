@@ -365,6 +365,8 @@ El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y l
 
 `npc/VillageLocks` decide qué cofres están cerrados: `owner` pide un cofre o barril del Overworld dentro de un `Settlement` y que no esté en `PLAYER_BUILT`, la lista de bloques puestos por jugadores. Un cofre doble es de la aldea si lo es una de sus mitades. `sealed` corta la rotura, las explosiones y las tolvas (`LockedChestHopperMixin`); `locked` añade a quién se lo abre. El modo creativo no tiene cerraduras.
 
+Testigo es cualquiera del lugar que esté despierto y a la vista (`awake`/`belongs`): los del censo que siguen en la aldea, los aldeanos sin ficha que están dentro (rey, centinelas) y, en la capital oscura, sus `Renegade`. Estos cuentan como guardias: `Renegade.eye` los gira, `hear` los lleva al ruido y `arrest` los lanza contra quien ya es buscado; dejan de atacar en cuanto vuelve a ser aliado.
+
 `Attempt` es un intento en curso y vive solo en memoria. El ángulo bueno (`sweet`) no sale del servidor: `LockPackets.Turn` manda el ángulo elegido y `Turned` responde cuánto ha girado, así que un cliente modificado no puede leerlo. El servidor limita además el ritmo de giros. La dificultad (`Tier`) sale de la tabla de botín del cofre.
 
 `watch` corre cada 10 ticks mientras se fuerza o se vacía un cofre y suma lo que nota cada vecino despierto (`notices`: distancia, hacia dónde mira, línea de visión y luz). Al llegar a 100, `caught` baja la amistad, registra el delito `theft` en `NpcLaw` y tira si el testigo llama a los guardias (`calls`). Las cerraduras forzadas se guardan por jugador en `medievalrpg_locks`, con el día en que caducan y un mínimo de 2 minutos.

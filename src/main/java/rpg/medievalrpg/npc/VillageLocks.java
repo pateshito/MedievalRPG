@@ -3,6 +3,7 @@ package rpg.medievalrpg.npc;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -14,6 +15,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.EntityTracker;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.npc.Villager;
@@ -41,6 +43,7 @@ import rpg.medievalrpg.player.progression.RpgAttribute;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModItems;
 import rpg.medievalrpg.player.character.Sides;
+import rpg.medievalrpg.stronghold.Renegade;
 import rpg.medievalrpg.village.Settlement;
 import rpg.medievalrpg.village.Settlements;
 
@@ -55,8 +58,8 @@ import java.util.UUID;
  * thief needs lockpicks and a steady hand: they choose an angle for the pick and turn the lock, which goes as far as the
  * angle is right. The angle that opens it never leaves the server.
  *
- * <p>All the while, and while they go through what is inside, the residents who are awake may see them, and a slip of the
- * pick makes those near look. What they notice adds up to {@value #CAUGHT}; then whoever saw them is angry, the village
+ * <p>All the while, and while they go through what is inside, anybody of the village who is awake may see them, soldiers
+ * included, and a slip of the pick makes those near look. What they notice adds up to {@value #CAUGHT}; then whoever saw them is angry, the village
  * takes note ({@link NpcLaw}) and the guards may be called. A lock picked stays open for that thief until the next day.
  */
 public final class VillageLocks {
@@ -70,6 +73,8 @@ public final class VillageLocks {
     /** A lock picked just before dawn stays open at least this long. */
     private static final int GRACE = 2_400;
     private static final double SIGHT = 12, HEARING = 8;
+    /** How far the soldiers of the dark capital come from when one of them, or anybody else, calls. */
+    private static final double MUSTER = 32;
     /** Suspicion lost each tick with nobody looking. */
     private static final double FORGET = 0.5;
     /** Degrees from the right angle at which the lock does not move at all. */
@@ -422,18 +427,31 @@ public final class VillageLocks {
 
     // ---- being seen
 
-    /** Residents of the village awake within {@code range} of the thief. */
-    private static List<Villager> awake(ServerLevel level, ServerPlayer player, BlockPos village, double range) {
-        var residents = NpcPopulation.get(level).residents;
-        return level.getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(range, range / 2, range), villager -> {
-            if (!villager.isAlive() || villager.isSleeping() || villager.distanceToSqr(player) > range * range) return false;
-            var resident = residents.get(villager.getUUID());
-            return resident != null && resident.alive && village.equals(resident.village);
-        });
+    /** Those of the village awake within {@code range} of the thief: its people and the soldiers who keep it. */
+    static List<LivingEntity> awake(ServerLevel level, ServerPlayer player, BlockPos village, double range) {
+        return level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(range, range / 2, range), one ->
+                one.isAlive() && !one.isSleeping() && one.distanceToSqr(player) <= range * range && belongs(level, one, village));
+    }
+
+    /** Whether {@code one} is of {@code village}. Not all are in its register: neither its king nor its soldiers are. */
+    private static boolean belongs(ServerLevel level, LivingEntity one, BlockPos village) {
+        if (one instanceof Villager villager) {
+            var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
+            if (resident != null) return resident.present() && village.equals(resident.village);
+        } else if (!(one instanceof Renegade soldier) || soldier.free()) {
+            return false;
+        }
+        return Settlements.get(level).at(village).filter(home -> home.contains(one.blockPosition())
+                && (one instanceof Villager || home.dark())).isPresent();
+    }
+
+    /** Whether it is their work to stop thieves. */
+    private static boolean guard(LivingEntity one) {
+        return one instanceof Renegade || one instanceof Villager villager && NpcLaw.guard(villager);
     }
 
     /** How much {@code witness} notices of the thief in one look: nothing if they have their back turned. */
-    static double notices(ServerLevel level, ServerPlayer player, Villager witness) {
+    static double notices(ServerLevel level, ServerPlayer player, LivingEntity witness) {
         if (player.hasEffect(MobEffects.INVISIBILITY)) return 0;
         var to = player.getEyePosition().subtract(witness.getEyePosition());
         var gaze = Vec3.directionFromRotation(0, witness.getYHeadRot());
@@ -441,21 +459,25 @@ public final class VillageLocks {
         // From the corner of the eye, some 75 degrees to each side; right next to them, all around but the back.
         double facing = distance < 0.01 ? 1 : to.multiply(1, 0, 1).normalize().dot(gaze);
         if (facing < (distance < 2.5 ? -0.3 : 0.25) || !witness.hasLineOfSight(player)) return 0;
-        double seen = NpcLaw.guard(witness) ? 24 : witness.isBaby() ? 12 : 17;
+        double seen = guard(witness) ? 24 : witness.isBaby() ? 12 : 17;
         if (distance > 7) seen *= 0.5;
         if (level.getMaxLocalRawBrightness(player.blockPosition()) < 6) seen *= 0.6;
         return seen;
     }
 
     static void watch(ServerLevel level, ServerPlayer player, Attempt attempt) {
-        Villager keenest = null;
+        LivingEntity keenest = null;
+        var seeing = new ArrayList<LivingEntity>();
         double most = 0, total = 0;
         for (var witness : awake(level, player, attempt.village, SIGHT)) {
             double seen = notices(level, player, witness);
             if (seen <= 0) continue;
             total += seen;
-            if (seen > most) {
-                most = seen;
+            seeing.add(witness);
+            // If a guard is among those who see it, it is the guard who steps in.
+            double weight = guard(witness) ? seen + CAUGHT : seen;
+            if (weight > most) {
+                most = weight;
                 keenest = witness;
             }
         }
@@ -466,6 +488,8 @@ public final class VillageLocks {
             attempt.suspicion = Math.min(CAUGHT, before + Math.min(36, total));
             if (attempt.suspicion >= CAUGHT / 3.0) look(keenest, player);
             if (attempt.suspicion >= CAUGHT) {
+                seeing.remove(keenest);
+                for (var other : seeing) resent(level, player, other, ANGER / 2);
                 caught(level, player, attempt, keenest);
                 return;
             }
@@ -475,8 +499,16 @@ public final class VillageLocks {
         }
     }
 
-    private static void look(Villager villager, ServerPlayer player) {
-        villager.getBrain().setMemoryWithExpiry(MemoryModuleType.LOOK_TARGET, new EntityTracker(player, true), 60);
+    private static void look(LivingEntity one, ServerPlayer player) {
+        if (one instanceof Renegade soldier) soldier.eye(player);
+        else one.getBrain().setMemoryWithExpiry(MemoryModuleType.LOOK_TARGET, new EntityTracker(player, true), 60);
+    }
+
+    /** {@code one} saw the theft, turns to the thief and holds it against them. */
+    private static void resent(ServerLevel level, ServerPlayer player, LivingEntity one, int anger) {
+        look(one, player);
+        level.sendParticles(ParticleTypes.ANGRY_VILLAGER, one.getX(), one.getEyeY() + 0.4, one.getZ(), 4, 0.3, 0.2, 0.3, 0);
+        if (one instanceof Villager villager) NpcSocial.changeFriendship(player, villager, anger);
     }
 
     /** A slip of the pick: those near turn to look, a guard comes, and a pick that snaps may wake who sleeps by it. */
@@ -487,21 +519,20 @@ public final class VillageLocks {
             }
         }
         boolean heard = false;
-        for (var villager : awake(level, player, attempt.village, broke ? HEARING * 1.5 : HEARING)) {
+        for (var one : awake(level, player, attempt.village, broke ? HEARING * 1.5 : HEARING)) {
             heard = true;
-            look(villager, player);
-            if (NpcLaw.guard(villager)) {
-                GuardMarch.hear(level, villager, attempt.pos);
-            }
+            look(one, player);
+            if (one instanceof Renegade soldier) soldier.hear(attempt.pos);
+            else if (one instanceof Villager villager && NpcLaw.guard(villager)) GuardMarch.hear(level, villager, attempt.pos);
         }
         // A noise alone gives nobody away: somebody has to see them.
         if (heard) attempt.suspicion = Math.max(attempt.suspicion, Math.min(CAUGHT - 10, attempt.suspicion + (broke ? 20 : 8)));
     }
 
     /** Chance that {@code witness} calls the guards. Children never do; a friend thinks twice. */
-    static double calls(ServerPlayer player, Villager witness) {
-        if (NpcLaw.guard(witness)) return 1;
-        if (witness.isBaby()) return 0;
+    static double calls(ServerPlayer player, LivingEntity one) {
+        if (guard(one)) return 1;
+        if (one.isBaby() || !(one instanceof Villager witness)) return 0;
         double chance = switch (NpcSocial.personality(witness.getUUID(), MedievalVillagers.identity(witness))) {
             case "grumpy", "proud" -> 0.7;
             case "patient", "shy" -> 0.3;
@@ -511,21 +542,19 @@ public final class VillageLocks {
         return friendship >= NpcSocial.FRIEND ? chance - 0.25 : friendship <= NpcSocial.HOSTILE ? chance + 0.2 : chance;
     }
 
-    static void caught(ServerLevel level, ServerPlayer player, Attempt attempt, Villager witness) {
+    static void caught(ServerLevel level, ServerPlayer player, Attempt attempt, LivingEntity witness) {
         caught(level, player, attempt, witness, level.random.nextDouble() < calls(player, witness));
     }
 
-    static void caught(ServerLevel level, ServerPlayer player, Attempt attempt, Villager witness, boolean calls) {
+    static void caught(ServerLevel level, ServerPlayer player, Attempt attempt, LivingEntity witness, boolean calls) {
         attempt.suspicion = 0;
         stop(player);
         if (attempt.loot != null) player.closeContainer();
         Data.get(level).close(key(level, attempt.pos), player.getUUID());
 
-        look(witness, player);
         witness.swing(InteractionHand.MAIN_HAND);
-        level.broadcastEntityEvent(witness, net.minecraft.world.entity.EntityEvent.VILLAGER_ANGRY);
-        NpcSocial.changeFriendship(player, witness, ANGER);
-        String words = NpcLaw.guard(witness) ? "guard" : witness.isBaby() ? "child" : String.valueOf(1 + level.random.nextInt(4));
+        resent(level, player, witness, ANGER);
+        String words = witness instanceof Renegade ? "soldier." + (1 + level.random.nextInt(3)) : guard(witness) ? "guard" : witness.isBaby() ? "child" : String.valueOf(1 + level.random.nextInt(4));
         player.displayClientMessage(Component.empty().append(witness.getDisplayName()).append(": ")
                 .append(Component.translatable("lock.medievalrpg.caught." + words)).withStyle(ChatFormatting.RED), false);
         int points = NpcLaw.THEFT;
@@ -536,6 +565,9 @@ public final class VillageLocks {
             level.playSound(null, witness.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.NEUTRAL, 2, 1);
         }
         NpcLaw.crime(level, player, attempt.village, points, "theft");
+        // Those of the dark capital have no guards but its soldiers, who come at once.
+        for (var soldier : level.getEntitiesOfClass(Renegade.class, player.getBoundingBox().inflate(MUSTER, 16, MUSTER),
+                one -> belongs(level, one, attempt.village))) soldier.arrest(player);
     }
 
     /** For the development aids. */

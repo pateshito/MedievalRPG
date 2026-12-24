@@ -27,9 +27,14 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.gametest.TestPlayers;
+import rpg.medievalrpg.player.character.CharacterIdentity;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.registry.ModItems;
 import rpg.medievalrpg.robot.SteamRobot;
+import rpg.medievalrpg.stronghold.Faction;
+import rpg.medievalrpg.stronghold.Renegade;
+import rpg.medievalrpg.stronghold.Strongholds;
 import rpg.medievalrpg.village.TestSettlement;
 
 import java.util.List;
@@ -71,6 +76,13 @@ public final class LocksAndGuardsTests {
         resident.work = helper.absolutePos(pos);
         NpcPopulation.get(level).add(resident);
         return villager;
+    }
+
+    private static Renegade soldier(GameTestHelper helper, BlockPos pos) {
+        var soldier = Strongholds.type(Faction.ORC).create(helper.getLevel());
+        soldier.moveTo(helper.absolutePos(pos).getBottomCenter());
+        helper.getLevel().addFreshEntity(soldier);
+        return soldier;
     }
 
     private static void leave(GameTestHelper helper, Villager... villagers) {
@@ -222,6 +234,95 @@ public final class LocksAndGuardsTests {
         NpcLaw.Data.get(level).villages.remove(chest.asLong());
         NpcGuards.clearAlert(level, chest, thief.getUUID());
         leave(helper, witness);
+        TestPlayers.leave(thief);
+        helper.succeed();
+    }
+
+    /** Those who are in no register count too: the king, a sentry. And those who left the village do not. */
+    @GameTest(template = PLATFORM)
+    public static void anybodyOfTheVillageIsAWitness(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chest = helper.absolutePos(new BlockPos(4, 2, 4));
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        var thief = player(helper, "KnownThief", 5, 4);
+        thief.getInventory().add(new ItemStack(ModItems.lockpick(), 4));
+        var stranger = TestVillagers.spawn(level, helper.absolutePos(new BlockPos(8, 2, 4)));
+        var gone = resident(helper, new BlockPos(7, 2, 5), "home", chest, "human");
+        NpcPopulation.get(level).residents.get(gone.getUUID()).away = true;
+        var second = resident(helper, new BlockPos(7, 2, 3), "home", chest, "human");
+        TestSettlement.during(level, chest, race("human"), () -> {
+            var witnesses = VillageLocks.awake(level, thief, chest, 12);
+            check(witnesses.contains(stranger), "somebody without a record sees nothing");
+            check(witnesses.contains(second) && !witnesses.contains(gone), "wrong witnesses: " + witnesses);
+            int first = NpcSocial.friendship(thief, stranger), other = NpcSocial.friendship(thief, second);
+            use(thief, chest);
+            var attempt = VillageLocks.attempt(thief);
+            for (int look = 0; look < 40 && VillageLocks.attempt(thief) != null; look++) {
+                stranger.setYHeadRot(90);
+                second.setYHeadRot(90);
+                VillageLocks.watch(level, thief, attempt);
+            }
+            check(VillageLocks.attempt(thief) == null, "nobody caught the thief");
+            check(NpcSocial.friendship(thief, stranger) < Math.max(-99, first) && NpcSocial.friendship(thief, second) < Math.max(-99, other),
+                    "not all who saw it are angry");
+        });
+        NpcLaw.Data.get(level).villages.remove(chest.asLong());
+        NpcGuards.clearAlert(level, chest, thief.getUUID());
+        stranger.discard();
+        leave(helper, gone, second);
+        TestPlayers.leave(thief);
+        helper.succeed();
+    }
+
+    /** The soldiers of the dark capital are no villagers, but they keep its chests like any guard. */
+    @GameTest(template = PLATFORM)
+    public static void theSoldiersOfTheLegionCatchThieves(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var chest = helper.absolutePos(new BlockPos(4, 2, 4));
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        var thief = player(helper, "LegionThief", 5, 4);
+        var identity = new CharacterIdentity("LegionThief", race("undead"), race("warrior")).withSide(Side.EVIL);
+        thief.setData(ModAttachments.PLAYER_PROFILE, thief.getData(ModAttachments.PLAYER_PROFILE).createCharacter(identity).orElseThrow());
+        thief.getInventory().add(new ItemStack(ModItems.lockpick(), 4));
+        var soldier = soldier(helper, new BlockPos(8, 2, 4));
+        var comrade = soldier(helper, new BlockPos(8, 2, 6));
+        TestSettlement.during(level, chest, race("orc"), true, () -> {
+            check(soldier.isAlliedTo(thief), "the soldier is no ally of the Legion");
+            check(VillageLocks.awake(level, thief, chest, 12).contains(soldier), "the soldiers do not count");
+            soldier.setYHeadRot(-90);
+            check(VillageLocks.notices(level, thief, soldier) == 0, "seen by a soldier with their back turned");
+            // A noise makes them turn round.
+            soldier.eye(thief);
+            for (int tick = 0; tick < 30; tick++) {
+                soldier.tickCount++;
+                soldier.tick();
+            }
+            check(VillageLocks.notices(level, thief, soldier) > 0, "the soldier did not look round");
+            check(soldier.getTarget() != thief, "attacked before doing anything");
+
+            use(thief, chest);
+            var attempt = VillageLocks.attempt(thief);
+            check(attempt != null, "the chest is not locked for one of the Legion");
+            int looks = 0;
+            while (VillageLocks.attempt(thief) != null && looks++ < 40) {
+                soldier.setYHeadRot(90);
+                VillageLocks.watch(level, thief, attempt);
+            }
+            check(looks > 2 && looks < 20, "caught after " + looks + " looks");
+            check(NpcLaw.wanted(level, chest, thief), "a soldier who saw it let it pass");
+            check(!soldier.isAlliedTo(thief) && soldier.getTarget() == thief && comrade.getTarget() == thief, "the soldiers do not go for the thief");
+
+            // Once it is paid they leave them alone.
+            NpcLaw.Data.get(level).villages.remove(chest.asLong());
+            NpcGuards.clearAlert(level, chest, thief.getUUID());
+            for (int tick = 0; tick < 21; tick++) {
+                soldier.tickCount++;
+                soldier.tick();
+            }
+            check(soldier.getTarget() != thief, "the soldier goes on after it was paid");
+        });
+        soldier.discard();
+        comrade.discard();
         TestPlayers.leave(thief);
         helper.succeed();
     }

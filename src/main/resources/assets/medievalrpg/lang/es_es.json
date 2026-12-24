@@ -2978,7 +2978,7 @@
   "manual.medievalrpg.villages.4": "En Servicios, el herrero repara lo que llevas en la mano, los guardias te curan y el tabernero te alquila una habitación.",
   "manual.medievalrpg.villages.5": "Tus cosas no se rompen: sin usos quedan inutilizables, y vuelven a servir cuando las reparas. No las tires.",
   "manual.medievalrpg.villages.6": "No hagas daño a los aldeanos ni rompas sus puertas, camas o cofres: los guardias te buscarán. Para arreglarlo, entrégate a un guardia pulsando %s con la mano vacía y paga la multa. También se olvida con el tiempo.",
-  "manual.medievalrpg.villages.7": "Los cofres y barriles de las aldeas están cerrados. Con una ganzúa (1 lingote de hierro y 1 de cobre dan 4) puedes forzarlos, pero si alguien te ve se enfadará contigo, subirá tu notoriedad y quizá llame a los guardias. Hazlo de espaldas a todos, de noche o a oscuras.",
+  "manual.medievalrpg.villages.7": "Los cofres y barriles de las aldeas están cerrados. Con una ganzúa (1 lingote de hierro y 1 de cobre dan 4) puedes forzarlos, pero cualquiera que te vea, también los soldados, se enfadará contigo, subirá tu notoriedad y quizá llame a los guardias. Hazlo de espaldas a todos, de noche o a oscuras.",
   "manual.medievalrpg.villages.8": "Cada tres días sale una caravana del almacén. El guarda busca a alguien que la escolte al principio del viaje; si nadie va, la pueden asaltar y la aldea se queda sin la mercancía.",
   "manual.medievalrpg.villages.9": "El herrero vende piedras de afilar: con una en el cursor, pulsa el botón derecho sobre una espada o un hacha y hará más daño unos minutos. El sastre vende la capa de viajero, que se lleva en la espalda y te hace andar más rápido.",
   "manual.medievalrpg.errands": "Encargos y gremio",
@@ -4101,5 +4101,8 @@
   "manual.medievalrpg.family.5": "Los mayores pueden acompañarte, hasta tres a la vez. Usa sobre ellos una espada, un arco o una armadura con %s para dárselos, y comida para curarlos. Con una etiqueta les cambias el nombre.",
   "manual.medievalrpg.family.6": "Si se quedan en casa, trabajan de día y dejan lo que consiguen en un cofre cerca del hogar. En el árbol eliges su trabajo.",
   "manual.medievalrpg.family.7": "Nadie de tu familia muere: si caen, vuelven a casa a curarse. Usa un anillo sobre un hijo mayor y encontrará pareja; si hay camas libres, tendrás nietos.",
-  "kin.medievalrpg.drag": "Arrastra para ver más"
+  "kin.medievalrpg.drag": "Arrastra para ver más",
+  "lock.medievalrpg.caught.soldier.1": "¡Ladrón! ¡Aquí a los ladrones les cortamos las manos!",
+  "lock.medievalrpg.caught.soldier.2": "¿Robando a los tuyos? ¡Ven aquí!",
+  "lock.medievalrpg.caught.soldier.3": "¡Suelta eso, rata! ¡Soldados, a mí!"
 }

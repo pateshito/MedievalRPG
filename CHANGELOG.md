@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Robar a la vista de todos
+
+- **Cualquiera de la aldea o de la capital te pilla si te ve robar un cofre.** Antes solo contaban los aldeanos: los soldados de la capital oscura miraban y no hacían nada.
+- **Los soldados de la Legión se comportan como guardias:** se giran, van a mirar si oyen partirse una ganzúa y, si te pillan, te atacan todos los que estén cerca. Pagando la multa te dejan en paz.
+- También cuentan el rey y los centinelas, y todos los que te ven robar se enfadan contigo, no solo el que da la voz.
+
 ## Tu propia familia
 
 - **Puedes casarte y tener hijos.** Hazte muy amigo de un aldeano sin pareja (60 de 100) y ofrécele un anillo de boda, o pídeselo a otro jugador, que tiene que aceptar. Tu pareja deja la aldea y se va contigo.

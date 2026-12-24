@@ -9,16 +9,24 @@ public final class TestSettlement {
     private TestSettlement() {}
 
     public static void during(ServerLevel level, BlockPos center, ResourceLocation race, Runnable during) {
+        during(level, center, race, false, during);
+    }
+
+    /** The same, of the Legion if {@code dark}: the only one there is while it lasts. */
+    public static void during(ServerLevel level, BlockPos center, ResourceLocation race, boolean dark, Runnable during) {
         var registry = Settlements.get(level);
         var village = new Settlement(center, race, Culture.of(race).habitat(), false, false);
+        village.dark = dark;
         village.radius = 5;
         village.below = 3;
         village.above = 6;
+        var back = dark ? alone(level) : (Runnable) () -> {};
         registry.add(village);
         try {
             during.run();
         } finally {
             registry.all().remove(village);
+            back.run();
         }
     }
 

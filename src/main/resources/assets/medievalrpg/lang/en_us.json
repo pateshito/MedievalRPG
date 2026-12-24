@@ -2967,7 +2967,7 @@
   "manual.medievalrpg.villages.4": "Under Services, the smith repairs what you hold, the guards heal you and the innkeeper rents you a room.",
   "manual.medievalrpg.villages.5": "Your things do not break: with no uses left they become unusable, and work again once repaired. Do not throw them away.",
   "manual.medievalrpg.villages.6": "Do not hurt villagers or break their doors, beds or chests: the guards will come after you. To settle it, surrender to a guard by pressing %s with an empty hand and pay the fine. It is also forgotten with time.",
-  "manual.medievalrpg.villages.7": "The chests and barrels of the villages are locked. With a lockpick (1 iron ingot and 1 copper ingot make 4) you can force them, but whoever sees you will be angry with you, your notoriety will rise and they may call the guards. Do it behind everybody's back, at night or in the dark.",
+  "manual.medievalrpg.villages.7": "The chests and barrels of the villages are locked. With a lockpick (1 iron ingot and 1 copper ingot make 4) you can force them, but whoever sees you, soldiers too, will be angry with you, your notoriety will rise and they may call the guards. Do it behind everybody's back, at night or in the dark.",
   "manual.medievalrpg.villages.8": "Every three days a caravan leaves the storehouse. The storekeeper looks for somebody to escort it at the start of the trip; if nobody goes it may be robbed, and the village loses the goods.",
   "manual.medievalrpg.villages.9": "The blacksmith sells whetstones: with one on the cursor, right-click a sword or an axe and it does more damage for a few minutes. The tailor sells the traveler's cloak, worn on the back, which makes you walk faster.",
   "manual.medievalrpg.errands": "Errands and guild",
@@ -4090,5 +4090,8 @@
   "manual.medievalrpg.family.5": "The grown ones can come with you, up to three at a time. Use a sword, a bow or armour on them with %s to give it to them, and food to heal them. A name tag changes their name.",
   "manual.medievalrpg.family.6": "If they stay at home they work by day and leave what they get in a chest near the hearth. You choose their work in the tree.",
   "manual.medievalrpg.family.7": "Nobody of your family dies: if they fall, they go home to recover. Use a ring on a grown child and they will find a partner; if there are free beds, you will have grandchildren.",
-  "kin.medievalrpg.drag": "Drag to see more"
+  "kin.medievalrpg.drag": "Drag to see more",
+  "lock.medievalrpg.caught.soldier.1": "Thief! We cut the hands off thieves here!",
+  "lock.medievalrpg.caught.soldier.2": "Stealing from your own? Come here!",
+  "lock.medievalrpg.caught.soldier.3": "Drop that, rat! Soldiers, to me!"
 }
