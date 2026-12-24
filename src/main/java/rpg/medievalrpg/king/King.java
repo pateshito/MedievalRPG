@@ -316,11 +316,10 @@ public final class King {
             return;
         }
         if (king.getY() < post.getY() - 2) home(king);
+        // Nothing makes him forget whom he is fighting.
+        if (king.getTarget() != player) king.setTarget(player);
         // The other one fights with the moves of the lords.
-        if (king instanceof Lord) {
-            if (king.getTarget() != player) king.setTarget(player);
-            return;
-        }
+        if (king instanceof Lord) return;
         king.getLookControl().setLookAt(player, 30, 30);
         int each = duel.deadly ? SLAM_TICKS * 5 / 8 : SLAM_TICKS;
         long beat = (now - duel.start) % each;

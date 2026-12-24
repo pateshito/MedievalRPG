@@ -271,7 +271,7 @@ public final class Fixture extends Entity {
 
     /** The floor a fixture can stand on near {@code at}, or null. */
     @Nullable
-    static Vec3 floor(ServerLevel level, Vec3 at) {
+    public static Vec3 floor(ServerLevel level, Vec3 at) {
         var pos = BlockPos.containing(at.x, at.y + 0.6, at.z);
         for (int i = 0; i < 6; i++, pos = pos.below()) {
             var under = pos.below();

@@ -333,8 +333,6 @@ public final class BreedTests {
         TestPlayers.moveTo(helper, player, 2, 2, 4);
         player.setYRot(-90);
         player.setXRot(0);
-        become(player, "human", Breed.WOLF);
-        check(!BreedPowers.use(player), "a human howled");
         for (var breed : Breed.values()) {
             if (breed == Breed.FROG || breed == Breed.RABBIT) continue;
             become(player, "beastfolk", breed);

@@ -149,10 +149,7 @@ public final class SkillClient {
         var game = Minecraft.getInstance();
         if (game.options.hideGui || game.player == null || game.player.isSpectator()) return;
         var snapshot = snapshot();
-        if (snapshot == null || snapshot.unlocked().stream().noneMatch(id ->
-                SkillCatalog.get().skill(id).filter(SkillCatalog.Skill::active).isPresent())) {
-            return;
-        }
+        boolean any = snapshot != null && snapshot.unlocked().stream().anyMatch(id -> SkillCatalog.get().skill(id).filter(SkillCatalog.Skill::active).isPresent());
         // Right of the hotbar, leaving room for the off-hand slot vanilla draws there for left-handed players.
         int x = graphics.guiWidth() / 2 + 91 + 8;
         boolean leftHanded = game.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
@@ -162,11 +159,17 @@ public final class SkillClient {
             x += 22;
         }
         int y = graphics.guiHeight() - SLOT - 1;
+        if (!any) {
+            PowerHud.draw(graphics, x, y);
+            return;
+        }
         for (int index = 0; index < SkillState.SLOTS; index++) {
             drawSlot(graphics, snapshot, index, x + index * (SLOT + 1), y);
         }
         SpecialHud.draw(graphics, snapshot, x, y - 2);
-        if (skillOn(snapshot, SkillState.ULTIMATE).isPresent()) {
+        boolean ultimate = skillOn(snapshot, SkillState.ULTIMATE).isPresent();
+        PowerHud.draw(graphics, x + (SkillState.ULTIMATE + (ultimate ? 1 : 0)) * (SLOT + 1) + (ultimate ? 6 : 3), y);
+        if (ultimate) {
             drawSlot(graphics, snapshot, SkillState.ULTIMATE, x + SkillState.ULTIMATE * (SLOT + 1) + 3, y);
         }
     }

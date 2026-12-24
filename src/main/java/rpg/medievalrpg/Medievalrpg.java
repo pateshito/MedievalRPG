@@ -248,6 +248,10 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedPowers::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onLogout);
+        gameBus.addListener(EventPriority.HIGHEST, rpg.medievalrpg.player.character.RacePowers::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.player.character.RacePowers::onFall);
+        gameBus.addListener(rpg.medievalrpg.player.character.RacePowers::onStopped);
+        gameBus.addListener(rpg.medievalrpg.player.character.Props::onJoin);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onJoin);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onTarget);
         gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.character.BreedGifts::onDrops);
@@ -269,6 +273,7 @@ public final class Medievalrpg {
                 rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
+                rpg.medievalrpg.player.character.BreedPowers.onLogin(player);
                 rpg.medievalrpg.manual.Manual.onLogin(player);
                 rpg.medievalrpg.player.Milestones.onLogin(player);
             }

@@ -305,13 +305,18 @@ public final class SkillService {
 
     /** The living entity the player looks at within {@code range}, not behind a wall; null if none. */
     public static LivingEntity lookTarget(ServerPlayer player, double range) {
+        return lookTarget(player, range, one -> true);
+    }
+
+    /** The first of those {@code wanted} the player looks at: the others do not stand in the way. */
+    public static LivingEntity lookTarget(ServerPlayer player, double range, java.util.function.Predicate<LivingEntity> wanted) {
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().scale(range));
         var block = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (block.getType() != HitResult.Type.MISS) end = block.getLocation();
         var area = player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1);
         EntityHitResult hit = ProjectileUtil.getEntityHitResult(player.level(), player, eye, end, area,
-                entity -> entity instanceof LivingEntity living && hostileTo(player, living), 0.3F);
+                entity -> entity instanceof LivingEntity living && hostileTo(player, living) && wanted.test(living), 0.3F);
         return hit == null ? null : (LivingEntity) hit.getEntity();
     }
 

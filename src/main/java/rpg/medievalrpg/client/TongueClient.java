@@ -26,10 +26,10 @@ import rpg.medievalrpg.networking.BreedPackets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The key of the species that have something to use, and the tongues of the frogs that are out. */
+/** The key of the powers of the races and species, and the tongues of the frogs that are out. */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class TongueClient {
-    private static final KeyMapping KEY = new KeyMapping("key.medievalrpg.species", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+    static final KeyMapping KEY = new KeyMapping("key.medievalrpg.species", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G, "key.categories.medievalrpg");
     /** Ticks it takes to come out, and those it is seen in all. */
     private static final float OUT = 2, LASTS = 9;
@@ -52,6 +52,7 @@ public final class TongueClient {
             var level = Minecraft.getInstance().level;
             if (level != null) TONGUES.put(tongue.frog(), new Shown(tongue, level.getGameTime()));
         });
+        BreedPackets.setRestHandler(PowerHud::rest);
     }
 
     @SubscribeEvent
@@ -59,6 +60,7 @@ public final class TongueClient {
         var game = Minecraft.getInstance();
         if (game.level == null) {
             TONGUES.clear();
+            PowerHud.clear();
         } else {
             long now = game.level.getGameTime();
             TONGUES.values().removeIf(shown -> now - shown.since() > LASTS || now < shown.since());

@@ -21,7 +21,8 @@ import java.util.UUID;
 /** The tongue of the frogs: it brings what it catches, or the frog to it if it weighs too much. */
 public final class FrogTongue {
     static final double REACH = 12;
-    private static final int COOLDOWN = 50, MISSED = 12;
+    static final int COOLDOWN = 50;
+    private static final int MISSED = 12;
     private static final float DAMAGE = 2;
     /** How near the middle of the view a thing on the ground must be. */
     private static final double AIM = 0.7;

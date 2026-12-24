@@ -184,6 +184,8 @@ final class ManualScreen extends MedievalScreen {
             var breed = identity.appearance().breed();
             paragraph(breed.title().copy().withStyle(ChatFormatting.BOLD).append(": ").append(breed.gift().copy().withStyle(style -> style.withBold(false))));
         }
+        var power = rpg.medievalrpg.player.character.RacePower.of(identity.race());
+        if (power != null) paragraph(power.title().copy().withStyle(ChatFormatting.BOLD).append(": ").append(power.about().copy().withStyle(style -> style.withBold(false))));
         paragraph(Component.translatable(KEY + "class." + identity.archetype().getPath()));
         var catalog = CharacterCreationScreen.CATALOG;
         var best = Arrays.stream(RpgAttribute.values()).filter(attribute -> catalog.multiplier(identity, attribute) > 1.001)

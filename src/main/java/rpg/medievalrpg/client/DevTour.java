@@ -54,6 +54,7 @@ import rpg.medievalrpg.rune.RuneItems;
 import rpg.medievalrpg.stronghold.BossWeapon;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -511,6 +512,76 @@ final class DevTour {
         shot("tongue");
     }
 
+    /** What each race does with its key, on three husks that stand still. */
+    private static void powers(Minecraft game) {
+        // How far back they stand, when the picture is taken and when the key is pressed again, if it is.
+        var plans = new LinkedHashMap<String, int[]>();
+        plans.put("human", new int[]{5, 14, 0});
+        plans.put("elf", new int[]{8, 5, 0});
+        plans.put("orc", new int[]{7, 0, 0});
+        plans.put("dark_elf", new int[]{7, 12, 0});
+        plans.put("goblin", new int[]{6, 5, 6});
+        plans.put("giant", new int[]{5, 12, 14});
+        plans.put("gnome", new int[]{5, 6, 0});
+        plans.put("undead", new int[]{5, 14, 0});
+        plans.put("ratman", new int[]{6, 14, 0});
+        plans.put("lizardman", new int[]{5, 5, 0});
+        plans.put("demon", new int[]{6, 12, 13});
+        plans.put("troll", new int[]{4, 12, 14});
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        var only = System.getenv("MEDIEVALRPG_POWERS");
+        if (only != null) plans.keySet().retainAll(List.of(only.split(",")));
+        plans.forEach((race, plan) -> {
+            // Until what the one before left in the air is gone.
+            there(only == null ? 12 : 60, player -> {
+                clear(player);
+                player.removeAllEffects();
+                player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                become(player, race, "warrior", 30);
+                rpg.medievalrpg.player.character.BreedPowers.forget(player);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 12);
+                show(player);
+                for (int i = -1; i <= 1; i++) {
+                    var husk = EntityType.HUSK.create(player.serverLevel());
+                    husk.moveTo(X + i * 1.6, Y, Z + plan[0] + Math.abs(i) * 0.7, 180, 0);
+                    husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                    husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+                    husk.setHealth(100);
+                    player.serverLevel().addFreshEntity(husk);
+                }
+            });
+            there(8, player -> {
+                player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(12)).stream()
+                        .min(java.util.Comparator.comparingDouble(husk -> husk.distanceToSqr(player))).ifPresent(husk -> player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getEyePosition()));
+                log("power of {}: {}", race, rpg.medievalrpg.player.character.BreedPowers.use(player));
+            });
+            // From one side, not to have the player in front of it.
+            if (!race.equals("demon")) look(1, 32, 16);
+            then(plan[1], () -> {});
+            shot("power_" + race);
+            if (plan[2] > 0) {
+                there(2, player -> log("again {}: {}", race, rpg.medievalrpg.player.character.BreedPowers.use(player)));
+                then(5, () -> {});
+                shot("power_" + race + "_again");
+            }
+        });
+        there(5, player -> {
+            clear(player);
+            become(player, "dwarf", "warrior", 30);
+            rpg.medievalrpg.player.character.BreedPowers.forget(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 0);
+            var level = player.serverLevel();
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(X, Y, Z).offset(-4, 0, 3), BlockPos.containing(X, Y, Z).offset(4, 5, 9))) level.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
+        });
+        there(10, player -> log("power of dwarf: {}", rpg.medievalrpg.player.character.BreedPowers.use(player)));
+        then(8, () -> {});
+        shot("power_dwarf");
+        there(2, player -> {
+            clear(player);
+            for (var pos : BlockPos.betweenClosed(BlockPos.containing(X, Y, Z).offset(-4, 0, 3), BlockPos.containing(X, Y, Z).offset(4, 5, 9))) player.serverLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        });
+    }
+
     /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
     private static void leap(Minecraft game) {
         camera(1, CameraType.THIRD_PERSON_BACK, true);
@@ -894,6 +965,7 @@ final class DevTour {
         if (only.contains("mixed")) mixed(game);
         if (only.contains("family")) family(game);
         if (all || only.contains("tongue")) tongue(game);
+        if (all || only.contains("powers")) powers(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

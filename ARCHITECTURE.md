@@ -365,6 +365,8 @@ El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y l
 
 `npc/VillageLocks` decide qué cofres están cerrados: `owner` pide un cofre o barril del Overworld dentro de un `Settlement` y que no esté en `PLAYER_BUILT`, la lista de bloques puestos por jugadores. Un cofre doble es de la aldea si lo es una de sus mitades. `sealed` corta la rotura, las explosiones y las tolvas (`LockedChestHopperMixin`); `locked` añade a quién se lo abre. El modo creativo no tiene cerraduras.
 
+Testigo es cualquiera del lugar que esté despierto y a la vista (`awake`/`belongs`): los del censo que siguen en la aldea, los aldeanos sin ficha que están dentro (rey, centinelas) y, en la capital oscura, sus `Renegade`. Estos cuentan como guardias: `Renegade.eye` los gira, `hear` los lleva al ruido y `arrest` los lanza contra quien ya es buscado; dejan de atacar en cuanto vuelve a ser aliado.
+
 `Attempt` es un intento en curso y vive solo en memoria. El ángulo bueno (`sweet`) no sale del servidor: `LockPackets.Turn` manda el ángulo elegido y `Turned` responde cuánto ha girado, así que un cliente modificado no puede leerlo. El servidor limita además el ritmo de giros. La dificultad (`Tier`) sale de la tabla de botín del cofre.
 
 `watch` corre cada 10 ticks mientras se fuerza o se vacía un cofre y suma lo que nota cada vecino despierto (`notices`: distancia, hacia dónde mira, línea de visión y luz). Al llegar a 100, `caught` baja la amistad, registra el delito `theft` en `NpcLaw` y tira si el testigo llama a los guardias (`calls`). Las cerraduras forzadas se guardan por jugador en `medievalrpg_locks`, con el día en que caducan y un mínimo de 2 minutos.
@@ -473,6 +475,18 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 `RabbitLeap` es el brinco de los conejos, con la misma tecla y el mismo paquete. El servidor empuja al jugador y, mientras está en el aire, mira en cada tick si toca a un enemigo para darle la patada (una por brinco).
 
 `BreedPowers` es lo que hacen las otras nueve especies con la misma tecla. Cada una tiene su espera, que se lleva en memoria.
+
+## Poderes de las razas
+
+`BreedPowers.use` es la entrada de la tecla G para todos: primero lo que ya está en marcha (`RacePowers.again`), luego la espera y por último el poder de la especie o el de la raza. `RacePower` enumera las trece razas con su espera y `RacePowers` hace el trabajo; las razas de un paquete de datos no tienen poder.
+
+- Lo que dura es una tarea de `special/Later`, que se vacía al parar el servidor. Cada tarea comprueba en cada tick que el jugador siga vivo y en el mismo mundo, y recoge lo suyo.
+- `AGAIN` guarda qué hace la segunda pulsación (volver a la sombra, estallar, lanzar, caer, romper la piedra). `SOFT` perdona la siguiente caída y `STONE` son los troles convertidos en piedra.
+- `Props` pone bloques y objetos de adorno (`Display`); los que deje un cierre brusco no se cargan.
+- `Rats` usa `Minion` con la clase `RAT`, que `SpecialRenderers` dibuja con su modelo.
+- El servidor manda `BreedPackets.Rest` con la espera y `PowerHud` la pinta. Los iconos salen de `tools/power_icons.py`.
+- `BreedPowers.firm` dice a quién no se puede agarrar, encoger, empujar ni despistar: los reyes, los señores (`Lord`) y lo que lleve la etiqueta de jefe.
+- La espera guarda su duración y sigue al salir y volver a entrar o al cambiar de raza. Un gigante no puede coger a quien ya tiene otro (`HELD`) y solo el último rayo devuelve el tamaño (`SHRUNK`).
 
 ## La familia de un jugador
 

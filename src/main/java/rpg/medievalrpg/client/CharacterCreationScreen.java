@@ -723,9 +723,23 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return races.get(raceIndex).equals(Breed.RACE);
     }
 
+    /** What the race does with its key. */
+    private int power(GuiGraphics graphics, int x, int y) {
+        var power = rpg.medievalrpg.player.character.RacePower.of(races.get(raceIndex));
+        if (power == null) return y;
+        y = header(graphics, "power", x, y);
+        if (y >= contentTop() && y + 16 <= contentBottom()) graphics.blit(PowerHud.texture(power.id()), x, y, 0, 0, 16, 16, 16, 16);
+        int foot = y + 18;
+        for (var line : font.split(power.title().copy().append(": ").append(power.about()), usable() - 21)) {
+            graphics.drawString(font, line, x + 21, y, MedievalGui.INK_SOFT, false);
+            y += 10;
+        }
+        return Math.max(foot, y) + 4;
+    }
+
     /** The species of the beastfolk, each with the coat it usually has. */
     private int species(GuiGraphics graphics, String key, int x, int y, int mouseX, int mouseY) {
-        if (!beast()) return y;
+        if (!beast()) return power(graphics, x, y);
         y = header(graphics, "species", x, y);
         var breeds = Breed.values();
         int perRow = (usable() + GAP) / (CELL + GAP);
@@ -1057,7 +1071,10 @@ public final class CharacterCreationScreen extends MedievalScreen {
             y += line;
         }
         y += 4;
-        for (var text : font.split(Component.translatable(KEY + "trait." + races.get(raceIndex).getPath()), width)) {
+        var trait = Component.translatable(KEY + "trait." + races.get(raceIndex).getPath());
+        var power = rpg.medievalrpg.player.character.RacePower.of(races.get(raceIndex));
+        if (power != null) trait.append(" ").append(Component.keybind("key.medievalrpg.species")).append(": ").append(power.title()).append(".");
+        for (var text : font.split(trait, width)) {
             if (y + line > (boxBottom - boxTop - 5) / small) break;
             graphics.drawString(font, text, 0, y, MedievalGui.INK, false);
             y += line;

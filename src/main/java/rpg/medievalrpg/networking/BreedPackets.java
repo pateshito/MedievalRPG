@@ -16,14 +16,19 @@ import rpg.medievalrpg.player.character.BreedPowers;
 
 import java.util.function.Consumer;
 
-/** The key of the species: a player asks to use what theirs has, and everybody near sees the tongue of a frog. */
+/** The key of the races and species: a player asks to use what theirs has, and everybody near sees the tongue of a frog. */
 public final class BreedPackets {
     private static Consumer<Tongue> handler = ignored -> {};
+    private static Consumer<Rest> rests = ignored -> {};
 
     private BreedPackets() {}
 
     public static void setTongueHandler(Consumer<Tongue> tongues) {
         handler = tongues;
+    }
+
+    public static void setRestHandler(Consumer<Rest> handler) {
+        rests = handler;
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -32,6 +37,11 @@ public final class BreedPackets {
             if (context.player() instanceof ServerPlayer player) BreedPowers.use(player);
         });
         registrar.playToClient(Tongue.TYPE, Tongue.CODEC, (packet, context) -> handler.accept(packet));
+        registrar.playToClient(Rest.TYPE, Rest.CODEC, (packet, context) -> rests.accept(packet));
+    }
+
+    public static void rest(ServerPlayer player, int left, int whole) {
+        if (player.connection != null) PacketDistributor.sendToPlayer(player, new Rest(left, whole));
     }
 
     public static void show(ServerPlayer frog, @Nullable Entity caught, Vec3 end) {
@@ -56,6 +66,17 @@ public final class BreedPackets {
 
         @Override
         public Type<Tongue> type() {
+            return TYPE;
+        }
+    }
+
+    /** The ticks the player must still wait to use their key again, of the {@code whole} there are after a use. */
+    public record Rest(int left, int whole) implements CustomPacketPayload {
+        static final Type<Rest> TYPE = new Type<>(id("species_rest"));
+        static final StreamCodec<ByteBuf, Rest> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Rest::left, ByteBufCodecs.VAR_INT, Rest::whole, Rest::new);
+
+        @Override
+        public Type<Rest> type() {
             return TYPE;
         }
     }

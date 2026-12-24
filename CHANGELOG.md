@@ -1,5 +1,31 @@
 # Historial de cambios
 
+## Un poder para cada raza
+
+- **La tecla G ya sirve a todas las razas,** no solo a los bestiales. Cada una hace algo distinto:
+  - Humano, estandarte: lo clavas 12 segundos y los tuyos ganan fuerza, resistencia, velocidad y vida a su alrededor.
+  - Elfo, flechas de luz: siete flechas que buscan solas a los enemigos.
+  - Elfo oscuro, salto de sombra: saltas a la espalda del enemigo que miras o hasta 20 bloques, y tu sombra engaña a los demás. Con G otra vez vuelves a ella.
+  - Enano, golpe de la montaña: abre un túnel de 3×3 y 4 de fondo en la roca, y aturde a los enemigos. Solo rompe roca y menas, nunca madera, ladrillos ni nada de las aldeas, y gasta el pico que lleves como si picaras tú.
+  - Orco, hacha del clan: gira, atraviesa a todos y vuelve arrastrándolos hacia ti.
+  - Goblin, barril bomba: G lo lanza y G otra vez lo hace estallar. Si estás cerca sales volando, sin daño.
+  - Gigante, agarrar y lanzar: levantas a un enemigo y lo tiras contra los demás.
+  - Gnomo, rayo encogedor: deja a un enemigo y a los de al lado de su tamaño durante 10 segundos.
+  - No muerto, manos de la tumba: sujetan a los enemigos cercanos y te pasan su vida.
+  - Hombre rata, marea de ratas: ocho ratas que muerden durante 10 segundos.
+  - Hombre lagarto, gran ola: se lleva por delante a los enemigos y apaga el fuego; con agua o lluvia es mayor.
+  - Demonio, caída del infierno: subes con alas de fuego y caes quemando a todos.
+  - Trol, cuerpo de piedra: 4 segundos sin que nada te hiera, y al romperte lanzas a los de alrededor.
+- **El poder tiene su hueco junto a las habilidades,** con un dibujo propio y lo que falta para volver a usarlo. También las once especies bestiales.
+- **Los poderes crecen contigo:** hacen un 2 % más por cada nivel.
+- La creación del personaje y el manual explican el poder de cada raza.
+
+## Robar a la vista de todos
+
+- **Cualquiera de la aldea o de la capital te pilla si te ve robar un cofre.** Antes solo contaban los aldeanos: los soldados de la capital oscura miraban y no hacían nada.
+- **Los soldados de la Legión se comportan como guardias:** se giran, van a mirar si oyen partirse una ganzúa y, si te pillan, te atacan todos los que estén cerca. Pagando la multa te dejan en paz.
+- También cuentan el rey y los centinelas, y todos los que te ven robar se enfadan contigo, no solo el que da la voz.
+
 ## Tu propia familia
 
 - **Puedes casarte y tener hijos.** Hazte muy amigo de un aldeano sin pareja (60 de 100) y ofrécele un anillo de boda, o pídeselo a otro jugador, que tiene que aceptar. Tu pareja deja la aldea y se va contigo.
