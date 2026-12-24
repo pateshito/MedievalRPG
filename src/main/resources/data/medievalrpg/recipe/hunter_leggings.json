@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "hih",
+    "h h",
+    "h h"
+  ],
+  "key": {
+    "h": {
+      "item": "medievalrpg:tough_hide"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:hunter_leggings",
+    "count": 1
+  }
+}

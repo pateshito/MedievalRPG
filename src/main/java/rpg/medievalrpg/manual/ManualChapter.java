@@ -20,6 +20,8 @@ public enum ManualChapter {
     /** Only for gnomes. */
     ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p("key.medievalrpg.robot_view"),
             p("key.medievalrpg.gadget_storage"), p()),
+    /** Only for humans. */
+    HUNTER(p(), p(), p(), p(), p(), p("key.use"), p()),
     CHARACTER(p("key.medievalrpg.progression"), p(), p(), p("key.medievalrpg.hud")),
     SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),
     VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p(), p()),
@@ -38,9 +40,13 @@ public enum ManualChapter {
         return keys;
     }
 
-    /** What a gnome, or anybody else, finds in the book. */
-    public static List<ManualChapter> of(boolean gnome) {
-        return Arrays.stream(values()).filter(chapter -> gnome || chapter != ROBOT).toList();
+    /** What somebody of {@code race}, null if it is not known, finds in the book. */
+    public static List<ManualChapter> of(@org.jetbrains.annotations.Nullable net.minecraft.resources.ResourceLocation race) {
+        return Arrays.stream(values()).filter(chapter -> switch (chapter) {
+            case ROBOT -> rpg.medievalrpg.robot.Gnomes.RACE.equals(race);
+            case HUNTER -> rpg.medievalrpg.hunter.Hunter.RACE.equals(race);
+            default -> true;
+        }).toList();
     }
 
     public String translationKey() {

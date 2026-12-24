@@ -257,10 +257,27 @@ public final class RpgCommands {
                                             int amount = IntegerArgumentType.getInteger(context, "amount");
                                             return royal(context, state -> state.withTrust(amount));
                                         })))))
+                .then(literal("hunter").requires(source -> source.hasPermission(2))
+                        .then(literal("complete").then(argument("player", EntityArgument.player())
+                                .executes(context -> hunter(context, true))))
+                        .then(literal("reset").then(argument("player", EntityArgument.player())
+                                .executes(context -> hunter(context, false)))))
                 .then(literal("debug").requires(source -> source.hasPermission(2))
                         .executes(context -> debug(context.getSource())))
                 .then(literal("reload").requires(source -> source.hasPermission(2))
                         .executes(context -> reload(context.getSource()))));
+    }
+
+    /** Fills the bestiary of a human, or empties it. */
+    private static int hunter(CommandContext<CommandSourceStack> context, boolean complete) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = EntityArgument.getPlayer(context, "player");
+        if (!rpg.medievalrpg.hunter.Hunter.is(player)) {
+            context.getSource().sendFailure(Component.translatable("hunter.medievalrpg.only_humans"));
+            return 0;
+        }
+        rpg.medievalrpg.hunter.Hunter.set(player, complete);
+        context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.hunter." + (complete ? "complete" : "reset"), player.getDisplayName()), true);
+        return 1;
     }
 
     /** Changes how a player stands with the king and shows it. */

@@ -358,6 +358,16 @@ En el cliente, `SteamRobotModel` se dibuja a partir de `SteamRobotLayer`. Esa cl
 
 La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`). `RobotEyesMixin` cambia `getEyePosition` del jinete en los dos lados, así que la mira, el alcance y los disparos coinciden con la cámara, que coloca `RobotCameraMixin`. `RobotClient.within` oculta el tronco solo en esa vista, menos en el dibujo del panel (`pictured`), y `RobotClient.hands` oculta las manos del jinete.
 
+El paquete `hunter` contiene lo propio de los humanos:
+
+- `HunterState` (attachment `HUNTER`, que solo se envía a su dueño) guarda las muertes por especie, la experiencia de caza y las mezclas descubiertas. El nivel y los límites se calculan de ahí. Para abrir los niveles 4 y 5 basta con alargar sus tres tablas.
+- `Prey` enumera los monstruos aprovechables y `Mix` las parejas de esencias. Lo que hace cada uno está en `HunterPowers`.
+- `GearState` es un componente de la pieza: las especies que la mejoraron y sus esencias.
+- `Hunter.loadout` decide qué esencias funcionan. Es la única fuente: la usan el combate, la trepada en el cliente y las pantallas.
+- `HunterPowers.striking` está activo mientras daña una esencia o un bastón, para que ese daño no active otras esencias y para que `XpRewards` cuente la muerte.
+- `HunterTableMenu.plan` dice qué haría la mesa o por qué no; el servidor lo vuelve a calcular al pulsar el botón.
+- `tools/hunter_art.py` escribe las texturas, los modelos, las recetas y las etiquetas.
+
 El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 
 - `Gadgets` registra la armadura, los gadgets, la mesa y las herramientas, y cada tick aplica lo que hace cada gadget con modificadores que no se guardan. El gadget montado es un componente (`FITTED`) de la propia pieza de armadura. `Gadgets.works` exige que la lleve un gnomo.

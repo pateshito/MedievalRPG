@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " i",
+    "bi",
+    "hb"
+  ],
+  "key": {
+    "b": {
+      "item": "medievalrpg:dense_bone"
+    },
+    "h": {
+      "item": "medievalrpg:tough_hide"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:hunter_sword",
+    "count": 1
+  }
+}

@@ -633,6 +633,14 @@ Visto así: los nueve guardias, el gnomo en su robot, la pantalla de la cerradur
 
 No probado: que te pillen jugando en una aldea llena (solo en GameTest), el equilibrio de la sospecha y de los guardias contra un jugador, una aldea gnoma entera con sus robots por los túneles, ni varios ladrones a la vez.
 
+## Humanos cazadores
+
+`src/test/java/rpg/medievalrpg/hunter/HunterTests.java`: qué enseñan las muertes y a quién, el cuchillo, los niveles, el guardado, las recetas, la mesa (mejorar, injertar, sacar, descubrir mezclas y rechazos), el límite de puntos, y los efectos de las esencias en espada, arco, bastón y armadura.
+
+`MEDIEVALRPG_DEVHUNTER=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` enseña el equipo, la mesa, el bestiario, el manual y el arco, y guarda `hunter_0.png` a `hunter_10.png`. **Cambia el personaje del mundo por un humano y vacía su inventario:** usar una copia.
+
+No probado: una partida seguida (ritmo de los niveles y equilibrio), trepar con la esencia de araña en el cliente, ni con varios jugadores a la vez.
+
 ## Gnomos y robot de vapor
 
 `./gradlew --offline runGameTestServer` pasa los 158 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `gnomeBuildingsAreNoMine` (`ProceduralBuildTests`) comprueba que las casas y los lugares de los gnomos no llevan metal ni carbón que se pueda recuperar. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
