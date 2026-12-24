@@ -72,7 +72,7 @@ Cada aldea tiene un gremio. En el **tablero del gremio** (o hablando con el maes
 
 ## Aldeanos RPG
 
-Prueba la **Ficha de aldeano medieval** desde Huevos generadores en creativo. Usa la ficha sobre el suelo para generar un adulto o mantenla con Mayús para generar un niño. Haz clic derecho con la mano vacía para conversar. Los aldeanos RPG cargan automáticamente las skins elegidas por el servidor. Si no hay una URL o la descarga falla, usan una apariencia humanoide local. La identidad se conserva al guardar el mundo.
+Prueba la **Ficha de aldeano medieval** desde la pestaña Medieval RPG del creativo. Usa la ficha sobre el suelo para generar un adulto o mantenla con Mayús para generar un niño. Haz clic derecho con la mano vacía para conversar. Los aldeanos RPG cargan automáticamente las skins elegidas por el servidor. Si no hay una URL o la descarga falla, usan una apariencia humanoide local. La identidad se conserva al guardar el mundo.
 
 ## Aldea inicial
 

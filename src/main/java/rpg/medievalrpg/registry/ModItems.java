@@ -1,12 +1,8 @@
 package rpg.medievalrpg.registry;
 
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredItem;
 import rpg.medievalrpg.Medievalrpg;
@@ -26,6 +22,8 @@ import rpg.medievalrpg.item.CoinPouchItem;
 import rpg.medievalrpg.item.MedievalVillagerToken;
 import rpg.medievalrpg.npc.MedievalVillagers;
 import rpg.medievalrpg.economy.Currency;
+
+import java.util.List;
 
 public final class ModItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Medievalrpg.MODID);
@@ -121,43 +119,24 @@ public final class ModItems {
     private static final DeferredItem<net.minecraft.world.item.BlockItem> GUILD_BOARD =
             ITEMS.registerSimpleBlockItem("guild_board", ModBlocks.GUILD_BOARD);
 
+    private static DeferredItem<MedievalVillagerToken> villagerToken;
+
     private ModItems() {}
 
-    public static void register(IEventBus bus, MedievalVillagers villagers) {
-        var villagerToken = ITEMS.registerItem("medieval_villager_token",
-                properties -> new MedievalVillagerToken(properties, villagers), new Item.Properties().stacksTo(1));
-        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
-                event.accept(villagerToken);
-                // No plain villager can come into the world, so its egg would do nothing.
-                event.remove(new ItemStack(Items.VILLAGER_SPAWN_EGG), CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
-            }
-        });
-        ITEMS.register(bus);
-        bus.addListener(ModItems::addCreative);
+    /** What the creative tab shows of these, in order. The villager token goes with the spawn eggs. */
+    public static List<Item> items() {
+        return List.of(MANUAL.get(), REBIRTH_SCROLL.get(), COPPER.get(), SILVER.get(), GOLD.get(), COIN_POUCH.get(), TRAVELERS_CLOAK.get(),
+                WHETSTONE.get(), REPAIR_KIT.get(), LOCKPICK.get(), FIELD_RATION.get(), HEARTY_STEW.get(), HONEY_MEAD.get(),
+                IMPROVED_WHEAT_SEEDS.get(), GUILD_BOARD.get());
     }
 
-    private static void addCreative(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
-            event.accept(MANUAL);
-            event.accept(REBIRTH_SCROLL);
-            event.accept(COPPER);
-            event.accept(SILVER);
-            event.accept(GOLD);
-            event.accept(COIN_POUCH);
-            event.accept(WHETSTONE);
-            event.accept(REPAIR_KIT);
-            event.accept(LOCKPICK);
-        } else if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) {
-            event.accept(FIELD_RATION);
-            event.accept(HEARTY_STEW);
-            event.accept(HONEY_MEAD);
-        } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
-            event.accept(IMPROVED_WHEAT_SEEDS);
-        } else if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
-            event.accept(GUILD_BOARD);
-        } else if (event.getTabKey() == CreativeModeTabs.COMBAT) {
-            event.accept(TRAVELERS_CLOAK);
-        }
+    public static Item villagerToken() {
+        return villagerToken.get();
+    }
+
+    public static void register(IEventBus bus, MedievalVillagers villagers) {
+        villagerToken = ITEMS.registerItem("medieval_villager_token",
+                properties -> new MedievalVillagerToken(properties, villagers), new Item.Properties().stacksTo(1));
+        ITEMS.register(bus);
     }
 }

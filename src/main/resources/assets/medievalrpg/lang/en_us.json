@@ -9,6 +9,7 @@
   "command.medievalrpg.debug": "Medieval RPG profile schema %s, network protocol %s, sync logging %s.",
   "command.medievalrpg.reload.failed": "Medieval RPG settings could not be loaded. The previous settings remain active. Check the server log.",
   "command.medievalrpg.reload.success": "Medieval RPG settings reloaded.",
+  "itemGroup.medievalrpg": "Medieval RPG",
   "key.categories.medievalrpg": "Medieval RPG",
   "key.medievalrpg.progression": "Open character attributes",
   "key.medievalrpg.hud": "Toggle RPG progress display",

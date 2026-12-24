@@ -4,12 +4,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,6 +55,10 @@ public final class Strongholds {
         return PEOPLE.get(faction).get();
     }
 
+    public static List<Item> eggs() {
+        return EGGS.stream().<Item>map(DeferredHolder::get).toList();
+    }
+
     public static void register(IEventBus bus) {
         ENTITIES.register(bus);
         ITEMS.register(bus);
@@ -70,9 +72,6 @@ public final class Strongholds {
                 event.register(type(faction), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Renegade::reinforce,
                         RegisterSpawnPlacementsEvent.Operation.REPLACE);
             }
-        });
-        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) EGGS.forEach(egg -> event.accept(egg.get()));
         });
     }
 }
