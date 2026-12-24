@@ -36,6 +36,7 @@ final class StrongholdShots {
     private static CompletableFuture<StrongholdPiece> search;
     private static StrongholdPiece piece;
     private static String plan;
+    private static net.minecraft.core.BlockPos target;
     private static int ticks, since;
 
     private StrongholdShots() {}
@@ -46,7 +47,7 @@ final class StrongholdShots {
         var minecraft = Minecraft.getInstance();
         if (asked == null || minecraft.player == null || minecraft.getSingleplayerServer() == null) return;
         if (minecraft.screen instanceof PauseScreen) minecraft.setScreen(null);
-        if (minecraft.screen != null) return;
+        if (minecraft.screen != null && !(search != null && piece != null && since > 500)) return;
         var connection = minecraft.player.connection;
         ticks++;
         if (ticks == 38) {
@@ -75,16 +76,24 @@ final class StrongholdShots {
             // "fortress:1" is the second nearest one.
             int skip = plan.contains(":") ? Integer.parseInt(plan.split(":")[1]) : 0;
             String kind = plan.split(":")[0].replace("court", "fortress");
-            if (!plan.equals("troops")) search = CompletableFuture.supplyAsync(() -> find(level, kind, skip));
+            if (!plan.equals("troops") && !plan.equals("siege")) search = CompletableFuture.supplyAsync(() -> find(level, kind, skip));
         }
         since++;
         if (plan.equals("troops")) {
             troops(minecraft);
             return;
         }
+        if (plan.equals("siege")) {
+            siege(minecraft);
+            return;
+        }
         if (piece == null) {
             if (!search.isDone()) return;
             piece = search.join();
+            if (piece == null) {
+                plan = null;
+                return;
+            }
             LogUtils.getLogger().info("Shots of {} at {}", plan, piece.centre());
             since = 0;
         }
@@ -110,7 +119,23 @@ final class StrongholdShots {
         int step = (since - 500) / 30, at = (step - 2) / 2;
         if (since == 1) view(minecraft, FORTRESS[7]);
         if (since < 500) return;
-        if (at >= 9) {
+        if (at == 9) {
+            var server = minecraft.getSingleplayerServer();
+            if ((since - 500) % 30 == 0) server.execute(() -> {
+                var player = server.getPlayerList().getPlayers().getFirst();
+                for (var entity : server.overworld().getAllEntities()) if (entity instanceof Lord lord && lord.kind() == LordKind.DARK_KING) {
+                    player.teleportTo(server.overworld(), lord.getX(), lord.getY() + 1, lord.getZ() + 4, 180, 0);
+                    rpg.medievalrpg.king.RoyalQuests.change(player, rpg.medievalrpg.king.RoyalQuests.state(player).withPass(true).withApproval(step % 2 == 1));
+                    rpg.medievalrpg.king.RoyalQuests.open(player, lord);
+                }
+            });
+            if ((since - 500) % 30 == 28) {
+                shoot(minecraft, "court_" + step);
+                minecraft.setScreen(null);
+            }
+            return;
+        }
+        if (at > 9) {
             plan = null;
             return;
         }
@@ -124,6 +149,50 @@ final class StrongholdShots {
             }
         }
         if ((since - 500) % 30 == 28) Screenshot.grab(minecraft.gameDirectory, "hold_court_" + step + ".png", minecraft.getMainRenderTarget(), said -> {});
+    }
+
+    /** The nearest village of the Crown as it is, under siege, taken and free again. The player must be of the Legion. */
+    private static void siege(Minecraft minecraft) {
+        var level = minecraft.getSingleplayerServer().overworld();
+        var connection = minecraft.player.connection;
+        if (since == 1) {
+            target = rpg.medievalrpg.village.Settlements.get(level).all().stream().filter(village -> !village.great())
+                    .peek(village -> LogUtils.getLogger().info("Shots know {} {} at {}", village.race, village.habitat, village.center))
+                    // Under the open sky there is more to be seen than in a cavern.
+                    .filter(village -> village.habitat == rpg.medievalrpg.village.Culture.Habitat.TOWNS)
+                    .min(java.util.Comparator.comparingDouble(village -> village.center.distSqr(minecraft.player.blockPosition()))).orElseThrow().center;
+            LogUtils.getLogger().info("Shots of the village at {}", target);
+        }
+        int[][] from = {{34, 26, 34}, {-11, 7, 11}};
+        if (since == 1 || since == 260 || since == 1100 || since == 1300) look(minecraft, target.offset(from[0][0], from[0][1], from[0][2]), target);
+        if (since == 230 || since == 1070 || since == 1270) look(minecraft, target.offset(from[1][0], from[1][1], from[1][2]), target.above(2));
+        for (int[] shot : new int[][] {{228, 0}, {258, 1}, {1068, 4}, {1098, 5}, {1268, 6}, {1298, 7}}) if (since == shot[0]) shoot(minecraft, "siege_" + shot[1]);
+        if (since == 262) {
+            connection.sendCommand("tp @s " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ() + " 0 5");
+            minecraft.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+            connection.sendCommand("gamemode survival");
+            connection.sendCommand("effect give @s resistance 600 9 true");
+        }
+        if (since == 300) minecraft.getSingleplayerServer().execute(() -> LogUtils.getLogger().info("Siege: {}",
+                rpg.medievalrpg.npc.Siege.begin(level, minecraft.getSingleplayerServer().getPlayerList().getPlayers().getFirst(), target)));
+        if (since == 480) shoot(minecraft, "siege_2");
+        if (since == 640) shoot(minecraft, "siege_3");
+        if (since == 700) connection.sendCommand("rpg settlements fall");
+        if (since == 704) {
+            minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+            connection.sendCommand("gamemode spectator");
+        }
+        if (since == 708) look(minecraft, target.offset(from[0][0], from[0][1], from[0][2]), target);
+        if (since == 1110) {
+            connection.sendCommand("tp @s " + target.getX() + " " + (target.getY() + 3) + " " + target.getZ());
+        }
+        if (since == 1120) connection.sendCommand("rpg settlements recover");
+        if (since == 1140) look(minecraft, target.offset(from[0][0], from[0][1], from[0][2]), target);
+        if (since == 1310) plan = null;
+    }
+
+    private static void shoot(Minecraft minecraft, String name) {
+        Screenshot.grab(minecraft.gameDirectory, "hold_" + name + ".png", minecraft.getMainRenderTarget(), said -> {});
     }
 
     private static void view(Minecraft minecraft, int[] view) {
@@ -157,7 +226,9 @@ final class StrongholdShots {
                 }
             }
         }
-        throw new IllegalStateException("No " + plan);
+        // Not in this world, or badly spelt: on to the next.
+        LogUtils.getLogger().warn("Shots found no {}", plan);
+        return null;
     }
 
     static StrongholdPiece piece(ServerLevel level, ChunkPos at, String plan) {

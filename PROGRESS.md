@@ -265,6 +265,15 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Menú de apariencia (K) con las opciones de pantalla.
 - [ ] Probarlo con varios jugadores a la vez y con armaduras de otros mods.
 
+## La Corona y la Legión · Implementación jugable, vista en cliente en parte
+
+- [x] Grupos de pueblos, bando del personaje y cuatro razas malvadas nuevas.
+- [x] Ocho jefes propios en sus bastiones y ocho tipos de fortín.
+- [x] Capital Malvada con vecinos y Rey Oscuro que regresa. GameTests `StrongholdTests`, `RoyalTests`.
+- [x] Asedio, conquista que se recupera, liberación y traición. GameTests `SiegeTests`.
+- [ ] Ajustar jugando la dificultad de los asedios, de los jefes y del Rey Oscuro.
+- [ ] Probar los dos bandos con varios jugadores a la vez.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

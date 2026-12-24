@@ -307,9 +307,9 @@ Las habilidades definitivas están en `skills/ultimates.json`. `SkillCatalog.of`
 
 El paquete `stronghold` cambia las torres de saqueadores y las mansiones por estructuras propias. `StrongholdStructure` (`medievalrpg:stronghold`) es un tipo de estructura normal: biomas, frecuencia y aparición de tropas están en `worldgen/structure` y `worldgen/structure_set`, y `/locate` las encuentra. `plan` dice qué se construye, `from_origin` la distancia mínima al origen y `steepest` el desnivel admitido. La puerta mira al lado con mejor acceso.
 
-`StrongholdPlans` dibuja cada plano en memoria (`Blueprint`) a partir de su clave (plan y semilla) y guarda los seis últimos. `FortPlans` tiene los cuatro fortines, `FortressPlan` las murallas y el torreón de la fortaleza, `DarkCity` los barrios y su estilo, y `Buildings` las piezas comunes. `DarkCity` da a cada barrio un oficio (`Trade`), coloca primero su edificio principal y luego casas, torres y adornos en rectángulos libres, con calles de al menos dos bloques entre ellos; por eso todo se alcanza a pie. Un edificio nuevo se añade ahí, con `place` y los pinceles `stone`, `roof`, `trim` y `glass`. `StrongholdPiece` copia en cada chunk la parte que le toca, con sus cofres y sus tropas. Una estructura no puede pasar de 8 chunks desde su inicio: la fortaleza ocupa justo ese límite (135 bloques).
+`StrongholdPlans` dibuja cada plano en memoria (`Blueprint`) a partir de su clave (plan y semilla) y guarda los seis últimos. `FortPlans` tiene los ocho fortines, `BastionPlan` los bastiones de los jefes, `FortressPlan` las murallas y el torreón de la capital malvada, `DarkCity` los barrios y su estilo, y `Buildings` las piezas comunes. `DarkCity` da a cada barrio un oficio (`Trade`), coloca primero su edificio principal y luego casas, torres y adornos en rectángulos libres, con calles de al menos dos bloques entre ellos; por eso todo se alcanza a pie. Un edificio nuevo se añade ahí, con `place` y los pinceles `stone`, `roof`, `trim` y `glass`. `StrongholdPiece` copia en cada chunk la parte que le toca, con sus cofres y sus tropas. Una estructura no puede pasar de 8 chunks desde su inicio: la fortaleza ocupa justo ese límite (135 bloques).
 
-`Faction` define razas, papeles y atuendos. `Renegade` es la entidad común y `Warlord` el jefe. El papel y el puesto se guardan en el NBT; quien aparece después de la guarnición nunca es capitán. `RenegadeRenderer` usa los modelos de raza de `tools/race_models.py`.
+`Faction` define razas, papeles y atuendos. `Renegade` es la entidad común y `Lord` la de los jefes: `LordKind` da a cada uno sus datos y `Fights` sus ataques. El papel y el puesto se guardan en el NBT; quien aparece después de la guarnición nunca es capitán. `RenegadeRenderer` usa los modelos de raza de `tools/race_models.py`.
 
 La etiqueta `medievalrpg:replaced_by_strongholds` lista lo sustituido. `ReplacedSetsMixin` quita los conjuntos que solo contienen eso y `ReplacedGenerationMixin` lo impide en los mezclados. Hace falta porque Cristel Lib y Lithostitched cambian los conjuntos al arrancar. `StrongholdStructure.near` calcula desde la semilla si habrá una fortaleza cerca, sin generar terreno; lo consultan `Capital`, `ProceduralSettlement` y `WorldVillages`.
 
@@ -318,6 +318,20 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 `Foes` es la gente de los fortines como objetivo de una cacería, para misiones de clase, del rey y contratos. Se pide por tipo, por una etiqueta (`#medievalrpg:raiders`, `stronghold_warriors`, `war_beasts`) o por lo que hace, `medievalrpg:captain` y `medievalrpg:shaman`, que no son tipos sino papeles. Al aceptar una, `StrongholdStructure.nearest` busca el fortín más cercano a partir de la semilla, sin cargar chunks y fuera del hilo del servidor. `StrongholdTests.huntsAskForWhoCanBeFound` impide que vuelva a haber un objetivo que no se pueda encontrar.
+
+## Los dos bandos
+
+`Allegiance` dice de qué grupo es una raza y `Side` por quién lucha un personaje (`CharacterIdentity.side`). `Sides` responde quién es de quién; no guarda nada propio.
+
+`DarkCapital` convierte en `Settlement` (`dark`) la fortaleza generada cuando un jugador se acerca o alguien va a empezar allí: `StrongholdPiece.houses` dice qué casa es de quién y `ProceduralSettlement.inhabit` la puebla. `DarkThrone` (`medievalrpg_dark_throne`) cuida de que haya un solo Rey Oscuro y lo hace volver. `King` y `RoyalQuests` sirven para los dos reyes; las misiones salen de `quests.json` o `dark_quests.json` según el bando.
+
+`NpcLaw.war` dice si una aldea y un jugador son enemigos. Entre enemigos no hay delitos: `wanted` es siempre cierto, y eso basta para que los guardias ataquen y las tiendas se nieguen.
+
+`Siege` lleva los asedios en curso, solo en memoria: al cerrar el servidor se olvidan y los defensores guardados no vuelven a cargarse. No están en `NpcPopulation`. `Conquest` (`medievalrpg_conquests`) guarda las aldeas caídas: el NBT de sus vecinos y, por cada bloque cambiado, el que había y el que se puso. Al recuperarse solo se repone lo que sigue como lo dejó la ruina, así que no se pisa lo que haya construido un jugador. Los vecinos vuelven cuando su chunk está activo.
+
+`Betrayal` guarda el juramento en los datos persistentes del jugador. `Foes.facing` traduce un objetivo de caza al bando de quien lo pide; lo usan las misiones de clase, los contratos, el rey y el cliente. Una misión nueva contra los fortines necesita además su título `.evil` si está en `ClassQuests.OF_WAR`.
+
+Los iconos salen de `python3 tools/side_art.py`.
 
 ## Manual del aventurero
 

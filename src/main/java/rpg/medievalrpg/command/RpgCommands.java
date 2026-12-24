@@ -130,6 +130,8 @@ public final class RpgCommands {
                             }
                             return all.size();
                         }))
+                        .then(literal("fall").executes(context -> conquest(context.getSource(), true)))
+                        .then(literal("recover").executes(context -> conquest(context.getSource(), false)))
                         .then(literal("capital").executes(context -> {
                             var source = context.getSource();
                             var found = rpg.medievalrpg.village.Settlements.get(source.getServer().overworld()).capital();
@@ -288,6 +290,18 @@ public final class RpgCommands {
         rpg.medievalrpg.king.RoyalQuests.change(player, state);
         context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.king.player", player.getDisplayName(),
                 state.pass(), state.approved(), state.trust(), state.quest().map(rpg.medievalrpg.king.RoyalState.Active::id).orElse("–")), true);
+        return 1;
+    }
+
+    /** Has the village where the source stands taken by the Legion, or gives it back. */
+    private static int conquest(net.minecraft.commands.CommandSourceStack source, boolean fall) {
+        var level = source.getServer().overworld();
+        var village = rpg.medievalrpg.village.Settlements.get(level).containing(net.minecraft.core.BlockPos.containing(source.getPosition())).orElse(null);
+        if (village == null || !rpg.medievalrpg.npc.Conquest.order(level, village, fall)) {
+            source.sendFailure(Component.translatable("command.medievalrpg.settlements.no_change"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements." + (fall ? "fallen" : "recovered")), true);
         return 1;
     }
 

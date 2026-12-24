@@ -136,8 +136,10 @@ La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capit
 | `duelLevel` | 30 | Nivel RPG desde el que el rey acepta el duelo. |
 | `duelSeconds` | 60 | Segundos que hay que aguantar para ganar el duelo. |
 | `duelDamage` | 100 | Daño al rey que gana el duelo en el acto. |
+| `darkKingDays` | 7 | Días hasta que vuelve un rey muerto, el Oscuro o el de la Corona. |
+| `conquestDays` | 5 | Días que sigue en ruinas una aldea tomada por la Legión. |
 
-Las misiones del rey y las habilidades definitivas van dentro del mod (`data/medievalrpg/king/quests.json` y `data/medievalrpg/skills/ultimates.json`) y no son configurables.
+Las misiones del rey y las habilidades definitivas van dentro del mod (`data/medievalrpg/king/quests.json`, `dark_quests.json` y `data/medievalrpg/skills/ultimates.json`) y no son configurables.
 
 ## Comercio
 

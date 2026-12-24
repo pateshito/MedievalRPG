@@ -62,6 +62,16 @@ La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CO
 
 En lo alto de la Torre de la capital vive el rey. Para subir, pide el salvoconducto al maestro del gremio de la capital: necesitas rango B en cualquier gremio y no ser buscado allí. Desde el nivel 30 puedes aceptar su duelo; si lo superas te dará misiones con grandes recompensas, y cuando confíe del todo en ti, la que enseña la **habilidad definitiva** de tu clase, que se usa con **V**.
 
+## La Corona y la Legión
+
+Al crear el personaje eliges entre los Reinos de la Corona, los Pueblos Divididos y la Legión Sombría. Los divididos deciden por qué bando luchan. La Corona es el juego de siempre; con la Legión empiezas en la **Capital Malvada**, sirves al **Rey Oscuro** de su torre central y las aldeas son tus enemigas.
+
+- **Asedio:** fabrica un estandarte de guerra (un estandarte negro, dos lingotes de oro, una espada de hierro y dos huesos) y clávalo cerca de la plaza de una aldea. Tras tres oleadas y un campeón, la aldea cae y se recupera a los 5 días. La capital no cae así: hay que matar a su rey.
+- **Liberación:** alguien de la Corona puede matar al capitán que ocupa la aldea para que los vecinos vuelvan al momento.
+- **Traición:** usa la Carta del Rey Oscuro (la sueltan a veces los capitanes) y toma una aldea, o el Indulto real (lo sueltan a veces los campeones) y mata al jefe de un bastión.
+
+Para probarlo, `/rpg settlements fall` y `/rpg settlements recover` hacen caer o recuperan la aldea en la que estás.
+
 ## Habilidades de clase
 
 Las habilidades se aprenden con misiones de clase, no con puntos. Las ofrecen el instructor de clase, un aldeano del gremio con hábito de clérigo, y el tablero del gremio, un gran panel de 3 bloques de ancho y 2 de alto junto a su puerta. Habla con el instructor, o usa el tablero y pulsa **Misiones de clase**, para ver las misiones de tu clase. Cada clase tiene veinte habilidades, diez activas y diez pasivas, que se desbloquean de los niveles 2 a 49. Cada una dice qué pide, qué enseña, la recompensa y el nivel que necesita. Puedes llevar tres a la vez. Para entregar una vuelve al instructor o al tablero. Las misiones de exploración marcan su destino en el minimapa y en el mapa de Xaero.

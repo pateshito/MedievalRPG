@@ -91,6 +91,7 @@ public final class SiegeTests {
         for (var pos : BlockPos.betweenClosed(center.offset(-RADIUS, -3, -RADIUS), center.offset(RADIUS, 6, RADIUS))) before.put(pos.immutable(), level.getBlockState(pos));
         int[] seen = new int[2];
         boolean[] recovered = {false};
+        String[] failure = {null};
         helper.onEachTick(() -> {
             for (var one : people(helper, center)) {
                 if (!Siege.defender(one)) continue;
@@ -107,20 +108,26 @@ public final class SiegeTests {
         helper.succeedWhen(() -> {
             if (!recovered[0]) {
                 helper.assertTrue(Conquest.fallen(level, center), "the village holds");
-                check(seen[0] >= 12 && seen[1] == 1, "only " + seen[0] + " defenders and " + seen[1] + " champions");
-                check(people(helper, center).isEmpty(), "somebody stays in the ruins");
-                check(before.entrySet().stream().anyMatch(entry -> level.getBlockState(entry.getKey()) != entry.getValue()), "nothing is ruined");
-                check(level.getBlockStates(new AABB(center).inflate(RADIUS)).anyMatch(state -> state.is(Blocks.BLACK_BANNER)), "no banner flies");
-                check("fallen".equals(Siege.begin(level, evil, center)), "taken twice");
-                check(Settlements.get(level).at(center).isPresent(), "the village is gone for good");
-                var captain = level.getEntitiesOfClass(Renegade.class, new AABB(center).inflate(20), one -> one.role() == Faction.Role.CAPTAIN);
-                check(captain.size() == 1, captain.size() + " captains hold the village");
                 recovered[0] = true;
-                captain.getFirst().hurt(good.damageSources().playerAttack(good), 10_000);
-                check(!Conquest.fallen(level, center), "the death of the captain does not free it");
-                before.forEach((pos, state) -> check(level.getBlockState(pos) == state, "not put back: " + state + " but " + level.getBlockState(pos)));
-                check("rests".equals(Siege.begin(level, evil, center)), "besieged again at once");
+                try {
+                    check(seen[0] >= 12 && seen[1] == 1, "only " + seen[0] + " defenders and " + seen[1] + " champions");
+                    check(people(helper, center).isEmpty(), "somebody stays in the ruins");
+                    check(before.entrySet().stream().anyMatch(entry -> level.getBlockState(entry.getKey()) != entry.getValue()), "nothing is ruined");
+                    check(level.getBlockStates(new AABB(center).inflate(RADIUS)).anyMatch(state -> state.is(Blocks.BLACK_BANNER)), "no banner flies");
+                    check("fallen".equals(Siege.begin(level, evil, center)), "taken twice");
+                    check(Settlements.get(level).at(center).isPresent(), "the village is gone for good");
+                    var captain = level.getEntitiesOfClass(Renegade.class, new AABB(center).inflate(20), one -> one.role() == Faction.Role.CAPTAIN);
+                    check(captain.size() == 1, captain.size() + " captains hold the village");
+                    captain.getFirst().hurt(good.damageSources().playerAttack(good), 10_000);
+                    check(!Conquest.fallen(level, center), "the death of the captain does not free it");
+                    before.forEach((pos, state) -> check(level.getBlockState(pos) == state, "not put back: " + state + " but " + level.getBlockState(pos)));
+                    check("rests".equals(Siege.begin(level, evil, center)), "besieged again at once");
+                } catch (GameTestAssertException wrong) {
+                    // It must not be tried again until what is wrong goes unseen.
+                    failure[0] = wrong.getMessage();
+                }
             }
+            check(failure[0] == null, failure[0]);
             helper.assertTrue(level.getEntity(neighbour) instanceof Villager back && back.isAlive() && !Siege.defender(back), "the neighbour does not come back");
             check(level.getEntitiesOfClass(Renegade.class, new AABB(center).inflate(20), Renegade::isAlive).isEmpty(), "the soldiers stay");
             clean(helper, center);

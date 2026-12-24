@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## La Corona y la Legión
+
+- **Tres grupos de pueblos al crear el personaje:** Reinos de la Corona, Pueblos Divididos y Legión Sombría. Los divididos (humanos, goblins, orcos, elfos oscuros...) eligen por qué bando luchan.
+- **Cinco razas malvadas para jugar:** no muertos, hombres rata, hombres lagarto, demonios y trols. Las cuatro primeras son nuevas y tienen también sus fortines y tropas.
+- **Jefes rehechos:** ocho, uno por cada pueblo malvado, con su propia pelea por fases, su arma y su armadura. Sustituyen al señor de la guerra único.
+- **Bastiones:** construcciones nuevas entre el fortín y la capital, una por pueblo, donde viven los jefes.
+- **Una sola Capital Malvada,** con vecinos, tiendas, gremio y casas. En la torre central reina el **Rey Oscuro**, la pelea más dura del mod: deja su espada y su armadura entera, y vuelve a los 7 días.
+- **Jugar con la Legión lo invierte todo:** empiezas en la Capital Malvada, sus tropas son tus aliadas, el Rey Oscuro te da salvoconducto, duelo y 14 misiones propias, y las aldeas te atacan. También puedes matar al rey de la Corona.
+- **Asedios:** clava un estandarte de guerra en la plaza de una aldea, vence a tres oleadas y a su campeón, y quedará en ruinas. Se recupera entera a los 5 días, o antes si alguien de la Corona mata al capitán que la ocupa.
+- **Traición:** los pueblos divididos pueden cambiar de bando con la Carta del Rey Oscuro o el Indulto real y una prueba. Se pierden los rangos y la confianza del bando que dejas.
+- Las misiones que piden cazar gente de los fortines piden guardias y campeones de aldea si eres de la Legión.
+- Las fortalezas de mundos antiguos conservan sus bloques; las que estuvieran a medio generar pueden mostrar un corte.
+
 ## Armario: conjuntos, tintes y armas
 
 - **Conjuntos guardados:** hasta seis, con nombre, tintes y armas. Un clic y te lo pones entero.

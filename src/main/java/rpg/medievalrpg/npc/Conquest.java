@@ -183,6 +183,14 @@ public final class Conquest {
         camp(level, village.center, Math.min(14, Math.min(REACH, village.radius()) - 1));
     }
 
+    /** For the administration command: has {@code village} fall or recover at once. False if there is nothing to change. */
+    public static boolean order(ServerLevel level, Settlement village, boolean fall) {
+        if (village.great() || fallen(level, village.center) == fall) return false;
+        if (fall) fall(level, village);
+        else recover(level, village.center);
+        return true;
+    }
+
     private static long villageOf(Entity villager) {
         var tag = villager.getPersistentData();
         return tag.contains(NpcLife.VILLAGE) ? tag.getLong(NpcLife.VILLAGE) : Long.MIN_VALUE;

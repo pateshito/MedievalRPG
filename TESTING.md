@@ -681,3 +681,13 @@ No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot,
 `MEDIEVALRPG_DEVTOUR=looks` se vio entero en el cliente: las once clases de hierro por delante y por detrás, siete armaduras en tres clases, doce combinaciones de raza y clase, los botones del menú y el jugador andando con el modelo del mod, con las animaciones de Minecraft y con su skin.
 
 No probado: varios jugadores a la vez, armaduras de otros mods ni una partida seguida.
+
+## La Corona y la Legión
+
+`./gradlew build runGameTestServer` termina con las 222 pruebas correctas. `SiegeTests` recorre un asedio entero, desde el estandarte hasta las ruinas, comprueba bloque a bloque que todo se repone y que los vecinos vuelven, que la aldea resiste si los atacantes se van y que la traición pide su prueba y quita la confianza. `RoyalTests` cubre el duelo del Rey Oscuro, la pelea a muerte con el rey de la Corona y a quién atacan las tropas. `StrongholdTests` revisa con seis semillas las casas, tiendas y camas de la Capital Malvada.
+
+`MEDIEVALRPG_DEVSTRONGHOLDS=court` y `=siege` (cliente, con un personaje de la Legión) fotografían el trono y las tiendas, y un asedio en la aldea humana más cercana. Los demás valores son los planos: `undead`, `ratman_bastion`, `fortress`...
+
+Visto en el cliente: un no muerto que empieza en la Capital Malvada, el Rey Oscuro y sus dos ventanas, el asedio, la ruina y la recuperación de una aldea humana y otra enana, los cuatro fortines nuevos, los ocho bastiones y los ocho jefes.
+
+No probado: ganar un asedio o al Rey Oscuro jugando de verdad, la dificultad, varios jugadores a la vez, ni la traición en el cliente.
