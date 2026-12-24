@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " bs",
+    "c s",
+    " bs"
+  ],
+  "key": {
+    "b": {
+      "item": "medievalrpg:dense_bone"
+    },
+    "c": {
+      "item": "medievalrpg:chitin"
+    },
+    "s": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:hunter_bow",
+    "count": 1
+  }
+}

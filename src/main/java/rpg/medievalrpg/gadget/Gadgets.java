@@ -287,7 +287,7 @@ public final class Gadgets {
         if (player.tickCount % 2 == 0 && !player.isShiftKeyDown() && works(player, Gadget.SCRAP_MAGNET)) attract(player);
         if (player.tickCount % 100 == 0 && works(player, Gadget.MENDING_ARM)) mend(player);
         if (player.isEyeInFluid(FluidTags.WATER) && works(player, Gadget.DIVING_HELMET)) dive(player);
-        if (works(player, Gadget.CLIMBING_CLAWS)) climb(player);
+        if (works(player, Gadget.CLIMBING_CLAWS) || rpg.medievalrpg.hunter.HunterPowers.climbs(player)) climb(player);
         if (player.tickCount % 5 != 0) return;
         boolean plates = works(player, Gadget.REINFORCED_PLATES), pistons = works(player, Gadget.LEG_PISTONS), springs = works(player, Gadget.BOOT_SPRINGS);
         change(player, Attributes.ARMOR, "reinforced_plates", plates ? 3 : 0, AttributeModifier.Operation.ADD_VALUE);

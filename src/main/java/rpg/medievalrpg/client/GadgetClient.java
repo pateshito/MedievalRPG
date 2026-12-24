@@ -138,7 +138,8 @@ public final class GadgetClient {
     /** Up a wall while walking against it; held to it with the sneak key. */
     private static void climb(LocalPlayer player) {
         boolean up = player.horizontalCollision && player.input.forwardImpulse > 0;
-        if (!up && !player.isShiftKeyDown() || !Gadgets.wears(player, Gadget.CLIMBING_CLAWS) || !gnome(player) || !Gadgets.atWall(player)) return;
+        if (!up && !player.isShiftKeyDown() || !Gadgets.atWall(player)
+                || !(Gadgets.wears(player, Gadget.CLIMBING_CLAWS) && gnome(player)) && !rpg.medievalrpg.hunter.HunterPowers.climbs(player)) return;
         var motion = player.getDeltaMovement();
         // Not all at once: a long fall takes a while to stop.
         player.setDeltaMovement(motion.x, Math.max(motion.y, Math.min(motion.y + PUSH, up ? CLAWS : 0)), motion.z);

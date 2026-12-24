@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  g",
+    " b ",
+    "w  "
+  ],
+  "key": {
+    "b": {
+      "item": "medievalrpg:dense_bone"
+    },
+    "g": {
+      "item": "medievalrpg:volatile_gland"
+    },
+    "w": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:hunter_staff",
+    "count": 1
+  }
+}

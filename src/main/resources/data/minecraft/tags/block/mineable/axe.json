@@ -1,1 +1,7 @@
-{"values": ["medievalrpg:guild_board", "medievalrpg:gadget_bench"]}
+{
+  "values": [
+    "medievalrpg:guild_board",
+    "medievalrpg:gadget_bench",
+    "medievalrpg:hunter_table"
+  ]
+}

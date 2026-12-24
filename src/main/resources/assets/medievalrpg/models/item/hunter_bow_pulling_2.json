@@ -1,0 +1,9 @@
+{
+  "parent": "medievalrpg:item/hunter_bow",
+  "textures": {
+    "layer0": "medievalrpg:item/hunter_bow_pulling_2",
+    "layer1": "medievalrpg:item/hunter_bow_pulling_2_part_1",
+    "layer2": "medievalrpg:item/hunter_bow_pulling_2_part_2",
+    "layer3": "medievalrpg:item/hunter_bow_pulling_2_part_3"
+  }
+}

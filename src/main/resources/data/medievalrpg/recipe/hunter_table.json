@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "lol",
+    "ppp",
+    "p p"
+  ],
+  "key": {
+    "l": {
+      "item": "minecraft:leather"
+    },
+    "o": {
+      "item": "minecraft:bone"
+    },
+    "p": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:hunter_table",
+    "count": 1
+  }
+}

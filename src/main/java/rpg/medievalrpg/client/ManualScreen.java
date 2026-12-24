@@ -98,7 +98,7 @@ final class ManualScreen extends MedievalScreen {
     protected void init() {
         layout(WIDTH, HEIGHT);
         shown = state();
-        var chapters = ManualChapter.of(gnome());
+        var chapters = ManualChapter.of(identity() == null ? null : identity().race());
         if (!chapters.contains(open)) open = ManualChapter.YOU;
         int step = Math.min(18, pageHeight() / (chapters.size() + 1));
         int y = pageY();
@@ -138,6 +138,11 @@ final class ManualScreen extends MedievalScreen {
         if (open == ManualChapter.ROBOT) {
             items(new ItemStack(rpg.medievalrpg.registry.ModItems.item("robot_frame")), new ItemStack(rpg.medievalrpg.registry.ModItems.item("boiler")), new ItemStack(rpg.medievalrpg.registry.ModItems.item("robot_arm"), 2),
                     new ItemStack(rpg.medievalrpg.registry.ModItems.item("robot_leg"), 2), new ItemStack(rpg.medievalrpg.registry.ModItems.item("wrench")), new ItemStack(Robots.SCRAP.get()));
+        }
+        if (open == ManualChapter.HUNTER) {
+            items(new ItemStack(rpg.medievalrpg.hunter.HunterItems.KNIFE.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.TABLE.get()),
+                    new ItemStack(rpg.medievalrpg.hunter.HunterItems.BESTIARY.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.SWORD.get()),
+                    new ItemStack(rpg.medievalrpg.hunter.HunterItems.BOW.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.STAFF.get()));
         }
         scroll = Math.clamp(scroll, 0, limit());
     }

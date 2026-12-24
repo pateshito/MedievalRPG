@@ -15,8 +15,10 @@ Run from the project root: python3 tools/gadget_art.py
 import json, os, random, zlib
 from PIL import Image
 
+import brush
 import race_models as rm
 import robot_art as ra
+from brush import faces
 
 COPPER, DARK_COPPER = (196, 118, 74), (160, 92, 56)
 IRON, DULL = (138, 132, 126), (112, 108, 106)
@@ -34,47 +36,166 @@ def painter(image, x0, y0, keep=lambda x, y: True):
     return put
 
 
-def faces(u, v, w, h, d):
-    """The faces of a box in the vanilla layout, as (name, x, y, width, height)."""
-    return (('top', u + d, v, w, d), ('bottom', u + d + w, v, w, d), ('right', u, v + d, d, h), ('front', u + d, v + d, w, h),
-            ('left', u + d + w, v + d, d, h), ('back', u + 2 * d + w, v + d, w, h))
+# The scrap armour is drawn with ramps of tones: plates of copper and iron on leather, held with brass.
+TONES = {name: brush.ramp(color) for name, color in dict(copper=(214, 122, 74), iron=(152, 160, 172), brass=(232, 178, 70), leather=(116, 76, 52), green=(96, 184, 156),
+                                                         red=(206, 52, 44), face=(244, 236, 212), dark=(74, 62, 72)).items()}
+
+# As orange as that of the robot also in the shadow.
+TONES['copper'] = ((58, 30, 24), (124, 66, 40), (172, 98, 58), (212, 130, 78), (244, 174, 116))
+
+
+class Piece(brush.Icon):
+    tones = TONES
+
+
+LETTERS = dict({c: (name, i + 1) for name, letters in (('copper', '1234'), ('iron', 'abcd'), ('brass', 'wxyz'), ('leather', 'pqrs')) for i, c in enumerate(letters)},
+               v=('green', 3), R=('red', 3), W=('face', 4), K=('dark', 0))
+# Halves are mirrored; the breastplate is not the same on both sides.
+SCRAP = {
+    'scrap_helmet': ('.......z', '....334y', '...3443y', '..34433y', '..34333y', '..33323x', '.zyyyyyy', '.dccbKKK', '.cvcbKKK', '.cccb...', '.bccb...', '..bb....'),
+    'scrap_chestplate': ('...sr......rs...', '.344yr....ry443.', '34433yrrrry33432', '3433zddc4433z332', 'yyyydcWWc443yyyx', '.ppdcWWRWc433pp.', '...dcWRWWc432...',
+                         '...dccWWcb432...', '...dcccccb332...', '...cvccccb3v2...', '...bcccbbb322...', '...rqqyzzyqqp...', '...qbbbqqbbbp...'),
+    'scrap_leggings': ('..rqyqqz', '..sr4433', '..s34432', '..s3432q', '..rqrq..', '..yzyx..', '..dzcb..', '..ddcb..', '..yxxw..', '..3432..', '..3432..', '..3321..', '..qppp..'),
+    'scrap_boots': ('', '..yzyy..', '..rqrq..', '..dccb..', '..dvcb..', '..dccb..', '..zyyx..', '.dddccb.', '3443332.', '3433332.', 'yyyyyyx.', '.ppppp..')}
+
+
+def scrap_icons():
+    made = {}
+    for name, rows in SCRAP.items():
+        piece = Piece()
+        piece.text(rows, LETTERS, 1, len(rows[0] or rows[1]) == 8)
+        made[name] = piece.image()
+    return made
 
 
 def armour_layer(inner):
-    image = Image.new('RGBA', (64, 32))
+    """The armour as it is worn: each plate has its light and its shadow, and rust only gathers in the seams."""
+    out = Image.new('RGBA', (64, 32))
+    tone = lambda name, level: TONES[name][max(0, min(4, level))]
 
-    def box(part, u, v, w, h, d, metals, keep):
-        for i, (name, x, y, fw, fh) in enumerate(faces(u, v, w, h, d)):
-            ra.plate(painter(image, x, y, lambda a, b, n=name: keep(n, a, b)), fw, fh, metals[i % len(metals)], dice(part + name), METAL)
+    def plate(name, x, y, w, h, level=3):
+        """A sheet of metal {w} by {h}: bright above and on the left, dark below and on the right."""
+        lit, shaded = x == 0 or y == 0, x == w - 1 or y == h - 1
+        return tone(name, level + (lit and not shaded) - (shaded and not lit) - (y == h - 1 and x == w - 1))
+
+    def helmet(name, x, y, w, h):
+        if name == 'bottom':
+            return None
+        if name == 'top':  # A crest of brass over a dome of copper.
+            return tone('brass', 4 if x == 3 else 2) if x in (3, 4) else plate('copper', x if x < 3 else x - 5, y, 3, h)
+        if y < 3:
+            if name in ('front', 'back') and x in (3, 4):
+                return tone('brass', 4 if x == 3 else 2)
+            if y == 1 and x in (1, 6):
+                return tone('copper', 4)
+            return tone('copper', (4, 3, 2)[y] - (x in (0, w - 1)) + (y == 2 and x in (1, 6)) * -1)
+        if y == 3:
+            return tone('brass', 4 if x % 3 == 1 else 3)
+        if y > 6:
+            return None
+        if name == 'front':
+            return tone('iron', 7 - y) if x in (0, 7) else None
+        if name == 'back':  # Slits to breathe.
+            return tone('iron', 0) if 2 <= x <= 5 and y == 5 else plate('iron', x, y - 4, w, 3)
+        if 2 <= x <= 5:  # A round cover on each ear.
+            return tone('green', 4 if x == 3 else 2) if x in (3, 4) and y == 5 else tone('copper', 4 if y == 4 else 3 if y == 5 else 2)
+        return tone('iron', 7 - y)
+
+    def cuirass(name, x, y, w, h):
+        if name == 'bottom' or name == 'front' and y == 0 and 2 <= x <= 5:
+            return None
+        if name == 'top':
+            return tone('leather', 3 if y in (1, 2) else 2)
+        if y == 0:
+            return tone('brass', 4 if x % 3 else 3)
+        if y in (9, 10):
+            if name == 'front' and 3 <= x <= 4:
+                return tone('brass', 4 if y == 9 else 3)
+            return tone('leather', 4 if y == 9 else 2)
+        if y == 11:
+            return plate('iron' if x % 4 < 2 else 'copper', x % 2, 0, 2, 2)
+        if name == 'front':
+            if x < 5:  # The iron side, with a gauge.
+                gauge = {(2, 3): 'face', (1, 4): 'face', (2, 4): 'red', (3, 4): 'face', (2, 5): 'face'}.get((x, y))
+                if gauge:
+                    return tone(gauge, 4)
+                if 1 <= x <= 3 and 3 <= y <= 5:
+                    return tone('brass', 4 if y == 3 else 2)
+                if (x, y) in ((1, 7), (3, 7)):
+                    return tone('brass', 4)
+                return plate('iron', x, y - 1, 5, 8)
+            if (x, y) in ((6, 2), (6, 7)):
+                return tone('brass', 4)
+            if y == 5:  # Two sheets of copper, one over the other.
+                return tone('green', 2 if x == 7 else 3) if x > 5 else tone('copper', 1)
+            return plate('copper', x - 5, y - 1 if y < 5 else y - 6, 3, 5 if y < 5 else 3)
+        if name == 'back':
+            if x in (1, 6):  # Pipes at the sides of a plate.
+                return tone('brass', 4) if y in (2, 7) else tone('copper', 4 if x == 1 else 3)
+            if x in (0, 7):
+                return tone('leather', 2)
+            if 3 <= x <= 4 and y in (3, 5, 7):
+                return tone('iron', 0)
+            return plate('iron', x - 2, y - 1, 4, 8)
+        return tone('brass', 3) if y in (3, 7) and x in (1, 2) else tone('leather', 1 if y in (4, 8) else 3 if x in (1, 2) else 2)
+
+    def shoulder(name, x, y, w, h):
+        if name == 'bottom':
+            return None
+        if name == 'top':
+            return tone('brass', 4) if (x, y) in ((1, 1), (2, 1)) else plate('copper', x, y, 4, 4)
+        if y < 3:
+            return tone('copper', (4, 3, 2)[y] - (x == 3))
+        if y == 3:
+            return tone('brass', 4 if x % 2 == 0 else 3)
+        if y == 4:
+            return tone('iron', 3 - (x == 3))
+        if y == 5:
+            return tone('iron', 1)
+        if y == 7 or y == 10:
+            return tone('brass', 4 - (y == 10) - (x == 3))
+        return tone('leather', 3 - (x in (0, 3))) if y in (8, 9) else None
+
+    def boot(name, x, y, w, h):
+        if name == 'top' or name != 'bottom' and y < 7:
+            return None
+        if name == 'bottom' or y == 11:
+            return tone('leather', 1)
+        if y == 7:
+            return tone('brass', 4 - (x == 3))
+        if y == 10 or name == 'front' and y == 9:  # The toe cap.
+            return tone('copper', (4 if y == 9 else 3) - (x == 3))
+        return tone('green', 3) if name in ('left', 'right') and (x, y) == (1, 8) else plate('iron', x, y - 8, 4, 2)
+
+    def belt(name, x, y, w, h):
+        if name in ('top', 'bottom') or y < 7:
+            return None
+        if name == 'front' and 3 <= x <= 4 and y in (7, 8):
+            return tone('brass', 4 if y == 7 else 3)
+        return tone('leather', (4, 2)[y - 7]) if y < 9 else plate('copper' if x // 2 % 2 else 'iron', x % 2, y - 9, 2, 3)
+
+    def leg(name, x, y, w, h):
+        if name == 'top':
+            return tone('leather', 2)
+        if name == 'bottom' or y > 8:
+            return None
+        if y < 3:
+            return plate('copper', x, y, 4, 3) if name in ('left', 'right') else tone('leather', 3 - (x in (0, 3)))
+        if y < 6:
+            if name == 'front':
+                return tone('brass', 4) if y == 4 and x == 1 else plate('iron', x, y - 3, 4, 3)
+            return tone('leather', 1 if y == 4 else 2)
+        return tone('brass', 3 + (x % 2 == 0)) if y == 6 else plate('copper' if name in ('front', 'back') else 'iron', x, y - 7, 4, 2)
 
     if inner:
-        # Trousers: a belt on the body and plates down to the shins.
-        box('belt', 16, 16, 8, 12, 4, [DARK_COPPER], lambda n, x, y: n not in ('top', 'bottom') and y >= 7)
-        box('leg', 0, 16, 4, 12, 4, [IRON, COPPER, DULL], lambda n, x, y: n == 'top' or n != 'bottom' and y < 9)
-        for x in range(16, 40):
-            image.putpixel((x, 28), ra.mul(COPPER, 1.2) + (255,))
-        for x, y in ((23, 28), (24, 28), (23, 29), (24, 29)):
-            image.putpixel((x, y), ra.COMMON['brass'] + (255,))
-        return image
-
-    def helmet(n, x, y):
-        if n == 'bottom':
-            return False
-        return y < 4 or x in (0, 7) and y < 7 if n == 'front' else y < 7
-
-    box('head', 0, 0, 8, 8, 8, [COPPER, IRON, DULL, IRON], helmet)
-    for name, x, y, w, h in faces(0, 0, 8, 8, 8):  # A copper rim round the brow.
-        if name not in ('top', 'bottom'):
-            for a in range(w):
-                image.putpixel((x + a, y + 3), ra.mul(COPPER, 1.18 if a % 3 else 0.8) + (255,))
-    box('chest', 16, 16, 8, 12, 4, [IRON, DULL, COPPER, IRON], lambda n, x, y: n != 'bottom' and not (n == 'front' and y < 1 and 2 <= x <= 5))
-    for y in range(20, 32):  # A strap of copper down the breast, and a brass plate where it crosses the belt.
-        image.putpixel((22, y), ra.mul(COPPER, 1.1 if y % 3 else 0.7) + (255,))
-    for x in range(16, 40):
-        image.putpixel((x, 29), ra.mul(DARK_COPPER, 1.15 if x % 4 else 0.75) + (255,))
-    box('shoulder', 40, 16, 4, 12, 4, [COPPER, DULL, IRON], lambda n, x, y: n == 'top' or n != 'bottom' and y < 5)
-    box('boot', 0, 16, 4, 12, 4, [DULL, IRON, DARK_COPPER], lambda n, x, y: n == 'bottom' or n != 'top' and y >= 8)
-    return image
+        brush.wrap(out, 16, 16, 8, 12, 4, belt)
+        brush.wrap(out, 0, 16, 4, 12, 4, leg)
+    else:
+        brush.wrap(out, 0, 0, 8, 8, 8, helmet)
+        brush.wrap(out, 16, 16, 8, 12, 4, cuirass)
+        brush.wrap(out, 40, 16, 4, 12, 4, shoulder)
+        brush.wrap(out, 0, 16, 4, 12, 4, boot)
+    return out
 
 
 # What each box of GadgetLayer is made of: u, v, width, height, depth, material of robot_art.
@@ -118,18 +239,6 @@ def sheet(boxes):
 
 
 ICONS = {
-    'scrap_helmet': ("................", "................", "................", "....kkkkkkkk....", "...kcllmmlock...", "..kclwlmmllook..", "..kclllmmlmmok..",
-                     "..kyggyggyggbk..", "..kocddkkddork..", "..koodk..kdork..", "..kmmdk..kdmdk..", "..kkmdk..kdmkk..", "...kkkk..kkkk...", "................",
-                     "................", "................"),
-    'scrap_chestplate': ("................", "..kkkk....kkkk..", ".kcoork..koorrk.", ".kccoork.kloork.", "kclooomkkmloorrk", "kcokllmcommmkrok", ".kk.kllmcomdkkk.",
-                         "....klwlcomdk...", "....kllmcodmk...", "....klymcoydk...", "....kllmcommk...", "....kggybbggk...", "....krmmcomdk...", "....kddmcoddk...",
-                         ".....kkkkkkk....", "................"),
-    'scrap_leggings': ("................", "...kkkkkkkkkk...", "...kgggyyggbk...", "...kcoommmorrk..", "...kcoolmmorrk..", "...kcllkkmmork..", "...kcllk.kmmdk..",
-                       "...klylk.kmydk..", "...kllmk.kmmdk..", "...kcook.korrk..", "...kcoork.korrk.", "...kllmk.kmmdk..", "...klmdk.kmddk..", "...kkkkk.kkkkk..",
-                       "................", "................"),
-    'scrap_boots': ("................", "................", "................", "..kkkk....kkkk..", "..kcork..kcork..", "..kcork..kcork..", "..klmdk..klmdk..",
-                    "..klmdk..klmdk..", "..kggbkk.kggbkk.", ".klllmdkklllmdk.", ".kcccorkkcccork.", ".kddddkkkddddkk.", ".kkkkkk..kkkkkk.", "................",
-                    "................", "................"),
     'helmet_lamp': ("................", "......kkkk......", ".....kygggk.....", "....kkkkkkkk....", "...kyggggggbk...", "...kgywwyyegk...", "...kgwwyyyegk...",
                     "...kgwyyyeegk...", "...kgyyyeeegk...", "...kgyyeeeegk...", "...kyggggggbk...", "....kkkkkkkk....", "..krBrkddkrBrk..", ".krBk.kkkk.kBrk.",
                     ".kkk........kkk.", "................"),
@@ -203,7 +312,7 @@ GUN = {'thirdperson_righthand': {'rotation': [0, 90, 0], 'translation': [0, 3, 1
 
 
 def icons():
-    made = {}
+    made = scrap_icons()
     for name, rows in ICONS.items():
         assert len(rows) == 16 and all(len(row) == 16 for row in rows), (name, [(i, len(r)) for i, r in enumerate(rows) if len(r) != 16], len(rows))
         image = made[name] = Image.new('RGBA', (16, 16))
@@ -211,6 +320,7 @@ def icons():
             for x, ink in enumerate(row):
                 if ink != '.':
                     image.putpixel((x, y), ra.INKS[ink] + (255,))
+    for name, image in made.items():
         image.save(os.path.join(ra.ASSETS, 'textures/item', name + '.png'))
         model = {'parent': 'minecraft:item/' + ('handheld' if name in HANDHELD else 'generated'), 'textures': {'layer0': 'medievalrpg:item/' + name}}
         if name in GUNS:

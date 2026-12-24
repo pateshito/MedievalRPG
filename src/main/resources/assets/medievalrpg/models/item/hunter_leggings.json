@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "medievalrpg:item/hunter_leggings",
+    "layer1": "medievalrpg:item/hunter_leggings_part_1",
+    "layer2": "medievalrpg:item/hunter_leggings_part_2",
+    "layer3": "medievalrpg:item/hunter_leggings_part_3"
+  }
+}

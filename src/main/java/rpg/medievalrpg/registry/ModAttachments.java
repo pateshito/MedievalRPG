@@ -42,6 +42,13 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.manual.Manual.State.CODEC))
                     .copyOnDeath().build());
 
+    /** What a human has learned by hunting. Kept on death; only its owner is told. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.hunter.HunterState>> HUNTER = TYPES.register("hunter",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.hunter.HunterState.EMPTY)
+                    .serialize(rpg.medievalrpg.hunter.HunterState.CODEC, state -> !state.equals(rpg.medievalrpg.hunter.HunterState.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.hunter.HunterState.CODEC))
+                    .copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> CLIENT_FIRST_LOGIN = TYPES.register("client_first_login",
             () -> AttachmentType.builder(() -> 0L).build());
 

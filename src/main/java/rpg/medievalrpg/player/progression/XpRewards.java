@@ -67,12 +67,15 @@ public final class XpRewards {
         // The blows and shots of a steam robot are its rider's work.
         boolean robot = source.getDirectEntity() instanceof rpg.medievalrpg.robot.SteamRobot
                 || source.getDirectEntity() instanceof rpg.medievalrpg.robot.ScrapShot;
-        if ((melee || arrow || robot) && award(player, sources.get().monsterXp(mob.getMaxHealth()))) {
+        // So are the staff of a hunter and what the essences in their gear do.
+        boolean hunt = rpg.medievalrpg.hunter.HunterPowers.striking();
+        if ((melee || arrow || robot || hunt) && award(player, sources.get().monsterXp(mob.getMaxHealth()))) {
             mob.getPersistentData().putBoolean(MONSTER_AWARDED, true);
         }
     }
 
-    private static boolean rewardedSpawn(LivingEntity mob) {
+    /** Whether {@code mob} came into the world in a way that cannot be farmed. */
+    public static boolean rewardedSpawn(LivingEntity mob) {
         // Bosses are added to the world without a spawn type; both are summoned or fought only once in a while.
         if (mob instanceof WitherBoss || mob instanceof EnderDragon) {
             return true;

@@ -1,5 +1,26 @@
 # Historial de cambios
 
+## La armadura de chatarra, redibujada
+
+- **Aspecto nuevo de las cuatro piezas,** puestas y en el inventario: planchas de cobre y hierro sobre cuero, remates de latón, un manómetro en el pecho y una cresta en el casco. El óxido verde queda solo en algunos detalles.
+- **Las botas ya no muestran puntos oscuros en el borde.** Pasaba con las de cualquier material.
+
+## Los humanos, cazadores de monstruos
+
+- **Los humanos ya tienen algo propio:** fabrican equipo que mejora con los materiales de los monstruos y mezclan sus capacidades. Vale para sus diez clases.
+- **Nivel de caza,** aparte del general y de 1 a 5. Sube cazando: la primera muerte de una especie da 25 de experiencia, de la 2 a la 20 dan 2 y de la 21 a la 60 dan 1; después, nada. Un capitán de fortín o un guardián anciano dan 100 más; el Warden, 200, y el caudillo, el Wither y el dragón, 300. Cuenta para todo humano que haya herido al monstruo, no se pierde al morir y los monstruos de generador no enseñan nada.
+- **Cuchillo de despiece:** llevándolo encima, los monstruos sueltan materiales y a veces su esencia. Una de cada diez muertes de una especie la da seguro, y en grupo le toca a cada cazador con cuchillo que llegue a esa cuenta.
+- **Bestiario:** un libro con el dibujo de cada monstruo (una sombra hasta que cazas el primero), lo que tienes activo, las mezclas y una página por monstruo que se completa a las 1, 10, 30 y 60 muertes. Con 10 se puede injertar su esencia, con 30 da pistas de las mezclas y con 60 se le hace un 10 % más de daño.
+- **Equipo de cazador:** espada, arco, bastón mágico y armadura completa. Se fabrica en la mesa de trabajo normal.
+- **Mesa del cazador:** mejora cada pieza hasta +5, con una especie distinta en cada mejora (4 materiales la primera y 4 más cada vez), e injerta esencias. Sacarlas cuesta 4 materiales.
+- **Doce esencias,** con un efecto en las armas y otro en la armadura: zombi, esqueleto, araña, creeper, enderman, blaze, slime, bruja, fantasma, guardián, esqueleto del Wither y troll de los fortines.
+- **El nivel pone el límite:** 3, 6, 10, 14 o 18 puntos de esencias a la vez entre todo el equipo, y una esencia por pieza (dos desde el nivel 3 y tres en el 5). Lo que no cabe queda dormido; la armadura va antes que el arma.
+- **Diez mezclas** al juntar dos esencias en una pieza: veneno ardiente, regalo de despedida, esquirlas de presa, última palabra, brea, peste, picado, tormenta abisal, coloso y avalancha.
+- **El equipo cambia de aspecto:** la armadura toma la piel y el emblema del monstruo de su primera esencia, y las otras dos tiñen los bordes y los remaches. Las armas y los iconos también llevan los colores de sus esencias.
+- El manual tiene un capítulo sobre la caza para los humanos.
+- **Comandos (nivel 2):** `/rpg hunter complete <jugador>` y `/rpg hunter reset <jugador>`.
+- El protocolo de red pasa a la versión 27: cliente y servidor necesitan la misma versión del mod.
+
 ## Los guardias ya no se quedan trabados y acuden cuando los llaman
 
 - **Un guardia atascado busca otra salida.** Si pasa unos segundos sin moverse o sin acercarse, da un rodeo. Si algo lo tiene enganchado, se aparta uno o dos bloques de golpe. Si no tiene ninguna salida, reaparece en otro punto de la aldea, pero solo cuando ningún jugador lo ve.
