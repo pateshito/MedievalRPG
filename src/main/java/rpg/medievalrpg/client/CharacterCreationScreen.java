@@ -21,9 +21,11 @@ import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.CharacterPackets;
+import rpg.medievalrpg.player.character.Allegiance;
 import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
+import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.player.progression.RpgAttribute;
 import rpg.medievalrpg.village.StartPlace;
 
@@ -39,7 +41,7 @@ import java.util.function.Supplier;
 import static rpg.medievalrpg.player.character.CharacterAppearance.*;
 
 /**
- * The character sheet: race, class, body and starting place on the left (the character takes the player's account name), the
+ * The character sheet: the group of peoples, race, class, body, side and starting place on the left (the character takes the player's account name), the
  * character preview in the middle (drag to turn, scroll to zoom), and the look on the right, in tabs: every choice is a
  * grid of small heads to click, and every colour a row of swatches with a free colour picker behind the last one.
  * The clothes and initial dyes follow the race and class until the player chooses custom dyes.
@@ -49,6 +51,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     static final CharacterCatalog CATALOG = CharacterCatalog.loadBuiltIn();
     private static final String[] TABS = {"body", "face", "hair", "clothes", "marks"};
     private static final int LEFT_COLUMN = 128;
+    private static final int HALF_COLUMN = LEFT_COLUMN / 2 - 1;
+    private static final int GROUP_WIDTH = LEFT_COLUMN / Allegiance.values().length;
     private static final int RIGHT_COLUMN = 186;
     private static final int CELL = 26;
     private static final int SWATCH = 12;
@@ -61,7 +65,10 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private static final float MODEL_HEIGHT = MODEL_BOTTOM - MODEL_TOP;
     private static final float MAX_ZOOM = 5;
 
-    private final List<ResourceLocation> races = CATALOG.races().keySet().stream().sorted().toList();
+    /** The group of peoples whose races are offered, and the side chosen for those that may choose. */
+    private Allegiance group = Allegiance.GOOD;
+    private Side side = Side.GOOD;
+    private List<ResourceLocation> races = CATALOG.racesOf(group);
     /** Those the chosen race can have. */
     private List<ResourceLocation> classes = CATALOG.classesFor(races.getFirst());
     private final double tallest = CATALOG.races().values().stream().mapToDouble(race -> race.standingHeight()).max().orElse(1);
@@ -73,6 +80,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private final List<Runnable> labels = new ArrayList<>();
     /** What can be clicked in the look column, as drawn in the last frame. */
     private final List<Hit> hits = new ArrayList<>();
+    /** Changes the side, asleep for the peoples that have only one. */
+    private MedievalButton sideControl;
     private MedievalButton confirm;
     private int raceIndex;
     private int classIndex;
@@ -112,13 +121,14 @@ public final class CharacterCreationScreen extends MedievalScreen {
         dragging = Drag.NONE;
         controls.clear();
         int x = left + 14;
-        selector(x, top + 28, LEFT_COLUMN, () -> pickRace(1), () -> pickRace(-1), this::raceName);
-        selector(x, top + 62, LEFT_COLUMN, () -> pickClass(1), () -> pickClass(-1), this::className);
-        selector(x, top + 96, LEFT_COLUMN, () -> look = look.withFemale(!look.female()),
-                () -> look = look.withFemale(!look.female()),
+        selector(x, top + 45, LEFT_COLUMN, () -> pickRace(1), () -> pickRace(-1), this::raceName);
+        selector(x, top + 76, LEFT_COLUMN, () -> pickClass(1), () -> pickClass(-1), this::className);
+        toggle(x, top + 107, HALF_COLUMN, () -> look = look.withFemale(!look.female()),
                 () -> Component.translatable(KEY + (look.female() ? "female" : "male")));
-        selector(x, top + 130, LEFT_COLUMN, () -> pickStart(1), () -> pickStart(-1),
-                () -> Component.translatable(KEY + "start." + start.key()));
+        sideControl = toggle(x + LEFT_COLUMN - HALF_COLUMN, top + 107, HALF_COLUMN, () -> pickSide(side.other()),
+                () -> Component.translatable("side.medievalrpg." + side.getSerializedName()));
+        selector(x, top + 138, LEFT_COLUMN, () -> pickStart(1), () -> pickStart(-1),
+                () -> Component.translatable(KEY + "start." + placeKey()));
         int figureWidth = figureRight() - figureLeft();
         var random = button(Component.translatable(KEY + "random"), button -> randomize(), figureLeft() + 4,
                 top + panelHeight - 36, figureWidth - 8, 20);
@@ -155,6 +165,17 @@ public final class CharacterCreationScreen extends MedievalScreen {
         labels.add(() -> center.setMessage(label.get()));
     }
 
+    /** A single button for what has only two values. */
+    private MedievalButton toggle(int x, int y, int width, Runnable change, Supplier<Component> label) {
+        var control = button(label.get(), button -> {
+            change.run();
+            refreshLabels();
+        }, x, y, width, 20);
+        controls.add(control);
+        labels.add(() -> control.setMessage(label.get()));
+        return control;
+    }
+
     private void refreshLabels() {
         labels.forEach(Runnable::run);
         refreshControls();
@@ -174,6 +195,27 @@ public final class CharacterCreationScreen extends MedievalScreen {
         }
     }
 
+    /** Opens another group of peoples at its first race. */
+    private void pickGroup(Allegiance chosen) {
+        if (chosen == group) return;
+        group = chosen;
+        races = CATALOG.racesOf(group);
+        raceIndex = 0;
+        if (!group.allows(side)) side = group.usual();
+        pickSide(side);
+        pickRace(0);
+    }
+
+    private void pickSide(Side chosen) {
+        if (group.allows(chosen)) side = chosen;
+        if (!start.open(side)) start = StartPlace.CAPITAL;
+    }
+
+    /** The Legion has a capital of its own. */
+    private String placeKey() {
+        return start.key() + (start == StartPlace.CAPITAL && side == Side.EVIL ? ".evil" : "");
+    }
+
     /** Keeps the chosen class if the race can have it. */
     private void raceClasses() {
         var chosen = classes.get(classIndex);
@@ -189,7 +231,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
     }
 
     private void pickStart(int step) {
-        start = StartPlace.values()[Math.floorMod(start.ordinal() + step, StartPlace.values().length)];
+        do {
+            start = StartPlace.values()[Math.floorMod(start.ordinal() + step, StartPlace.values().length)];
+        } while (!start.open(side));
     }
 
     /** Preview the race and class dyes until the player chooses their own. */
@@ -246,7 +290,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     private void submit() {
         if (!submitted) {
             submitted = true;
-            connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), look, start));
+            connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), look, side, start));
             refreshControls();
         }
     }
@@ -254,6 +298,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
     @Override
     public void tick() {
         if (DevShots.race() != null && DevShots.first()) {
+            var wantedRace = ResourceLocation.fromNamespaceAndPath("medievalrpg", DevShots.race());
+            if (CATALOG.races().containsKey(wantedRace)) pickGroup(CATALOG.races().get(wantedRace).allegiance());
             for (int i = 0; i < races.size(); i++) {
                 if (races.get(i).getPath().equals(DevShots.race())) raceIndex = i;
             }
@@ -292,8 +338,9 @@ public final class CharacterCreationScreen extends MedievalScreen {
         for (var control : controls) {
             control.active = ready;
         }
+        sideControl.active = ready && group == Allegiance.NEUTRAL;
         confirm.active = ready;
-        confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving." + start.key())));
+        confirm.setMessage(Component.translatable(KEY + (ready ? "confirm" : "saving." + placeKey())));
     }
 
     @Override
@@ -373,6 +420,12 @@ public final class CharacterCreationScreen extends MedievalScreen {
             return true;
         }
         if (!submitted && button == 0) {
+            int over = groupAt(mouseX, mouseY);
+            if (over >= 0) {
+                pickGroup(Allegiance.values()[over]);
+                refreshLabels();
+                return true;
+            }
             int tabWidth = RIGHT_COLUMN / TABS.length;
             if (mouseY >= tabsTop() && mouseY < tabsTop() + 15 && mouseX >= rightColumn() && mouseX < rightColumn() + tabWidth * TABS.length) {
                 tab = (int) (mouseX - rightColumn()) / tabWidth;
@@ -470,17 +523,45 @@ public final class CharacterCreationScreen extends MedievalScreen {
         skins.frame();
         super.render(graphics, mouseX, mouseY, delta);
         int x = left + 14;
-        label(graphics, "race", x, top + 18, MedievalGui.INK);
-        label(graphics, "class", x, top + 52, MedievalGui.INK);
-        label(graphics, "body", x, top + 86, MedievalGui.INK);
-        label(graphics, "start", x, top + 120, MedievalGui.INK);
+        int over = groupAt(mouseX, mouseY);
+        for (var group : Allegiance.values()) {
+            boolean hover = over == group.ordinal();
+            tab(graphics, x + group.ordinal() * GROUP_WIDTH, tabsTop(), GROUP_WIDTH, "allegiance.medievalrpg." + group.getSerializedName() + ".short",
+                    group == this.group, hover);
+        }
+        graphics.fill(x, tabsTop() + 15, x + LEFT_COLUMN - 1, tabsTop() + 16, MedievalGui.INK);
+        label(graphics, "race", x, top + 36, MedievalGui.INK);
+        label(graphics, "class", x, top + 67, MedievalGui.INK);
+        label(graphics, "body", x, top + 98, MedievalGui.INK);
+        label(graphics, "side", x + LEFT_COLUMN - HALF_COLUMN, top + 98, MedievalGui.INK);
+        label(graphics, "start", x, top + 129, MedievalGui.INK);
         drawTabs(graphics, mouseX, mouseY);
         drawContent(graphics, mouseX, mouseY);
         if (dragging == Drag.NONE && overFigure(mouseX, mouseY) && mouseY < figureTop()) {
             graphics.renderTooltip(font, Component.translatable(KEY + "view_help"), mouseX, mouseY);
         }
-        explain(graphics, "race", races.get(raceIndex), top + 28, mouseX, mouseY);
-        explain(graphics, "class", classes.get(classIndex), top + 62, mouseX, mouseY);
+        explain(graphics, "race", races.get(raceIndex), top + 45, mouseX, mouseY);
+        explain(graphics, "class", classes.get(classIndex), top + 76, mouseX, mouseY);
+        if (over >= 0) {
+            explain(graphics, "allegiance.medievalrpg." + Allegiance.values()[over].getSerializedName(), mouseX, mouseY);
+        } else if (dragging == Drag.NONE && mouseX >= x + LEFT_COLUMN - HALF_COLUMN && mouseX < x + LEFT_COLUMN
+                && mouseY >= top + 107 && mouseY < top + 127) {
+            explain(graphics, "side.medievalrpg." + side.getSerializedName(), mouseX, mouseY);
+        }
+    }
+
+    /** A name and, below it, what it means. */
+    private void explain(GuiGraphics graphics, String key, int mouseX, int mouseY) {
+        var lines = new ArrayList<>(font.split(Component.translatable(key).withStyle(net.minecraft.ChatFormatting.GOLD), 210));
+        lines.addAll(font.split(Component.translatable(key + ".about"), 210));
+        graphics.renderTooltip(font, lines, mouseX, mouseY);
+    }
+
+    /** The group of peoples whose tab is under the pointer, or -1. */
+    private int groupAt(double mouseX, double mouseY) {
+        int x = left + 14;
+        if (mouseY < tabsTop() || mouseY >= tabsTop() + 15 || mouseX < x || mouseX >= x + GROUP_WIDTH * Allegiance.values().length) return -1;
+        return (int) (mouseX - x) / GROUP_WIDTH;
     }
 
     /** What the manual says of the race or class shown by the selector at {@code y}, while the pointer is on it. */
@@ -497,18 +578,22 @@ public final class CharacterCreationScreen extends MedievalScreen {
             int tx = rightColumn() + i * tabWidth;
             boolean selected = i == tab;
             boolean hover = mouseX >= tx && mouseX < tx + tabWidth - 1 && mouseY >= y && mouseY < y + 15;
-            graphics.fill(tx, y, tx + tabWidth - 1, y + 15, MedievalGui.INK);
-            graphics.fill(tx + 1, y + 1, tx + tabWidth - 2, y + 15, selected ? MedievalGui.CREAM : hover ? 0xFFE2CBA2 : MedievalGui.MUTED);
-            String text = Component.translatable(KEY + "tab." + TABS[i]).getString();
-            float size = Math.min(1, (tabWidth - 5) / (float) font.width(text));
-            var pose = graphics.pose();
-            pose.pushPose();
-            pose.translate(tx + tabWidth / 2F - font.width(text) * size / 2, y + 4 + (1 - size) * 4, 0);
-            pose.scale(size, size, 1);
-            graphics.drawString(font, text, 0, 0, selected ? MedievalGui.CRIMSON : MedievalGui.INK, false);
-            pose.popPose();
+            tab(graphics, tx, y, tabWidth, KEY + "tab." + TABS[i], selected, hover);
         }
         graphics.fill(rightColumn(), y + 15, rightColumn() + tabWidth * TABS.length - 1, y + 16, MedievalGui.INK);
+    }
+
+    private void tab(GuiGraphics graphics, int x, int y, int width, String key, boolean selected, boolean hover) {
+        graphics.fill(x, y, x + width - 1, y + 15, MedievalGui.INK);
+        graphics.fill(x + 1, y + 1, x + width - 2, y + 15, selected ? MedievalGui.CREAM : hover ? 0xFFE2CBA2 : MedievalGui.MUTED);
+        String text = Component.translatable(key).getString();
+        float size = Math.min(1, (width - 5) / (float) font.width(text));
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x + width / 2F - font.width(text) * size / 2, y + 4 + (1 - size) * 4, 0);
+        pose.scale(size, size, 1);
+        graphics.drawString(font, text, 0, 0, selected ? MedievalGui.CRIMSON : MedievalGui.INK, false);
+        pose.popPose();
     }
 
     /** The sections of the open tab, one under another, scrolled. */
@@ -880,7 +965,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
     /** Height, attributes in two columns, the first skill and what the race is like, in small print to fit under the selectors. */
     private void drawStats(GuiGraphics graphics) {
         int boxLeft = left + 12;
-        int boxTop = top + 156;
+        int boxTop = top + 162;
         int boxRight = boxLeft + LEFT_COLUMN + 4;
         int boxBottom = top + panelHeight - 12;
         MedievalGui.inset(graphics, boxLeft, boxTop, boxRight - boxLeft, boxBottom - boxTop);

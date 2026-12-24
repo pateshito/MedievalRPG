@@ -336,7 +336,7 @@ public final class FoundationChecks {
 
     private static void checkCharacterCatalog() {
         var catalog = CharacterCatalog.loadBuiltIn();
-        require(catalog.races().size() == 9 && catalog.classes().size() == 11, "Incomplete character catalog");
+        require(catalog.races().size() == 14 && catalog.classes().size() == 11, "Incomplete character catalog");
         var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
@@ -364,6 +364,7 @@ public final class FoundationChecks {
         require(catalog.classesFor(gnome).equals(java.util.List.of(engineer)), "A gnome must be an engineer and nothing else");
         require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)
                 && (race.equals(gnome) || catalog.classesFor(race).size() == 10)), "The engineer must be only for gnomes");
+        checkSides(catalog);
         var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
         require(catalog.skills().size() == 11, "Incomplete skill catalog");
         var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
@@ -371,6 +372,29 @@ public final class FoundationChecks {
                 "Mage skill or level requirement was not loaded");
         require(mage.multiplier(RpgAttribute.STRENGTH) > 0 && mage.multiplier(RpgAttribute.INTELLIGENCE) == 1.5,
                 "Mage strengths and weaknesses changed");
+    }
+
+    /** Each people is in one of three groups, and only those in the middle can choose whom to fight for. */
+    private static void checkSides(CharacterCatalog catalog) {
+        var good = rpg.medievalrpg.player.character.Side.GOOD;
+        var evil = rpg.medievalrpg.player.character.Side.EVIL;
+        int listed = 0;
+        for (var group : rpg.medievalrpg.player.character.Allegiance.values()) {
+            var races = catalog.racesOf(group);
+            require(races.size() >= 3, "Too few peoples in the group " + group);
+            listed += races.size();
+            for (var race : races) {
+                require(catalog.allows(race, group.usual()), race + " cannot fight for its own side");
+                require((catalog.allows(race, good) && catalog.allows(race, evil)) == (group == rpg.medievalrpg.player.character.Allegiance.NEUTRAL),
+                        race + " chooses side when it should not, or the other way round");
+                require(group != rpg.medievalrpg.player.character.Allegiance.EVIL || catalog.races().get(race).spawnWeight() == 0,
+                        race + " would live among the villagers of the Crown");
+            }
+        }
+        require(listed == catalog.races().size(), "Some people belongs to no group");
+        require(!rpg.medievalrpg.village.StartPlace.RACE_VILLAGE.open(evil) && rpg.medievalrpg.village.StartPlace.CAPITAL.open(evil),
+                "The Legion starts in its capital or at random, never in a village");
+        require(!catalog.allows(ResourceLocation.parse("medievalrpg:nobody"), good), "An unknown race was accepted");
     }
 
     /** Every page of the manual is written in both languages and names the keys it is given, no more and no less. */
@@ -560,11 +584,11 @@ public final class FoundationChecks {
         var buffer = Unpooled.buffer();
         try {
             for (var start : rpg.medievalrpg.village.StartPlace.values()) {
-                var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance(), start);
+                var request = new CharacterPackets.Create(identity.race(), identity.archetype(), looked.appearance(), rpg.medievalrpg.player.character.Side.EVIL, start);
                 CharacterPackets.Create.CODEC.encode(buffer, request);
                 require(request.equals(CharacterPackets.Create.CODEC.decode(buffer)), "Creation request failed round trip");
             }
-            var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
+            var status = new CharacterPackets.Status(false, java.util.Optional.of(looked.withSide(rpg.medievalrpg.player.character.Side.EVIL)));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
             var view = new RaceLooks.Look(15, java.util.Optional.of(dwarf), java.util.Optional.of(mage), appearance, 3, 2,

@@ -3,7 +3,7 @@ pitch-shifted murmur. The game plays one blip per letter and shifts its pitch to
 
 Every race has its own timbre: a base pitch, formants scaled for the size of its throat and a texture (a giant's
 rumble, an orc's growl, a goblin's nasal buzz, a gnome's quick chirp, an elf's breath, a dwarf's gravel, a dark elf's
-whisper...).
+whisper, a dead man's rattle, a rat's squeak, a lizard's hiss...).
 
 Writes src/main/resources/assets/medievalrpg/sounds/voice/<race>/*.ogg and sounds.json.
 Needs only the standard library and ffmpeg with libvorbis. Run from the project root:
@@ -48,6 +48,11 @@ TIMBRES = {
     'goblin': Timbre(245, formant=1.22, rolloff=0.75, nasal=1.2, jitter=0.02, length=0.07, decay=40),
     'gnome': Timbre(230, formant=1.14, rolloff=1.0, nasal=0.45, vibrato=0.03, jitter=0.012, length=0.07, decay=36),
     'giant': Timbre(95, formant=0.76, rolloff=1.05, sub=0.5, length=0.12, echo=0.35, decay=20, growl=(0.12, 16)),
+    'undead': Timbre(118, formant=1.02, rolloff=1.55, breath=0.6, jitter=0.07, growl=(0.3, 21), length=0.1, echo=0.3, decay=20),
+    'ratman': Timbre(275, formant=1.3, rolloff=0.8, nasal=0.9, breath=0.18, jitter=0.04, length=0.06, decay=44),
+    'lizardman': Timbre(122, formant=0.9, rolloff=1.2, breath=0.5, growl=(0.5, 46), length=0.095, decay=24),
+    'demon': Timbre(98, formant=0.86, rolloff=0.8, sub=0.6, drive=0.8, growl=(0.25, 34), echo=0.4, length=0.1, decay=22),
+    'troll': Timbre(88, formant=0.74, rolloff=0.9, sub=0.45, drive=0.5, growl=(0.45, 18), jitter=0.04, length=0.12, decay=20),
 }
 
 

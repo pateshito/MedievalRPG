@@ -151,7 +151,63 @@ enum MotionStyle {
             new Gait(1.42F,.48F, .08F, .92F,  .07F,1.10F,.75F, .010F, .10F,  .05F, .020F, .14F,-.065F, .04F, .24F, .15F,1.06F, .16F, .14F, .20F, .24F),
             new Gait(1.56F,.90F, .34F,1.60F,  .10F,3.40F,.50F, .012F, .03F,  .27F, .040F, .24F,-.050F, .02F, .70F, .05F,1.58F, .32F, .24F, .02F, .28F),
             .80F, blows(CUT_FLAT, STAB_LOW, CUT_BACK), blows(CHOP, CUT_BACK), blows(CROSS, KICK, SHOVE),
-            BELT, SCRATCH_HEAD, HANDS_ON_HIPS, PEEK);
+            BELT, SCRATCH_HEAD, HANDS_ON_HIPS, PEEK),
+    /** Drags one stiff step after another with the arms hanging ahead. When it runs, it falls forward and never quite lands. */
+    UNDEAD_MALE(1.3F, 0.016F, 0.3F,
+            new Gait(0, 0, 0, 0, 0.08F, 0, 0, 0.05F, 0.14F, 0.16F, 0, 0, 0.05F, 0.12F, 0, 0, 0.34F, 0, 0.1F, 0.34F, 0.06F),
+            new Gait(0.72F, 0.42F, 0.02F, 0.26F, 0.1F, 0, 1.2F, 0.04F, 0.16F, 0.24F, 0.045F, 0.1F, 0.15F, 0.1F, 0.16F, 0.6F, 0.36F, 0.08F, 0.11F, 0.46F, 0.06F),
+            new Gait(0.94F, 0.82F, 0.1F, 0.62F, 0.16F, 1.1F, 1.1F, 0.03F, 0.1F, 0.66F, 0.11F, 0.16F, 0.17F, 0.04F, 0.14F, 0.3F, 0.3F, 0.06F, 0.14F, 1.05F, 0.04F),
+            1.18F, blows(CHOP, CUT_DOWN, SWEEP), blows(CLEAVE, SWEEP), blows(CLAW, CLAW_OFF, HEADBUTT),
+            CRACK_NECK, GAZE, LOOK_AROUND, SNIFF),
+    /** Glides more than walks, the head to one side and the hands forgotten before her. Runs reaching for whoever is ahead. */
+    UNDEAD_FEMALE(1, 0.014F, 0.25F,
+            new Gait(0, 0, 0, 0, 0.04F, 0, 0, 0.01F, 0.06F, 0.08F, 0, 0, 0, 0.14F, 0, 0, 0.74F, 0, 0.09F, 0.3F, 0.12F),
+            new Gait(0.76F, 0.44F, 0.02F, 0.3F, 0.05F, 0.05F, 0.6F, 0, 0.05F, 0.11F, 0.02F, 0.06F, 0.06F, 0.12F, 0.1F, 0.55F, 0.78F, 0.05F, 0.1F, 0.36F, 0.12F),
+            new Gait(0.96F, 0.92F, 0.16F, 0.86F, 0.12F, 1.6F, 0.5F, 0, 0.02F, 0.52F, 0.06F, 0.12F, 0.08F, 0.05F, 0.12F, 0.25F, 0.28F, 0.06F, 0.12F, 1.3F, 0.02F),
+            1.04F, blows(CUT_FLAT, STAB_OVER, CUT_BACK), blows(SWEEP, CHOP), blows(CLAW, CLAW_OFF, PALM),
+            GAZE, HAND_ON_HEART, HAIR, CRACK_NECK),
+    /** Never stands still: hunched, with the paws together, always about to bolt. Runs almost on all fours. */
+    RATMAN_MALE(0.65F, 0.09F, 1.1F,
+            new Gait(0, 0, 0, 0, 0.56F, 0, 0, 0.05F, 0.1F, 0.34F, 0, 0, 0, -0.08F, 0, 0, 1.32F, 0, 0.08F, 0.34F, 0.34F),
+            new Gait(1.38F, 0.54F, 0.14F, 0.92F, 0.54F, 0.7F, 0.45F, 0.03F, 0.08F, 0.4F, 0.04F, 0.15F, 0.06F, -0.09F, 0.2F, 0.3F, 1.3F, 0.16F, 0.1F, 0.36F, 0.3F),
+            new Gait(1.36F, 1.02F, 0.36F, 1.56F, 0.48F, 3.2F, 0.25F, 0.03F, 0.02F, 0.92F, 0.15F, 0.14F, 0.05F, -0.1F, 0.96F, 0.05F, 0.62F, 0.34F, 0.14F, 0.52F, 0.14F),
+            0.7F, blows(STAB_LOW, FLURRY, STAB_OVER), blows(CHOP, CUT_BACK), blows(SCRATCH, CLAW, KICK),
+            SNIFF, RUB_HANDS, SCRATCH_EAR, PEEK),
+    /** Light and wary, stopping to smell the air. Runs low, the paws tucked under the chin. */
+    RATMAN_FEMALE(0.6F, 0.086F, 1,
+            new Gait(0, 0, 0, 0, 0.42F, 0, 0, 0.012F, 0.05F, 0.26F, 0, 0, 0, -0.06F, 0, 0, 1.46F, 0, 0.06F, 0.36F, 0.36F),
+            new Gait(1.42F, 0.5F, 0.12F, 1.02F, 0.42F, 0.85F, 0.4F, 0, 0.04F, 0.3F, 0.03F, 0.13F, -0.04F, -0.06F, 0.14F, 0.3F, 1.5F, 0.12F, 0.07F, 0.38F, 0.32F),
+            new Gait(1.44F, 1, 0.38F, 1.58F, 0.42F, 3.1F, 0.25F, 0, 0, 0.72F, 0.09F, 0.18F, 0.04F, -0.06F, 0.4F, 0.1F, 1.52F, 0.3F, 0.11F, 0.4F, 0.28F),
+            0.68F, blows(STAB_LOW, CUT_BACK, FLURRY), blows(CUT_BACK, CHOP), blows(SCRATCH, KICK, CLAW_OFF),
+            SNIFF, PEEK, SCRATCH_EAR, RUB_HANDS),
+    /** Heavy on the haunches, swinging the tail to balance. Runs leaning far ahead, like a beast that hunts. */
+    LIZARDMAN_MALE(1.35F, 0.036F, 1.2F,
+            new Gait(0, 0, 0, 0, 0.34F, 0, 0, 0.095F, 0.12F, 0.18F, 0, 0, 0, -0.06F, 0, 0, 0.66F, 0, 0.22F, 0.14F, 0.14F),
+            new Gait(0.82F, 0.6F, 0.08F, 0.7F, 0.36F, 0.1F, 1, 0.075F, 0.1F, 0.24F, 0.03F, 0.28F, 0.07F, -0.07F, 0.34F, 0.3F, 0.7F, 0.18F, 0.24F, 0.14F, 0.14F),
+            new Gait(0.94F, 1.06F, 0.3F, 1.46F, 0.38F, 2.3F, 0.45F, 0.055F, 0.04F, 0.86F, 0.08F, 0.26F, 0.05F, -0.14F, 0.44F, 0.15F, 0.86F, 0.2F, 0.3F, 0.2F, 0.12F),
+            1.02F, blows(THRUST, SWEEP, CUT_DOWN), blows(CLEAVE, SWEEP), blows(CLAW, BACKFIST, POUNCE),
+            GAZE, SNIFF, CRACK_NECK, KNUCKLES),
+    /** Coils and uncoils with every step. Runs without a sound, close to the ground. */
+    LIZARDMAN_FEMALE(1.05F, 0.04F, 1,
+            new Gait(0, 0, 0, 0, 0.26F, 0, 0, 0.035F, 0.06F, 0.12F, 0, 0, 0, -0.04F, 0, 0, 0.78F, 0, 0.16F, 0.16F, 0.16F),
+            new Gait(0.88F, 0.6F, 0.06F, 0.72F, 0.28F, 0.15F, 1.15F, 0, 0.04F, 0.16F, 0.02F, 0.22F, -0.07F, -0.05F, 0.32F, 0.3F, 0.76F, 0.18F, 0.17F, 0.14F, 0.14F),
+            new Gait(1, 1.1F, 0.32F, 1.48F, 0.34F, 2.4F, 0.4F, 0, 0, 0.74F, 0.06F, 0.24F, -0.04F, -0.1F, 0.34F, 0.15F, 1, 0.18F, 0.22F, 0.1F, 0.14F),
+            0.92F, blows(THRUST, CUT_RISING, CUT_BACK), blows(SWEEP, CHOP), blows(CLAW, CLAW_OFF, KICK),
+            GAZE, SNIFF, HANDS_ON_HIPS, STRETCH),
+    /** Walks as if everything were already his, chest out and fists closed. Runs like a charge. */
+    DEMON_MALE(1.5F, 0.034F, 1.3F,
+            new Gait(0, 0, 0, 0, 0.1F, 0, 0, 0.105F, 0.18F, -0.02F, 0, 0, 0, 0.06F, 0, 0, 0.42F, 0, 0.3F, 0.02F, 0.1F),
+            new Gait(0.8F, 0.64F, 0.04F, 0.56F, 0.08F, 0.15F, 0.7F, 0.08F, 0.14F, 0.02F, 0.02F, 0.26F, 0.05F, 0.06F, 0.5F, 0.2F, 0.44F, 0.2F, 0.32F, 0.02F, 0.12F),
+            new Gait(0.94F, 1.08F, 0.3F, 1.38F, 0.22F, 2.3F, 0.55F, 0.07F, 0.08F, 0.6F, 0.06F, 0.34F, 0.08F, 0.02F, 0.86F, 0.1F, 1.16F, 0.34F, 0.42F, -0.05F, 0.22F),
+            1.06F, blows(CUT_DOWN, SWEEP, CLEAVE), blows(CLEAVE, UPSWING, SWEEP), blows(HAYMAKER, UPPERCUT, HEADBUTT),
+            CROSS_ARMS, CRACK_NECK, KNUCKLES, POUND_CHEST),
+    /** Unhurried and sure, with one hand always half raised. Runs with long, light bounds. */
+    DEMON_FEMALE(1.1F, 0.038F, 0.9F,
+            new Gait(0, 0, 0, 0, 0.05F, 0, 0, 0.01F, 0.06F, -0.03F, 0, 0, 0, 0.05F, 0, 0, 0.52F, 0, 0.17F, 0.02F, 0.1F),
+            new Gait(0.86F, 0.62F, 0.04F, 0.56F, 0.05F, 0.2F, 1.1F, -0.05F, 0.02F, 0.01F, 0.01F, 0.16F, -0.07F, 0.05F, 0.36F, 0.3F, 0.5F, 0.18F, 0.18F, 0.02F, 0.12F),
+            new Gait(0.96F, 1.14F, 0.36F, 1.46F, 0.16F, 3.1F, 0.35F, -0.015F, 0, 0.42F, 0.04F, 0.24F, -0.03F, 0.02F, 0.52F, 0.15F, 0.84F, 0.22F, 0.3F, -0.42F, 0.1F),
+            0.88F, blows(CUT_BACK, CUT_FLAT, THRUST), blows(SWEEP, CUT_RISING), blows(CLAW, KICK, BACKFIST),
+            HANDS_ON_HIPS, HAIR, CROSS_ARMS, GAZE);
 
     /**
      * One way of moving. {@code cadence}: steps for the distance covered. {@code stride}: how far the thighs swing, and

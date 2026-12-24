@@ -718,5 +718,405 @@
         "preload": true
       }
     ]
+  },
+  "voice.undead.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.undead.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/undead/u1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.ratman.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/ratman/u1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.lizardman.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/lizardman/u1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.demon.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/demon/u1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.a0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/a0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.a1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/a1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.e0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/e0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.e1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/e1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.i0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/i0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.i1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/i1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.o0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/o0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.o1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/o1",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.u0": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/u0",
+        "preload": true
+      }
+    ]
+  },
+  "voice.troll.u1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:voice/troll/u1",
+        "preload": true
+      }
+    ]
   }
 }

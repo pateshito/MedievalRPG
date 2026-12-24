@@ -130,9 +130,9 @@ public final class MedievalVillagers {
         return king;
     }
 
-    /** Someone to be king: a man of any race, in the middle of his life. */
-    public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random) {
-        var races = catalog.races().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).toList();
+    /** Someone to be king of {@code side}: a man of any race that fights for it, in the middle of his life. */
+    public NpcIdentity royalIdentity(net.minecraft.util.RandomSource random, rpg.medievalrpg.player.character.Side side) {
+        var races = catalog.races().entrySet().stream().filter(entry -> entry.getValue().allegiance().allows(side)).sorted(java.util.Map.Entry.comparingByKey()).toList();
         var race = races.get(random.nextInt(races.size()));
         return new NpcIdentity(NpcNames.firstName(false, random, java.util.Set.of()), race.getKey(),
                 PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), false, Math.max(30, race.getValue().lifeExpectancy() / 2),

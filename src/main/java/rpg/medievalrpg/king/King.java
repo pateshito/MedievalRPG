@@ -124,7 +124,7 @@ public final class King {
             data.setDirty();
             return;
         }
-        if (data.identity == null) data.identity = villagers.royalIdentity(level.random);
+        if (data.identity == null) data.identity = villagers.royalIdentity(level.random, rpg.medievalrpg.player.character.Side.GOOD);
         var king = spawn(level, post, data.identity);
         if (king == null) return;
         data.entity = king.getUUID();

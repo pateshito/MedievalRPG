@@ -139,12 +139,13 @@ public final class CharacterOnboarding {
                 return;
             }
             if (!catalog.allows(packet.race(), packet.archetype())
+                    || !catalog.allows(packet.race(), packet.side()) || !packet.start().open(packet.side())
                     || !packet.appearance().valid()) {
                 context.reply(Prompt.INSTANCE);
                 return;
             }
             SESSIONS.put(context.connection(), new Session(this,
-                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance()), packet.start(), null));
+                    new CharacterIdentity("", packet.race(), packet.archetype(), packet.appearance(), packet.side()), packet.start(), null));
         }
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server != null) {

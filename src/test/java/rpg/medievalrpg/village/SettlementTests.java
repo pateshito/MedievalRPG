@@ -34,6 +34,8 @@ public final class SettlementTests {
         check(catalog.races().get(race("goblin")).standingHeight() < 1.0, "a goblin must fit a one-block tunnel");
         check(catalog.races().get(race("giant")).standingHeight() > 2.5, "a giant must be taller than a door");
         for (var id : catalog.races().keySet()) {
+            // The peoples of the Legion live in its forts and its capital.
+            if (catalog.races().get(id).allegiance() == rpg.medievalrpg.player.character.Allegiance.EVIL) continue;
             check(Culture.all().containsKey(id), "no culture for " + id);
         }
         check(Culture.of(race("human")).habitat() == Culture.Habitat.TOWNS, "humans live in towns");

@@ -150,6 +150,74 @@
         "cleric": ["#8a7e62", "#4e5e3a"],
         "druid": ["#5c7a3c", "#4a3c2a"]
       }
+    },
+    "undead": {
+      "skin": ["#8f9a86", "#a3a694", "#7a8a90", "#b8ae94", "#6f7a62", "#9a8aa0"],
+      "hair": ["#4a4a44", "#d8d4c4", "#2a2622", "#7a6a50", "#5a6a6a", "#6a4038"],
+      "eyes": ["#58e0c8", "#8ae05a", "#e05a4a", "#b07af0", "#e8d870"],
+      "classes": {
+        "warrior": ["#4a4044", "#6a5a40"],
+        "knight": ["#3a4450", "#7a6a58"],
+        "archer": ["#4a4a38", "#3a3430"],
+        "ranger": ["#38443a", "#4a4030"],
+        "assassin": ["#26262c", "#3f5a56"],
+        "mage": ["#2f4a52", "#6a7a6a"],
+        "sorcerer": ["#46305a", "#2e2a34"],
+        "paladin": ["#5a5a5e", "#8a7a48"],
+        "cleric": ["#8a8672", "#3f4a4a"],
+        "druid": ["#4f5a3a", "#4a3a2e"]
+      }
+    },
+    "ratman": {
+      "skin": ["#6a5646", "#8a8078", "#4a4440", "#a08a6a", "#c8beb0", "#5a4a52"],
+      "hair": ["#3a2e26", "#5a4a40", "#1e1a18", "#8a6a42", "#b0a898", "#4a2a22"],
+      "eyes": ["#e83a2a", "#e8b030", "#9adf3a", "#f0f0e0", "#c86af0"],
+      "classes": {
+        "warrior": ["#6a4a2a", "#4a4a34"],
+        "knight": ["#5a5a4a", "#7a5a2a"],
+        "archer": ["#54582e", "#4a3826"],
+        "ranger": ["#4a5a34", "#3e3428"],
+        "assassin": ["#2e2a2a", "#5a6a2a"],
+        "mage": ["#5a6a2a", "#3a3a2a"],
+        "sorcerer": ["#4a3a5a", "#7a8a2a"],
+        "paladin": ["#7a6a3a", "#4a3a2a"],
+        "cleric": ["#9a9070", "#5a4a30"],
+        "druid": ["#5a6a3a", "#5a4028"]
+      }
+    },
+    "lizardman": {
+      "skin": ["#4f7a4a", "#6a8a3a", "#3f7a78", "#8a7a42", "#5a5f6a", "#8a4a34"],
+      "hair": ["#2a3a2a", "#3a2a1e", "#1a1e1e", "#6a5a2a", "#5a2a22", "#d8d0b0"],
+      "eyes": ["#f0b020", "#e8502a", "#a0e040", "#50d8e0", "#f0e8c0"],
+      "classes": {
+        "warrior": ["#8a4a2a", "#4a4a32"],
+        "knight": ["#2f6a70", "#c0a050"],
+        "archer": ["#6a7a34", "#5a4428"],
+        "ranger": ["#2f6a4a", "#5a4a2e"],
+        "assassin": ["#20383a", "#7a5a2a"],
+        "mage": ["#1f6a8a", "#d0b050"],
+        "sorcerer": ["#2a4a7a", "#38a090"],
+        "paladin": ["#c09a3a", "#2a6a6a"],
+        "cleric": ["#c8c090", "#2f7a70"],
+        "druid": ["#5a8a3a", "#6a4a2a"]
+      }
+    },
+    "demon": {
+      "skin": ["#9a2f28", "#b04a5a", "#5a2a3a", "#7a3a1e", "#4a4450", "#c06a3a"],
+      "hair": ["#1a1214", "#efe4d8", "#4a1a1a", "#e07a28", "#3a3440", "#8a2a4a"],
+      "eyes": ["#ffb020", "#ff5a2a", "#f8f0a0", "#d05aff", "#6af0d0"],
+      "classes": {
+        "warrior": ["#5a1e1a", "#2e2226"],
+        "knight": ["#2e2a32", "#a03a24"],
+        "archer": ["#4a2a22", "#33221e"],
+        "ranger": ["#3a2e26", "#6a2a1e"],
+        "assassin": ["#1e181c", "#8a2430"],
+        "mage": ["#5a1a3a", "#d07a2a"],
+        "sorcerer": ["#3a1a4a", "#ff7a20"],
+        "paladin": ["#4a3e44", "#c8782a"],
+        "cleric": ["#8a7058", "#6a1e22"],
+        "druid": ["#4a3a26", "#7a2e1e"]
+      }
     }
   },
   "paint": ["#7a2a22", "#2a4a8a", "#1b1512", "#e8e4f0", "#3a7a3a", "#c8a020", "#8a3aa0", "#d06a2a", "#5ad0e0", "#a01e1e"],

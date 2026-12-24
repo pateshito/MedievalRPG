@@ -219,11 +219,12 @@ def toe(s, paint, material, part, *, layer=False):
     rise = 3 if w >= 5 or material == 'paw' else 2
     depth = 3 if material == 'paw' or w >= 5 else 2
     if material == 'paw':
-        paint[part] = Spec(bands=['F', 'O', 'O'], front=grid('FoFo', 'ofOf', 'nOnO'), top='F', bottom='O')
+        paint[part] = Spec(bands=['F', 'O', 'O'], front=[row[:w] for row in ('FoFo', 'ofOf', 'nOnO')], top='F', bottom='O')
     elif material == 'bare':
         paint[part] = Spec(bands=['s', 'S'], front=grid('ssS', 'nSn') if w < 5 else grid('sssss', 'SsSsS', 'nSnSn'), top='s', bottom='S')
     else:
-        rim, face, sole = {'plate': ('i', 'M', 'N'), 'fur': ('f', 'F', 'O'), 'hide': ('L', 'K', 'V')}[material]
+        rim, face, sole = {'plate': ('i', 'M', 'N'), 'fur': ('f', 'F', 'O'), 'hide': ('L', 'K', 'V'),
+                            'hoof': ('~', '*', 'k')}[material]
         paint[part] = Spec(bands=[face] * (rise - 1) + [sole], top=[rim * w] + [face * w] * (depth - 1),
                            bottom=sole)
     for side, _ in SIDES:
@@ -326,6 +327,9 @@ TOKENS = {
     'M': ('metal', 1.0, 'metal'), 'N': ('metal', 0.7, 'metal'), 'g': ('gold', 1.0, 'metal'), 'j': ('gem', 1.0, 'flat'),
     'F': ('fur', 1.0, 'fur'), 'f': ('fur_light', 1.0, 'fur'), 'O': ('fur', 0.7, 'fur'), 'o': ('fur_light', 0.82, 'fur'),
     'p': ('paint', 1.0, 'flat'), 'Q': ('cloak', 1.0, 'cloth'), 'q': ('cloak', 0.75, 'cloth'), 'n': ('nail', 1.0, 'flat'),
+    # Bare pink flesh, old bone in shadow, and horn.
+    '&': ('flesh', 1.0, 'skin'), '%': ('flesh', 0.76, 'skin'), '#': ('bone', 0.70, 'flat'),
+    '^': ('horn', 1.0, 'flat'), '~': ('horn', 0.68, 'flat'), '*': ('horn', 0.42, 'flat'),
 }
 
 
@@ -2322,7 +2326,7 @@ def face_atlas(model, palette, custom):
 
 EVERYDAY = {'belt', 'skirt', 'cloak', 'hood', 'mantle', 'pauldron_right', 'pauldron_left', 'bracer_right', 'bracer_left',
             'boot_right', 'boot_left', 'cape', 'cowl', 'brooch', 'tasset', 'shoulder_right', 'shoulder_left',
-            'apron', 'spike', 'guard_right', 'guard_left', 'felt_hat', 'felt_fold', 'felt_tip', 'pocket'}
+            'apron', 'spike', 'spike_right', 'spike_left', 'guard_right', 'guard_left', 'felt_hat', 'felt_fold', 'felt_tip', 'pocket'}
 
 
 def ear_choices(s, makers):
@@ -2833,6 +2837,8 @@ def portrait_noses(s, paint, race, female):
         'orc': [None, (2.85, 1.06, 1.13, 0), (2.26, 1.56, 1.56, -5)],
         'gnome': [(2.9, 2.1, 2.1, 0), (2.4, 1.7, 1.7, 0), (2.6, 1.9, 2.9, 8), (3.4, 1.8, 1.9, 0), (1.8, 1.4, 1.2, 0)],
         'troll': [(2.7, 2.4, 3.3, 24), (2.2, 2.9, 3.6, 31), (3.1, 2.1, 2.9, 15)],
+        'undead': [None, (1, .8, .5, 0), (1.5, .8, .6, 0)],
+        'demon': [None, (1, .9, .55, 0), (1.5, .96, .7, 0), (1.35, 1.55, .92, -7)],
         'goblin': [(1.93, 1.51, 2.26, 5), (1.64, 1.54, 3.53, 9), (2.6, 1.49, 2.15, 4), (1.56, 1.13, 1.46, 4)],
     }
     _, hh, hd = s['head']
@@ -2959,6 +2965,9 @@ def finish_portrait(s, paint, race, sex, face):
     female = sex == 'female'
     portrait_stamps(KIN.get(race, race), female, face, *s['head'][:2])
     portrait_head(s, paint, KIN.get(race, race), female)
+    if race in ('ratman', 'lizardman'):
+        beast_portrait(s, paint, race)
+        return
     portrait_ears(s, paint, race)
     if race == 'beastfolk':
         animal_features(s, paint, female)
@@ -2966,6 +2975,10 @@ def finish_portrait(s, paint, race, sex, face):
         portrait_noses(s, paint, race, female)
     if race == 'orc':
         orc_features(s, paint, female)
+    elif race == 'undead':
+        undead_features(s, paint, female)
+    elif race == 'demon':
+        demon_features(s, paint, female)
 
 
 def dwarf_head(s, paint):
@@ -3400,6 +3413,332 @@ def troll(sex):
     return s, paint, face
 
 
+def undead(sex):
+    """A corpse that got up again: a skull under tight skin, bare ribs, thin limbs and what is left of a shroud."""
+    female = sex == 'female'
+    s = humanoid((8, 8, 8), (8, 12, 4), (3, 12, 3), (3, 12, 3), reach=0.8, drop=0.5, stance=2.0)
+    paint = {}
+    face = Face(8, 8, eye=4, brow=3, mouth=6)
+    paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
+    grooming(s, paint, face, KIN['undead'], female)
+    nose_library(s, paint, face, [None, (1, 1, 1, 0), (2, 1, 1, 0)])
+    ear_choices(s, [None, lambda n: side_ears(s, paint, n, face.eye - 1),
+                    lambda n: side_ears(s, paint, n, face.eye - 1, 'pointed')])
+    # A loose jawbone with its teeth bare, hanging a little open.
+    add(s, Bone('jaw', (0, -1.6, -4), [detailed_box(-2.6, 0, -.55, 5, 2, 2, 'jaw', 3)], deg(7, 0, 0), 'head'))
+    paint['jaw'] = Spec(bands=['B', '#', 'S', 'S', 'X'], top='k', bottom='X',
+                        front=['ktktktkt', 'tBtBtBtB', '#BB##BB#', 'S#BBBB#S', 'XS####SX'])
+    # Ribs standing out from the hollow chest. They show through whatever is thrown over them.
+    rib = ['kBkBBkBk', 'BBBttBBB', 'k#kBBk#k', 'BBBttBBB', 'k#kBBk#k', '.BB##BB.', '.kkBBkk.']
+    shroud = ['CcCSSCcC', 'cCkkkkCc'] if female else ['CcSSSSSS', 'CCcSkkkS']
+    paint['body'] = Spec(bands=['S', 's', 'S', 's', 's', 'S', 'X', 'X', 'C', 'c', 'C', 'c'],
+                         front=grid(*shroud, *[row.replace('.', 'X') for row in rib], 'cCCcCCcC', 'CcCCcCCc', 'cxCcCcxc'),
+                         back=grid('CCcCCcCC', 'cCCBBCCc', 'CcSttScC', 'XBBBBBBX', 'CXSttSXc', 'XBBBBBBX', 'XSSttSSX',
+                                   'XXS##SXX', 'XXXBBXXX', 'cCCcCCcC', 'CcCCcCCc', 'cxCcCcxc'), top='S', bottom='x')
+    belt(s, 9, 'rope')
+    paint['rope'] = Spec(bands=['R', 'K'], front=grid('RRKRRKRR', 'KRKKRRKK'), bottom='K')
+    skirt(s, 11, 7 if female else 5, 'rags', flare=1)
+    ragged = sym('CCcCc', 'cCCcC', 'CcCCc', 'cxCcC', 'C.cxC', w=10)
+    if female:
+        ragged = sym('CCcCc', 'cCCcC', 'CcCCc', 'cxCcC', 'CCcxC', 'c.CcC', '..x.c', w=10)
+    paint['rags'] = Spec(front=ragged, back=ragged, side=[row[:6] for row in ragged], bands=['C'], top='C', bottom='.')
+    # One shoulder wrapped in the rest of the shroud, with a rusted buckle.
+    add(s, Bone('cowl', (0, 0, 0), [Box(-4.5, -.7, -2.8, 9, 3, 6, 'cowl')], deg(0, 0, 4), 'body'))
+    paint['cowl'] = Spec(bands=['D', 'd', 'x'], top='D', bottom='d',
+                         front=grid('DdDDdDDdD', 'dDDggDdDd', '.d.xDdx.d'), back=grid('DdDDdDDdD', 'dDdDDdDDd', 'xd.dDxd.x'),
+                         side=grid('DdDDdD', 'dDDdDd', 'x.dDx.'))
+    add(s, Bone('cape', (0, 0, 2.3), [Box(-4, 0, 0, 8, 15, 1, 'cape')], deg(8, 0, 3), 'body'))
+    tatters = ['dDDdDDDd', 'DDdDDdDD', 'DDDDdDDd'] * 4 + ['DD.dDDxD', 'xD..D.dD', '.x..x..x']
+    paint['cape'] = Spec(back=tatters, front=tatters, bands=['.'], top='D', bottom='.')
+    paint['arm'] = Spec(bands=['S', 's', 'S', 's', 'X', 'B', 'B', '#', 'B', 'S', 's', 'X'],
+                        front=grid('SsS', 'sSs', 'SsS', 'sSX', 'XSX', 'kBk', '#BB', 'kB#', 'BtB', 'SsS', 'sSs', 'nXn'), bottom='X')
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'd', 'x', 'S', 'B', '#', 'B', 'S', 's', 'X'],
+                        bottom='X')
+    arm_guards(s, paint, ['c', 'C', 'c', 'x'], 0.2, name='shoulder', part='sleeve')
+    paint['sleeve'].bands = ['C', 'c', 'C', 'x']
+    return s, paint, face
+
+
+def undead_features(s, paint, female):
+    """Sunken sockets, a nose that is only a hole and cheeks drawn over the bone, on the finished portrait."""
+    head = paint['head']
+    head.front = overlay(head.front, sym('        ', '  S:    ', ' S:     ', '        ', '  SXX   ', ' SXkkkX ', ' XkkkkkX',
+                                         ' XkkkkkX', ' SXkkkXS', '  SXXXSk', '   SS  k', ' XX   Xk', ' XkX   S', '  XX  tt', '      tt',
+                                         ' X      ', w=16))
+    side = list(head.side)
+    head.side = overlay(side, ['SXXXX', ' SXkX', '  SXS'], 7, 11)
+
+
+def rat_ears(s, paint, n, size, turn):
+    """Round, thin ears standing up from the sides of the head."""
+    hw, hh, hd = s['head']
+    part = 'e%d_ear' % n
+    edge, inner = 'O' + 'F' * size + 'O', 'F' + '&' * size + 'F'
+    front = [edge.replace('O', '.')] + ['F' + '&' * size + 'F'] * 2 + ['F' + '%' * size + 'F'] * (size - 3) + [inner, edge]
+    paint[part] = Spec(front=front, back=[row.replace('&', 'O').replace('%', 'F') for row in front], bands=['O'] * (size + 2),
+                       top='F', bottom='O')
+    for side, sign in SIDES:
+        x = -size / 2 + sign * size * .3
+        add(s, Bone('ear_' + side, (sign * (hw / 2 - .6), -hh + 1.1, .6),
+                    [detailed_box(x, -size + .4, -.4, size, size, 1, part, 2)], deg(-8, -sign * turn, sign * 27), 'head'))
+
+
+def ratman(sex):
+    """Hunched and quick: a long whiskered snout with chisel teeth, thin ears, a bare tail and a coat of patches."""
+    female = sex == 'female'
+    s = humanoid((8, 7, 7), (7, 12, 4), (3, 13, 3), (3, 13, 4), reach=2.4, drop=1.5, stance=2.0)
+    paint = {}
+    face = Face(8, 7, eye=3, brow=2, mouth=6, base='F', eyes=BEAST_EYES, brows=BEAST_BROWS, mouths=NONE)
+    paint['head'] = Spec(front=['F' * 8] * 7, side=['F' * 7] * 7, back='F', top='F', bottom='f')
+    grooming(s, paint, face, KIN['ratman'], female)
+    for width, length, drop in ((4, 4, 16), (3, 5, 20), (5, 3, 10), (4, 5, 8)):
+        n = len(s['groups']['nose'])
+        group(s, 'nose', lambda width=width, length=length, drop=drop, n=n: rat_snout(s, paint, n, width, length, drop))
+    ear_choices(s, [lambda n: rat_ears(s, paint, n, 5, 18), lambda n: rat_ears(s, paint, n, 4, 24),
+                    lambda n: rat_ears(s, paint, n, 6, 12), lambda n: rat_ears(s, paint, n, 5, 40)])
+    # The tail keeps the two hinges of the beastfolk, so it sways with the same movements.
+    add(s, Bone('tail', (0, 10.6, 1.7), [Box(-1, -1, 0, 2, 2, 7, 'tail')], deg(-34, 16, 0), 'body'))
+    add(s, Bone('brush', (0, 0, 6.6), [Box(-.5, -.5, 0, 1, 1, 8, 'tail_tip')], deg(38, 14, 0), 'tail'))
+    rings = '&&&%&&&'
+    paint['tail'] = Spec(top=[c * 2 for c in rings], bottom=[c * 2 for c in rings], side=[rings, rings[::-1]], front='F', back='S',
+                         bands=['&', '%'])
+    paint['tail_tip'] = Spec(top=list('&&%&&%&&'), bottom=list('%&%%&%%&'), side=['&&%&&%&&'], bands=['&'], front='&', back='%')
+    belt(s, 8, 'rope')
+    paint['rope'] = Spec(bands=['R', 'K'], front=grid('RKRgRKR', 'KRKUKRK'), bottom='K')
+    # A coat of stolen cloth, sewn with big stitches.
+    paint['body'] = Spec(bands=['C', 'c', 'C', 'D', 'd', 'C', 'c', 'C', 'K', 'C', 'c', 'x'],
+                         front=grid('CcfffcC', 'cTfffTc', 'DdTfTCC', 'dDtTcCY', 'DdDTCcC', 'tctTLvL', 'CcCTvKL', 'cCcTLLK', 'KKKKKKK',
+                                    'CcCxDdt', 'cCcxdDd', 'xCcxDdD'),
+                         back=grid('CcCCcCC', 'cCCcCCc', 'CCDdDCC', 'cCtDdCc', 'CcDdtCC', 'CCdDdcC', 'cCtctCC', 'CcCCcCC', 'KKKKKKK',
+                                   'cCCcCCc', 'CcDDcCC', 'xCddCxc'), top='c', bottom='x')
+    skirt(s, 11, 7 if female else 4, 'rags', flare=1)
+    long_ = ['CcCxDdtDd', 'cCcxdDdDd', 'CcCxtcCcC', 'cCcxCcCcC', 'CxCcCcxCc', 'c.CxcC.cx', 'x..x.c..x']
+    paint['rags'] = Spec(front=long_ if female else long_[:2] + long_[5:], back=long_ if female else long_[:2] + long_[5:],
+                         bands=['C', 'c', 'x', '.'] if not female else ['C', 'c', 'C', 'c', 'C', 'x', '.'], top='C', bottom='.')
+    # A lowered hood and a satchel with whatever was lying about.
+    add(s, Bone('cowl', (0, -.3, 0), [Box(-4.5, -.4, -3, 9, 3, 6, 'cowl')], deg(5, 0, 0), 'body'))
+    paint['cowl'] = Spec(bands=['Q', 'q', 'q'], front=grid('QqQQqQQqQ', 'qQQqgqQQq', '.qq.q.qq.'), top='Q', bottom='q')
+    paint['satchel'] = Spec(bands=['v', 'K', 'L', 'K'], front=grid('vLLv', 'KggK', 'LKKL', 'KLLK'), bottom='V')
+    add(s, Bone('tasset', (-2.6, 8.6, -2.5), [Box(-2, 0, -1.7, 4, 4, 2, 'satchel')], deg(-6, 0, 8), 'body'))
+    paint['arm'] = Spec(bands=['C', 'c', 'C', 'C', 'x', 'F', 'O', 'F', 'R', 'K', 'R', '&', '%'], bottom='%')
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'd', 'D', 'x', 'F', 'O', 'F', 'R', 'K', '&', '%'], bottom='%')
+    arm_guards(s, paint, ['K', 'v', 'K'], 8.6, part='hide')
+    return s, paint, face
+
+
+def rat_snout(s, paint, n, width, length, pitch):
+    """A snout in two steps that ends in a pink nose, with the chisel teeth under it and whiskers to the sides."""
+    hw, hh, hd = s['head']
+    p = 'n%d_' % n
+    paint[p + 'snout'] = Spec(bands=['F', 'f', 'o'], top=['F' * (width + 2)] * 6, bottom='o',
+                              front=['F' * (width + 2), 'fkfkfkfk'[:width + 2], 'f' * (width + 2), 'fmmmmmmmm'[:width + 1] + 'f', 'o' * (width + 2)],
+                              side=['FFFFFF', 'fFfFFf', 'fkfkff', 'fffmmm', 'oooooo'])
+    paint[p + 'tip'] = Spec(bands=['f', 'o'], front=['&&&', '%8%', 'ott'], top=['&&&'] * 2 + ['FfF'] * 3, bottom='o')
+    paint[p + 'teeth'] = Spec(bands=['t', 'B'], front=['t8t', 'tBt', 'BkB'], top='t', bottom='B')
+    paint[p + 'whisker'] = Spec(bands=['f'], top='f', bottom='o')
+    first = length - 1.6
+    add(s, Bone('snout', (0, -hh + 3.6, -hd / 2 + .3), [
+        detailed_box(-width / 2, 0, -first, width, 3, 4, p + 'snout', 2),
+        Box(-1.5, .25, -length - .2, 3, 3, 5, p + 'tip', -.45)], deg(pitch, 0, 0), 'head'))
+    add(s, Bone('teeth', (0, 1.55, -length + .55), [Box(-1.5, 0, -.5, 3, 3, 1, p + 'teeth', -.4)], parent='snout'))
+    for side, sign in SIDES:
+        for name, y, tilt in (('whisker_', 1.2, -13), ('bristle_', 1.7, 12)):
+            add(s, Bone(name + side, (sign * width * .4, y, -length + 1.6), [Box(0 if sign > 0 else -4, -.5, -.5, 4, 1, 1, p + 'whisker', -.42)],
+                        deg(0, -sign * 28, sign * tilt), 'snout'))
+
+
+def frill(s, paint, n, kind):
+    """What a lizard has where others have ears: folded fins, backswept horns or a collar of skin."""
+    hw, hh, hd = s['head']
+    p = 'e%d_' % n
+    if kind == 'fins':
+        paint[p + 'fin'] = Spec(side=['..-.F', '.-p-F', '-p-pF', '.-p-F', '..-pF', '...-F'], front='.', back='.', top='.', bottom='.')
+        for side, sign in SIDES:
+            add(s, Bone('ear_' + side, (sign * hw / 2, -hh * .58, 1.2), [Box(0 if sign > 0 else -1, -3.4, -.5, 1, 6, 5, p + 'fin', -.2)],
+                        deg(14, sign * 34, 0), 'head'))
+    elif kind == 'horns':
+        paint[p + 'horn'] = Spec(bands=['^', '~'], top='^', bottom='~')
+        paint[p + 'point'] = Spec(bands=['B'], top='B', bottom='#')
+        for side, sign in SIDES:
+            add(s, Bone('ear_' + side, (sign * (hw / 2 - 1.1), -hh + .8, 2.2),
+                        [Box(-1, -1, 0, 2, 2, 3, p + 'horn'), Box(-.5, -.8, 3, 1, 1, 3, p + 'point')], deg(21, sign * 15, 0), 'head'))
+    elif kind == 'collar':
+        paint[p + 'collar'] = Spec(front=['...FpppF...', '.Fp-p-p-pF.', 'Fp-p-p-p-pF', 'p-p-p-p-p-p', 'Fp-p-p-p-pF', 'p-p-p-p-p-p', '.Fp-p-p-pF.', '..Fp...pF..'],
+                                   bands=['F'], top='.', bottom='.')
+        paint[p + 'collar'].back = paint[p + 'collar'].front
+        add(s, Bone('ear_collar', (0, -hh * .5, 2.6), [Box(-5.5, -4.6, 0, 11, 8, 0, p + 'collar')], deg(-12, 0, 0), 'head'))
+
+
+def lizard_snout(s, paint, n, width, height, length):
+    """A flat, wide snout with nostrils on top and a row of teeth along the closed jaw."""
+    hw, hh, hd = s['head']
+    p = 'n%d_' % n
+    w, d = width + 2, length + 2
+    paint[p + 'snout'] = Spec(bands=['F'] * height + ['F', 'O'], bottom='o', back='F',
+                              top=[('FO' + 'F' * (w - 4) + 'OF')] + ['F' * w] * (d - 3) + ['Fk' + 'F' * (w - 4) + 'kF', 'O' * w],
+                              front=['F' * w, 'Fk' + 'F' * (w - 4) + 'kF'] + ['F' * w] * (height - 1) + ['O' * w],
+                              side=['F' * d] * (height + 1) + ['O' * d])
+    paint[p + 'jaw'] = Spec(front=['tftftftft'[:w], 'o' * w, 'o' * w], side=['tftftftftf'[:d], 'f' * d, 'o' * d], bands=['f'], top='k', bottom='o')
+    top = -hh + 6.9 - height - 1.5
+    add(s, Bone('snout', (0, top, -hd / 2), [detailed_box(-width / 2, 0, -length, width, height, length, p + 'snout', 2),
+                                          detailed_box(-width / 2 + .15, height - .05, -length + .25, width, 1, length, p + 'jaw', 2)],
+                deg(5, 0, 0), 'head'))
+
+
+def lizardman(sex):
+    """Broad and scaled, with a flat snout, a back full of spines and a tail as thick as a leg."""
+    female = sex == 'female'
+    s = humanoid((8, 7, 7), (9, 12, 5) if not female else (8, 12, 4), (4, 13, 4), (4, 13, 4), reach=1.9, drop=.9, stance=2.4)
+    paint = {}
+    face = Face(8, 7, eye=3, brow=2, mouth=6, base='F', eyes=BEAST_EYES, brows=BEAST_BROWS, mouths=NONE)
+    paint['head'] = Spec(front=['F' * 8] * 7, side=['F' * 7] * 7, back='F', top='F', bottom='f')
+    grooming(s, paint, face, KIN['lizardman'], female)
+    for size in ((6, 2, 4), (5, 2, 5), (6, 3, 3), (4, 2, 6)):
+        n = len(s['groups']['nose'])
+        group(s, 'nose', lambda size=size, n=n: lizard_snout(s, paint, n, *size))
+    ear_choices(s, [lambda n: frill(s, paint, n, 'fins'), lambda n: frill(s, paint, n, 'horns'),
+                    lambda n: frill(s, paint, n, 'collar'), None])
+    bw, bh, bd = s['body']
+    add(s, Bone('tail', (0, 9.6, bd / 2 - .6), [Box(-2, -2, 0, 4, 4, 6, 'tail'), Box(-.5, -3.4, 1, 1, 2, 5, 'spine_tail')], deg(-38, 8, 0), 'body'))
+    add(s, Bone('brush', (0, 0, 5.6), [Box(-1.5, -1.5, 0, 3, 3, 5, 'tail_tip'), Box(-1, -1, 5, 2, 2, 5, 'tail_end')], deg(27, 12, 0), 'tail'))
+    paint['tail'] = Spec(top=['FOOF', 'FFFF', 'OFFO', 'FFFF', 'FOOF', 'FFFF'], bottom=['ffff', 'oooo'] * 3, bands=['F', 'F', 'F', 'f'],
+                         front='F', back='O')
+    paint['tail_tip'] = Spec(top=['FOF', 'FFF', 'OFO', 'FFF', 'FOF'], bottom=['fff', 'ooo'] * 2 + ['fff'], bands=['F', 'F', 'f'], back='O')
+    paint['tail_end'] = Spec(top=['FF', 'OO', 'FF', 'OO', 'OO'], bottom=['ff', 'oo', 'ff', 'oo', 'oo'], bands=['F', 'f'], back='O')
+    paint['spine_tail'] = Spec(side=['p.p.p', '-p-p-'], bands=['p', '-'], top=['p', '.', 'p', '.', 'p'], bottom='-')
+    for n, (y, h) in enumerate(((.6, 3), (3.6, 3), (6.6, 2))):
+        add(s, Bone('spine_%d' % n, (0, y, bd / 2 - .3), [Box(-.5, 0, 0, 1, h, 2, 'spine_%d' % n)], deg(-24, 0, 0), 'body'))
+        paint['spine_%d' % n] = Spec(side=['p-', 'p-', '.-'][:h], bands=['p', '-', '-'][:h], top='p', bottom='-')
+    plates = ['ooOOoo', 'ffffff', 'oooooo']
+    paint['body'] = Spec(bands=['F'] * 9 + ['K', 'K', 'F'],
+                         front=[('FO' + (plates[1 + j % 2] * 2)[:bw - 4] + 'OF') for j in range(9)] + ['K' * bw, 'K' * bw, 'F' * bw],
+                         back=[('F' * bw) if j % 3 else ('FO' * bw)[:bw] for j in range(9)] + ['K' * bw, 'K' * bw, 'F' * bw], top='F')
+    if female:
+        paint['body'].front[1:5] = ['FLvLLvLF', 'LKCCCCKL', 'vCYggYCv', 'LKCccCKL']
+    belt(s, 9)
+    paint['belt'] = belt_spec(bw, bd, buckle='t')
+    skirt(s, 11, 6, 'wrap', flare=1)
+    w = bw + 2
+    paint['wrap'] = Spec(front=['T' * w, 'C' * w, 'CcC' + 'D' * (w - 6) + 'CcC', 'cCc' + 'D' * (w - 6) + 'cCc', 'x.C' + 'd' * (w - 6) + 'C.x', '..x' + 'T' * (w - 6) + 'x..'],
+                         bands=['T', 'C', 'c', 'C', 'c', 'x'], top='C', bottom='.')
+    # A collar of shells and teeth, a shoulder plate cut from a carapace.
+    add(s, Bone('cowl', (0, 0, 0), [Box(-bw / 2, -.4, -bd / 2 - .4, bw, 3, bd + 1, 'collar')], parent='body'))
+    paint['collar'] = Spec(bands=['L', 'T', '.'], front=[('vLKL' * 3)[:bw], ('tjTg' * 3)[:bw], ('t.B.' * 3)[:bw]], top='L', bottom='.')
+    pauldrons(s, sides=('right',), grow=2, height=4)
+    paint['pauldron'] = Spec(bands=['j', 'M', 'N', 'z'], front=grid('MiMMiM', 'NMMiMN', 'zNMMNz', '.zNNz.')[:4], top='M', bottom='N')
+    s['bones'][-1].rotation = deg(0, 0, 11)
+    paint['arm'] = Spec(bands=['F', 'O', 'F', 'F', 'O', 'F', 'F', 'R', 'K', 'R', 'F', 'F', 'O'], bottom='O')
+    arm_guards(s, paint, ['K', 'L', 'v', 'K'], 6.4)
+    paint['leg'] = Spec(bands=['F', 'F', 'O', 'F', 'F', 'O', 'F', 'F', 'O', 'F', 'F', 'F', 'O'], bottom='O')
+    return s, paint, face
+
+
+def beast_portrait(s, paint, race):
+    """Rats and lizards share the head of the beastfolk; the markings of the coat are theirs."""
+    if race == 'ratman':
+        front = sym('OOFFFFFO', 'OFFFFFOO', 'FFFFFFFO', 'FFFOOOFF', 'FFOOOOOF', 'FOOkkkOF', 'FOOkkkOF', 'FFOOOOFf',
+                    'FFFFFFff', 'FfFFFfff', 'fffFffff', 'ffffffff', 'offfffff', 'oofffFff', 'ooooffff', w=16)
+    else:
+        front = sym('OFFOFFOF', 'FOFFOFFO', 'FFOFFOFF', 'OOOOOOFF', 'FOOkkkOF', 'FOkkkkOF', 'FOkkkkOF', 'FFOOOOFF',
+                    'OFFOFFOF', 'FOFFOFFF', 'ffOFFOFF', 'offfffff', 'ffffffff', 'offofffo', 'oooooooo', w=16)
+    head = paint['head']
+    head.front = front
+    d = len(head.side[0])
+    if race == 'lizardman':
+        head.side = [('FFO' * 6)[j % 3:][:d] for j in range(10)] + ['f' * d, 'o' * d] * 2 + ['o' * d]
+        head.top = [('OFF' * 6)[j % 3:][:16] for j in range(d)]
+        head.back = [('FOF' * 6)[j % 3:][:16] for j in range(15)]
+
+
+def horned(s, paint, n, kind):
+    """The horns of a demon, chosen where other peoples choose their ears; the pointed ears come with them."""
+    hw, hh, hd = s['head']
+    pointed_ears(s, paint, n, 3, 2, 14, 30)
+    p = 'e%d_' % n
+    paint[p + 'root'] = Spec(bands=['*', '~', '*'], top='*', bottom='*')
+    paint[p + 'mid'] = Spec(bands=['~', '^', '~', '*'], top='^', bottom='*')
+    paint[p + 'end'] = Spec(bands=['^', '^', '~'], top='^', bottom='~')
+    for side, sign in SIDES:
+        x = sign * (hw / 2 - 1.1)
+        if kind == 'bull':  # Out to the sides, then straight up.
+            add(s, Bone('horn_' + side, (x, -hh + 1.2, -.6), [Box(-.5 if sign > 0 else -3.5, -1, -1, 4, 2, 2, p + 'root')], deg(0, 0, -sign * 18), 'head'))
+            add(s, Bone('horn_mid_' + side, (sign * 3, .2, 0), [Box(-.75, -4, -.75, 2, 4, 2, p + 'mid', -.2)], deg(0, 0, sign * 14), 'horn_' + side))
+            add(s, Bone('horn_end_' + side, (sign * .1, -3.7, 0), [Box(-.4, -3, -.4, 1, 3, 1, p + 'end')], deg(0, 0, -sign * 24), 'horn_mid_' + side))
+        elif kind == 'swept':  # Back over the skull.
+            add(s, Bone('horn_' + side, (x, -hh + .6, -1.6), [Box(-1, -3, -1, 2, 3, 2, p + 'root')], deg(-38, 0, sign * 14), 'head'))
+            add(s, Bone('horn_mid_' + side, (0, -2.7, 0), [Box(-1, -4, -1, 2, 4, 2, p + 'mid', -.2)], deg(-37, 0, sign * 6), 'horn_' + side))
+            add(s, Bone('horn_end_' + side, (0, -3.6, 0), [Box(-.5, -3, -.5, 1, 3, 1, p + 'end')], deg(31, 0, 0), 'horn_mid_' + side))
+        elif kind == 'ram':  # Curled round the ears.
+            add(s, Bone('horn_' + side, (x, -hh + 1.4, .4), [Box(-.6 if sign > 0 else -2.4, -1.5, -1.5, 3, 3, 3, p + 'root')], deg(0, 0, sign * 9), 'head'))
+            add(s, Bone('horn_mid_' + side, (sign * 1.6, .2, 1.2), [Box(-1, -.8, -.5, 2, 4, 2, p + 'mid')], deg(12, 0, 0), 'horn_' + side))
+            add(s, Bone('horn_end_' + side, (0, 3.2, .4), [Box(-.5, -1, -3.2, 1, 1, 3, p + 'end')], deg(-14, sign * 12, 0), 'horn_mid_' + side))
+        else:  # One whole, one broken.
+            whole = sign > 0
+            add(s, Bone('horn_' + side, (x, -hh + .7, -2.2), [Box(-1, -3, -1, 2, 3, 2, p + 'root')], deg(16, 0, sign * 17), 'head'))
+            if whole:
+                add(s, Bone('horn_mid_' + side, (0, -2.8, 0), [Box(-.75, -4, -.75, 2, 4, 2, p + 'mid', -.25)], deg(-20, 0, -sign * 11), 'horn_' + side))
+                add(s, Bone('horn_end_' + side, (.2, -3.6, .2), [Box(-.5, -3, -.5, 1, 3, 1, p + 'end')], deg(-16, 0, -sign * 7), 'horn_mid_' + side))
+
+
+def demon(sex):
+    """Tall and horned, on hooves, with embers glowing through the cracks of the hide."""
+    female = sex == 'female'
+    s = humanoid((8, 8, 8), (9, 12, 5) if not female else (8, 12, 4), (4 if not female else 3, 13, 4), (4, 12, 4), reach=.5, stance=2.35)
+    paint = {}
+    face = Face(8, 8, eye=4, brow=3, mouth=6)
+    paint['head'] = head_spec(bare_face(8, 8, 5), 8, 8, 8)
+    grooming(s, paint, face, KIN['demon'], female)
+    nose_library(s, paint, face, [None, (1, 1, 1, 0), (2, 1, 1, 0), (2, 2, 1, -6)])
+    ear_choices(s, [lambda n, k=k: horned(s, paint, n, k) for k in ('bull', 'swept', 'ram', 'broken')])
+    bw, bh, bd = s['body']
+    add(s, Bone('tail', (0, 10, bd / 2 - .5), [Box(-1, -1, 0, 2, 2, 7, 'tail')], deg(-42, -14, 0), 'body'))
+    add(s, Bone('brush', (0, 0, 6.6), [Box(-.5, -.5, 0, 1, 1, 6, 'tail_tip'), Box(-2, -.5, 5.6, 4, 1, 3, 'spade'), Box(-1, -.5, 8.6, 2, 1, 2, 'spade_end')],
+                deg(56, -10, 0), 'tail'))
+    paint['tail'] = Spec(top=['sS', 'ss', 'Ss', 'ss', 'sS', 'ss', 'Ss'], bands=['s', 'S'], bottom='S')
+    paint['tail_tip'] = Spec(bands=['S'], top='s', bottom='X')
+    paint['spade'] = Spec(top=['.~~.', '*~~*', '****'], bottom=['.**.', '*~~*', '****'], bands=['*'])
+    paint['spade_end'] = Spec(top=['~~', '**'], bottom=['**', '**'], bands=['*'])
+    chest = ['SssssSsss', 'sSss+ssSs', 'ssS+p+Sss', 'sSSs+sSSs', 'ssss+ssss', 'sSs+p+sSs', 'ssSs+sSss', 'SssS+Ssss', 'KvLLgLLvK', 'KKKKUKKKK', 'DDdDDDdDD', 'dDDdDdDDd']
+    if female:
+        chest = ['sSssssSs', 'NMs++sMN', 'zMMppMMz', 'cNMMMMNc', 'xCNzzNCx', 'cCcppcCc', 'CcC++CcC', 'cCcppcCc', 'KvLggLvK', 'KKKUUKKK', 'DDdDDdDD', 'dDDddDDd']
+    spine = ['sSsskssSs', 'ssSkpkSss', 'sssSkSsss', 'sSskpksSs', 'ssssksSss', 'Sssk+ksss', 'ssSsksSss', 'ssssksSss']
+    paint['body'] = Spec(bands=['s'] * 8 + ['K', 'K', 'D', 'd'], front=chest,
+                         back=[(row if not female else row[:4] + row[5:]) for row in spine] + ['K' * bw, 'K' * bw, 'D' * bw, 'd' * bw], top='s')
+    belt(s, 8)
+    paint['belt'] = belt_spec(bw, bd, buckle='g')
+    skirt(s, 10, 9 if female else 7, 'warskirt', flare=1)
+    w = bw + 2
+    rows = 9 if female else 7
+    mid = 'T' * (w - 8)
+    plate = ['zNMz' + mid + 'zMNz', 'NMiN' + mid + 'NiMN', 'cNNc' + mid + 'cNNc'] + ['CcCx' + 'D' * (w - 8) + 'xCcC'] * (rows - 5) + \
+            ['cC.x' + 'd' * (w - 8) + 'x.Cc', 'x..T' + 'T' * (w - 8) + 'T..x']
+    paint['warskirt'] = Spec(front=plate, back=['c' * w] + ['CcCCcCCcCCc'[:w]] * (rows - 2) + ['x.CxC.xC.xC'[:w]], bands=['M', 'N', 'c'] + ['C'] * (rows - 4) + ['x'],
+                             top='C', bottom='.')
+    pauldrons(s, grow=2, height=4)
+    for pad, (_, sign) in zip(s['bones'][-2:], SIDES):
+        pad.rotation = deg(0, 0, -sign * 17)
+    aw = s['arm'][0]
+    paint['pauldron'] = Spec(bands=['i', 'M', 'N', 'z'], front=[('iMMMMi')[:aw + 2], ('MNpNMN')[:aw + 2], ('NzNNzN')[:aw + 2], ('z.zz.z')[:aw + 2]], top='M', bottom='z')
+    for side, sign in SIDES:
+        x = arm_centre(s, side) + sign * 1.6
+        add(s, Bone('spike_' + side, (x, -3.6, 0), [Box(-.5, -3, -.5, 1, 3, 1, 'thorn')], deg(0, 0, sign * 24), side + '_arm'))
+    paint['thorn'] = Spec(bands=['^', '~', '*'], top='^')
+    paint['arm'] = Spec(bands=['s', 'S', 's', 's', 'S', 's', 's', 'S', 's', 's', 'S', 'X', 'k'],
+                        front=[('sS+s' if j in (2, 5) else 's+ps' if j in (3, 4) else 'ssSs')[:aw] for j in range(11)] + ['XSXS'[:aw], 'nknk'[:aw]], bottom='k')
+    arm_guards(s, paint, ['N', 'M', 'p', 'N', 'z'], 6.2)
+    paint['leg'] = Spec(bands=['D', 'd', 'D', 'd', 'D', 'K', 'O', 'F', 'O', 'F', '*', '*'], bottom='k')
+    return s, paint, face
+
+
+def demon_features(s, paint, female):
+    """Embers in the cracks of the brow and the cheeks, and two fangs over the lip."""
+    paint['head'].front = overlay(paint['head'].front, sym(' X      ', '  X     ', '        ', '        ', '        ', '        ', '        ',
+                                                           '        ', '        ', '        ', ' X      ', '  X     ', '        ', '        ', '        ', '        ', w=16))
+    paint['fang'] = Spec(bands=['t', 't', 'B'], top='t', bottom='B')
+    for side, sign in SIDES:
+        add(s, Bone('fang_' + side, (sign * 1.55, -1.7, -4.05), [Box(-.5, -.1, -.4, 1, 2, 1, 'fang', -.18)], deg(6, 0, -sign * 5), 'head'))
+
+
 BUILDERS = {
     'human': human,
     'elf': lambda sex: elf(sex),
@@ -3411,16 +3750,21 @@ BUILDERS = {
     'giant': giant,
     'troll': troll,
     'gnome': gnome,
+    'undead': undead,
+    'ratman': ratman,
+    'lizardman': lizardman,
+    'demon': demon,
 }
 # A people that shares the hair, clothes and proportions of another.
-KIN = {'troll': 'giant'}
+KIN = {'troll': 'giant', 'undead': 'human', 'ratman': 'beastfolk', 'lizardman': 'beastfolk', 'demon': 'human'}
 
 # =====================================================================================================================
 # Palettes: two looks per race and sex. Keys not given fall back to DEFAULTS; colours are hex.
 
 DEFAULTS = dict(wool='#973e35', sclera='#ecebe2', pupil='#141418', ink='#1b1512', tooth='#efe9d6', bone='#e7dfc4', gold='#e0b04a',
                 metal='#9ba1a8', gem='#4fc3d9', rope='#b49a68', nail='#d9c8b0', paint='#7a2a22', apron='#e6dcc0',
-                glow='#ff5a4a', mouth='#7a4038', fur='#8a6a4a', fur_light='#d9c3a0', cloak='#3a5a34')
+                glow='#ff5a4a', mouth='#7a4038', fur='#8a6a4a', fur_light='#d9c3a0', cloak='#3a5a34',
+                flesh='#c48c84', horn='#6b5a4c')
 
 
 def palette(**colours):
@@ -3498,6 +3842,30 @@ PALETTES = {
         'female': [palette(skin='#7d8f7c', hair='#4a3a2a', eye='#e8b030', sclera='#d8cf9a', cloth='#4a4436', cloth2='#3a3428', trim='#8a7a52', leather='#54402c',
                            fur='#5c4c3a', fur_light='#8f8068', metal='#7d817a', cloak='#5c7a3c', mouth='#2c2a24')],
     },
+    'undead': {
+        'male': [palette(skin='#8f9a86', hair='#4a4a44', eye='#58e0c8', sclera='#17150f', pupil='#0c0f0e', cloth='#3a3e44', cloth2='#2e2a30', trim='#7d7a68',
+                         leather='#3a2e26', metal='#7a6a58', gold='#9a8a4a', bone='#cfc7a8', tooth='#ddd5b8', gem='#58e0c8', rope='#6e6450', fur='#4a4640', nail='#4a4238')],
+        'female': [palette(skin='#a3a694', hair='#d8d4c4', eye='#58e0c8', sclera='#17150f', pupil='#0c0f0e', cloth='#3a3e44', cloth2='#2e2a30', trim='#7d7a68',
+                           leather='#3a2e26', metal='#7a6a58', gold='#9a8a4a', bone='#cfc7a8', tooth='#ddd5b8', gem='#58e0c8', rope='#6e6450', fur='#4a4640', nail='#4a4238')],
+    },
+    'ratman': {
+        'male': [palette(skin='#6a5646', fur='#6a5646', fur_light='#a89880', hair='#3a2e26', eye='#e83a2a', cloth='#54503a', cloth2='#3f4a36', trim='#8f9a3a', leather='#4a3826',
+                         metal='#7f7a68', gold='#a08a3a', gem='#9adf3a', rope='#8a7850', cloak='#3a4a2e', flesh='#c98a82', ink='#161210', nail='#d8c8a8')],
+        'female': [palette(skin='#8a8078', fur='#8a8078', fur_light='#c4bcb0', hair='#5a4a40', eye='#e8b030', cloth='#54503a', cloth2='#3f4a36', trim='#8f9a3a', leather='#4a3826',
+                           metal='#7f7a68', gold='#a08a3a', gem='#9adf3a', rope='#8a7850', cloak='#3a4a2e', flesh='#d0958c', ink='#161210', nail='#d8c8a8')],
+    },
+    'lizardman': {
+        'male': [palette(skin='#4f7a4a', fur='#4f7a4a', fur_light='#c8c890', hair='#2a3a2a', eye='#f0b020', cloth='#2a6a6a', cloth2='#5a4a32', trim='#d8b85a', leather='#5a4428',
+                         metal='#5f8a86', gold='#d8b04a', gem='#3fd0c0', rope='#b8a060', cloak='#2a5a5a', horn='#4a4034', ink='#121810', nail='#e0d8b8')],
+        'female': [palette(skin='#3f7a78', fur='#3f7a78', fur_light='#c8c890', hair='#2a3a2a', eye='#f0b020', cloth='#2a6a6a', cloth2='#5a4a32', trim='#d8b85a', leather='#5a4428',
+                           metal='#5f8a86', gold='#d8b04a', gem='#3fd0c0', rope='#b8a060', cloak='#2a5a5a', horn='#4a4034', ink='#121810', nail='#e0d8b8')],
+    },
+    'demon': {
+        'male': [palette(skin='#9a2f28', hair='#1a1214', eye='#ffb020', sclera='#1e0c0a', cloth='#2e2226', cloth2='#241c20', trim='#c86a24', leather='#33221e', metal='#4a444c',
+                         gold='#d08a30', gem='#ff7a20', fur='#2a1c1c', fur_light='#4a3030', cloak='#3a1418', horn='#4a3c38', paint='#ff8a28', nail='#1e1614')],
+        'female': [palette(skin='#b04a5a', hair='#efe4d8', eye='#ffb020', sclera='#1e0c0a', cloth='#2e2226', cloth2='#241c20', trim='#c86a24', leather='#33221e', metal='#4a444c',
+                           gold='#d08a30', gem='#ff7a20', fur='#2a1c1c', fur_light='#4a3030', cloak='#3a1418', horn='#4a3c38', paint='#ff8a28', nail='#1e1614')],
+    },
 }
 
 # =====================================================================================================================
@@ -3562,6 +3930,14 @@ DEFAULT_LOOKS = {
               'female': dict(colours=(1, 1, 1, 4, 0, 0), style='pigtails', brows='normal', mouth='smile', marks='blush')},
     'troll': {'male': dict(colours=(0, 0, 0, 6, 4, 0), style='mohawk', eyes='glow', brows='angry'),
               'female': dict(colours=(1, 1, 0, 6, 4, 0), style='dreads', eyes='glow', brows='angry')},
+    'undead': {'male': dict(colours=(0, 0, 0, 12, 5, 8), style='crown', eyes='glow', brows='none', mouth='normal'),
+               'female': dict(colours=(1, 1, 0, 12, 5, 8), style='long', eyes='glow', brows='none', mouth='normal')},
+    'ratman': {'male': dict(colours=(0, 0, 0, 11, 7, 0), style='bald', eyes='glow'),
+               'female': dict(colours=(1, 1, 1, 6, 7, 0), style='warrior_knot', eyes='glow', accessory='earrings')},
+    'lizardman': {'male': dict(colours=(0, 0, 0, 3, 3, 7), style='bald', eyes='slit'),
+                  'female': dict(colours=(2, 1, 1, 9, 3, 5), style='bald', eyes='slit', accessory='necklace')},
+    'demon': {'male': dict(colours=(0, 0, 0, 18, 11, 7), style='short', beard='goatee', eyes='glow', brows='angry', mouth='fangs'),
+              'female': dict(colours=(1, 1, 0, 18, 11, 7), style='long', eyes='glow', brows='angry', mouth='lips')},
 }
 
 
@@ -3571,8 +3947,9 @@ def portrait_presets(race, sex):
         return dict(eyes=eyes, brows=brows, nose=str(nose), mouth=mouth, marks=marks)
 
     defaults = DEFAULT_LOOKS[race][sex]
+    beast = KIN.get(race, race) == 'beastfolk'
     first = preset(defaults.get('eyes', 'normal'), defaults.get('brows', 'none' if race == 'orc' else 'normal'),
-                   0, defaults.get('mouth', 'none' if race in ('orc', 'beastfolk') else 'normal'),
+                   0, defaults.get('mouth', 'none' if beast or race == 'orc' else 'normal'),
                    defaults.get('marks', 'none'))
     if race == 'orc':
         variants = (preset('clear', 'none', 1, 'none', 'freckles'),
@@ -3580,10 +3957,10 @@ def portrait_presets(race, sex):
                     preset('laughing', 'none', 0, 'none', 'blush'),
                     preset('glow', 'none', 1, 'none', 'forehead'),
                     preset('dark', 'none', 2, 'none', 'scar_eye'))
-    elif race == 'beastfolk':
+    elif beast:
         variants = (preset('round', 'normal', 1, 'none', 'freckles'),
                     preset('fierce', 'angry', 2, 'none', 'war_paint'),
-                    preset('laughing', 'none', 4, 'none', 'blush'),
+                    preset('laughing', 'none', 4 if race == 'beastfolk' else 1, 'none', 'blush'),
                     preset('glow', 'dark', 3, 'none', 'forehead'),
                     preset('slit', 'thick', 0, 'none', 'scar_eye'))
     elif race == 'goblin':
@@ -3595,7 +3972,8 @@ def portrait_presets(race, sex):
     else:
         calm, brave, happy, mystic, scar = {
             'human': (3, 4, 1, 0, 5), 'elf': (1, 3, 0, 1, 2), 'dark_elf': (0, 2, 1, 0, 3),
-            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3), 'troll': (1, 2, 0, 1, 2), 'gnome': (4, 3, 1, 2, 0)
+            'dwarf': (4, 1, 0, 3, 2), 'giant': (1, 2, 0, 1, 3), 'troll': (1, 2, 0, 1, 2), 'gnome': (4, 3, 1, 2, 0),
+            'undead': (1, 2, 0, 1, 2), 'demon': (1, 3, 0, 2, 1)
         }[race]
         female = sex == 'female'
         variants = (preset('clear', 'soft', calm, 'gentle', 'sun_kissed' if female else 'freckles'),
@@ -3634,7 +4012,7 @@ def default_look(model, race, sex):
 
 def custom_keys(race):
     keys = {k: v for k, v in CHANNELS.items() if k != 'fur_light'}
-    if race == 'beastfolk':  # Their fur is their skin.
+    if KIN.get(race, race) == 'beastfolk':  # Their fur is their skin.
         keys.update(fur=CHANNELS['skin'], fur_light=CHANNELS['fur_light'])
     return keys
 
@@ -3876,7 +4254,11 @@ def java(models, looks):
     w('')
     w('    /** Starting points in the face tab. Only the individual choices are saved. */')
     w('    public record FacePreset(String name, int eyes, int brows, int nose, int mouth, int marks) {}')
-    w('    public static final Map<String, List<FacePreset>> FACE_PRESETS = Map.ofEntries(')
+    w('    public static final Map<String, List<FacePreset>> FACE_PRESETS = FacePresets.MAP;')
+    w('')
+    # A class of its own: Java limits how much one class can set up.
+    w('    private static final class FacePresets {')
+    w('        static final Map<String, List<FacePreset>> MAP = Map.ofEntries(')
     entries = []
     for model in models:
         items = ['new FacePreset("%s", %d, %d, %d, %d, %d)' %
@@ -3885,6 +4267,7 @@ def java(models, looks):
             entries.append('            Map.entry("%s", List.of(\n                    %s))' %
                            (model.key, ',\n                    '.join(items)))
     w(',\n'.join(entries) + ');')
+    w('    }')
     w('')
     w('    /** The clothes a figure may be asked to wear: the everyday ones first, then one per class. Not every model has')
     w('     * them all: {@link #NAMES} lists its own. */')
@@ -3923,10 +4306,15 @@ def java(models, looks):
         m.key, ', '.join(str(v) for v in face_rect(m) + tuple(m.face.count(k) for k in FACE_KINDS))) for m in models) + ');')
     w('')
     w('    /** The names of every choice, groups then face kinds, for their labels. */')
-    w('    public static final Map<String, String[][]> NAMES = Map.ofEntries(')
+    w('    public static final Map<String, String[][]> NAMES = Names.MAP;')
+    w('')
+    # A class of its own: Java limits how much one class can set up.
+    w('    private static final class Names {')
+    w('        static final Map<String, String[][]> MAP = Map.ofEntries(')
     w(',\n'.join('            Map.entry("%s", new String[][]{%s})' % (
         m.key, ', '.join(jstrings(m.names[c]) for c in CATEGORIES) + ', ' + ', '.join(jstrings(m.face.names(k)) for k in FACE_KINDS))
         for m in models) + ');')
+    w('    }')
     w('')
     w('    /** Each model\'s first look: colours (skin, hair, eyes, cloth, cloth2, marks; 0xRRGGBB), then the choices of')
     w('     * every group and face kind. */')
@@ -3940,9 +4328,14 @@ def java(models, looks):
     w('')
     w('    /** The bones of every choice, as their path from the root; the name starts with the group\'s letter and the')
     w('     * choice number (s3_..., o5_...). */')
-    w('    public static final Map<String, String[]> OPTIONAL_PARTS = Map.ofEntries(')
+    w('    public static final Map<String, String[]> OPTIONAL_PARTS = OptionalParts.MAP;')
+    w('')
+    # A class of its own: Java limits how much one class can set up.
+    w('    private static final class OptionalParts {')
+    w('        static final Map<String, String[]> MAP = Map.ofEntries(')
     w(',\n'.join('            Map.entry("%s", new String[]{%s})' % (
         m.key, ', '.join('"%s"' % bone_path(m, n) for c in CATEGORIES for names in m.groups[c] for n in names)) for m in models) + ');')
+    w('    }')
     w('')
     w('    public static LayerDefinition create(String key) {')
     w('        return switch (key) {')
@@ -4132,7 +4525,8 @@ def build(race, sex):
     finish_portrait(s, paint, race, sex, face)
     s['elf_circlet'] = race in ('elf', 'dark_elf')
     s['face_eye'] = face.eye
-    material = {'beastfolk': 'paw', 'goblin': 'bare', 'dwarf': 'plate', 'giant': 'fur', 'troll': 'bare'}.get(race, 'hide')
+    material = {'beastfolk': 'paw', 'goblin': 'bare', 'dwarf': 'plate', 'giant': 'fur', 'troll': 'bare',
+                'undead': 'bare', 'ratman': 'paw', 'lizardman': 'paw', 'demon': 'hoof'}.get(race, 'hide')
     toe(s, paint, material, 'toe')
     tag_existing(s, 'outfit', EVERYDAY)
     if sex == 'female':
