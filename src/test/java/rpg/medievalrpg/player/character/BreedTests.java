@@ -327,6 +327,63 @@ public final class BreedTests {
         });
     }
 
+    @GameTest(template = PLATFORM, batch = "breeds", timeoutTicks = 200)
+    public static void everySpeciesUsesItsKey(GameTestHelper helper) {
+        var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-key"));
+        TestPlayers.moveTo(helper, player, 2, 2, 4);
+        player.setYRot(-90);
+        player.setXRot(0);
+        become(player, "human", Breed.WOLF);
+        check(!BreedPowers.use(player), "a human howled");
+        for (var breed : Breed.values()) {
+            if (breed == Breed.FROG || breed == Breed.RABBIT) continue;
+            become(player, "beastfolk", breed);
+            TestPlayers.moveTo(helper, player, 2, 2, 4);
+            player.setYRot(-90);
+            player.removeAllEffects();
+            BreedPowers.forget(player);
+            player.setOnGround(true);
+            var zombie = zombie(helper, breed == Breed.TIGER ? 6 : 4, 4);
+            zombie.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_SHOVEL));
+            zombie.setTarget(player);
+            look(player, zombie);
+            check(BreedPowers.use(player), breed + " does nothing with its key");
+            check(!BreedPowers.use(player), breed + " does not rest");
+            boolean hurt = switch (breed) {
+                case FOX -> player.hasEffect(MobEffects.INVISIBILITY) && zombie.getTarget() == null;
+                case WOLF -> player.hasEffect(MobEffects.DAMAGE_BOOST) && player.hasEffect(MobEffects.MOVEMENT_SPEED);
+                case CAT -> player.hasEffect(MobEffects.REGENERATION);
+                case LION -> zombie.hasEffect(MobEffects.WEAKNESS);
+                case PANTHER -> zombie.getHealth() < zombie.getMaxHealth() && player.getX() > helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 2, 4)).x;
+                case BEAR -> zombie.getHealth() < zombie.getMaxHealth() && zombie.getDeltaMovement().y > 0.3;
+                case RACCOON -> zombie.getMainHandItem().isEmpty() && player.getInventory().countItem(Items.GOLDEN_SHOVEL) == 1;
+                case TIGER, BOAR -> {
+                    check(player.getDeltaMovement().x > 0.5, breed + " did not move: " + player.getDeltaMovement());
+                    // As if it had arrived.
+                    zombie.moveTo(player.getX() + 0.8, player.getY(), player.getZ());
+                    player.setOnGround(false);
+                    BreedPowers.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+                    yield zombie.getHealth() < zombie.getMaxHealth();
+                }
+                default -> true;
+            };
+            check(hurt, breed + " used its key for nothing");
+            zombie.discard();
+        }
+        // Calm people are nobody to steal from or to leap at.
+        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 2, 4)), MobSpawnType.COMMAND);
+        TestPlayers.moveTo(helper, player, 2, 2, 4);
+        look(player, villager);
+        for (var breed : new Breed[]{Breed.TIGER, Breed.RACCOON}) {
+            become(player, "beastfolk", breed);
+            BreedPowers.forget(player);
+            check(!BreedPowers.use(player), breed + " went for a villager");
+        }
+        villager.discard();
+        TestPlayers.leave(player);
+        helper.succeed();
+    }
+
     private static void leaping(ServerPlayer player) {
         RabbitLeap.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
     }
