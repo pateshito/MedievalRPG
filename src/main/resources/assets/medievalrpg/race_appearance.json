@@ -29,7 +29,8 @@
         "sorcerer": ["#72c5b1", "#274d6f"],
         "paladin": ["#e0e7cc", "#38846a"],
         "cleric": ["#f1e4c1", "#589373"],
-        "druid": ["#93be54", "#296548"]
+        "druid": ["#93be54", "#296548"],
+        "moon_dancer": ["#cfc6f0", "#6f74b8"]
       }
     },
     "dark_elf": {
@@ -46,7 +47,9 @@
         "sorcerer": ["#b73967", "#30214a"],
         "paladin": ["#8c7aab", "#4c3058"],
         "cleric": ["#c3bad8", "#6d3158"],
-        "druid": ["#9364a5", "#294757"]
+        "druid": ["#9364a5", "#294757"],
+        "necromancer": ["#2b2738", "#7c9c94"],
+        "moon_dancer": ["#6a5aa8", "#2e2a52"]
       }
     },
     "dwarf": {
@@ -63,7 +66,8 @@
         "sorcerer": ["#ca542d", "#542832"],
         "paladin": ["#f2c068", "#89331e"],
         "cleric": ["#f0d998", "#995331"],
-        "druid": ["#608447", "#80552d"]
+        "druid": ["#608447", "#80552d"],
+        "rune_guardian": ["#2f4152", "#5a3a2a"]
       }
     },
     "goblin": {
@@ -80,7 +84,8 @@
         "sorcerer": ["#c86a24", "#543140"],
         "paladin": ["#dba536", "#6e4132"],
         "cleric": ["#e5cf85", "#99702e"],
-        "druid": ["#89ad35", "#594226"]
+        "druid": ["#89ad35", "#594226"],
+        "plague_alchemist": ["#7a5a2c", "#4c5a24"]
       }
     },
     "orc": {
@@ -97,7 +102,8 @@
         "sorcerer": ["#d8482f", "#431f2d"],
         "paladin": ["#b48a51", "#83291e"],
         "cleric": ["#d8bf88", "#9a3927"],
-        "druid": ["#9db44e", "#50432a"]
+        "druid": ["#9db44e", "#50432a"],
+        "totem_shaman": ["#1f8f80", "#7a3a26"]
       }
     },
     "beastfolk": {
@@ -114,7 +120,8 @@
         "sorcerer": ["#df774b", "#304969"],
         "paladin": ["#e5c884", "#287a74"],
         "cleric": ["#ead6a8", "#2b7168"],
-        "druid": ["#68a24c", "#65502b"]
+        "druid": ["#68a24c", "#65502b"],
+        "beast_master": ["#7a4a2a", "#4e3a26"]
       }
     },
     "giant": {
@@ -131,7 +138,8 @@
         "sorcerer": ["#89c8e2", "#333b61"],
         "paladin": ["#cfdbe7", "#396581"],
         "cleric": ["#e1ddd1", "#446881"],
-        "druid": ["#80b3a4", "#45544b"]
+        "druid": ["#80b3a4", "#45544b"],
+        "colossus": ["#6e665c", "#5a4a3c"]
       }
     },
     "troll": {
@@ -148,7 +156,8 @@
         "sorcerer": ["#6a7a2e", "#2e2a26"],
         "paladin": ["#7a6a4a", "#5a2a22"],
         "cleric": ["#8a7e62", "#4e5e3a"],
-        "druid": ["#5c7a3c", "#4a3c2a"]
+        "druid": ["#5c7a3c", "#4a3c2a"],
+        "colossus": ["#5c5a4a", "#4a3f2e"]
       }
     },
     "undead": {
@@ -165,7 +174,8 @@
         "sorcerer": ["#46305a", "#2e2a34"],
         "paladin": ["#5a5a5e", "#8a7a48"],
         "cleric": ["#8a8672", "#3f4a4a"],
-        "druid": ["#4f5a3a", "#4a3a2e"]
+        "druid": ["#4f5a3a", "#4a3a2e"],
+        "necromancer": ["#343d3a", "#7f9c86"]
       }
     },
     "ratman": {
@@ -182,7 +192,8 @@
         "sorcerer": ["#4a3a5a", "#7a8a2a"],
         "paladin": ["#7a6a3a", "#4a3a2a"],
         "cleric": ["#9a9070", "#5a4a30"],
-        "druid": ["#5a6a3a", "#5a4028"]
+        "druid": ["#5a6a3a", "#5a4028"],
+        "plague_alchemist": ["#5e5a2a", "#3e4a22"]
       }
     },
     "lizardman": {
@@ -199,7 +210,8 @@
         "sorcerer": ["#2a4a7a", "#38a090"],
         "paladin": ["#c09a3a", "#2a6a6a"],
         "cleric": ["#c8c090", "#2f7a70"],
-        "druid": ["#5a8a3a", "#6a4a2a"]
+        "druid": ["#5a8a3a", "#6a4a2a"],
+        "beast_master": ["#a86a3a", "#6a4426"]
       }
     },
     "demon": {
@@ -216,7 +228,8 @@
         "sorcerer": ["#3a1a4a", "#ff7a20"],
         "paladin": ["#4a3e44", "#c8782a"],
         "cleric": ["#8a7058", "#6a1e22"],
-        "druid": ["#4a3a26", "#7a2e1e"]
+        "druid": ["#4a3a26", "#7a2e1e"],
+        "necromancer": ["#33242a", "#7a8a72"]
       }
     }
   },
@@ -232,6 +245,14 @@
     "paladin": ["#f0f0e8", "#d8a038"],
     "cleric": ["#e9e3cc", "#7a2f26"],
     "druid": ["#3f7a45", "#6a5a3a"],
-    "engineer": ["#a8452a", "#4a5a50"]
+    "engineer": ["#a8452a", "#4a5a50"],
+    "necromancer": ["#33383c", "#6d8a7a"],
+    "plague_alchemist": ["#6a6030", "#4a5226"],
+    "beast_master": ["#8a5a34", "#5c3f28"],
+    "colossus": ["#6e665c", "#5a4636"],
+    "rune_guardian": ["#2f4152", "#5a3a2a"],
+    "moon_dancer": ["#c4b8ec", "#5a5a9a"],
+    "totem_shaman": ["#1f8f80", "#7a3a26"],
+    "monster_hunter": ["#701c3a", "#3a302c"]
   }
 }

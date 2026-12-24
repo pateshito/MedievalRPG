@@ -16,10 +16,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/medievalrpg')
 SIZE = 256
 HEIGHT = 160
+STRETCH = .6  # How far the picture of a box of the special classes may be from its size.
 METAL, TRIM, CLOTH, LEATHER, GEM, BONE = range(6)  # The colours of a palette. The cloth is the one the player dyed.
 
 LOOKS = {}
 current = None
+# The classes that only some races can take. Anybody can wear their looks.
+SPECIALS = ('necromancer', 'plague_alchemist', 'beast_master', 'colossus', 'rune_guardian', 'moon_dancer', 'totem_shaman', 'monster_hunter')
 
 
 def look(job, slot, keeps=False, closed=False):
@@ -156,6 +159,85 @@ pair('head', -4.2, -8.6, -6.2, 3.6, 3, 1.6, 'trim')
 pair('head', -3.6, -8.1, -6.6, 2.4, 2, .8, 'gem')
 pair('head', -5.7, -5.6, -1.7, 1.6, 3.8, 3.8, 'plate')
 pair('head', -6.2, -4.8, -.9, .8, 2.2, 2.2, 'trim')
+
+look('necromancer', 'head')
+shell('head', -9, -5.8, .8, 'cloth')
+box('head', -4.8, -5.8, 0, 9.6, 6.6, 4.9, 'cloth')
+box('head', -3, -10.2, -6, 6, 4, 2, 'horn')
+pair('head', -2.4, -8.8, -6.3, 1.6, 1.4, .8, 'gem')
+box('head', -1.6, -6.4, -5.8, 3.2, 1.2, 1.2, 'horn')
+pair('head', -.6, -5, -.6, 1.2, 5, 1.2, 'horn', at=(-3.6, -8.6, -2.4), turn=(10, 0, -16))
+pair('head', -.6, -6, -.6, 1.2, 6, 1.2, 'horn', at=(-3.8, -8.4, 1.4), turn=(-8, 0, -24))
+box('head', -.6, -6, -.6, 1.2, 6, 1.2, 'horn', at=(0, -8.6, 4.2), turn=(-18, 0, 0))
+
+look('plague_alchemist', 'head', closed=True)
+shell('head', -8.9, -5.9, .85, 'leather')
+box('head', -4.9, -5.9, -.6, 9.8, 6, 5.5, 'leather')
+box('head', -2.4, -4.5, -7.4, 4.8, 4.4, 3.4, 'plate', face=True)
+box('head', -1.6, 0, -4, 3.2, 3.2, 4, 'plate', at=(0, -4.2, -7), turn=(12, 0, 0), face=True)
+box('head', -1, .3, -3.4, 2, 2, 3.6, 'trim', at=(0, -3.4, -10.6), turn=(24, 0, 0), face=True)
+pair('head', -4.1, -8.4, -6, 3.6, 3.2, 1.6, 'trim')
+pair('head', -3.5, -7.8, -6.5, 2.4, 2, .8, 'gem')
+pair('head', -5.3, -4, -3.4, 1, 3, 3, 'trim')
+
+look('beast_master', 'head')
+shell('head', -9.2, -6.2, .9, 'fur')
+box('head', -4.9, -6.2, 1.4, 9.8, 7, 3.7, 'fur')
+box('head', -2.6, -9.6, -8.4, 5.2, 3, 4, 'fur')
+box('head', -1.2, -9.9, -9, 2.4, 1.2, 1, 'leather')
+pair('head', -2.4, -6.8, -8.3, 1, 2, 1, 'horn')
+pair('head', -4.7, -6.4, -5.6, 1, 2.2, 1, 'horn')
+pair('head', -3.2, -9.9, -5.6, 1.4, 1.2, 1, 'gem')
+pair('head', -1.2, -4, -.6, 2.4, 4, 1.2, 'fur', at=(-3.4, -8.8, -.6), turn=(-8, 0, -16))
+
+look('colossus', 'head')
+shell('head', -9.2, -5, 1.1, 'plate')
+box('head', -4.6, -11, -3.6, 9.2, 2, 7.6, 'plate')
+box('head', -5.6, -6.9, -6.2, 11.2, 2.2, 2, 'plate')
+pair('head', -5.7, -5, -4.6, 2, 5.6, 5, 'plate')
+box('head', -5.1, -5, 3.4, 10.2, 5.2, 1.8, 'plate')
+box('head', -2.1, -13, -1.6, 4, 2.4, 4, 'plate', at=(.8, 0, .6), turn=(0, 12, 0))
+pair('head', -5.3, -9.4, -1.4, 10.6, .9, 2, 'leather')
+
+look('rune_guardian', 'head')
+shell('head', -9.4, -4.9, 1, 'plate')
+shell('head', -5.9, -4.8, 1.25, 'trim')
+box('head', -1.1, -10.6, -5.8, 2.2, 5.2, 11.2, 'trim')
+box('head', -2, -8.8, -6.3, 4, 1.4, .8, 'gem')
+box('head', -.6, -9.8, -6.4, 1.2, 4, .8, 'gem')
+pair('head', -5.4, -4.9, -5, 2.2, 5.6, 3, 'plate')
+pair('head', -5.7, -3.6, -4.2, .8, 2.4, 1.2, 'gem')
+box('head', -5, -4.9, 3.8, 10, 5.4, 1.3, 'plate')
+
+look('moon_dancer', 'head')
+box('head', -4.8, -7.3, -4.8, 9.6, 1, 9.6, 'trim')
+box('head', -2.4, -9, -6, 4.8, 1.6, 1, 'trim')
+pair('head', -.8, -3.4, -.5, 1.6, 3.8, 1, 'trim', at=(-2.3, -8, -5.5), turn=(0, 0, -38))
+pair('head', -.5, -3.2, -.5, 1, 3.4, 1, 'trim', at=(-4.4, -10.6, -5.5), turn=(0, 0, 12))
+box('head', -.8, -7.7, -6.4, 1.6, 1.6, .8, 'gem')
+pair('head', -5.2, -7, -.8, .8, 4.6, 1.6, 'cloth')
+box('head', -2.6, 0, 0, 5.2, 9, .8, 'cloth', at=(0, -6.6, 4.8), turn=(12, 0, 0))
+
+look('totem_shaman', 'head')
+box('head', -4.9, -7.2, -4.9, 9.8, 1.4, 9.8, 'leather')
+box('head', -4, -12.4, -6.4, 8, 6.4, 2, 'plate')
+pair('head', -3.1, -10.6, -6.8, 2.2, 1.4, .8, 'gem')
+box('head', -.8, -10.4, -7.4, 1.6, 2.6, 1.4, 'trim')
+box('head', -2.6, -7.6, -6.8, 5.2, 1, .8, 'horn')
+box('head', -.9, -7, -.4, 1.8, 7, .8, 'feather', at=(0, -11.8, -5), turn=(-8, 0, 0))
+pair('head', -.9, -6.4, -.4, 1.8, 6.4, .8, 'feather', at=(-1.8, -11.6, -5), turn=(-8, 0, -20))
+pair('head', -.9, -5.4, -.4, 1.8, 5.6, .8, 'feather', at=(-3.4, -11, -5), turn=(-8, 0, -42))
+pair('head', -5.2, -5.8, -1, .8, 4.8, 2, 'trim')
+
+look('monster_hunter', 'head')
+box('head', -7, -7.7, -7, 14, 1, 14, 'leather')
+shell('head', -11.4, -7.6, .3, 'leather')
+shell('head', -8.9, -7.6, .6, 'trim')
+box('head', -1.1, -9.4, -5.1, 2.2, 2, .8, 'gem')
+box('head', -.5, -3.4, -5, 1, 3.6, 10, 'leather', at=(6.6, -7, 0), turn=(0, 0, 18))
+box('head', -.5, -6, -1.4, 1, 6, 3, 'feather', at=(5, -8.6, 1.6), turn=(-42, 0, 8))
+pair('head', -.5, -2.6, -.5, 1, 3, 1, 'horn', at=(-3, -7.6, -5.6), turn=(26, 0, -10))
+box('head', -4.9, -2.6, -5, 9.8, 3, 5, 'cloth', face=True)
 
 # Chests: the torso and the arms ------------------------------------------------------------------------------------------
 
@@ -311,6 +393,153 @@ box('fore', -3.1, 5.8, -3, 5.9, 4, 6, 'plate', side='left')
 box('fore', -3.4, 6.6, -1.2, .8, 2.4, 2.4, 'trim', side='left')
 ring('fore', 6.4, 9.4, .55, 'leather', side='right')
 
+look('necromancer', 'chest')
+box('body', -4.8, -1, -3, 9.6, 2, 6, 'cloth')
+box('body', -2, .8, -4, 4, 3.4, 1.6, 'horn')
+pair('body', -1.6, 2, -4.4, 1.2, 1.2, .8, 'gem')
+pair('body', -4.4, 5, -3, 3.6, 1.1, 1, 'horn')
+pair('body', -4.2, 7, -3, 3.4, 1.1, 1, 'horn')
+box('body', -.6, 4.2, -3.2, 1.2, 5, 1, 'horn')
+for y in (.6, 3, 5.4, 7.8):
+    box('body', -1, y, 2, 2, 1.6, 1.4, 'horn')
+box('body', -5, -5, -.4, 10, 5.4, .9, 'cloth', at=(0, 0, 2.8), turn=(-34, 0, 0))
+shell('body', 9.2, 10.6, .7, 'leather')
+box('arm', -3.4, -1.7, -2.8, 5.2, 1.8, 5.6, 'plate')
+for z, lean in ((-1.7, -36), (0, -52), (1.7, -36)):
+    box('arm', -.5, -4.4, -.5, 1, 4.6, 1, 'horn', at=(-2.6, -1.2, z), turn=(z * -7, 0, lean))
+box('arm', -3, .1, -2.6, 4.8, 2.4, 5.2, 'cloth')
+box('fore', -3.4, 7.4, -3.3, 6.6, 1.6, 6.8, 'cloth')
+ring('fore', 5.8, 7.6, .5, 'plate')
+
+look('plague_alchemist', 'chest')
+shell('body', .4, 7, .55, 'leather')
+box('body', -3.4, .8, -3.2, 6.8, 6.4, .9, 'plate')
+box('body', -.8, -5.8, -.4, 1.6, 11.6, .8, 'leather', at=(0, 4.6, -3.3), turn=(0, 0, 42))
+for x, y in ((-2.6, 5.2), (-.6, 3.4), (1.4, 1.6)):
+    box('body', x, y, -4.4, 1.2, 2, 1.2, 'gem')
+shell('body', 9.2, 10.9, .9, 'leather')
+pair('body', -3.9, 9, -4.4, 2, 2.4, 2, 'gem')
+pair('body', -3.4, 8.2, -3.9, 1, 1, 1, 'leather')
+box('body', -2.6, 1, 2.6, 5.2, 6, 3, 'gem')
+box('body', -2.8, 6.6, 2.5, 5.6, 1.6, 3.3, 'leather')
+box('body', -1, -.8, 3.2, 2, 2, 2, 'trim')
+box('arm', -3.2, -1.2, -2.8, 5, 2.8, 5.6, 'leather')
+box('arm', -3.4, 1.5, -3, 5, .9, 6, 'trim')
+ring('fore', 5.4, 9.8, .7, 'leather')
+box('fore', -3, 5.2, -2.9, 5.6, 1, 5.8, 'trim')
+
+look('beast_master', 'chest')
+box('body', -5.2, -1.5, -3.4, 10.4, 3, 6.8, 'fur')
+box('body', -4.6, 1.4, 2.3, 9.2, 9, 1, 'fur')
+box('body', -.8, -5.8, -.4, 1.6, 11.6, .8, 'leather', at=(0, 5, -2.7), turn=(0, 0, 40))
+box('body', -.8, -5.8, -.4, 1.6, 11.6, .8, 'leather', at=(0, 5, -2.7), turn=(0, 0, -40))
+box('body', -1.4, 3.6, -3.8, 2.8, 2.8, .9, 'plate')
+for x, y in ((-2.8, 1.6), (-1.5, 2.2), (.5, 2.2), (1.8, 1.6)):
+    box('body', x, y, -3.7, 1, 2, .8, 'horn')
+shell('body', 9.4, 10.9, .8, 'leather')
+box('arm', -3.6, -2, -3, 5.4, 3, 6, 'fur')
+box('arm', -2, -2.6, -3.2, 4, 3, 4.2, 'horn', at=(-1.6, -2, 0), turn=(8, 0, -8), side='left')
+box('arm', -1.2, -1.4, -5.8, 2.6, 2, 3, 'horn', at=(-1.6, -2, 0), turn=(8, 0, -8), side='left')
+box('arm', -3.2, .8, -2.7, 4.9, 2, 5.4, 'plate', side='right')
+ring('fore', 5.6, 8.8, .6, 'leather')
+for z in (-1.7, -.5, .7):
+    box('fore', -3.2, 7.6, z, 1, 4, 1, 'horn')
+
+look('colossus', 'chest')
+shell('body', -.4, 6.4, 1.1, 'plate')
+box('body', -4.4, .6, -4.2, 5, 5, 1.4, 'plate')
+box('body', .8, 1.6, -4, 3.6, 4, 1.2, 'plate')
+shell('body', 8, 11.4, 1.3, 'leather')
+box('body', -2, 7.6, -4.6, 4, 4, 1.6, 'plate')
+box('body', -.9, 8.7, -5, 1.8, 1.8, .7, 'trim')
+box('body', -3.4, .8, 3, 6.8, 5, 1.6, 'plate')
+box('arm', -4.8, -2.8, -3.6, 7, 4, 7.2, 'plate', side='left')
+box('arm', -4, -5, -2.4, 5, 2.4, 5, 'plate', side='left')
+box('arm', -1, -3, -1, 2, 3.4, 2, 'plate', at=(-3, -4.4, .8), turn=(-8, 0, -24), side='left')
+box('arm', -4, -2.2, -3.2, 6, 3, 6.4, 'plate', side='right')
+box('arm', -3.2, 1.2, -2.8, 5.2, .9, 5.6, 'leather')
+ring('fore', 5.6, 9.8, 1, 'plate')
+box('fore', -3.2, 7.2, -3.2, 6.35, .9, 6.4, 'leather')
+
+look('rune_guardian', 'chest')
+shell('body', -.4, 7.4, 1, 'plate')
+box('body', -3, .4, -4, 6, 6.4, 1.2, 'plate')
+box('body', -.6, 1.2, -4.4, 1.2, 4.8, .8, 'gem')
+pair('body', -2.2, 1.2, -4.4, 1.2, 2.2, .8, 'gem')
+box('body', -2.2, 3.2, -4.35, 4.4, 1, .8, 'gem')
+box('body', -4.8, -1.8, -3.4, 9.6, 1.8, 6.8, 'trim')
+shell('body', 8.8, 11, 1.15, 'trim')
+box('body', -1.4, 8.4, -4, 2.8, 2.8, 1, 'plate')
+box('body', -3.8, -.8, 3, 7.6, 10.2, 1.8, 'plate')
+box('body', -.6, .8, 4.4, 1.2, 7, .8, 'gem')
+pair('body', -2.6, 1.6, 4.4, 1.2, 2.2, .8, 'gem')
+box('arm', -4.6, -2.6, -3.6, 6.8, 5, 7.2, 'plate')
+box('arm', -4.8, 2, -3.8, 6.8, 1, 7.6, 'trim')
+box('arm', -5, -1.2, -1.6, .8, 2.2, 1.2, 'gem')
+box('arm', -5, -1.2, .4, .8, 2.2, 1.2, 'gem')
+ring('fore', 5.8, 9.8, .8, 'plate')
+box('fore', -3.1, 9, -3, 5.7, 1, 6, 'trim')
+box('fore', -3.4, 6.6, -.6, .8, 2.2, 1.2, 'gem')
+
+look('moon_dancer', 'chest')
+box('body', -1.1, -6, -.5, 2.2, 12, 1, 'plate', at=(.4, 3.4, -2.6), turn=(0, 0, 46))
+box('body', -1.1, -6, -.5, 2.2, 12, 1, 'plate', at=(.4, 3.4, 2.6), turn=(0, 0, -46))
+shell('body', 9.4, 10.6, .65, 'trim')
+box('body', -1.8, 4.6, -3.7, 3.6, 1.4, .9, 'trim')
+pair('body', -.6, -2.6, -.45, 1.2, 3, .9, 'trim', at=(-1.6, 5.2, -3.3), turn=(0, 0, -28))
+box('body', -.7, 3, -3.8, 1.4, 1.4, .8, 'gem')
+box('arm', -3.2, -1.6, -2.8, 5, 1.9, 5.6, 'plate', side='left')
+box('arm', -3.4, .2, -2.9, 5, .9, 5.8, 'trim', side='left')
+box('arm', -.5, -5, -.9, 1, 5.4, 1.8, 'trim', at=(-2.8, -1, -1.7), turn=(26, 0, -30), side='left')
+box('arm', -.5, -5, -.9, 1, 5.4, 1.8, 'trim', at=(-2.8, -1, 1.7), turn=(-26, 0, -30), side='left')
+ring('arm', 2.4, 3.6, .4, 'trim', side='right')
+ring('fore', 6, 9.6, .4, 'cloth', side='right')
+box('fore', -2.8, 6, -2.8, 5.6, .9, 5.6, 'trim', side='right')
+box('fore', -3.6, 5.6, -3.5, 7, 3, 7, 'cloth', side='left')
+box('fore', -3.8, 8.4, -3.7, 7.4, .9, 7.4, 'trim', side='left')
+
+look('totem_shaman', 'chest')
+box('body', -4.7, -.6, -3, 9.4, 1.4, 6, 'trim')
+box('body', -4.3, 1, -3.3, 8.6, 1, 1, 'gem')
+box('body', -3.6, 2.4, -3.4, 7.2, 1, 1, 'horn')
+box('body', -2.6, 3.8, -3.5, 5.2, 1, 1, 'gem')
+box('body', -1.6, 4.8, -3.9, 3.2, 3.4, 1.2, 'plate')
+shell('body', 9.2, 10.8, .8, 'leather')
+box('body', -2, -7, 2.8, 4, 14, 3, 'plate')
+pair('body', -1.5, -5.6, 5.4, 1, 1.4, .8, 'gem')
+box('body', -.8, -4.4, 5.6, 1.6, 1.6, 1.6, 'trim')
+pair('body', -1.4, 1, 5.4, 1, 1.4, .8, 'gem')
+box('body', -1.4, 3.4, 5.4, 2.8, 1, .8, 'horn')
+pair('body', -7.6, -1.6, -.5, 7.6, 3.6, 1, 'wing', at=(-1.6, -5, 4), turn=(0, 0, 16))
+box('arm', -3.8, -2.2, -3.2, 5.8, 3.8, 6.4, 'plate', side='left')
+box('arm', -4.2, -1.2, -1.8, .8, 1.4, 1.2, 'gem', side='left')
+box('arm', -4.2, -1.2, .6, .8, 1.4, 1.2, 'gem', side='left')
+box('arm', -3.2, -1.4, -2.8, 5, 1.8, 5.6, 'leather', side='right')
+for z, lean in ((-1.8, -40), (0, -58), (1.8, -40)):
+    box('arm', -.4, -5, -.9, .8, 5.6, 1.8, 'feather', at=(-2.6, -1, z), turn=(z * -8, 0, lean), side='right')
+ring('fore', 5.8, 7, .55, 'gem')
+ring('fore', 7, 8.2, .55, 'horn')
+ring('fore', 8.2, 9.4, .55, 'trim')
+
+look('monster_hunter', 'chest')
+shell('body', .2, 7.4, .6, 'leather')
+pair('body', -4.4, .1, -3.4, 2.4, 7.4, 1, 'leather')
+for y in (1.6, 3.6, 5.6):
+    box('body', -2, y, -3.1, 4, .9, .8, 'trim')
+box('body', -.8, -5.8, -.4, 1.6, 11.6, .8, 'leather', at=(0, 4.6, -3.6), turn=(0, 0, 42))
+for x, y in ((-2.6, 5.2), (-.6, 3.4), (1.4, 1.6)):
+    box('body', x, y, -4.6, 1.2, 2, 1.2, 'gem')
+box('body', -4.7, -3, 1.6, 9.4, 3.6, 1.1, 'leather')
+pair('body', -4.8, -2.2, -2.2, 1, 2.8, 4, 'leather')
+shell('body', 9.2, 10.9, .9, 'leather')
+box('body', -1.2, 9, -3.6, 2.4, 2.2, .8, 'trim')
+box('arm', -3.6, -2, -3, 5.4, 3, 6, 'scale', side='right')
+for z, lean in ((-1.7, -36), (0, -52), (1.7, -36)):
+    box('arm', -.5, -4, -.5, 1, 4.2, 1, 'horn', at=(-2.8, -1.4, z), turn=(z * -7, 0, lean), side='right')
+box('arm', -3, -1, -2.7, 4.8, 2.2, 5.4, 'leather', side='left')
+box('fore', -3.4, 6.6, -3.3, 6.6, 3, 6.8, 'leather')
+box('fore', -3.6, 7.4, -1, .8, 1.4, 2, 'trim')
+
 # Legs ------------------------------------------------------------------------------------------------------------------
 
 look('warrior', 'legs')
@@ -397,6 +626,81 @@ box('leg', -3.7, .4, -1.8, 1.6, .9, 3.6, 'trim', side='left')
 box('shin', -2, 4.8, -3.1, 3.8, 2.2, 1.5, 'plate')
 box('shin', -.9, 5.3, -3.6, 1.6, 1.2, .8, 'trim')
 
+look('necromancer', 'legs')
+shell('body', 10.8, 12.1, 1.25, 'cloth')
+pair('body', -4.2, 11.8, -3.9, 2.6, 9, .8, 'cloth')
+pair('body', -.5, 0, -.4, 1, 4, .8, 'horn', at=(-1, 11.6, -3.9), turn=(-4, 0, 6))
+box('body', -1.5, 10.6, -4.4, 3, 2.6, 1.4, 'horn')
+box('leg', -3.75, .4, -2.2, .9, 5.6, 4.4, 'cloth')
+box('shin', -1.8, 5, -3.8, 3.4, 2, 1, 'horn')
+
+look('plague_alchemist', 'legs')
+box('body', -3.4, 11, -3.3, 6.8, 7.6, .9, 'leather')
+box('body', -2.4, 12.4, -3.9, 2.6, 2.6, .8, 'plate')
+box('body', .8, 14.8, -3.9, 2, 2, .8, 'trim')
+box('leg', -4.2, .8, -1.2, 2, 2.4, 2, 'gem', side='left')
+box('leg', -3.9, 0, -.7, 1, 1, 1, 'leather', side='left')
+box('leg', -3.4, .6, -1.8, 1.4, 3.4, 3.6, 'leather', side='right')
+box('shin', -1.9, 5, -2.9, 3.6, 2, 1.3, 'plate')
+
+look('beast_master', 'legs')
+shell('body', 10.8, 12.4, 1, 'fur')
+box('body', -2, 11.8, -3.6, 4, 6.4, .8, 'leather')
+box('body', -2.2, 17.6, -3.85, 4.4, 1.2, 1.1, 'fur')
+box('leg', -3.2, .2, -2.8, 4.9, 4, 5.6, 'fur')
+box('leg', -3.8, .4, -.8, 1, 3, 1, 'horn', side='right')
+box('leg', -3.8, .4, .6, 1, 3, 1, 'horn', side='right')
+box('shin', -1.6, 5, -3.1, 3, 2, 1.3, 'plate')
+
+look('colossus', 'legs')
+shell('body', 11, 13, 1.2, 'plate')
+box('leg', -4, -.2, -2.8, 1.8, 5.6, 5.6, 'plate')
+box('leg', -4.3, 2, -2.9, 1.8, .9, 5.8, 'leather')
+box('leg', -2.8, .4, -3.2, 4.4, 4, 1.4, 'plate')
+box('body', -2, 12, -4.4, 4, 5.6, 1, 'leather')
+box('shin', -2.6, 4.8, -3.6, 4.4, 2.6, 2, 'plate')
+
+look('rune_guardian', 'legs')
+shell('body', 11, 12.8, 1.1, 'trim')
+box('body', -2.6, 11.4, -4.2, 5.2, 7.6, 1.1, 'plate')
+box('body', -2.8, 18.4, -4.3, 5.6, 1, 1.3, 'trim')
+box('body', -.6, 12.6, -4.6, 1.2, 4.8, .8, 'gem')
+pair('body', -1.8, 14, -4.6, 1.2, 1.2, .8, 'gem')
+box('leg', -3.5, 0, -2.8, 1.4, 5, 5.6, 'plate')
+box('leg', -3.7, 4.2, -2.9, 1.4, 1, 5.8, 'trim')
+box('shin', -2.2, 4.8, -3.3, 4, 2.4, 1.7, 'plate')
+
+look('moon_dancer', 'legs')
+shell('body', 10.8, 11.8, 1.05, 'trim')
+box('body', .4, 11.4, -3.7, 3.8, 9.4, .8, 'cloth')
+box('body', .3, 20, -3.8, 4, .9, 1, 'trim')
+box('body', -3.4, 11.4, -3.6, 2, 6, .8, 'cloth')
+box('body', -3.5, 16.8, -3.7, 2.2, .9, 1, 'trim')
+pair('body', -1.2, 0, -.4, 2.4, 6.6, .8, 'cloth', at=(-2, 11.2, 3.2), turn=(14, 0, 8))
+box('leg', -3.6, .2, -2.4, .9, 6, 4.8, 'cloth', side='left')
+ring('leg', 2.6, 3.6, .4, 'trim', side='right')
+box('shin', -1.6, 5.2, -2.8, 3, 1.4, 1, 'trim')
+
+look('totem_shaman', 'legs')
+shell('body', 10.8, 12, 1.1, 'trim')
+for i, x in enumerate((-4.4, -2.6, -.9, .8, 2.6)):
+    box('body', x, 11.6, -3.9 - i % 2 * .08, 1.8, 6.4 if i % 2 else 7, .8, 'feather')
+box('leg', -3.6, .2, -2.6, .8, 5.6, 1.8, 'feather')
+box('leg', -3.6, .2, -.8, .8, 6.4, 1.8, 'feather')
+box('leg', -3.6, .2, 1, .8, 5.6, 1.8, 'feather')
+box('shin', -1.8, 4.8, -3.1, 3.4, 2.6, 1.3, 'plate')
+box('shin', -1, 5.4, -3.5, 1.8, 1, .8, 'gem')
+
+look('monster_hunter', 'legs')
+shell('body', 10.8, 12.2, 1, 'leather')
+pair('body', -4.6, 11.6, -3.5, 2.8, 8.4, .8, 'leather')
+pair('body', -4.7, 19.2, -3.6, 3, .9, 1, 'trim')
+box('leg', -3.5, .2, -2.6, .9, 6, 5.2, 'leather')
+box('leg', -4.2, 1.6, -1.4, 1, 2.8, 2.8, 'trim', side='left')
+box('leg', -4.5, 2.2, -.7, .8, 1.4, 1.4, 'plate', side='left')
+box('leg', -3.8, .8, -1.6, 1.2, 3, 3, 'plate', side='right')
+box('shin', -1.9, 5, -2.9, 3.6, 2, 1.3, 'leather')
+
 # Feet ------------------------------------------------------------------------------------------------------------------
 
 look('warrior', 'feet')
@@ -458,6 +762,55 @@ ring('shin', 7.2, 11.2, .65, 'leather')
 box('shin', -2.8, 7.6, -2.8, 4.75, .9, 5.6, 'trim')
 box('shin', -2.8, 9.6, -2.8, 4.75, .9, 5.6, 'trim')
 sabaton('plate', 'trim', 9.2)
+
+look('necromancer', 'feet')
+ring('shin', 7, 11.2, .57, 'cloth')
+box('shin', -2.7, 7.4, -2.7, 4.6, .9, 5.4, 'horn')
+sabaton('cloth', 'horn', 10)
+
+look('plague_alchemist', 'feet')
+ring('shin', 7.2, 11.2, .6, 'leather')
+box('shin', -2.8, 6.8, -2.8, 4.75, 1.4, 5.6, 'leather')
+box('shin', -2.8, 9.4, -2.8, 4.75, .9, 5.6, 'trim')
+sabaton('leather', 'trim', 9.8)
+
+look('beast_master', 'feet')
+ring('shin', 7.4, 11.2, .7, 'fur')
+box('shin', -2.8, 8.4, -2.8, 4.75, .9, 5.6, 'leather')
+sabaton('fur', 'leather', 10)
+for x in (-2.2, -.9, .4):
+    box('foot', x, 10.8, -5.4, 1, 1.2, 1.6, 'horn')
+
+look('colossus', 'feet')
+ring('shin', 6.8, 11.2, .9, 'plate')
+box('shin', -3.1, 8.4, -3.1, 5, .9, 6.2, 'leather')
+sabaton('plate', 'plate', 9)
+
+look('rune_guardian', 'feet')
+ring('shin', 6.9, 11.2, .8, 'plate')
+box('shin', -3, 6.5, -3, 4.95, 1, 6, 'trim')
+box('shin', -.8, 7.8, -3.3, 1.2, 2.2, .8, 'gem')
+sabaton('plate', 'trim', 9.2)
+
+look('moon_dancer', 'feet')
+ring('shin', 8, 11.2, .35, 'cloth')
+box('shin', -2.5, 7.6, -2.5, 4.45, .8, 5, 'trim')
+box('shin', -.5, -3, -.5, 1, 3.4, 1, 'trim', at=(-2.6, 8.6, .6), turn=(-20, 0, -24))
+sabaton('cloth', 'trim', 10.2)
+
+look('totem_shaman', 'feet')
+ring('shin', 7.6, 11.2, .55, 'leather')
+box('shin', -2.8, 6.8, -2.8, 4.75, .9, 5.6, 'gem')
+box('shin', -2.8, 7.8, -2.8, 4.75, .9, 5.6, 'horn')
+box('shin', -.4, -1, -.8, .8, 3.6, 1.6, 'feather', at=(-2.8, 7.6, 0), turn=(0, 0, 8))
+sabaton('leather', 'plate', 10)
+
+look('monster_hunter', 'feet')
+ring('shin', 6.8, 11.2, .6, 'leather')
+box('shin', -3, 6.4, -3, 4.95, 1.4, 6, 'leather')
+box('shin', -1, 8, -3.1, 1.8, 1, .8, 'trim')
+box('shin', -1, 8.9, -3.15, 1.8, 1, .8, 'trim')
+sabaton('leather', 'trim')
 
 # Kinds of armour --------------------------------------------------------------------------------------------------------
 # What each one adds to the head and the chest of every class.
@@ -834,10 +1187,12 @@ def faces(u, v, w, h, d):
             ('left', u + d + w, v + d, d, h), ('back', u + 2 * d + w, v + d, w, h)]
 
 
-def pack(pieces):
-    """Gives every size and role a place. Equal boxes share it."""
+def pack(pieces, late=()):
+    """Gives every size and role a place. Equal boxes share it. The {late} ones, of the special classes, take the picture
+    of another of much the same size, or go into the holes that the others leave: adding a class moves nothing."""
     places, sky = {}, [0] * SIZE
-    for each in sorted({p['key'] for p in pieces}, key=lambda k: (-(k[2] + k[3]), -(k[1] + k[3]), k)):
+    order = lambda k: (-(k[2] + k[3]), -(k[1] + k[3]), k)
+    for each in sorted({p['key'] for p in pieces}, key=order):
         role, w, h, d = each
         wide, high = 2 * (w + d), h + d
         x = min(range(SIZE - wide + 1), key=lambda i: max(sky[i:i + wide]))
@@ -845,16 +1200,37 @@ def pack(pieces):
         assert y + high <= HEIGHT, 'the texture is full'
         sky[x:x + wide] = [y + high] * wide
         places[each] = x, y
-    return places, max(sky)
+    rows = [0] * HEIGHT  # A bit for each used column.
+    for (role, w, h, d), (x, y) in places.items():
+        for row in range(y, y + h + d):
+            rows[row] |= ((1 << 2 * (w + d)) - 1) << x
+    for each in sorted({p['key'] for p in late} - set(places), key=order):
+        role, w, h, d = each
+        stretch = lambda k: sum(abs(math.log(a / b)) for a, b in zip(k[1:], each[1:]))
+        alike = min((k for k in places if k[0] == role), key=stretch, default=None)
+        if alike and stretch(alike) < STRETCH:
+            for p in late:
+                if p['key'] == each:
+                    p['key'], p['size'] = alike, list(alike[1:])
+            continue
+        mask, high = (1 << 2 * (w + d)) - 1, h + d
+        spots = ((x, y) for y in range(HEIGHT - high + 1) for x in range(SIZE - 2 * (w + d) + 1)
+                 if not any(row & mask << x for row in rows[y:y + high]))
+        places[each] = x, y = next(spots, (None, None))
+        assert x is not None, 'the texture is full'
+        for row in range(y, y + high):
+            rows[row] |= mask << x
+    return places, max(y + k[2] + k[3] for k, (x, y) in places.items())
 
 
 def main():
-    pieces = [p for job in LOOKS.values() for slot in job.values() for p in slot['boxes']]
+    pieces = [p for job, slots in LOOKS.items() if job not in SPECIALS for slot in slots.values() for p in slot['boxes']]
     pieces += [p for kind in ORNAMENTS.values() for slot in kind.values() for p in slot]
-    for p in pieces:
+    late = [p for job in SPECIALS for slot in LOOKS[job].values() for p in slot['boxes']]
+    for p in pieces + late:
         p['size'] = [max(1, round(v)) for v in p['box'][3:]]
         p['key'] = (p['role'], *p['size'])
-    places, used = pack(pieces)
+    places, used = pack(pieces, late)
 
     def written(p):
         out = {'bone': p['bone'], 'box': [round(v, 3) for v in p['box']], 'size': p['size'], 'uv': list(places[p['key']])}
@@ -873,7 +1249,7 @@ def main():
         'ornaments': {kind: {slot: [written(p) for p in boxes] for slot, boxes in slots.items()} for kind, slots in ORNAMENTS.items()},
         'palettes': PALETTES, 'kinds': KINDS,
     }
-    assert all(len(slots) == 4 for slots in LOOKS.values()) and len(LOOKS) == 11
+    assert all(len(slots) == 4 for slots in LOOKS.values()) and len(LOOKS) == 11 + len(SPECIALS)
     with open(os.path.join(ASSETS, 'armor_looks.json'), 'w') as f:
         json.dump(data, f, separators=(',', ':'))
         f.write('\n')
@@ -892,7 +1268,7 @@ def main():
                             tone *= .7
                         px[fu + x, fv + y] = (round(max(0, min(1, tone)) * 255), colour * 40, 0, 255)
         img.save(os.path.join(out, kind + '.png'))
-    print('%d boxes, %d places, %d of %d rows used' % (len(pieces), len(places), used, HEIGHT))
+    print('%d boxes, %d places, %d of %d rows used' % (len(pieces) + len(late), len(places), used, HEIGHT))
 
 
 if __name__ == '__main__':

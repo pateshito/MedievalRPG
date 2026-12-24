@@ -11,7 +11,9 @@ tails, and every optional piece of the look as a group of bones the game shows o
   accessory  earrings, headband, eye patch, circlet, necklace, scarf, horns...
   outfit     clothes: everyday clothes (villagers) and one outfit per class. Each outfit follows the same elbows
              and knees. The palms, fingers and thumbs are shared across all the outfits. The gnomes only have two,
-             everyday clothes and the engineer's, which nobody else wears.
+             everyday clothes and the engineer's, which nobody else wears. The special classes dress only the races
+             that can take them (SPECIALS); their pieces have a place of their own in the texture, after everything
+             else, so adding or changing one leaves every other pixel alone.
 
 The face is painted in the game from stamps: eyes, brows, mouth and marks (scars, freckles, paint) drawn over the
 bare face of the head. Every texel whose colour the player chooses (skin, hair, eyes, both cloths, the colour of
@@ -36,7 +38,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ART = os.path.join(ROOT, 'art', 'blockbench')
 TEXTURES = os.path.join(ROOT, 'src/main/resources/assets/medievalrpg/textures/entity/race')
 JAVA = os.path.join(ROOT, 'src/main/java/rpg/medievalrpg/client/model/RaceModelLayers.java')
-TW = 256  # texture width; the height grows from 256 to 512 when a model needs it
+TW = 256  # texture width; the height grows from 256 when a model needs it
 HAIR_INFLATE = 0.5
 LAYER_INFLATE = 0.25  # clothes over the body, arms and legs
 
@@ -47,10 +49,20 @@ PREFIX = dict(style='s', beard='b', nose='n', ears='e', accessory='a', outfit='o
 CLASSES = ('warrior', 'knight', 'archer', 'ranger', 'assassin', 'mage', 'sorcerer', 'paladin', 'cleric', 'druid')
 # The class of the gnomes. The game numbers it after the others; a model without it keeps its everyday clothes.
 ENGINEER = 'engineer'
+# The special classes and the races that can take them. The game numbers them after the engineer.
+SPECIALS = {
+    'necromancer': ('undead', 'demon', 'dark_elf'), 'plague_alchemist': ('ratman', 'goblin'), 'beast_master': ('beastfolk', 'lizardman'),
+    'colossus': ('giant', 'troll'), 'rune_guardian': ('dwarf',), 'moon_dancer': ('elf', 'dark_elf'), 'totem_shaman': ('orc',),
+    'monster_hunter': ('human',),
+}
+
+
+def specials(race):
+    return tuple(job for job, races in SPECIALS.items() if race in races)
 
 
 def outfit_names(race):
-    return ('commoner', ENGINEER) if race == 'gnome' else ('commoner',) + CLASSES
+    return ('commoner', ENGINEER) if race == 'gnome' else ('commoner',) + CLASSES + specials(race)
 
 # =====================================================================================================================
 # Geometry. Minecraft model space: pixels, y down, the model faces -z. The neck is at y = neck, the feet at y = 24.
@@ -330,6 +342,16 @@ TOKENS = {
     # Bare pink flesh, old bone in shadow, and horn.
     '&': ('flesh', 1.0, 'skin'), '%': ('flesh', 0.76, 'skin'), '#': ('bone', 0.70, 'flat'),
     '^': ('horn', 1.0, 'flat'), '~': ('horn', 0.68, 'flat'), '*': ('horn', 0.42, 'flat'),
+    # The special classes: ghost light, toxin, rune light, embers, moon silver, turquoise, carved wood, stone and pelt.
+    '(': ('ghost', 1.16, 'flat'), ')': ('ghost', 0.62, 'flat'),
+    '[': ('toxin', 1.0, 'flat'), ']': ('toxin', 0.56, 'flat'), '$': ('toxin', 1.38, 'flat'),
+    '=': ('rune', 1.0, 'flat'), '_': ('rune', 0.50, 'flat'),
+    '?': ('ember', 1.0, 'metal'), ',': ('ember', 0.60, 'metal'),
+    '<': ('silver', 1.0, 'metal'), '>': ('silver', 0.66, 'metal'),
+    '{': ('turquoise', 1.0, 'flat'), '}': ('turquoise', 0.60, 'flat'),
+    '|': ('wood', 1.24, 'leather'), '/': ('wood', 1.0, 'leather'), '0': ('wood', 0.62, 'leather'),
+    'ς': ('stone', 1.24, 'leather'), 'σ': ('stone', 1.0, 'leather'), 'Σ': ('stone', 0.64, 'leather'),
+    'ρ': ('pelt', 1.24, 'fur'), 'π': ('pelt', 1.0, 'fur'), 'Π': ('pelt', 0.64, 'fur'),
 }
 
 
@@ -461,7 +483,10 @@ def paint(model, palette, seed, custom):
     px = img.load()
     mx = mask.load()
     painted = set()
-    for bone in model.bones:
+    special = False
+    for bone in sorted(model.bones, key=is_special):
+        if is_special(bone) and not special:
+            special, rng = True, random.Random(seed + 1)
         for b, box in enumerate(bone.boxes):
             if (box.u, box.v) in painted:
                 continue
@@ -2052,11 +2077,817 @@ def engineer_outfit(s, paint):
     group(s, 'outfit', make)
 
 
+def special_outfits(s, paint, race):
+    """The clothes of the special classes this race can take (SPECIALS), one cut for each and the materials of its race."""
+    hw, hh, hd = s['head']
+    bw, bh, bd = s['body']
+    aw, ah, ad = s['arm']
+    lw, lh, ld = s['leg']
+    waist = round(bh * .72)
+    wrist = ah - (4 if ah >= 14 else 3)
+    female = bool(s.get('fitted'))
+    furred = race in ('beastfolk', 'ratman', 'lizardman')
+    front, rear = -bd / 2 - .34, bd / 2 + .34
+
+    def edge(i, w):
+        return min(i, w - 1 - i)
+
+    def mid(i, w):
+        return abs(i - (w - 1) / 2)
+
+    def flesh(i, j, w):
+        """The race's own skin, fur or scales, with a little relief."""
+        if race == 'lizardman':
+            return 'O' if j % 3 == 2 and (i + j // 3) % 2 else 'F'
+        if furred:
+            return 'O' if (i * 5 + j * 3) % 11 == 0 else 'F'
+        return 'S' if edge(i, w) == 0 or j % 5 == 4 else 's'
+
+    def chest(face, w, i, j):
+        """A bare torso: breastbone, ribs and belly in front, spine and shoulder blades behind."""
+        if furred:
+            pale = face == 'front' and mid(i, w) < w / 2 - 2
+            return ('o' if j % 3 == 2 else 'f') if pale else flesh(i, j, w)
+        if face == 'front':
+            if j == 4 and mid(i, w) > .6:
+                return 'X' if edge(i, w) else 'S'
+            if mid(i, w) < 1:
+                return 'S'
+            return ';' if j in (1, 2) and 1 <= edge(i, w) <= 3 else 'S' if j > 4 and j % 2 == 0 and edge(i, w) > 1 else 's'
+        if face == 'back':
+            return 'X' if mid(i, w) < 1 and j % 2 else 'S' if j in (3, 4) and edge(i, w) == 2 else 's'
+        return 'S' if j % 4 == 3 else 's'
+
+    def wear(p, job, torso, sleeve, trousers, shoe='hide', top='C', sole='V'):
+        """The fitted layer. Each function gives the token of a face ('front', 'back' or 'side'): (face, width, column, row)."""
+        def cloth(fn, dims, lid, bottom):
+            w, h, d = dims
+            return Spec(front=cells(w, h, lambda i, j: fn('front', w, i, j)), back=cells(w, h, lambda i, j: fn('back', w, i, j)),
+                        side=cells(d, h, lambda i, j: fn('side', d, i, j)), top=lid, bottom=bottom)
+        outfit_layers(s, paint, p, cloth(torso, s['body'], top, 'd'), cloth(sleeve, s['arm'], sleeve('side', ad, 1, 0), '.'),
+                      cloth(trousers, s['leg'], trousers('side', ld, 1, 0), sole), job)
+        toe(s, paint, shoe, 'outfit_toe_' + shoe, layer=True)
+
+    def piece(name, parent, pivot, turn, *boxes):
+        """A bone with its boxes: (x, y, z, w, h, d, part[, inflate])."""
+        add(s, Bone(name, pivot, [Box(*b) for b in boxes], deg(*turn), parent))
+
+    def fan(name, parent, blades, part):
+        """Single boxes on pivots of their own, each called {name}_n: (pivot, turn, box)."""
+        for n, (pivot, turn, size) in enumerate(blades):
+            piece('%s_%d' % (name, n), parent, pivot, turn, (*size, part))
+
+    def folds(p, panel, top, length, flare, inflate=None):
+        """The skirts of a robe or a coat: a band on the hips and two halves that follow the thighs and fold at the knees.
+        {panel}: (face, width, column, row), and the sides are 'right' and 'left', both with the front on the right."""
+        width, depth = bw + 2 * flare + bw % 2, bd + 2 * flare
+        grids = {face: cells(w, length, lambda i, j: panel(face, w, i, j)) for face, w in
+                 (('front', width), ('back', width), ('right', depth), ('left', depth))}
+        grids['left'] = [row[::-1] for row in grids['left']]
+        band = bh - top
+        grow = inflate if inflate is not None else .08 if flare else .52
+        paint[p + '_robe'] = Spec(**{face: rows[:band] for face, rows in grids.items()}, top=grids['back'][0][1], bottom='.')
+        piece('robe', 'body', (0, top, 0), (0, 0, 0), (-width / 2, 0, -depth / 2, width, band, depth, p + '_robe', grow))
+        half = width // 2
+        for side, sign in SIDES:
+            start = 0 if sign < 0 else half
+            name = p + '_fold_' + side
+            hem = grids['back'][band][1]
+            paint[name] = Spec(front=[row[start:start + half] for row in grids['front'][band:]],
+                               back=[row[half - start:width - start] for row in grids['back'][band:]],
+                               right=grids['right'][band:] if sign < 0 else '.', left=grids['left'][band:] if sign > 0 else '.',
+                               top='.' if hem == '.' else hem, bottom='.')
+            leg = next(b for b in s['bones'] if b.name == side + '_leg')
+            pants = next(b for b in reversed(s['bones']) if b.name == 'pants_' + side)
+            pants.boxes.append(Box(sign * half / 2 - leg.pivot[0] - half / 2, 0, -depth / 2 + sign * .025, half, length - band, depth,
+                                   name, .2 if flare else .42))
+
+    def shoulder_caps(p, part, grow, height, angle, sides=('right', 'left'), name='pauldron'):
+        """Pieces lying on the shoulders, raised towards the outside."""
+        pauldrons(s, part, sides=sides, grow=grow, height=height, name=name)
+        found = {}
+        for bone in s['bones'][-len(sides):]:
+            sign = -1 if bone.name.endswith('right') else 1
+            bone.rotation = deg(0, 0, -sign * angle)
+            bone.pivot = (bone.pivot[0] + sign * grow * .31, -1.4, 0)
+            found[sign] = bone
+        return found
+
+    # The pieces that several classes hang from their belts -------------------------------------------------------------
+
+    def flask(p, name, x, z, turn, big=False):
+        w = 3 if big else 2
+        paint[p + '_flask%d' % w] = Spec(front=grid('U[U', '$[[', '[$]') if big else grid('$[', '[]'), top='U',
+                                         bands=[']', '[', ']'] if big else ['[', ']'], bottom=']')
+        paint[p + '_cork'] = Spec(bands=['R'], top='R', bottom='K')
+        piece(name, 'body', (x, waist + .6, z), turn, (-w / 2, 0, -w / 2, w, w, w, p + '_flask%d' % w), (-.5, -1, -.5, 1, 1, 1, p + '_cork'))
+
+    def necromancer(p):
+        # Bone, and what each race binds it with: rust and verdigris, black horn over embers, or dark silver.
+        bone, old, bind = {'undead': ('B', '#', 'N'), 'demon': ('B', '#', '~'), 'dark_elf': ('B', '#', 'M')}[race]
+
+        def torn(i, j):
+            return zlib.crc32(b'%d.%d.%d' % (i, j, len(race))) % 9
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j in (waist, waist + 1):
+                return bind if j == waist and i % 3 == 1 else 'D' if j == waist else 'd'
+            if j > waist:
+                return 'c' if i % 3 == 1 else 'C'
+            if face == 'front' and j < waist:
+                # The ribs of somebody else, sewn over the robe.
+                if j < 4:
+                    return 'D' if m == w / 2 - 1.5 - (j + 1) // 2 else 'x'
+                if m < 1:
+                    return bone if j % 2 else old
+                if j % 2 == 0 and m < w / 2 - 1 - (j > waist - 3):
+                    return bone if m < w / 2 - 2 else old
+                return 'x' if m < w / 2 - 1 else 'C'
+            if face == 'back':
+                if m < 1:
+                    return bone if j % 2 else 'x'
+                if j == 2 and m < w / 2 - 1 or j == 3 and 1 < m < 3:
+                    return old
+            return 'x' if not torn(i, j) else 'c' if edge(i, w) == 0 or i % 3 == 0 else 'C'
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return '.'
+            if j >= wrist - 5:
+                return ')' if (i + j) % 5 == 0 else 'D' if (i + j * 2) % 4 else 'd'  # Shrouds wound round the forearms.
+            return 'x' if not torn(i, j) else 'c' if i == 0 or j == 3 else 'C'
+
+        def trousers(face, w, i, j):
+            return 'V' if j == lh - 1 else 'K' if j >= lh - 4 else 'd' if j % 3 == 2 else 'x'
+
+        def robe(face, w, i, j):
+            length = bh + lh - 2 - (waist + 2)
+            fall = length - 1 - torn(i, 3) // 3 - (2 if (i + w) % 4 == 1 else 0)
+            if j > fall:
+                return '.'
+            if j == fall:
+                return ')' if torn(i, 5) < 4 else 'x'
+            if face == 'front' and mid(i, w) < 1.6:
+                if mid(i, w) < 1 and j % 5 == 2:
+                    return '('
+                return 'D' if mid(i, w) < 1 else bind if j % 5 == 2 else 'd'
+            return 'x' if not torn(i, j) else 'c' if i % 3 == 0 else 'C'
+
+        wear(p, 'necromancer', torso, sleeve, trousers)
+        folds(p, robe, waist + 2, bh + lh - 2 - (waist + 2), 1)
+        # Wide torn cuffs.
+        arm_guards(s, paint, ['C', 'c', 'D', 'x'], wrist - 4, grow=2, part=p + '_cuff')
+        for face, w in (('front', aw + 2), ('back', aw + 2), ('side', ad + 2)):
+            setattr(paint[p + '_cuff'], face, cells(w, 4, lambda i, j: '.' if j == 3 and i % 2 else ')' if j == 2 and i % 3 == 1 else 'CcCx'[j]))
+        paint[p + '_cuff'].bottom = '.'
+        # A tall collar with its edge in rags.
+        w = bw + 2
+        paint[p + '_collar'] = Spec(front=cells(w, 6, lambda i, j: '.' if j < 2 and (i + j) % 3 == 0 else 'd' if j > 1 else 'D'),
+                                    back=cells(w, 6, lambda i, j: '.' if j < 2 and (w - 1 - i + j) % 3 == 0 else 'x' if i % 3 == 0 else 'C'),
+                                    bands=['.', 'D', 'C', 'c', 'C', 'c'], top='.', bottom='c')
+        piece('collar', 'body', (0, .4, bd / 2 + .5), (-40, 0, 0), (-w / 2, -6, -.4, w, 6, 1, p + '_collar'))
+        paint[p + '_wing'] = Spec(side=cells(4, 5, lambda i, j: '.' if j == 0 and i % 2 else 'D' if j == 0 else 'c' if i % 2 else 'C'), bands=['D', 'C', 'c', 'C', 'c'], top='.', bottom='c')
+        for side, sign in SIDES:
+            piece('collar_' + side, 'body', (sign * (bw / 2 - .3), .5, -1.2), (-8, 0, sign * 30), (-.5, -5, -1, 1, 5, 4, p + '_wing'))
+        # Shoulder blades with ribs that rise from them.
+        g = aw + 1
+        cap = cells(g, 2, lambda i, j: bone if j == 0 else 'k' if i % 2 else old)
+        paint[p + '_blade'] = Spec(front=cap, back=cap, side=cells(ad + 1, 2, lambda i, j: bone if j == 0 else 'k' if i % 2 else old), top=bone, bottom='k')
+        paint[p + '_rib'] = Spec(bands=[bone, bone, old, bind], top=bone, bottom=old)
+        for sign, cap in shoulder_caps(p, p + '_blade', 1, 2, 12).items():
+            side = 'right' if sign < 0 else 'left'
+            fan('spike_' + side, 'pauldron_' + side, [((sign * (aw / 2 - .2), -.6, z), (z * 9, 0, sign * lean), (-.5, -4, -.5, 1, 4, 1))
+                                                     for z, lean in ((-ad / 2 + .3, 38), (0, 52), (ad / 2 - .3, 38))], p + '_rib')
+        # The skull that closes the robe.
+        paint[p + '_skull'] = Spec(front=[bone * 4, 'k' + bone * 2 + 'k', '(' + old * 2 + '(', '.tt.'], bands=[bone, bone, old, '.'], top=bone, bottom='.')
+        piece('brooch', 'body', (0, .9 if not female else .3, front - (.5 if female else 0)), (-6, 0, 0), (-2, 0, -1.2, 4, 4, 2, p + '_skull'))
+        # A lantern for a soul, on a chain.
+        paint[p + '_lantern'] = Spec(front=[bind * 3, bind + '(' + bind, '(((', bind * 3], side=[bind * 3, bind + '(' + bind, '()(', bind * 3],
+                                     back=[bind * 3, bind + '(' + bind, '(((', bind * 3], top=old, bottom='z')
+        paint[p + '_chain'] = Spec(bands=[bind, 'z', bind], top='.', bottom='.')
+        piece('lantern_tasset', 'body', (bw / 2 + .7, waist + .5, front + .8), (-4, 0, -5), (-.5, 0, -.5, 1, 3, 1, p + '_chain'), (-1.5, 3, -1.5, 3, 4, 3, p + '_lantern'))
+        # A crown of finger bones.
+        rim = lambda n: [''.join('N' if i % 3 == 1 else 'z' if i % 3 else old for i in range(n))]
+        paint[p + '_band'] = Spec(bands=[old], front=overlay(rim(hw), ['(('], hw // 2 - 1), back=rim(hw), side=rim(hd), top='.', bottom='.')
+        piece('crown', 'head', (0, 0, 0), (0, 0, 0), (-hw / 2, -hh + 1, -hd / 2, hw, 1, hd, p + '_band', .7))
+        paint[p + '_finger'] = Spec(bands=[bone, old, bone, bone], top=bone, bottom=old)
+        fan('finger', 'head', [((x, -hh + .9, z), (lean, 0, x * 3), (-.5, -tall, -.5, 1, tall, 1)) for x, z, lean, tall in
+                               ((-3.4, -hd / 2 - .3, 8, 3), (3.4, -hd / 2 - .3, 8, 3), (-hw / 2 - .4, 0, 0, 4), (hw / 2 + .4, 0, 0, 4),
+                                (-2, hd / 2 + .4, -8, 4), (2, hd / 2 + .4, -8, 4))], p + '_finger')
+
+    def plague_alchemist(p):
+        rat = race == 'ratman'
+
+        def patch(i, j):
+            return zlib.crc32(b'%d %d %s' % (i // 3, j // 3, race.encode())) % 5
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j == waist:
+                return 'g' if face == 'front' and m < 1 else 'v' if i % 3 == 1 else 'L'
+            if j == waist + 1:
+                return 'V' if i % 2 else 'K'
+            if j > waist:
+                return 'd' if edge(i, w) == 0 or j == bh - 1 else 'D'
+            if face == 'front' and edge(i, w):
+                # The bib: patches, big stitches and what splashed on them.
+                if edge(i, w) == 1 or j == 1:
+                    return 'g' if j == 1 and edge(i, w) == 1 else 'R' if (i + j) % 2 else 'K'
+                if j == 0:
+                    return 'C'
+                if (i, j) in ((3, 4), (2, 5), (3, 5), (4, waist - 1)):
+                    return '[' if j != 5 or i != 2 else ']'
+                return 'K' if patch(i, j) == 2 else 'v' if patch(i, j) == 0 else 'L'
+            if face == 'back' and m > .9 and abs(m - abs(j - 3) * .8) < .7:
+                return 'K'
+            return 'R' if patch(i, j) == 1 and (i + j) % 3 == 0 else 'D' if patch(i, j) == 1 else 'c' if i % 4 == 0 or not j else 'C'
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return 'K' if j == wrist else 'L'  # Gloves.
+            if j >= wrist - 5:
+                return 'K'
+            return 'R' if patch(i, j) == 1 and j % 2 else 'D' if patch(i, j) == 1 else 'c' if i == 0 or j == 3 else 'C'
+
+        def trousers(face, w, i, j):
+            if j >= lh - 2:
+                return '.'
+            if j >= lh - 6:
+                return 'R' if j % 2 else 'K'
+            return 'L' if 3 <= j <= 4 and 0 < i < w - 1 else 'd' if i == 0 or j == 0 else 'D'
+
+        wear(p, 'plague_alchemist', torso, sleeve, trousers, 'paw' if rat else 'bare', sole='.')
+        # The skirt of the apron, burnt by acids.
+        w, h = bw - 1, min(7, lh - 3)
+        paint[p + '_drop'] = Spec(front=cells(w, h, lambda i, j: '.' if j == h - 1 and i % 3 == 1 else 'R' if edge(i, w) == 0 and j % 2 or j == 3 and i % 2 else
+                                              'K' if edge(i, w) == 0 or j == h - 1 else '[' if (i, j) in ((1, 4), (2, 4), (w - 2, 1)) else ']' if (i, j) in ((2, 5), (w - 3, 1)) else
+                                              'D' if patch(i + 1, j + 2) == 1 else 'v' if j == 0 else 'L'), bands=['K'], bottom='.')
+        piece('tabard_front', 'body', (0, waist + 1.7, front), (-7, 0, 0), (-w / 2, 0, -.75, w, h, 1, p + '_drop'))
+        # Gauntlets up to the elbow.
+        arm_guards(s, paint, ['v', 'L', 'K', 'L', 'K'], wrist - 4.4, grow=1, part=p + '_glove')
+        paint[p + '_glove'].front = cells(aw + 1, 5, lambda i, j: 'g' if j == 1 and i == 1 else '[' if (i, j) in ((2, 3), (1, 4)) else 'vLKLK'[j])
+        # Flasks on the belt.
+        flask(p, 'flask_pouch_0', -bw / 2 + .9, front - 1, (-4, 0, 8))
+        flask(p, 'flask_pouch_1', bw / 2 - .7, front - 1, (-4, 0, -6))
+        flask(p, 'flask_pouch_2', bw / 2 + 1.3, .2, (0, 0, -9), True)
+        # A demijohn in its wicker, with a hose that goes over the shoulder.
+        paint[p + '_jar'] = Spec(front=['K' * 5] * 6, back=grid('UgggU', ']$]]]', '[$[[[', '[[[$[', 'RKRKR', 'KRKRK'),
+                                 side=grid('UgU', ']]]', '[$[', '[[[', 'KRK', 'RKR'), top='U', bottom='K')
+        paint[p + '_neck'] = Spec(bands=['R', 'U'], top='R', bottom='U')
+        paint[p + '_hose'] = Spec(bands=['K', 'V'] * 4, top='K', bottom='K')
+        piece('jar_pouch', 'body', (0, 1, rear), (4, 0, 0), (-2.5, 0, 0, 5, 6, 3, p + '_jar'), (-1, -2, .5, 2, 2, 2, p + '_neck'))
+        piece('hose_pouch', 'body', (bw / 2 - 1.4, -.9, 0), (0, 0, 0), (-.5, -.3, -bd / 2 - .6, 1, 1, bd + 3, p + '_hose'), (-.5, .6, -bd / 2 - .8, 1, 4, 1, p + '_hose'))
+        # The beak, stuffed with herbs, over the nose. It leaves the eyes free, and the goggles rest on the forehead.
+        top = -hh + s['face_eye'] + 1
+        w, h, d = (6, 5, 4) if rat else (4, 4, 4)
+        paint[p + '_beak'] = Spec(front=cells(w, h, lambda i, j: 'K' if mid(i, w) < 1 else 'R'),
+                                  side=cells(d, h, lambda i, j: 'K' if i == 0 or j == h - 1 and i % 2 else 'g' if i == 1 and j == 1 else 'V' if j == 2 and i > 1 else 'R'),
+                                  back='K', top=cells(w, d, lambda i, j: 'K' if mid(i, w) < 1 and j % 2 or j == 0 else 'R'), bottom='K')
+        paint[p + '_beak1'] = Spec(bands=['R', 'R', 'K'], side=grid('RRgR', 'VVRR', 'KRKR'), top=cells(w - 2, 4, lambda i, j: 'K' if mid(i, w - 2) < 1 and j % 2 else 'R'), bottom='V')
+        paint[p + '_beak2'] = Spec(bands=['R', 'K'], top='R', bottom='V')
+        z = -hd / 2 - d + .6
+        piece('beak', 'head', (0, top + .1, 0), (0, 0, 0), (-w / 2, 0, z, w, h, d, p + '_beak', .12))
+        piece('beak_middle', 'beak', (0, .2, z), (10, 0, 0), (-w / 2 + 1, 0, -3.6, w - 2, 3, 4, p + '_beak1'))
+        piece('beak_tip', 'beak_middle', (0, .4, -3.4), (14, 0, 0), (-1, 0, -2.8, 2, 2, 3, p + '_beak2'))
+        paint[p + '_strap'] = Spec(bands=['K'], top='.', bottom='.')
+        paint[p + '_lens'] = Spec(front=grid('UggU', 'g$[U', 'g[]U', 'UggU'), bands=['U', 'g', 'g', 'U'], top='g', bottom='U')
+        piece('goggles', 'head', (0, -hh, 0), (0, 0, 0), (-hw / 2, .7, -hd / 2, hw, 1, hd, p + '_strap', .72),
+              *((sign * 2.25 - 2, -1.4, -hd / 2 - 1.75, 4, 4, 1, p + '_lens', -.25) for _, sign in SIDES))
+
+    def beast_master(p):
+        lizard = race == 'lizardman'
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j in (waist, waist + 1):
+                return ('t' if j == waist and i % 3 == 1 else 'L') if j == waist else 'K'
+            if j > waist:
+                return 'Π' if (i + j) % 3 == 0 else 'π'
+            if female and 2 <= j <= 5:
+                # A band of hide laced in the middle.
+                return 'Π' if j == 5 else 'R' if face == 'front' and m < 1 else 'ρ' if j == 2 and i % 2 else 'π'
+            if face in ('front', 'back') and abs(m - abs(j - 4) * .85) < .75:
+                return 'g' if j == 4 and m < 1 else 'v' if j % 3 == 0 else 'L'
+            return chest(face, w, i, j)
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return '.'
+            return 'K' if j == 4 else 'R' if j == 5 else 'p' if j == 7 and i % 2 else flesh(i, j, w)
+
+        def trousers(face, w, i, j):
+            if j >= lh - 2:
+                return '.'
+            if j < 6:
+                return 'ρ' if j == 5 and i % 2 else 'Π' if j == 5 or i == 0 else 'd' if (i + j) % 4 == 0 else 'D'
+            return 'R' if j in (8, 10) else 'K' if j == 9 else flesh(i, j, w)
+
+        wear(p, 'beast_master', torso, sleeve, trousers, 'paw', top='F', sole='.')
+
+        def fur(w, h, fringe=1):
+            return cells(w, h, lambda i, j: '.' if j >= h - fringe and (i * 2 + j) % 3 == 0 else 'πππρΠπρ'[zlib.crc32(b'%d %d' % (i, (j + i % 3) // 3)) % 7])
+        # A mantle of furs, two layers of it.
+        w, d = bw + 4, bd + 3
+        paint[p + '_mantle'] = Spec(front=fur(w, 3), back=fur(w, 3), side=fur(d, 3), top=fur(w, d, 0), bottom='Π')
+        piece('mantle', 'body', (0, 0, 0), (0, 0, 0), (-w / 2, -1.3, -d / 2, w, 3, d, p + '_mantle'))
+        g, d = aw + 2, ad + 2
+        paint[p + '_tuft'] = Spec(front=fur(g, 4, 2), back=fur(g, 4, 2), side=fur(d, 4, 2), top=fur(g, d, 0), bottom='Π')
+        shoulder_caps(p, p + '_tuft', 2, 4, 9)
+        # The pelt on the back.
+        length = bh - 1
+        paint[p + '_pelt'] = Spec(front=fur(bw + 2, length, 2), back=overlay(fur(bw + 2, length, 2), ['Π' if j % 2 else '0' for j in range(length - 2)], bw // 2 + 1), bands=['π'], top='π', bottom='.')
+        piece('cape', 'body', (0, 0, bd / 2 + .8), (7, 0, 0), (-bw / 2 - 1, 0, 0, bw + 2, length, 1, p + '_pelt'))
+        # The head of the beast it was, on the left shoulder: a wolf's, or a skull among the lizardmen.
+        x = bw / 2 + 1.6
+        if lizard:
+            paint[p + '_beast'] = Spec(front=grid('BBBB', 'kBBk', '#BB#'), side=grid('BBBB', 'BBkB', '##BB'), bands=['B', 'B', '#'], top='B', bottom='#')
+            paint[p + '_snout'] = Spec(front=grid('kBk', 'ttt'), side=grid('BBB', 't#t'), bands=['B', '#'], top='B', bottom='#')
+            paint[p + '_ear'] = Spec(bands=['#', 'B', '#'], top='B', bottom='#')
+        else:
+            paint[p + '_beast'] = Spec(front=grid('πρρπ', 'kππk', 'ΠρρΠ'), side=grid('Ππππ', 'ππkπ', 'ΠΠππ'), bands=['π', 'π', 'Π'], top='Π', bottom='Π')
+            paint[p + '_snout'] = Spec(front=grid('kkk', 'tρt'), side=grid('ππρ', 'tΠt'), bands=['π', 'Π'], top='π', bottom='Π')
+            paint[p + '_ear'] = Spec(bands=['Π', 'π', 'π'], top='Π', bottom='Π')
+        piece('shoulder_beast', 'body', (x + .9, -2.2, -1.2), (10, 14, 8), (-2, -2.4, -2.6, 4, 3, 4, p + '_beast'), (-1.5, -1.2, -5.2, 3, 2, 3, p + '_snout'),
+              (-2, -4.6, -.4, 1, 3, 1, p + '_ear'), (1, -4.6, -.4, 1, 3, 1, p + '_ear'))
+        # Teeth on a cord.
+        w = 6
+        paint[p + '_teeth'] = Spec(front=grid('RKRRKR', 't.BB.t', '..tt..'), bands=['R', '.', '.'], top='R', bottom='.')
+        piece('brooch', 'body', (0, 1.4 if not female else .2, front - (.5 if not female else 0)), (-8, 0, 0), (-w / 2, 0, -.8, w, 3, 1, p + '_teeth'))
+        # Bracers with claws over the hands.
+        arm_guards(s, paint, ['ρ', 'L', 'K', 'v'], wrist - 4, grow=1, part=p + '_bracer', name='bracer')
+        paint[p + '_bracer'].front = cells(aw + 1, 4, lambda i, j: 't' if j == 2 and i % 2 else 'ρLKv'[j] if j or i % 2 else 'π')
+        paint[p + '_claw'] = Spec(bands=['t', 'B', '#'], top='B', bottom='#')
+        for side, sign in SIDES:
+            x = arm_centre(s, side) + sign * (aw / 2 + .7)
+            piece('bracer_claws_' + side, side + '_arm', (x, wrist - 2.4, 0), (0, 0, -sign * 9), *((-.5, 0, z - .5, 1, 3, 1, p + '_claw') for z in (-1.4, 0, 1.4)))
+        # A loincloth of hide, a horn to call with and a coiled rope.
+        w = 5 if bw % 2 else 4
+        paint[p + '_drop'] = Spec(front=cells(w, 6, lambda i, j: '.' if j == 5 and i % 2 else 'K' if edge(i, w) == 0 else 'p' if (j == 2 and mid(i, w) < 1) or (j == 3 and mid(i, w) >= 1) else 'v' if j == 0 else 'D'), bands=['K'], bottom='.')
+        piece('tabard_front', 'body', (0, waist + 1.7, front), (-7, 0, 0), (-w / 2, 0, -.75, w, 6, 1, p + '_drop'))
+        paint[p + '_horn'] = Spec(bands=['g', 'B', 'a', 'B'], top='g', bottom='B')
+        paint[p + '_horn1'] = Spec(bands=['#', 'k'], top='B', bottom='k')
+        piece('horn_pouch', 'body', (-bw / 2 - .6, waist + .4, -.6), (24, 0, 10), (-1, 0, -1, 2, 4, 2, p + '_horn'), (-.5, 3.4, -.2, 1, 2, 1, p + '_horn1'))
+        paint[p + '_coil'] = Spec(front=grid('LvL', 'v.K', 'KLK'), back=grid('LvL', 'K.v', 'KLK'), side=grid('v', 'L', 'K'), bands=['L'], top='v', bottom='K')
+        piece('coil_pouch', 'body', (bw / 2 + .5, waist + .3, 0), (0, 90, 0), (-1.5, 0, -.5, 3, 3, 1, p + '_coil', .2))
+
+    def colossus(p):
+        troll = race == 'troll'
+        tie = 'R' if troll else 'M'
+        moss = 'Q' if troll else 'σ'
+
+        def rock(w, h, mark=True):
+            """A worked slab: a lit edge, a crack, and moss or a chisel mark."""
+            def pixel(i, j):
+                if j == 0 or i == 0:
+                    return moss if (i * 3 + j) % 5 == 1 else 'ς'
+                if j == h - 1 or i == w - 1:
+                    return 'Σ'
+                if mark and h > 3 and i - 1 == (j * 2) % 5:
+                    return 'Σ'
+                return 'ς' if (i * 7 + j * 5) % 9 == 0 else 'σ'
+            return cells(w, h, pixel)
+
+        def slab(name, w, h, d, **faces):
+            paint[p + name] = Spec(**{**dict(front=rock(w, h), back=rock(w, h, False), side=rock(d, h, False), top=rock(w, d, False), bottom='Σ'), **faces})
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if waist - 1 <= j <= waist + 1:
+                return 'K' if j == waist else 'V'
+            if j > waist:
+                return 'd' if i % 3 == 0 else 'D'
+            if female and 1 <= j <= 5:
+                return 'R' if j in (1, 5) and i % 2 else 'K' if j in (1, 5) else 'd' if (i + j) % 4 == 0 else 'D'
+            slope = i if face == 'front' else w - 1 - i
+            if face != 'side' and abs(slope - j * w / waist) < .8:
+                return tie if j % 2 else 'K' if troll else 'z'  # The rope or chain that holds the shoulder.
+            return chest(face, w, i, j)
+
+        def sleeve(face, w, i, j):
+            return '.' if j >= wrist else 'R' if j == 5 else 'K' if j == 6 else flesh(i, j, w)
+
+        def trousers(face, w, i, j):
+            if troll and j >= lh - 2:
+                return '.'
+            if j < 4:
+                return 'd' if j == 3 and i % 2 else 'D' if i else 'd'
+            return 'R' if j == lh - 2 and not troll else 'K' if j >= lh - 3 and not troll else flesh(i, j, w)
+
+        wear(p, 'colossus', torso, sleeve, trousers, 'bare', top='s', sole='.')
+        # A girdle as wide as a hand, with a millstone for a buckle.
+        w = bw
+        belt_front = cells(w, 4, lambda i, j: tie if j in (0, 3) and i % 2 else 'V' if j in (0, 3) else 'g' if j == 1 and edge(i, w) == 1 else 'v' if j == 1 else 'L')
+        paint[p + '_girdle'] = Spec(front=belt_front, back=belt_front, side=cells(bd, 4, lambda i, j: tie if j in (0, 3) and i % 2 else 'V' if j in (0, 3) else 'v' if j == 1 else 'L'), top='K', bottom='V')
+        piece('girdle', 'body', (0, waist - 1.5, 0), (0, 0, 0), (-w / 2, 0, -bd / 2, w, 4, bd, p + '_girdle', .75))
+        slab('_mill', 5, 5, 1, front=grid('.ςςς.', 'ςσΣσσ', 'ςΣkΣσ', 'σσΣσΣ', '.σΣΣ.'), back='.')
+        piece('girdle_tasset', 'body', (0, waist - 2.2, -bd / 2 - 1), (0, 0, 0), (-2.5, 0, -1, 5, 5, 1, p + '_mill', .15))
+        # Two storeys of rock on the left shoulder, one on the right.
+        slab('_boulder', aw + 3, 4, ad + 2)
+        slab('_crag', aw, 3, ad - 1)
+        slab('_spur', 2, 3, 2)
+        left = shoulder_caps(p, p + '_boulder', 3, 4, 7, ('left',), 'pauldron')[1]
+        left.boxes[0] = Box(-(aw + 3) / 2, -2, -(ad + 2) / 2, aw + 3, 4, ad + 2, p + '_boulder')
+        piece('pauldron_crag', 'pauldron_left', (.5, -2, 0), (4, 14, 5), (-aw / 2, -2.4, -(ad - 1) / 2, aw, 3, ad - 1, p + '_crag'), (aw / 2 - 1.6, -4.2, -1, 2, 3, 2, p + '_spur'))
+        slab('_slab', aw + 1, 3, ad + 1, front=overlay(rock(aw + 1, 3), [tie, 'K', tie], 2), back=overlay(rock(aw + 1, 3), [tie, 'K', tie], 2))
+        shoulder_caps(p, p + '_slab', 1, 3, 10, ('right',), 'pauldron')
+        # A breastplate cut from a flagstone, hung from the neck.
+        if not female:
+            slab('_flag', 6, 5, 1, front=overlay(rock(6, 5), [tie, 'K'], 1))
+            piece('brooch', 'body', (1.6, 1, front), (-4, 0, 7), (-3, 0, -.9, 6, 5, 1, p + '_flag'))
+        # Stone on the forearms, the hips and the shins, roped on.
+        w, d = aw + 1, ad + 1
+        bands = lambda n: overlay(rock(n, 5), [''.join(tie if i % 2 else 'K' for i in range(n))], 0, 3)
+        arm_guards(s, paint, ['σ'] * 5, wrist - 5, grow=1, part=p + '_vambrace')
+        paint[p + '_vambrace'] = Spec(front=bands(w), back=bands(w), side=bands(d), top='ς', bottom='Σ')
+        slab('_tasset', 4, 6, 1, front=overlay(rock(4, 6), [tie, tie], 1))
+        for side, sign in SIDES:
+            piece('tasset_' + side, 'body', (sign * (bw / 2 + .5), waist + 2, -1.2), (0, -sign * 78, 0), (-2, 0, -.6, 4, 6, 1, p + '_tasset'))
+        paint[p + '_greave'] = Spec(front=rock(lw, 4), back=['R' * lw, 'K' * lw, 'R' * lw, 'K' * lw], side=overlay(rock(ld, 4), ['RKR'], 0, 1), top='ς', bottom='Σ')
+        for side in ('right', 'left'):
+            piece('boot_' + side, side + '_leg', (0, lh // 2 + 1, 0), (0, 0, 0), (-lw / 2, 0, -ld / 2, lw, 4, ld, p + '_greave', .45))
+        # What cloth there is: a rag in front and another behind, and the end of the chain.
+        w = 4
+        paint[p + '_drop'] = Spec(front=cells(w, 6, lambda i, j: '.' if j == 5 and i in (1, 2) else 'd' if (i + j) % 3 == 0 else 'D'), bands=['d'], bottom='.')
+        paint[p + '_drop'].back = paint[p + '_drop'].front
+        piece('tabard_front', 'body', (0, waist + 2.2, front - .4), (-6, 0, 0), (-w / 2, 0, -.75, w, 6, 1, p + '_drop'))
+        piece('tabard_back', 'body', (0, waist + 2.2, rear + .4), (6, 0, 0), (-w / 2, 0, -.25, w, 6, 1, p + '_drop'))
+        links = ['M', 'z'] * 3 if not troll else ['R', 'K'] * 3
+        paint[p + '_links'] = Spec(bands=links, top=links[0], bottom=links[1])
+        piece('links_tasset', 'body', (-bw / 2 + 2.2, waist + 2, front - .9), (-4, 0, 6), (-.5, 0, -.5, 1, 6, 1, p + '_links'))
+
+    def rune_guardian(p):
+        RUNES = (('=.=', '===', '=.=', '=.=', '=.='), ('.=.', '===', '=.=', '.=.', '.=.'), ('==.', '=.=', '==.', '=.=', '=.='))
+
+        def carve(field, n, x, y):
+            """Cut rune {n}: lit inside, with a shadow under it."""
+            field = overlay(field, [row.replace('.', ' ').replace('=', '_') for row in RUNES[n]], x, y + 1)
+            return overlay(field, [row.replace('.', ' ') for row in RUNES[n]], x, y)
+
+        def plate(w, h, n=None):
+            field = cells(w, h, lambda i, j: '?' if j in (0, h - 1) and edge(i, w) else ',' if j in (0, h - 1) else 'i' if i == 0 else 'z' if i == w - 1 else
+                          'g' if edge(i, w) == 1 and j in (1, h - 2) and h > 4 and w > 6 else 'N' if (i + j * 2) % 7 == 0 else 'M')
+            return field if n is None else carve(field, n, (w - 3) // 2, max(1, (h - 5) // 2))
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j == waist:
+                return '=' if face == 'front' and m < 1 else 'g' if i % 3 == 1 else 'L'
+            if j == waist + 1:
+                return '?' if face == 'front' and m < 2 else 'K'
+            if j > waist:
+                return 'c' if i % 4 == 0 else 'C'
+            if face == 'front':
+                if m < 3:
+                    # Plates of the breast, one over the other.
+                    row = (j - 1) % 4
+                    return '?' if j == 0 else '=' if row == 1 and m == 1 or row == 2 and m < 1 else '_' if row == 2 and m == 1 else 'N' if row == 3 else 'M' if m < 2 or row else 'i'
+                return '?' if m == 3 else 'c' if j % 3 == 2 else 'C'
+            return '?' if j == waist - 1 else 'c' if i % 4 == 0 else 'Y' if j == 1 else 'C'
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return '.'
+            return ',' if j == wrist - 1 else 'c' if i == 0 or j % 4 == 3 else 'Y' if i == 1 and j < 3 else 'C'
+
+        def trousers(face, w, i, j):
+            boot = lh - 5
+            return 'd' if j < boot and (i == 0 or j == 0) else 'D' if j < boot else '?' if j == boot else 'z' if j == lh - 1 else 'N' if i == 0 or j == lh - 3 else 'M'
+
+        length = bh + lh - 3 - (waist + 2)
+
+        def skirts(face, w, i, j):
+            if face == 'front' and mid(i, w) < 1:
+                return '.' if j > 2 else 'K'
+            if j >= length - 3:
+                return ',' if j == length - 1 else '?' if j == length - 3 else ('=' if i % 4 == 1 else '_' if i % 4 == 2 else 'N')
+            if face == 'front' and mid(i, w) < 2:
+                return '?'
+            return 'c' if i % 4 == 0 else 'Y' if i % 4 == 1 and j < 3 else 'C'
+
+        wear(p, 'rune_guardian', torso, sleeve, trousers, 'plate')
+        folds(p, skirts, waist + 2, length, 0, .6)
+        # Square shoulders of carved stone and iron, a rune on each side.
+        w, d = aw + 3, ad + 3
+        paint[p + '_pauldron'] = Spec(front=plate(w, 5), back=plate(w, 5), side=overlay(plate(d, 5), ['= =', '===', '= ='], (d - 3) // 2, 1), top=plate(w, d), bottom='z')
+        shoulder_caps(p, p + '_pauldron', 3, 5, 4)
+        # The tablet of the ancestors on the back.
+        field = carve(carve(cells(8, 12, lambda i, j: '.' if j == 0 and edge(i, 8) == 0 else 'ς' if j == 0 or i == 0 else 'Σ' if j == 11 or i == 7 else '?' if edge(i, 8) == 1 and 0 < j < 11 and j % 2 else
+                                          'Σ' if (i * 5 + j * 3) % 11 == 0 else 'σ'), 0, 3, 1), 1, 2, 6)
+        paint[p + '_tablet'] = Spec(front='Σ', back=field, bands=['ς'] + ['σ', 'Σ', 'σ'] * 4, top='ς', bottom='Σ')
+        piece('tablet_pouch', 'body', (0, -1.6, rear + .1), (3, 0, 0), (-4, 0, 0, 8, 12, 2, p + '_tablet'))
+        # A stiff collar, a slab that hangs over the skirts, gauntlets.
+        w = bw + 1
+        paint[p + '_collar'] = Spec(bands=['?', 'C', 'c'], top='?', bottom='c')
+        piece('collar', 'body', (0, 0, 0), (0, 0, 0), (-w / 2, -2, bd / 2 - .4, w, 3, 1, p + '_collar'),
+              *((sign * (w / 2 - .5) - .5, -1.6, -bd / 2 + .4, 1, 3, bd - 1, p + '_collar') for _, sign in SIDES))
+        paint[p + '_slab'] = Spec(front=plate(5, 8, 2), bands=['i', 'M', 'N', 'M', 'N', 'M', 'N', ','], top='?', bottom='z')
+        piece('tabard_front', 'body', (0, waist + 1.6, front - .5), (-6, 0, 0), (-2.5, 0, -.8, 5, 8, 1, p + '_slab'))
+        arm_guards(s, paint, ['?', 'M', 'N', 'M', ','], wrist - 5, grow=1, part=p + '_gauntlet')
+        for face, w in (('front', aw + 1), ('back', aw + 1), ('side', ad + 1)):
+            setattr(paint[p + '_gauntlet'], face, overlay([t * w for t in '?MNM,'], ['=' * (w - 2), ' _' + ' ' * (w - 4)], 1, 2))
+        # The brow of a helmet, open above.
+        rim = lambda n: cells(n, 2, lambda i, j: 'N' if j == 0 and i % 3 else 'g' if j == 0 else ',' if i % 2 else '?')
+        paint[p + '_brow'] = Spec(front=rim(hw), back=rim(hw), side=rim(hd), top='.', bottom='.')
+        paint[p + '_sign'] = Spec(front=grid('i?i', '=N=', '===', ',=,'), bands=['i', 'M', 'N', ','], top='?', bottom='z')
+        paint[p + '_cheek'] = Spec(bands=['?', 'M', 'N', 'M'], top='i', bottom=',')
+        piece('crown', 'head', (0, -hh, 0), (0, 0, 0), (-hw / 2, .4, -hd / 2, hw, 2, hd, p + '_brow', .7), (-1.5, -1.5, -hd / 2 - 1.5, 3, 4, 1, p + '_sign'),
+              *((sign * (hw / 2 + .6) - .5, 2.4, -2, 1, 4, 3, p + '_cheek') for _, sign in SIDES))
+
+    def moon_dancer(p):
+        dark = race == 'dark_elf'
+
+        def across(face, w, i):
+            """How far to the left of the wearer a column is, from 0 to 1."""
+            return i / (w - 1) if face == 'front' else 1 - i / (w - 1) if face == 'back' else .5
+
+        def torso(face, w, i, j):
+            a = across(face, w, i)
+            if j == waist:
+                return '<' if i % 2 else '>'
+            if j > waist:
+                return 'd' if (i + j) % 4 == 0 else 'D'
+            # One band crosses the breast from the left shoulder; the waist is bare.
+            cut = 1 - a - j * .17
+            if face == 'side':
+                cut = -1 if j > 1 else 1
+            cloth = cut < .12 or female and 2 <= j <= 5
+            low = waist - 3 + (1 if a < .4 else 0)
+            if cloth and j < low:
+                if j == low - 1 or not female and 0 <= cut < .12 or female and j == 2 and a < .5:
+                    return '<'
+                return 'c' if (i + j) % 4 == 3 else 'Y' if (i + j) % 4 == 1 else 'C'
+            return chest(face, w, i, j)
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return '.'
+            if j >= wrist - 4:
+                return '>' if (i + j) % 3 == 0 else 'Z'  # Bound wrists.
+            return '<' if j == 3 else ';' if i == 1 and j < 3 else flesh(i, j, w)
+
+        def trousers(face, w, i, j):
+            if j < lh - 6:
+                return 'd' if i == 0 else 'D'
+            return '<' if j == lh - 6 else 'V' if j == lh - 1 else 'K' if j == lh - 2 else '>' if (i + j) % 3 == 0 else 'Z'
+
+        length = bh + lh - 2 - (waist + 2)
+
+        def veil(face, w, i, j):
+            # The hem climbs from the left ankle to the right hip.
+            a = {'right': 0, 'left': 1}.get(face, across(face, w, i))
+            hem = round(3 + (length - 4) * a ** 1.4)
+            if j > hem:
+                return '.'
+            if j == hem:
+                return '<'
+            if j == hem - 1:
+                return '>' if i % 2 else 'D'
+            return 'Y' if (i * 2 + j) % 7 == 0 else 'c' if i % 3 == 0 else '<' if (i * 5 + j * 3) % 19 == 0 else 'C'
+
+        wear(p, 'moon_dancer', torso, sleeve, trousers, top='s')
+        folds(p, veil, waist + 2, length, 1)
+
+        def crescent(n, x, y):
+            """A moon {n} texels wide, bitten by another whose centre is moved by x and y."""
+            c, r = (n - 1) / 2, n / 2
+            def pixel(i, j):
+                if math.hypot(i - c, j - c) > r - .1 or math.hypot(i - c - x, j - c - y) < r * .78:
+                    return '.'
+                return '>' if n > 6 and j > c and math.hypot(i - c, j + 1 - c) > r - .1 else '<'
+            return cells(n, n, pixel)
+
+        def moon(name, n, x, y):
+            face = crescent(n, x, y)
+            paint[p + name] = Spec(front=face, back=[row[::-1] for row in face], bands=['.'], top='.', bottom='.')
+        # A moon with its horns up on the brow, another that gathers the sashes behind, small ones on the belt and the shoulder.
+        moon('_brow', 9, 0, -2.2)
+        paint[p + '_thread'] = Spec(bands=['<'], front=[''.join('<' if i % 2 else '>' for i in range(hw))], top='.', bottom='.')
+        paint[p + '_drop'] = Spec(bands=['j'], top='<', bottom='j')
+        piece('tiara', 'head', (0, -hh, 0), (0, 0, 0), (-hw / 2, 1.3, -hd / 2, hw, 1, hd, p + '_thread', .62))
+        piece('tiara_moon', 'tiara', (0, 2.2, -hd / 2 - .7), (-7, 0, 0), (-4.5, -9, -.9, 9, 9, 1, p + '_brow'), (-.5, -1.9, -1.4, 1, 1, 1, p + '_drop'))
+        moon('_knot', 7, 0, -2)
+        piece('clasp_back', 'body', (0, waist - 2, rear + .9), (4, 0, 0), (-3.5, -2, 0, 7, 7, 1, p + '_knot'))
+        moon('_clasp', 5, 0, -1.3)
+        piece('clasp_tasset', 'body', (0, waist - 1.4, front - .2), (0, 0, 0), (-2.5, 0, -.8, 5, 5, 1, p + '_clasp', -.2))
+        blade = crescent(6, 0, 1.9)
+        paint[p + '_blade'] = Spec(side=blade, bands=['.'], top='.', bottom='.')
+        paint[p + '_cap'] = Spec(bands=['<', 'C'], front=cells(aw + 1, 2, lambda i, j: '<' if not j else 'C' if i % 2 else 'c'), top='C', bottom='c')
+        cap = shoulder_caps(p, p + '_cap', 1, 2, 14, ('left',))[1]
+        piece('pauldron_moon', cap.name, (aw / 2 + .2, -.5, 0), (0, 0, 24), (-.5, -4.6, -3, 1, 6, 6, p + '_blade'))
+        # Long sashes: one in front, two behind, and a sleeve that only the left arm has.
+        def sash(name, w, h):
+            paint[p + name] = Spec(front=cells(w, h, lambda i, j: '.' if j == h - 1 and i % 2 else '<' if j == h - 2 else 'Z' if (i + j) % 4 == 0 else 'd' if i == 0 else 'D'), bands=['d'], top='D', bottom='.')
+            paint[p + name].back = paint[p + name].front
+        sash('_sash', 2, 10)
+        sash('_ribbon', 3, 12)
+        piece('tabard_front', 'body', (-bw / 2 + 1.6, waist + .8, front - .8), (-8, 0, 7), (-1, 0, -.6, 2, 10, 1, p + '_sash'))
+        piece('tabard_back_right', 'body', (-1.4, waist + .6, rear + .7), (13, 0, 12), (-1.5, 0, -.4, 3, 12, 1, p + '_ribbon'))
+        piece('tabard_back_left', 'body', (1.6, waist + .6, rear + .9), (19, 0, -9), (-1.5, 0, -.4, 3, 12, 1, p + '_ribbon'))
+        w, d = aw + 3, ad + 3
+        def bell(n):
+            return cells(n, 5, lambda i, j: '.' if j == 4 and i % 3 == 1 else '<' if j == 3 else 'Y' if (i + j) % 4 == 0 else 'c' if i % 3 == 0 else 'C')
+        paint[p + '_bell'] = Spec(front=bell(w), back=bell(w), side=bell(d), top='C', bottom='.')
+        piece('guard_left', 'left_arm', (arm_centre(s, 'left') + .6, wrist - 6.6, 0), (0, 0, 0), (-w / 2, 0, -d / 2, w, 5, d, p + '_bell'))
+        if dark:
+            # Shards of the crystal of the caverns, on the shoulder that carries the moon.
+            paint[p + '_shard'] = Spec(bands=['i', 'j', 'z'], top='i', bottom='j')
+            fan('shoulder_shard', cap.name, [((x, -.6, z), (z * 10, 0, x * 16), (-.5, -tall, -.5, 1, tall, 1)) for x, z, tall in ((-.6, -1.2, 2), (.4, .2, 3), (-.4, 1.3, 2))], p + '_shard')
+
+    def totem_shaman(p):
+        BEADS = '{tp{gt'
+
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j == waist:
+                return BEADS[i % 6]
+            if j == waist + 1:
+                return 'K' if i % 2 else 'L'
+            if j > waist:
+                return 'c' if i % 2 else 'C'
+            if female and 2 <= j <= 5:
+                return '{' if j == 3 and i % 3 == 1 else 'D' if j in (2, 5) else 'C' if (i + j) % 2 else 'c'
+            # Turquoise spirals on the skin.
+            if face == 'front' and m in (3, 4) and j == 3 or face == 'front' and m == 4 and 5 <= j <= 6 or face == 'front' and m == 2 and j == 6:
+                return '{'
+            if face == 'back' and j in (2, 5) and 1 <= m <= 3 or face == 'back' and m == 4 and 2 < j < 5:
+                return '{'
+            return chest(face, w, i, j)
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return '.'
+            return '{' if j in (4, 6) and (i + j // 2) % 2 or j == 5 and not i % 2 else flesh(i, j, w)
+
+        def trousers(face, w, i, j):
+            if j < 3:
+                return 'd' if i % 2 else 'D'
+            if j >= lh - 5:
+                return 'V' if j == lh - 1 else 'K' if j >= lh - 3 else BEADS[(i + j) % 6] if j == lh - 5 else 'R'
+            return '{' if j == 4 and i % 2 else flesh(i, j, w)
+
+        def straw(face, w, i, j):
+            """Strips of bast and cloth, each as long as it came."""
+            fall = 6 + zlib.crc32(b'%d %s' % (i, face.encode())) % 3
+            if j > fall or j > 3 and (i * 3) % 7 == 0:
+                return '.'
+            if j == 0:
+                return BEADS[i % 6]
+            return 't' if j == fall and i % 3 == 0 else '{' if i % 5 == 2 and j > 1 else 'C' if i % 5 == 4 else 'u' if (i + j) % 3 == 0 else 'R'
+
+        wear(p, 'totem_shaman', torso, sleeve, trousers, top='s')
+        folds(p, straw, waist + 2, 9, 0, .6)
+        # The totem on the back: a bird over two faces.
+        pole = grid('|//|0', '{/|/{', 'k{/{k', '/||/0', '|gg/0', '00000', '|//|0', 'pk/kp', '/|//0', 'tktkt', '|kkk0', '00000', '{/{/{', '/{/{0')
+        paint[p + '_pole'] = Spec(back=pole, front=cells(5, 14, lambda i, j: '0' if j % 5 == 0 else '/'), side=cells(4, 14, lambda i, j: '0' if j in (5, 11) else '{' if j in (2, 8) and i % 2 else '|' if i == 0 else '/'), top='|', bottom='0')
+        wing = grid('|{//{//', '/|{//{/', '.0/|{//', '..0.0/|')
+        paint[p + '_wing'] = Spec(front=wing, back=[row[::-1] for row in wing], bands=['|', '/', '0', '0'], top='|', bottom='0')
+        paint[p + '_wing1'] = Spec(front=[row[::-1] for row in wing], back=wing, bands=['|', '/', '0', '0'], top='|', bottom='0')
+        paint[p + '_bill'] = Spec(bands=['g', 'U'], top='g', bottom='U')
+        piece('totem_pouch', 'body', (0, 7.6, rear + .2), (5, 0, 0), (-2.5, -14, 0, 5, 14, 4, p + '_pole'), (-1, -10.6, 3.6, 2, 2, 2, p + '_bill'))
+        for side, sign in SIDES:
+            piece('totem_pouch_' + side, 'totem_pouch', (sign * 2.4, -13.4, 2), (0, 0, -sign * 14), (-7 if sign < 0 else 0, 0, -.5, 7, 4, 1, p + ('_wing1' if sign > 0 else '_wing')))
+        # A mask pushed up on the forehead, with its feathers.
+        paint[p + '_visage'] = Spec(front=grid('|/{{{/|', '/pp/pp/', '/{k/k{/', '|//0//|', '/tktkt/', '.0///0.'), side=grid('/0', '|/', '{0', '|/', '/0', '.0'), back='0', top='|', bottom='0')
+        piece('visage', 'head', (0, -hh + 2.3, -hd / 2 - .6), (-13, 0, 0), (-3.5, -6, -1.2, 7, 6, 2, p + '_visage', .1))
+        for n, (x, lean, tall, tip) in enumerate(((-3, -34, 5, '{'), (-1.5, -15, 6, 't'), (0, 0, 7, 'p'), (1.5, 15, 6, 't'), (3, 34, 5, '{'))):
+            paint[p + '_plume%d' % n] = Spec(bands=['k', tip, tip] + ['B' if tip != 't' else '{'] * (tall - 4) + ['R'], top='k', bottom='R')
+            piece('visage_feather_%d' % n, 'visage', (x, -5.4, .2), (-6, 0, lean), (-.5, -tall, -.5, 1, tall, 1, p + '_plume%d' % n))
+        # Carved shoulders: a face on the left, feathers on the right.
+        w, d = aw + 2, ad + 2
+        face = lambda n: overlay(cells(n, 4, lambda i, j: '|' if j == 0 else '0' if j == 3 else '/'), ['{ {', '   ', 'tkt'], (n - 3) // 2, 1)
+        paint[p + '_idol'] = Spec(front=face(w), back=face(w), side=face(d), top='/', bottom='0')
+        shoulder_caps(p, p + '_idol', 2, 4, 9, ('left',))
+        paint[p + '_quill'] = Spec(front=grid('k', '{', '{', 'B', 'R'), back=grid('k', '{', '{', 'B', 'R'), side=grid('.k.', '{{}', '{{}', 'BB{', '.R.'), top='k', bottom='R')
+        fan('shoulder_quill', 'right_arm', [((arm_centre(s, 'right') - 1.6, -1.6, z), (z * 9, 0, -lean), (-.5, -5, -1.5, 1, 5, 3)) for z, lean in ((-1.6, 46), (.2, 62), (2, 46))], p + '_quill')
+        # Three strings of beads and a tooth.
+        w = 7
+        paint[p + '_beads'] = Spec(front=grid('{gt{tg{', 'p.{t{.p', '.tpgpt.', '...B...'), bands=['{', 't', '.', '.'], top='g', bottom='.')
+        piece('brooch', 'body', (0, .2, front), (-6, 0, 0), (-w / 2, 0, -.9, w, 4, 1, p + '_beads'))
+        arm_guards(s, paint, ['K', '{', 't', 'p', 'K'], wrist - 5, grow=1, part=p + '_bangle')
+        for face, w in (('front', aw + 1), ('back', aw + 1), ('side', ad + 1)):
+            setattr(paint[p + '_bangle'], face, cells(w, 5, lambda i, j: ('0' if i % 2 else '/') if j in (0, 4) else 't' if j == 2 and i % 2 else '{p{'[j - 1]))
+        # A rattle on the hip.
+        paint[p + '_gourd'] = Spec(bands=['|', '{', '/'], front=grid('|/|', '{t{', '/|0'), top='/', bottom='0')
+        paint[p + '_grip'] = Spec(bands=['R', 'K', 'R'], top='R', bottom='K')
+        piece('gourd_pouch', 'body', (bw / 2 + .4, waist + .6, front + .6), (-6, 0, -12), (-.5, 0, -.5, 1, 3, 1, p + '_grip'), (-1.5, 2.6, -1.5, 3, 3, 3, p + '_gourd'))
+
+    def monster_hunter(p):
+        def torso(face, w, i, j):
+            m = mid(i, w)
+            if j == waist:
+                return 'i' if face == 'front' and m < 1 else 'L'
+            if j == waist + 1:
+                return 'K'
+            if j > waist:
+                return 'c' if i % 3 == 0 else 'C'
+            if face == 'front':
+                # Lapels over a quilted waistcoat, and the belt with the vials across it.
+                strap = abs(i - (waist - 1 - j) * (w - 1) / (waist - 1))
+                if strap < .8:
+                    return '[' if j % 3 == 1 else 'i' if j % 3 == 2 else 'L'
+                if strap < 1.6 and m < 3:
+                    return 'V'
+                if m < 2:
+                    return 'g' if m < 1 and j % 2 and i < w / 2 else 'd' if (i + j) % 2 else 'D'
+                return 'K' if m < 3 else 'c' if j % 4 == 3 else 'C'
+            if face == 'back':
+                if m < 1:
+                    return 'x'
+                if j == waist - 2 and m < 3:
+                    return 'g' if m > 2 else 'K'
+                # Three claw marks, mended with thread.
+                if (i + j) in (5, 7, 9) and 1 < j < 6:
+                    return 'R' if j % 2 else 'x'
+            return 'c' if edge(i, w) == 0 or j == 0 else 'Y' if j == 1 else 'C'
+
+        def sleeve(face, w, i, j):
+            if j >= wrist:
+                return 'K' if (i + j) % 3 else 'L'  # Gloves.
+            return 'c' if i == 0 or j == 4 else 'g' if j == 2 and i == w // 2 else 'K' if j == 2 else 'Y' if i == 1 else 'C'
+
+        def trousers(face, w, i, j):
+            boot = lh - 7
+            if j < boot:
+                return 'd' if i == 0 or j == 0 else 'D'
+            if j == lh - 1:
+                return 'V'
+            return 'v' if j == boot else 'g' if (j - boot) % 3 == 2 and i == w - 2 else 'V' if (j - boot) % 3 == 2 else 'L' if i == 1 else 'K'
+
+        length = bh + lh - 3 - (waist + 2)
+
+        def tails(face, w, i, j):
+            m = mid(i, w)
+            if face == 'front' and m < 1 + j * .28:
+                return '.'
+            if face == 'back' and m < 1 and j > 2:
+                return 'x' if j < 7 else '.'
+            if j == length - 1:
+                return '.' if (i * 5) % 7 == 0 else 'x'
+            if j == length - 2:
+                return 'L'
+            if face in ('right', 'left') and j in (3, 4) and 1 <= i <= 3:
+                return 'K' if j == 3 else 'g' if i == 2 else 'c'  # Pockets.
+            return 'c' if i % 4 == 0 else 'Y' if i % 4 == 1 and j < 2 else 'C'
+
+        wear(p, 'monster_hunter', torso, sleeve, trousers)
+        folds(p, tails, waist + 2, length, 1)
+        # A wide hat with the brim turned up on one side, a band and a claw.
+        brim, depth = hw + 6, hd + 5
+        paint[p + '_brim'] = Spec(bands=['V'], top=cells(brim, depth, lambda i, j: 'V' if min(i, j, brim - 1 - i, depth - 1 - j) == 0 else 'v' if (i * 3 + j) % 13 == 0 else 'K'), bottom='V')
+        crown = lambda n: cells(n, 4, lambda i, j: 'v' if j == 0 else 'C' if j == 2 else 'c' if j == 3 else 'g' if j == 2 else 'K')
+        paint[p + '_crown'] = Spec(front=overlay(crown(hw), ['gg', 'gg'], hw // 2 - 1, 2), back=crown(hw), side=crown(hd), top=cells(hw, hd, lambda i, j: 'V' if mid(i, hw) < 1 and 1 < j < hd - 1 else 'K'), bottom='.')
+        piece('wide_brim', 'head', (0, -hh - .3, 0), (-4, 0, 3), (-brim / 2, -.8, -depth / 2 - .5, brim, 1, depth, p + '_brim'), (-hw / 2, -4.6, -hd / 2, hw, 4, hd, p + '_crown', .3))
+        paint[p + '_flap'] = Spec(bands=['v', 'K', 'V'], top='V', bottom='K')
+        piece('brim_flap', 'wide_brim', (brim / 2 - .6, -.4, 0), (0, 0, 22), (-.5, -3, -(depth - 3) / 2, 1, 3, depth - 3, p + '_flap'))
+        paint[p + '_quill'] = Spec(side=grid('.C.', 'CCc', 'CYc', 'CYc', '.R.'), bands=['C', 'C', 'c', 'c', 'R'], top='C', bottom='R')
+        piece('brim_quill', 'wide_brim', (hw / 2 + .6, -2.2, 1.4), (-42, 0, 10), (-.5, -5, -1.5, 1, 5, 3, p + '_quill'))
+        # The collar up against the cold.
+        w = bw + 1
+        paint[p + '_collar'] = Spec(bands=['L', 'C', 'c', 'C'], front='K', top='L', bottom='c')
+        paint[p + '_lapel'] = Spec(bands=['L', 'C', 'c'], top='L', bottom='c')
+        piece('collar', 'body', (0, 0, 0), (0, 0, 0), (-w / 2, -3, bd / 2 - .4, w, 4, 1, p + '_collar'),
+              *((sign * (w / 2 - .5) - .5, -2, -bd / 2 + .2, 1, 3, bd - 1, p + '_lapel') for _, sign in SIDES))
+        # The hide of the last one on the right shoulder, with its claws.
+        g, d = aw + 2, ad + 2
+        scales = lambda n: cells(n, 3, lambda i, j: 'L' if j == 2 else 'z' if (i + j) % 3 == 0 else 'N' if j else 'M')
+        paint[p + '_hide'] = Spec(front=scales(g), back=scales(g), side=scales(d), top=cells(g, d, lambda i, j: 'z' if (i + j) % 3 == 0 else 'N'), bottom='V')
+        shoulder_caps(p, p + '_hide', 2, 3, 11, ('right',))
+        paint[p + '_claw'] = Spec(bands=['t', 'B', '#', 'K'], top='t', bottom='K')
+        fan('spike', 'pauldron_right', [((-g / 2 + .9, -1, z), (z * 7, 0, -lean), (-.5, -tall, -.5, 1, tall, 1)) for z, lean, tall in ((-1.9, 40, 3), (0, 52, 4), (1.9, 40, 3))], p + '_claw')
+        # Broad cuffs.
+        arm_guards(s, paint, ['L', 'c', 'C', 'L'], wrist - 4, grow=2, part=p + '_cuff')
+        paint[p + '_cuff'].front = cells(aw + 2, 4, lambda i, j: 'g' if i == 1 and j in (1, 2) else 'LcCL'[j])
+        # On the belt: a trap, two vials and a skull to boast of.
+        jaws = grid('z.z.z', 'M...M', 'Mz.zM', 'N.g.N', '.NNN.')
+        paint[p + '_trap'] = Spec(front=jaws, back=jaws, bands=['.', 'M', 'M', 'N', '.'], top='.', bottom='N')
+        piece('trap_pouch', 'body', (bw / 2 + .9, waist + .8, -.2), (0, -84, 0), (-2.5, 0, -.5, 5, 5, 1, p + '_trap'))
+        paint[p + '_skull'] = Spec(front=grid('BBB', 'kBk', 't#t'), side=grid('BB', 'B#', '#.'), bands=['B', 'B', '#'], top='B', bottom='#')
+        paint[p + '_fang'] = Spec(bands=['t', 'B'], top='t', bottom='#')
+        piece('skull_pouch', 'body', (-bw / 2 + 1.2, waist + .4, front - .5), (-5, 0, 7), (-1.5, 0, -1.4, 3, 3, 2, p + '_skull'), (-2.2, -1, -.6, 1, 2, 1, p + '_fang'), (1.2, -1, -.6, 1, 2, 1, p + '_fang'))
+        # The crossbow on the back.
+        paint[p + '_stock'] = Spec(bands=['N', 'v', 'L', 'K', 'L', 'L', 'K', 'L', 'v', 'K'], top='N', bottom='K')
+        bow = grid('..MMiMMiMM..', 'MMN......NMM')
+        paint[p + '_bow'] = Spec(front=bow, back=bow, bands=['M', 'N'], top='M', bottom='N')
+        piece('crossbow_pouch', 'body', (0, 4.6, rear + .5), (4, 0, 38), (-1, -5, 0, 2, 10, 2, p + '_stock'), (-6, -5.4, .6, 12, 2, 1, p + '_bow'))
+
+    cuts = dict(necromancer=necromancer, plague_alchemist=plague_alchemist, beast_master=beast_master, colossus=colossus,
+                rune_guardian=rune_guardian, moon_dancer=moon_dancer, totem_shaman=totem_shaman, monster_hunter=monster_hunter)
+    for n, job in enumerate(specials(race), len(CLASSES) + 1):
+        group(s, 'outfit', lambda job=job, n=n: cuts[job]('o%d' % n))
+
+
+def is_special(bone):
+    """Whether a bone belongs to the clothes of a special class. They are shared, packed and painted after the rest."""
+    name = bone.name.split('_')[0]
+    return name[0] == 'o' and name[1:].isdigit() and int(name[1:]) > len(CLASSES)
+
+
 def share_clothing(s, paint):
     # Share UV space for identical lining, trousers, sleeves and trims, including all colour channels.
     patterns = {}
     clothing = {name for layer in s['groups']['outfit'] for name in layer}
-    for bone in s['bones']:
+    for bone in sorted(s['bones'], key=is_special):
         if bone.name not in clothing:
             continue
         for box in bone.boxes:
@@ -2158,8 +2989,8 @@ def articulate(s, paint, race):
                              below, box.inflate - (.16 if arm else .11))]
                 for extra in extras:
                     if '_fold_' in extra.part:
-                        # A long robe completely replaces the hidden trouser box above the knee.
-                        if extra.h >= cut:
+                        # A long robe completely replaces the hidden trouser box above the knee, unless it is open.
+                        if extra.h >= cut and not any('.' in row for row in paint[extra.part].face('front', extra.w, extra.h)[:cut]):
                             upper.boxes.clear()
                         if extra.h > cut:
                             part = limb_panel(paint, extra, cut - 1, extra.h)
@@ -3764,7 +4595,8 @@ KIN = {'troll': 'giant', 'undead': 'human', 'ratman': 'beastfolk', 'lizardman': 
 DEFAULTS = dict(wool='#973e35', sclera='#ecebe2', pupil='#141418', ink='#1b1512', tooth='#efe9d6', bone='#e7dfc4', gold='#e0b04a',
                 metal='#9ba1a8', gem='#4fc3d9', rope='#b49a68', nail='#d9c8b0', paint='#7a2a22', apron='#e6dcc0',
                 glow='#ff5a4a', mouth='#7a4038', fur='#8a6a4a', fur_light='#d9c3a0', cloak='#3a5a34',
-                flesh='#c48c84', horn='#6b5a4c')
+                flesh='#c48c84', horn='#6b5a4c', ghost='#9ec4aa', toxin='#b0cc1c', rune='#5ce0ee', ember='#f87010',
+                silver='#d2cfe6', turquoise='#28ceb0', wood='#8a5c34', stone='#827a72', pelt='#b08050')
 
 
 def palette(**colours):
@@ -3819,9 +4651,9 @@ PALETTES = {
                    palette(skin='#73945e', hair='#2e2218', eye='#e0a030', sclera='#dcd4a8', cloth='#4a4a52', cloth2='#3e362c', trim='#6a5a3a', leather='#46301e', fur='#5a4632')],
     },
     'beastfolk': {
-        'male': [palette(skin='#b88050', fur='#b4743e', fur_light='#ecd8b8', hair='#7a4a26', eye='#e0a020', cloth='#4a6a3a', cloth2='#5a4a36', trim='#c8a86a', leather='#5a3a22', ink='#1e1612', mouth='#5a3a2a'),
+        'male': [palette(pelt='#6e5f54', skin='#b88050', fur='#b4743e', fur_light='#ecd8b8', hair='#7a4a26', eye='#e0a020', cloth='#4a6a3a', cloth2='#5a4a36', trim='#c8a86a', leather='#5a3a22', ink='#1e1612', mouth='#5a3a2a'),
                  palette(skin='#8a8a8a', fur='#7a7a80', fur_light='#dcdcd4', hair='#4a4a4e', eye='#7ac8e8', cloth='#7a3a2a', cloth2='#4a4038', trim='#c8b890', leather='#3e3e42', ink='#161618', mouth='#4a3a3a')],
-        'female': [palette(skin='#c08a58', fur='#c27e44', fur_light='#f2e2c4', hair='#8a5228', eye='#e0a020', cloth='#3a6a6a', cloth2='#5a4a36', trim='#e0c88a', leather='#5a3a22', gem='#e05a5a', ink='#1e1612', blush='#e0a0a0', mouth='#5a3a2a'),
+        'female': [palette(pelt='#6e5f54', skin='#c08a58', fur='#c27e44', fur_light='#f2e2c4', hair='#8a5228', eye='#e0a020', cloth='#3a6a6a', cloth2='#5a4a36', trim='#e0c88a', leather='#5a3a22', gem='#e05a5a', ink='#1e1612', blush='#e0a0a0', mouth='#5a3a2a'),
                    palette(skin='#9a9a9a', fur='#8e8e94', fur_light='#e8e8e0', hair='#5a5a60', eye='#9ad86a', cloth='#6a3a5a', cloth2='#4a4038', trim='#d8c8a0', leather='#3e3e42', gem='#6ab4f0', ink='#161618', blush='#d8a8b0', mouth='#4a3a3a')],
     },
     'giant': {
@@ -4076,9 +4908,14 @@ def uv_size(box):
     return 2 * d + 2 * w, d + h
 
 
-def pack_gaps(boxes, height):
-    """Try the holes under the skyline before doubling the texture. Each bit represents a used column."""
+def pack_gaps(boxes, height, placed=()):
+    """Try the holes under the skyline before doubling the texture. Each bit represents a used column. The boxes already
+    {placed} stay where they are."""
     rows = [0] * height
+    for box in placed:
+        w, h = uv_size(box)
+        for y in range(box.v, box.v + h):
+            rows[y] |= ((1 << w) - 1) << box.u
     for box in boxes:
         w, h = uv_size(box)
         mask = (1 << w) - 1
@@ -4107,12 +4944,16 @@ def pack(model):
     # painted pieces have their own names. All shared faces use the same tint mask, too.
     slots = {}
     copies = []
-    for bone in model.bones:
+    late = []
+    for bone in sorted(model.bones, key=is_special):
         for box in bone.boxes:
             original = slots.setdefault((box.part, box_size(box)), box)
             if original is not box:
                 copies.append((box, original))
-    boxes = sorted(slots.values(), key=lambda b: (-uv_size(b)[1], -uv_size(b)[0]))
+            elif is_special(bone):
+                late.append(box)
+    order = lambda b: (-uv_size(b)[1], -uv_size(b)[0])
+    boxes = sorted((b for b in slots.values() if b not in late), key=order)
     for th in (256, 512):
         sky = [0] * TW
         ok = True
@@ -4130,6 +4971,9 @@ def pack(model):
             for xx in range(best[0], best[0] + rw):
                 sky[xx] = best[1] + rh
         if ok or (th == 256 and pack_gaps(boxes, th)):
+            # The special classes fill the holes; the texture only grows by what is missing.
+            while not pack_gaps(sorted(late, key=order), th, boxes):
+                th += 32
             for box, original in copies:
                 box.u, box.v = original.u, original.v
             model.th = th
@@ -4271,7 +5115,7 @@ def java(models, looks):
     w('')
     w('    /** The clothes a figure may be asked to wear: the everyday ones first, then one per class. Not every model has')
     w('     * them all: {@link #NAMES} lists its own. */')
-    w('    public static final String[] OUTFITS = %s;' % jstrings(('commoner',) + CLASSES + (ENGINEER,)))
+    w('    public static final String[] OUTFITS = %s;' % jstrings(('commoner',) + CLASSES + (ENGINEER,) + tuple(SPECIALS)))
     w('')
     w('    /** Head, body, right arm, left arm, right leg and left leg pivots (x, y, z) of each model. */')
     w('    public static final Map<String, float[][]> PIVOTS = Map.ofEntries(')
@@ -4535,6 +5379,7 @@ def build(race, sex):
         engineer_outfit(s, paint)
     else:
         outfit_library(s, paint, kin)
+        special_outfits(s, paint, race)
     articulate(s, paint, kin)
     share_clothing(s, paint)
     accessory_library(s, paint, face)

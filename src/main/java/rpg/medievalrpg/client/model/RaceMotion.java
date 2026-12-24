@@ -26,7 +26,17 @@ final class RaceMotion {
         PALADIN  (.64F, .61F, .103F,-.040F,   0,    .24F, 0),
         CLERIC   (.65F, .65F, 0,    -.003F,  .50F,  .50F, 0),
         DRUID    (.16F, .37F,-.115F, .008F,   0,    0,   .10F),
-        ENGINEER (.52F, .36F, .040F, .046F,   0,    0,   .03F);
+        ENGINEER (.52F, .36F, .040F, .046F,   0,    0,   .03F),
+        // The special classes: hunched with a hand out, low and quick, about to pounce, wide and heavy, planted, sideways with
+        // both hands up, arms open to the spirits, and low with the weapon ready.
+        NECROMANCER     (.30F, .98F,-.080F, .115F,   0,    0,   .08F),
+        PLAGUE_ALCHEMIST(.76F, .42F, .125F, .075F,  .18F, .10F,  0),
+        BEAST_MASTER    (.44F, .40F, .020F, .140F,   0,    0,   .16F),
+        COLOSSUS        (.18F, .21F, 0,     .030F,   0,    0,   .25F),
+        RUNE_GUARDIAN   (.42F, .74F, .050F,-.032F,  .12F, .34F,  0),
+        MOON_DANCER     (.90F, .94F, .310F,-.030F,   0,    0,   .13F),
+        TOTEM_SHAMAN    (.60F, .57F,-.040F,-.016F,   0,    0,   .31F),
+        MONSTER_HUNTER  (.71F, .53F, .165F, .088F,  .08F, .17F,  0);
 
         final float weapon, support, turn, lean, weaponIn, supportIn, open;
 
