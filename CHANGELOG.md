@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## Salir de la partida ya no se queda en «Guardando mundo»
+
+- **Corregido un bloqueo de Minecraft al cerrar el mundo.** Pasaba a veces al salir poco después de entrar o de teletransportarse, con el terreno aún generándose, y había que cerrar el juego a la fuerza.
+
 ## Las mesas de cada raza son la misma, con sus adornos
 
 - **Una sola ventana para todas las razas:** tu figura a la izquierda, una fila por cada pieza que llevas y, al lado, los huecos de lo que se le pone. Los gnomos la ven con engranajes y tuberías; los humanos, con huesos y garras.

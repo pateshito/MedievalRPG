@@ -43,6 +43,28 @@ public final class ContentTests {
         return player;
     }
 
+    // An unload whose chunk was asked for again must not queue itself for ever: closing the world would never end.
+    @GameTest(template = PLATFORM)
+    public static void staleUnloadsAreDropped(GameTestHelper helper) throws ReflectiveOperationException {
+        var map = helper.getLevel().getChunkSource().chunkMap;
+        long pos = new net.minecraft.world.level.ChunkPos(helper.absolutePos(BlockPos.ZERO)).toLong();
+        var holder = (net.minecraft.server.level.ChunkHolder) ((Map<?, ?>) field(map, "updatingChunkMap")).get(pos);
+        var queue = (java.util.Queue<?>) field(map, "unloadQueue");
+        var schedule = net.minecraft.server.level.ChunkMap.class.getDeclaredMethod("scheduleUnload", long.class, net.minecraft.server.level.ChunkHolder.class);
+        schedule.setAccessible(true);
+        check(holder.getSaveSyncFuture().isDone(), "The chunk of the test is still loading");
+        int before = queue.size();
+        schedule.invoke(map, pos, holder);
+        check(queue.size() == before, "The unload of a chunk in use was queued");
+        helper.succeed();
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        var field = net.minecraft.server.level.ChunkMap.class.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
+    }
+
     // Every item of the mod is in its own creative tab, and none in the vanilla ones.
     @GameTest(template = PLATFORM)
     public static void creativeTabHasEverything(GameTestHelper helper) {
