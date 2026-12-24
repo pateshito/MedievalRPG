@@ -25,7 +25,7 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
 
     private static ModelPart bake(ModelPart vanilla, RaceModel<?> model, boolean inner) {
         float padding = inner ? .5F : 1F;
-        float[] sizes = RaceModelLayers.BONE_SIZES.get(model.key());
+        float[] sizes = model.boxes();
         return new ModelPart(List.of(), Map.of(
                 "head", vanilla.getChild("head"), "hat", vanilla.getChild("hat"), "body", vanilla.getChild("body"),
                 "right_arm", limb(model.rightArm, sizes, true, false, padding, true),

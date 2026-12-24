@@ -14,7 +14,10 @@ import net.neoforged.neoforge.client.event.RenderArmEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import rpg.medievalrpg.Medievalrpg;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import rpg.medievalrpg.client.model.ArmorLooks;
+import rpg.medievalrpg.client.model.MixedModels;
+import rpg.medievalrpg.family.Genes;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
@@ -32,6 +35,16 @@ public final class NpcClient {
     /** The same renderers by the race of an identity: the game asks for them several times per villager and frame. */
     private static final Map<ResourceLocation, NpcRenderer> WOMEN = new HashMap<>(), MEN = new HashMap<>();
     private static final Map<String, RacePlayerRenderer> PLAYERS = new HashMap<>();
+    /** For those with parts of several races: a renderer for every way of putting a body together seen of late. */
+    private static final Map<String, NpcRenderer> MIXED = new java.util.LinkedHashMap<>(16, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, NpcRenderer> eldest) {
+            return size() > 48;
+        }
+    };
+    /** The renderer of each genes already looked at: asked for several times per frame. */
+    private static final Map<Genes, NpcRenderer> BODIES = new com.google.common.collect.MapMaker().weakKeys().makeMap();
+    private static EntityRendererProvider.Context context;
 
     private static final boolean SHADERS = ModList.get().isLoaded("iris") || ModList.get().isLoaded("oculus");
 
@@ -48,6 +61,9 @@ public final class NpcClient {
         WOMEN.clear();
         MEN.clear();
         PLAYERS.clear();
+        MIXED.clear();
+        BODIES.clear();
+        context = event.getContext();
         RaceTextures.reload();
         ArmorLooks.reload();
         for (var key : RaceModelLayers.PIVOTS.keySet()) {
@@ -91,6 +107,13 @@ public final class NpcClient {
     }
 
     public static NpcRenderer renderer(NpcIdentity identity) {
+        var genes = identity.genes().orElse(null);
+        if (genes != null && genes.mixed() && context != null) {
+            return BODIES.computeIfAbsent(genes, one -> {
+                var mix = MixedModels.of(one, identity.female(), false);
+                return MIXED.computeIfAbsent(mix.model(), key -> new NpcRenderer(context, mix));
+            });
+        }
         return (identity.female() ? WOMEN : MEN).computeIfAbsent(identity.race(),
                 race -> VILLAGERS.get(RaceModels.key(race, identity.female())));
     }

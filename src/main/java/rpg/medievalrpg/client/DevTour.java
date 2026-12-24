@@ -324,6 +324,43 @@ final class DevTour {
         }
     }
 
+    /** Children of two races: each group is of a couple, with the parents at the left. */
+    private static void mixed(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        String[][] couples = {{"human", "lizardman"}, {"elf", "orc"}, {"dwarf", "beastfolk"}, {"giant", "goblin"}, {"troll", "gnome"}, {"demon", "ratman"}, {"undead", "dark_elf"}};
+        for (int group = 0; group < couples.length; group++) {
+            var couple = couples[group];
+            int years = group == 6 ? 8 : 25;
+            there(9, player -> {
+                clear(player);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                var random = net.minecraft.util.RandomSource.create(couple[0].hashCode());
+                var parents = new rpg.medievalrpg.family.Genes[2];
+                for (int i = 0; i < 2; i++) parents[i] = rpg.medievalrpg.family.Genes.villager(new java.util.UUID(random.nextLong(), random.nextLong()),
+                        ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, couple[i]), i == 0, Breed.TIGER);
+                for (int place = 0; place < 12; place++) {
+                    var one = EntityType.VILLAGER.create(player.serverLevel());
+                    boolean female = place % 2 == 0;
+                    var genes = place < 2 ? parents[place] : rpg.medievalrpg.family.Genes.child(parents[0], parents[1], female, random);
+                    var identity = rpg.medievalrpg.npc.NpcIdentity.born("Test", "curious", female, genes).aged(place < 2 ? 40 : years);
+                    one.setData(ModAttachments.NPC_IDENTITY, Optional.of(identity));
+                    if (place >= 2 && years < 18) one.setAge(-1_000_000);
+                    if (place == 3) one.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+                    if (place == 4) for (var item : new Item[] {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS}) one.setItemSlot(((ArmorItem) item).getEquipmentSlot(), new ItemStack(item));
+                    one.setNoAi(true);
+                    int row = place / 6;
+                    one.moveTo(X + (place % 6 - 2.5 + row * .5) * -1.5, Y + row * 1.4, Z + 4.5 + row * 2, 180, 0);
+                    one.setNoGravity(true);
+                    one.setYHeadRot(180);
+                    one.setYBodyRot(180);
+                    player.serverLevel().addFreshEntity(one);
+                }
+            });
+            then(12, () -> {});
+            shot("mixed_" + couple[0]);
+        }
+    }
+
     /** The species of the beastfolk: neighbours of each, men, women and children, and a player of each dressed and armoured. */
     private static void breeds(Minecraft game) {
         camera(1, CameraType.FIRST_PERSON, true);
@@ -338,7 +375,7 @@ final class DevTour {
                     var one = EntityType.VILLAGER.create(player.serverLevel());
                     int place = breed.ordinal(), row = place / 6;
                     one.setData(ModAttachments.NPC_IDENTITY, Optional.of(new rpg.medievalrpg.npc.NpcIdentity("Test", Breed.RACE, "curious", who[0] == 1, who[1],
-                            Optional.empty(), Optional.of(breed))));
+                            Optional.empty(), Optional.of(breed), Optional.empty())));
                     if (who[1] < 18) one.setAge(-1_000_000);
                     one.setNoAi(true);
                     one.moveTo(X + (place % 6 - 2.5 + row * .5) * -1.5, Y + row * 1.4, Z + 4.5 + row * 2, 180, 0);
@@ -769,6 +806,7 @@ final class DevTour {
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
         if (all || only.contains("breeds")) breeds(game);
+        if (only.contains("mixed")) mixed(game);
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("war")) war(game);

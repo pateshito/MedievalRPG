@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.networking.DialoguePackets;
-import rpg.medievalrpg.player.character.Breed;
+import rpg.medievalrpg.family.Genes;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -158,12 +158,9 @@ public final class MedievalVillagers {
         if (child == null) return false;
         var random = level.getRandom();
         boolean female = random.nextBoolean();
-        // The race of one of them and, among the beastfolk, the species of one who is of that race.
-        var heir = random.nextBoolean() ? mother : father;
-        var race = heir.identity.race();
-        var identity = new NpcIdentity(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)), race,
-                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, 0, skins.pick(female, true, random),
-                race.equals(Breed.RACE) ? java.util.Optional.of(heir.identity.breed(heir.id)) : java.util.Optional.empty());
+        // Each part of one or of the other, in their colours.
+        var identity = NpcIdentity.born(NpcNames.firstName(female, random, NpcLife.namesIn(level, householder.village)),
+                PERSONALITIES.get(random.nextInt(PERSONALITIES.size())), female, Genes.child(mother.identity.heritage(mother.id), father.identity.heritage(father.id), female, random));
         configure(child, identity);
         for (var position : BlockPos.withinManhattan(bed, 2, 1, 2)) {
             if (!level.hasChunkAt(position) || !level.getBlockState(position).isAir()
@@ -192,7 +189,7 @@ public final class MedievalVillagers {
         if (old != null && old.years() < 18 && identity.years() >= 18) {
             villager.setAge(0);
             var grown = new NpcIdentity(identity.name(), identity.race(), identity.trait(), identity.female(),
-                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known());
+                    identity.years(), skins.pick(identity.female(), false, villager.getRandom()), identity.known(), identity.genes());
             configure(villager, grown);
             return grown;
         } else {
@@ -217,13 +214,25 @@ public final class MedievalVillagers {
         if (race != null && scale != null) {
             // The king stands as tall among his people whatever his looks say.
             double size = rpg.medievalrpg.king.King.is(villager) ? race.standingScale() * rpg.medievalrpg.king.King.STATURE
-                    : race.scale(CharacterAppearance.villager(villager.getUUID(), identity.female()).height()) * (identity.years() < 18 ? 0.55 : 1);
+                    : stature(villager, identity, race) * (identity.years() < 18 ? 0.55 : 1);
             var current = scale.getModifier(SCALE);
             if (current != null && current.amount() == size - 1) return;
             scale.removeModifier(SCALE);
             scale.addPermanentModifier(new AttributeModifier(SCALE, size - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             villager.refreshDimensions();
         }
+    }
+
+    /** The size of an adult: with parts of several races, something between all of them. */
+    private double stature(Villager villager, NpcIdentity identity, CharacterCatalog.Race race) {
+        var genes = identity.genes().orElse(null);
+        if (genes == null) return race.scale(CharacterAppearance.villager(villager.getUUID(), identity.female()).height());
+        double sum = 0;
+        for (int part = 0; part < Genes.PARTS; part++) {
+            var strain = genes.part(part);
+            sum += catalog.races().getOrDefault(strain.race(), race).scale(strain.look().height());
+        }
+        return sum / Genes.PARTS;
     }
 
     /**

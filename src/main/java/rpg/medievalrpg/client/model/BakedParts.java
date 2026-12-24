@@ -39,7 +39,16 @@ final class BakedParts {
     private static final float BEHIND = 0.5F;
     /** Whether the poses are relative to the camera, as while the world's entities are drawn. */
     private static boolean fromCamera;
-    private final Solid solid;
+    private Solid solid;
+    private Sheet sheet = Sheet.WHOLE;
+
+    /**
+     * Where the skin of a part is in a texture that has several, one under another: {@code scale} is how much of its
+     * height it takes and {@code from} where it starts. {@code solid} is asked with the places of the skin on its own.
+     */
+    record Sheet(float from, float scale, Solid solid) {
+        static final Sheet WHOLE = new Sheet(0, 1, null);
+    }
 
     /** Tells whether every pixel of a rectangle of the texture is solid. */
     interface Solid {
@@ -76,6 +85,16 @@ final class BakedParts {
         var found = new ArrayList<Node>();
         for (var part : parts) found.add(bake(part));
         roots = found.toArray(Node[]::new);
+    }
+
+    /** With the skin of each part where its sheet says. */
+    BakedParts(List<ModelPart> parts, List<Sheet> sheets) {
+        roots = new Node[parts.size()];
+        for (int i = 0; i < roots.length; i++) {
+            sheet = sheets.get(i);
+            solid = sheet.solid();
+            roots[i] = bake(parts.get(i));
+        }
     }
 
     /** Reads the tree through the public visitor, which goes through the parts in drawing order. */
@@ -135,6 +154,7 @@ final class BakedParts {
                     if (i % 4 == 0) node.normals[i / 4] = axis(data.get(at + normal), data.get(at + normal + 1), data.get(at + normal + 2));
                 }
                 node.closed = closed(node, boxes.size());
+                if (sheet != Sheet.WHOLE) for (int i = 1; i < node.uvs.length; i += 2) node.uvs[i] = sheet.from() + node.uvs[i] * sheet.scale();
                 node.corners = new float[known.size() * 3];
                 known.forEach((corner, at) -> {
                     for (int k = 0; k < 3; k++) node.corners[at + k] = corner.get(k);
