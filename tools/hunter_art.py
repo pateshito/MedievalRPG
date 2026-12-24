@@ -5,11 +5,12 @@ and a sheet with everything larger in art/blockbench/previews/hunter.png.
 
 Run from the project root: python3 tools/hunter_art.py
 """
-import colorsys, json, math, os, random, zlib
+import json, math, os, random, zlib
 from PIL import Image
 
-import gadget_art as ga
+import brush
 import race_models as rm
+from brush import ramp, wrap
 import robot_art as ra
 
 DATA = 'src/main/resources/data'
@@ -40,68 +41,13 @@ SECOND = {'zombie': (200, 60, 50), 'skeleton': (200, 60, 50), 'spider': (240, 40
 PIECES = ('helmet', 'chestplate', 'leggings', 'boots')
 
 
-# ---- the brush: ramps of five tones and a light from the upper left
-
-def ramp(base):
-    """From the outline (0) to the highlight (4): the shadows lean to violet and the lights to yellow."""
-    h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in base))
-
-    def tone(value, towards, much, rich):
-        turn = (towards - h + 0.5) % 1 - 0.5
-        r, g, b = colorsys.hsv_to_rgb((h + turn * much) % 1, min(1, s * rich), min(1, value))
-        return int(r * 255), int(g * 255), int(b * 255)
-    return (tone(v * 0.27, 0.72, 0.22, 1.15), tone(v * 0.5, 0.72, 0.14, 1.12), tone(v * 0.75, 0.72, 0.06, 1.05), tone(v, 0.14, 0, 1),
-            tone(v * 1.22 + 0.06, 0.14, 0.12, 0.72))
-
-
 R = {name: ramp(color) for name, color in dict(PREY, hide=(142, 104, 66), moss=HIDE, bone=(226, 214, 180), strap=(122, 66, 40), iron=(172, 178, 192),
                                                wood=(136, 88, 50), fur=(196, 172, 130), gold=(226, 172, 66), red=(186, 50, 48), page=(232, 216, 176),
                                                glass=(188, 214, 222), dark=(74, 62, 72), stone=(136, 136, 126)).items()}
 
 
-class Icon:
-    """Sixteen by sixteen pixels, each with its colour and that of the outline it asks for."""
-
-    def __init__(self):
-        self.cells = {}
-
-    def set(self, points, name, level=3, solid=True):
-        tones = R[name]
-        for x, y in points:
-            if 0 <= x < 16 and 0 <= y < 16:
-                self.cells[x, y] = tones[max(0, min(4, int(level)))], tones[0] if solid else None
-
-    def relief(self, points, name, depth=3, strength=0.62, middle=2.75):
-        """A rounded thing: each pixel lit by the slope of its height, that grows from the edge inwards."""
-        points = set(points)
-        height = {}
-        for p in points:
-            height[p] = min((math.hypot(p[0] - a, p[1] - b) for a in range(-1, 17) for b in range(-1, 17) if (a, b) not in points), default=depth)
-            height[p] = min(depth, height[p])
-        at = lambda x, y: height.get((x, y), 0)
-        for x, y in points:
-            slope = at(x + 1, y) - at(x - 1, y) + at(x, y + 1) - at(x, y - 1)
-            self.set([(x, y)], name, max(1, min(4, round(middle + strength * slope))))
-
-    def text(self, rows, legend, top=0, mirror=False):
-        """Pixels written as letters: legend gives the material and tone of each. A mirrored half is a little darker on the right."""
-        for y, row in enumerate(rows):
-            for x, c in enumerate(row):
-                if c in legend:
-                    name, level = legend[c]
-                    self.set([(x, y + top)], name, level)
-                    if mirror:
-                        self.set([(15 - x, y + top)], name, max(1, level - (x < 6)))
-
-    def image(self):
-        out = Image.new('RGBA', (16, 16))
-        for (x, y), (color, dark) in self.cells.items():
-            out.putpixel((x, y), tuple(color) + (255,))
-        for (x, y), (color, dark) in self.cells.items():
-            for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                if dark and 0 <= a < 16 and 0 <= b < 16 and (a, b) not in self.cells:
-                    out.putpixel((a, b), tuple(dark) + (255,))
-        return out
+class Icon(brush.Icon):
+    tones = R
 
 
 def cells(*rows):
@@ -433,15 +379,6 @@ def accent(image, points):
 
 
 # ---- the armour as it is worn
-
-def wrap(out, u, v, w, h, d, paint):
-    for name, x0, y0, fw, fh in ga.faces(u, v, w, h, d):
-        for y in range(fh):
-            for x in range(fw):
-                c = paint(name, x, y, fw, fh)
-                if c is not None:
-                    out.putpixel((x0 + x, y0 + y), tuple(c) + (255,))
-
 
 def cloth(inner):
     """Without essences: a hood with fangs, a fur collar, layered pads, bracers, a belt and boots with fur."""

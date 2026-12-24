@@ -1,5 +1,9 @@
 # Historial de cambios
 
+## La armadura de chatarra, redibujada
+
+- **Aspecto nuevo de las cuatro piezas,** puestas y en el inventario: planchas de cobre y hierro sobre cuero, remates de latón, un manómetro en el pecho y una cresta en el casco. El óxido verde queda solo en algunos detalles.
+
 ## Los humanos, cazadores de monstruos
 
 - **Los humanos ya tienen algo propio:** fabrican equipo que mejora con los materiales de los monstruos y mezclan sus capacidades. Vale para sus diez clases.

@@ -609,6 +609,8 @@ final class DevShots {
             var log = com.mojang.logging.LogUtils.getLogger();
             java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> there =
                     action -> server.execute(() -> action.accept(server.getPlayerList().getPlayer(player.getUUID())));
+            // With "armor", only the scrap armour with nothing on it.
+            boolean plain = "armor".equals(System.getenv("MEDIEVALRPG_DEVGADGETS"));
             switch (worldTicks) {
                 case 40 -> {
                     minecraft.options.pauseOnLostFocus = false;
@@ -621,16 +623,21 @@ final class DevShots {
                             "tp @s 5015.5 220 5015.5 0 0"}) player.connection.sendCommand(command);
                 }
                 case 110 -> there.accept(InWorld::engineer);
-                case 120 -> there.accept(gnome -> wear(gnome, rpg.medievalrpg.gadget.Gadget.DIVING_HELMET, rpg.medievalrpg.gadget.Gadget.BACKPACK,
-                        rpg.medievalrpg.gadget.Gadget.LEG_POCKETS, rpg.medievalrpg.gadget.Gadget.CLIMBING_CLAWS));
+                case 120 -> there.accept(gnome -> wear(gnome, plain ? new rpg.medievalrpg.gadget.Gadget[0] : new rpg.medievalrpg.gadget.Gadget[]{rpg.medievalrpg.gadget.Gadget.DIVING_HELMET, rpg.medievalrpg.gadget.Gadget.BACKPACK,
+                        rpg.medievalrpg.gadget.Gadget.LEG_POCKETS, rpg.medievalrpg.gadget.Gadget.CLIMBING_CLAWS}));
                 case 130 -> {
                     minecraft.options.hideGui = true;
                     minecraft.options.setCameraType(front);
+                    if (plain) there.accept(gnome -> gnome.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY));
                 }
                 case 150 -> grab(minecraft, "gadget_0.png");
                 case 155 -> minecraft.options.setCameraType(back);
                 case 170 -> grab(minecraft, "gadget_1.png");
                 case 175 -> {
+                    if (plain) {
+                        minecraft.stop();
+                        return;
+                    }
                     minecraft.options.hideGui = false;
                     player.connection.sendCommand("gamemode survival");
                     player.connection.sendCommand("give @s coal 40");
