@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:mount",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:netherite_mount_armor"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.mount_master.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.mount_master.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

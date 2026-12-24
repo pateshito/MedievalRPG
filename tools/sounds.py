@@ -289,6 +289,19 @@ def gate(k):
     return s.bell(0, 880, 0.8, 0.32, 5).bell(0.08, 1318.5, 0.85, 0.3, 4.5).noise(0, 0.12, 2400, 5000, 0.12, 0.01, 12, 0.5)
 
 
+# ---- the mounts
+
+def honk(k):
+    """A goose: two notes through the nose, the second lower."""
+    s = Sound(0.75, 60 + k)
+    base = (330, 370, 300)[k]
+    nose = ((900, 1, 0.16), (1500, 0.9, 0.16), (2700, 0.45, 0.25))
+    s.throat(0, 0.2, base * 1.05, base * 1.3, 0.8, nose, 0.07, 0.25, 40, 0.7)
+    if k < 2:
+        s.throat(0.24, 0.36, base * 1.22, base * 0.8, 0.9, nose, 0.09, 0.3, 36, 0.8)
+    return s
+
+
 # name: (what makes it, how many different ones, echo)
 SOUNDS = {
     'skill/strike': (strike, 3, 0), 'skill/cleave': (cleave, 2, 0), 'skill/arrow': (arrow, 2, 0), 'skill/arcane': (arcane, 2, 1), 'skill/frost': (frost, 2, 1), 'skill/venom': (venom, 2, 0),
@@ -296,7 +309,7 @@ SOUNDS = {
     'skill/rally': (rally, 1, 1), 'skill/summon': (summon, 1, 1),
     'skill/ultimate_might': (ultimate_might, 1, 1), 'skill/ultimate_arrow': (ultimate_arrow, 1, 1), 'skill/ultimate_arcane': (ultimate_arcane, 1, 1), 'skill/ultimate_holy': (ultimate_holy, 1, 1),
     'skill/ultimate_shadow': (ultimate_shadow, 1, 1), 'skill/ultimate_wild': (ultimate_wild, 1, 1),
-    'boss/roar': (roar, 3, 1), 'boss/wail': (wail, 2, 1), 'festival/pop': (pop, 3, 0), 'festival/gate': (gate, 1, 0),
+    'boss/roar': (roar, 3, 1), 'boss/wail': (wail, 2, 1), 'festival/pop': (pop, 3, 0), 'festival/gate': (gate, 1, 0), 'mount/honk': (honk, 3, 0),
 }
 ECHO = 'aecho=0.9:0.75:43|71|113|167:0.3|0.23|0.16|0.1,'
 

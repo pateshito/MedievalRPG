@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:mount",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:hay_block"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.mount_bred.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.mount_bred.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

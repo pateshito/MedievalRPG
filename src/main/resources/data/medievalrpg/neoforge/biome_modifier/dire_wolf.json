@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/dire_wolf",
+  "spawners": {
+    "type": "medievalrpg:dire_wolf",
+    "weight": 4,
+    "minCount": 2,
+    "maxCount": 3
+  }
+}

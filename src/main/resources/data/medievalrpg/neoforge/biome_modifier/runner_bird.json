@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/runner_bird",
+  "spawners": {
+    "type": "medievalrpg:runner_bird",
+    "weight": 5,
+    "minCount": 2,
+    "maxCount": 4
+  }
+}

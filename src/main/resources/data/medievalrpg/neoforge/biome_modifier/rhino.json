@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/rhino",
+  "spawners": {
+    "type": "medievalrpg:rhino",
+    "weight": 3,
+    "minCount": 1,
+    "maxCount": 2
+  }
+}

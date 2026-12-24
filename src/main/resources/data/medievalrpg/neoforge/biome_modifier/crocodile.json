@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/crocodile",
+  "spawners": {
+    "type": "medievalrpg:crocodile",
+    "weight": 6,
+    "minCount": 1,
+    "maxCount": 3
+  }
+}

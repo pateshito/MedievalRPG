@@ -1505,5 +1505,19 @@
         "name": "medievalrpg:festival/gate"
       }
     ]
+  },
+  "mount.honk": {
+    "subtitle": "subtitles.medievalrpg.mount.honk",
+    "sounds": [
+      {
+        "name": "medievalrpg:mount/honk0"
+      },
+      {
+        "name": "medievalrpg:mount/honk1"
+      },
+      {
+        "name": "medievalrpg:mount/honk2"
+      }
+    ]
   }
 }

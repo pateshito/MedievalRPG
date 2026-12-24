@@ -1,0 +1,10 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#medievalrpg:mounts/spectral_steed",
+  "spawners": {
+    "type": "medievalrpg:spectral_steed",
+    "weight": 5,
+    "minCount": 1,
+    "maxCount": 2
+  }
+}

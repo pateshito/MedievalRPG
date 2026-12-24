@@ -488,6 +488,18 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 - `BreedPowers.firm` dice a quién no se puede agarrar, encoger, empujar ni despistar: los reyes, los señores (`Lord`) y lo que lleve la etiqueta de jefe.
 - La espera guarda su duración y sigue al salir y volver a entrar o al cambiar de raza. Un gigante no puede coger a quien ya tiene otro (`HELD`) y solo el último rayo devuelve el tamaño (`SHRUNK`).
 
+## Monturas
+
+El paquete `mount` tiene un solo tipo de entidad, `Mount` (extiende `AbstractHorse`), registrado una vez por cada `MountKind`, que reúne tamaño, asientos, fuerza, comida, sonidos y precio.
+
+- `Stable` (datos `medievalrpg_mounts`) es el dueño de la verdad: guarda las monturas de cada jugador y qué cuerpo es el bueno (`body`). Llamar a una lejana crea otro cuerpo; el viejo se cancela al cargar su chunk.
+- `MountGifts` hace la habilidad de cada una y lo que da ir montado. Los efectos que duran son tareas de `special/Later`.
+- El salto de una habilidad se manda como paquete de movimiento a quien monta: el servidor no conoce la velocidad de un vehículo montado.
+- `StableYards` (datos `medievalrpg_stables`) levanta los puestos en las aldeas cercanas a un jugador: primero en suelo natural, luego en lo pavimentado, luego solo un poste y al final fuera de la aldea. Repone lo vendido al día siguiente.
+- `MountKind.made()` separa las máquinas de los animales. El autito no tiene IA de animal, ni silla, ni crías; `SteamCarItem` lo pone en el suelo ya con dueño.
+- En el cliente, `MountModel` lee los cuerpos de `assets/medievalrpg/mounts/<tipo>.json` y anima las partes por su nombre. Una parte que empieza por `saddle` o `armor` solo se dibuja en su capa.
+- Modelos, texturas e iconos salen de `tools/mount_art.py`; biomas, botín, huevos y recetas, de `tools/mount_data.py`. Los asientos de `MountKind` son los del JSON, en píxeles.
+
 ## La familia de un jugador
 
 - `family/Genes` guarda qué raza tiene cada parte del cuerpo, cuál podría haber salido (`hidden`), el aspecto de cada raza que lleva dentro (`Strain`) y los dones. `Genes.child` es la única regla de herencia; la usan las familias de los jugadores y las de las aldeas. `client/model/MixedModels` monta el cuerpo con piezas de varias razas y las texturas apiladas.

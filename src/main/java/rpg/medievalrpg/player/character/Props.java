@@ -21,7 +21,7 @@ public final class Props {
     private Props() {}
 
     /** A block of that size, centred on {@code at}. */
-    static Display block(ServerLevel level, BlockState state, Vec3 at, float wide, float high) {
+    public static Display block(ServerLevel level, BlockState state, Vec3 at, float wide, float high) {
         var body = EntityType.BLOCK_DISPLAY.create(level);
         var tag = new CompoundTag();
         tag.put("block_state", NbtUtils.writeBlockState(state));
@@ -29,7 +29,7 @@ public final class Props {
     }
 
     /** An item of that size turned by {@code turn}, centred on {@code at}. */
-    static Display item(ServerLevel level, ItemStack stack, Vec3 at, float size, Quaternionf turn) {
+    public static Display item(ServerLevel level, ItemStack stack, Vec3 at, float size, Quaternionf turn) {
         var body = EntityType.ITEM_DISPLAY.create(level);
         var tag = new CompoundTag();
         tag.put("item", stack.save(level.registryAccess()));
