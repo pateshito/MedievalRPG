@@ -27,6 +27,8 @@ DEFINING = [
     [f"{MOD}:scrap"],
     ["minecraft:bone", "minecraft:paper"],
     ["minecraft:copper_ingot"],
+    ["minecraft:brick"],
+    ["minecraft:diamond"],
 ]
 SHOWN = {"minecraft:crafting_shaped", "minecraft:crafting_shapeless"}
 
@@ -99,6 +101,10 @@ TAB = [
     ("enter_guild_hall", "join_guild", "minecraft:lantern", TASK, inside(*(f"guild_{guild}" for guild in ("adventurers", "merchants", "smiths", "mages")))),
     ("beat_founder", "enter_guild_hall", f"{MOD}:guild_seal", CHALLENGE, GRANTED),
     ("festival", "root", f"{MOD}:festival_token", TASK, GRANTED),
+    ("family_home", "root", f"{MOD}:family_hearth", TASK, GRANTED),
+    ("wedding", "family_home", f"{MOD}:wedding_ring", GOAL, GRANTED),
+    ("first_child", "wedding", "minecraft:cake", GOAL, GRANTED),
+    ("grown_child", "first_child", "minecraft:iron_sword", CHALLENGE, GRANTED),
     ("royal_pass", "guild_rank_b", "minecraft:paper", GOAL, GRANTED),
     ("kings_duel", "royal_pass", "minecraft:golden_sword", CHALLENGE, GRANTED),
     ("ultimate_skill", "kings_duel", "minecraft:nether_star", CHALLENGE, GRANTED),

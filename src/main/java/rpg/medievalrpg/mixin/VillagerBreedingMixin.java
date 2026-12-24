@@ -11,7 +11,7 @@ import rpg.medievalrpg.npc.MedievalVillagers;
 abstract class VillagerBreedingMixin {
     @Inject(method = "canBreed", at = @At("HEAD"), cancellable = true)
     private void medievalrpg$useManagedBirths(CallbackInfoReturnable<Boolean> callback) {
-        if (MedievalVillagers.isSettlementResident((Villager) (Object) this)) {
+        if (MedievalVillagers.isSettlementResident((Villager) (Object) this) || rpg.medievalrpg.npc.Kinfolk.is((Villager) (Object) this)) {
             callback.setReturnValue(false);
         }
     }

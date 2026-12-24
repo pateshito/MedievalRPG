@@ -14,6 +14,6 @@ import rpg.medievalrpg.npc.NpcLaw;
 abstract class FearlessGuardMixin {
     @Inject(method = "start(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;J)V", at = @At("HEAD"), cancellable = true)
     private void medievalrpg$standFast(ServerLevel level, Villager villager, long time, CallbackInfo callback) {
-        if (NpcLaw.guard(villager)) callback.cancel();
+        if (NpcLaw.guard(villager) || rpg.medievalrpg.npc.Kinfolk.is(villager) && !villager.isBaby()) callback.cancel();
     }
 }

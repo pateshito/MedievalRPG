@@ -95,6 +95,13 @@ public final class RpgCommands {
                         .then(literal("accept").executes(context -> party(context, rpg.medievalrpg.party.Parties.accept(context.getSource().getPlayerOrException()))))
                         .then(literal("decline").executes(context -> party(context, rpg.medievalrpg.party.Parties.decline(context.getSource().getPlayerOrException()))))
                         .then(literal("leave").executes(context -> party(context, rpg.medievalrpg.party.Parties.leave(context.getSource().getPlayerOrException())))))
+                .then(literal("family").executes(context -> {
+                    rpg.medievalrpg.npc.Families.open(context.getSource().getPlayerOrException(), true);
+                    return 1;
+                })
+                        .then(literal("accept").executes(context -> family(context, rpg.medievalrpg.npc.Families.accept(context.getSource().getPlayerOrException()))))
+                        .then(literal("decline").executes(context -> family(context, rpg.medievalrpg.npc.Families.decline(context.getSource().getPlayerOrException()))))
+                        .then(literal("hasten").requires(source -> source.hasPermission(2)).executes(context -> rpg.medievalrpg.npc.Families.hasten(context.getSource().getPlayerOrException()))))
                 .then(literal("character").then(literal("options").executes(context -> {
                     var source = context.getSource();
                     source.sendSuccess(() -> options("races", catalog.races().keySet()), false);
@@ -313,6 +320,10 @@ public final class RpgCommands {
         }
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements." + (fall ? "fallen" : "recovered")), true);
         return 1;
+    }
+
+    private static int family(CommandContext<CommandSourceStack> context, String problem) throws CommandSyntaxException {
+        return rpg.medievalrpg.npc.Families.answer(context.getSource().getPlayerOrException(), problem) ? 1 : 0;
     }
 
     private static int party(CommandContext<CommandSourceStack> context, String problem) throws CommandSyntaxException {

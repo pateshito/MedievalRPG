@@ -30,6 +30,8 @@ public final class DialoguePackets {
     public static final int ERRANDS = 16;
     /** El maestro del gremio de la capital: da el salvoconducto de la Torre. */
     public static final int ROYAL_PASS = 32;
+    /** One of the family of the player goes with them, or stays at home. */
+    public static final int FOLLOW = 64, STAY = 128;
     private static ActionHandler actions = (player, villager, action) -> {};
     private static InteractHandler interactions = (player, villager, interaction) -> {};
     private static Consumer<Reply> replies = ignored -> {};

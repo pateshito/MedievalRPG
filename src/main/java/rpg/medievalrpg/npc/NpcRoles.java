@@ -70,7 +70,7 @@ public final class NpcRoles {
         }
         var posts = new ArrayList<Post>();
         for (var resident : population.residents.values()) {
-            if (resident.alive || !worker(resident.role) || resident.work == null) continue;
+            if (resident.present() || !worker(resident.role) || resident.work == null) continue;
             if (held.add(key(resident.role, resident.work))) {
                 posts.add(new Post(resident.role, resident.village, resident.work, resident.workArea, resident.home));
             }

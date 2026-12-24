@@ -198,7 +198,13 @@ public final class MedievalVillagers {
         }
     }
 
-    private void configure(Villager villager, NpcIdentity identity) {
+    /** Any race with people of its own. */
+    ResourceLocation anyRace(net.minecraft.util.RandomSource random) {
+        var races = catalog.races().entrySet().stream().filter(entry -> entry.getValue().spawnWeight() > 0).map(java.util.Map.Entry::getKey).sorted().toList();
+        return races.get(random.nextInt(races.size()));
+    }
+
+    void configure(Villager villager, NpcIdentity identity) {
         villager.setData(ModAttachments.NPC_IDENTITY, java.util.Optional.of(identity));
         if (identity.years() < 18 && !villager.isBaby()) {
             villager.setAge(-1_000_000_000);
@@ -316,6 +322,17 @@ public final class MedievalVillagers {
             event.setCanceled(true);
             return;
         }
+        if (target instanceof Villager villager && player.getMainHandItem().is(rpg.medievalrpg.family.FamilyItems.ring())) {
+            if (Families.answer(player, Families.propose(player, villager))) player.getMainHandItem().consume(1, player);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (target instanceof Villager villager && Kinfolk.touch(player, villager)) {
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
         if (target instanceof Villager villager && player.isShiftKeyDown()
                 && (NpcWork.offerMaterial(player, villager) || NpcLife.offerBread(player, villager))) {
             event.setCancellationResult(InteractionResult.SUCCESS);
@@ -364,11 +381,12 @@ public final class MedievalVillagers {
             female = identity.get().female();
             years = identity.get().years();
         }
+        boolean kin = target instanceof Villager villager && Kinfolk.lines(player, villager) != null;
         if (years < 0 && target instanceof Villager villager && villager.isBaby()) years = 8;
         int actions = 0;
         if (target instanceof Villager) actions |= DialoguePackets.SOCIAL;
         if (target instanceof Villager villager
-                && NpcPopulation.get(player.serverLevel()).residents.containsKey(villager.getUUID())) {
+                && (kin || NpcPopulation.get(player.serverLevel()).residents.containsKey(villager.getUUID()))) {
             actions |= DialoguePackets.FAMILY;
         }
         if (NpcTrade.available(player, target)) actions |= DialoguePackets.TRADE;
@@ -381,6 +399,7 @@ public final class MedievalVillagers {
             actions |= DialoguePackets.ERRANDS;
         }
         if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) actions |= DialoguePackets.ROYAL_PASS;
+        if (kin && years >= 18) actions |= Kinfolk.goesAlong(player, (Villager) target) ? DialoguePackets.STAY : DialoguePackets.FOLLOW;
         NpcSocial.startConversation(target, player);
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TALK);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
@@ -393,7 +412,14 @@ public final class MedievalVillagers {
         NpcSocial.endConversation(target, player);
         switch (action) {
             case DialoguePackets.FAMILY -> {
-                if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
+                if (target instanceof Villager villager && Kinfolk.lines(player, villager) != null) Families.open(player, true);
+                else if (target instanceof Villager villager) NpcLife.showFamily(player, villager);
+            }
+            case DialoguePackets.FOLLOW, DialoguePackets.STAY -> {
+                if (target instanceof Villager villager && Kinfolk.lines(player, villager) != null) {
+                    var member = Families.get(player.server).member(villager.getUUID());
+                    Families.answer(player, action == DialoguePackets.FOLLOW ? Families.follow(player, member) : Families.stay(player, member));
+                }
             }
             case DialoguePackets.TRADE -> NpcTrade.open(player, target);
             case DialoguePackets.ROYAL_PASS -> {

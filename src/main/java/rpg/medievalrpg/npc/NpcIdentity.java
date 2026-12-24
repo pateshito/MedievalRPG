@@ -41,6 +41,11 @@ public record NpcIdentity(String name, ResourceLocation race, String trait, bool
         return new NpcIdentity(value, race, trait, female, years, skinUrl, known, genes);
     }
 
+    /** The same person, with {@code value} written down. */
+    public NpcIdentity with(Genes value) {
+        return new NpcIdentity(name, race, trait, female, years, skinUrl, known, Optional.of(value));
+    }
+
     /** What {@code id}, who has this identity, hands down to their children. */
     public Genes heritage(UUID id) {
         return genes.orElseGet(() -> Genes.villager(id, race, female, breed(id)));

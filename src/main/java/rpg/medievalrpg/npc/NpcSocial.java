@@ -210,6 +210,7 @@ public final class NpcSocial {
 
     public static int friendship(ServerPlayer player, AbstractVillager target) {
         if (!(target instanceof Villager villager)) return 0;
+        if (Kinfolk.lines(player, villager) != null) return 100;
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
         if (resident != null) return NpcLife.relationScore(player, villager);
         var scores = villager.getPersistentData().getCompound(FRIENDSHIP);
@@ -218,6 +219,7 @@ public final class NpcSocial {
     }
 
     static void changeFriendship(ServerPlayer player, Villager villager, int amount) {
+        if (Kinfolk.lines(player, villager) != null) return;
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
         if (resident != null) {
             NpcLife.adjustRelation(player.serverLevel(), resident, player.getUUID(), amount,
@@ -248,7 +250,8 @@ public final class NpcSocial {
 
     static DialoguePackets.State state(ServerPlayer player, AbstractVillager target, String personality, boolean child) {
         int friendship = friendship(player, target);
-        return new DialoguePackets.State(lines(target, personality, friendship, child), personality,
+        String kin = Kinfolk.lines(player, target);
+        return new DialoguePackets.State(kin != null ? kin : lines(target, personality, friendship, child), personality,
                 mood(player.serverLevel(), target, personality, player.getUUID()), friendship);
     }
 

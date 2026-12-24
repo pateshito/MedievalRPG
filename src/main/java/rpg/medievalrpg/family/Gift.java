@@ -9,7 +9,7 @@ import java.util.Locale;
 
 /**
  * What runs in the blood of a family: each child has one of each parent. All of them are good and all show, in a fight at
- * the side of the parents and in the work at home ({@link Kinfolk}).
+ * the side of the parents and in the work at home ({@link rpg.medievalrpg.npc.Kinfolk}).
  */
 public enum Gift implements StringRepresentable {
     MIGHT, SWIFTNESS, MARKSMAN, EMBER, HEALER, STONE_SKIN, SHADOW, TINKER, FORTUNE, KEEN_SENSES, UNDYING, REGROWTH;

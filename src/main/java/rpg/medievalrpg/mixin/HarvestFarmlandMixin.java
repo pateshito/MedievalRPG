@@ -14,6 +14,6 @@ abstract class HarvestFarmlandMixin {
     @Inject(method = "checkExtraStartConditions(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/npc/Villager;)Z",
             at = @At("HEAD"), cancellable = true)
     private void medievalrpg$useAssignedFarmland(ServerLevel level, Villager villager, CallbackInfoReturnable<Boolean> callback) {
-        if (MedievalVillagers.isSettlementResident(villager)) callback.setReturnValue(false);
+        if (MedievalVillagers.isSettlementResident(villager) || rpg.medievalrpg.npc.Kinfolk.is(villager)) callback.setReturnValue(false);
     }
 }

@@ -142,6 +142,11 @@ final class DialogueScreen extends MedievalScreen {
                 buttons.add(KingScreen.say("pass_button"));
                 presses.add(() -> request(DialoguePackets.ROYAL_PASS));
             }
+            for (int order : new int[]{DialoguePackets.FOLLOW, DialoguePackets.STAY}) {
+                if (!open.offers(order)) continue;
+                buttons.add(Component.translatable(order == DialoguePackets.FOLLOW ? "kin.medievalrpg.follow" : "kin.medievalrpg.stay"));
+                presses.add(() -> request(order));
+            }
             if (open.offers(DialoguePackets.FAMILY)) {
                 buttons.add(Component.translatable("dialogue.medievalrpg.family"));
                 presses.add(() -> request(DialoguePackets.FAMILY));

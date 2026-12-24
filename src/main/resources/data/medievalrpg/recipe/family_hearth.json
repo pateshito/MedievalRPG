@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["ppp", "bcb", "bbb"],
+  "key": {
+    "p": { "tag": "minecraft:planks" },
+    "b": { "item": "minecraft:brick" },
+    "c": { "tag": "minecraft:coals" }
+  },
+  "result": { "id": "medievalrpg:family_hearth", "count": 1 }
+}

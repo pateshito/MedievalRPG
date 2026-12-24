@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "medievalrpg:block/family_hearth"
+    },
+    "facing=east": {
+      "model": "medievalrpg:block/family_hearth",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "medievalrpg:block/family_hearth",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "medievalrpg:block/family_hearth",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" d ", "g g", " g "],
+  "key": {
+    "d": { "item": "minecraft:diamond" },
+    "g": { "item": "minecraft:gold_ingot" }
+  },
+  "result": { "id": "medievalrpg:wedding_ring", "count": 1 }
+}

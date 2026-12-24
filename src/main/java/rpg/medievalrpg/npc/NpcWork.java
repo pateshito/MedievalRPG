@@ -54,7 +54,7 @@ final class NpcWork {
                     && other.village.equals(resident.village) && other.work != null).findFirst().orElse(null);
             if (innkeeper == null || !level.hasChunkAt(innkeeper.work)) continue;
             var homes = new java.util.HashSet<BlockPos>();
-            for (var other : population.residents.values()) if (other.alive && other.home != null) homes.add(other.home);
+            for (var other : population.residents.values()) if (other.present() && other.home != null) homes.add(other.home);
             var area = area(innkeeper);
             BlockPos free = null;
             for (int x = area[0]; x <= area[2] && free == null; x++) {

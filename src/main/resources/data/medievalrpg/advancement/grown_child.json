@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:first_child",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:iron_sword"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.grown_child.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.grown_child.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

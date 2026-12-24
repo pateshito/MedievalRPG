@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "top": "medievalrpg:block/family_hearth_top",
+    "front": "medievalrpg:block/family_hearth_front",
+    "side": "medievalrpg:block/family_hearth_side"
+  }
+}
