@@ -510,16 +510,26 @@ final class DevShots {
                 case 325 -> grab(minecraft, "hunter_9.png");
                 case 326 -> minecraft.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
                 case 335 -> grab(minecraft, "hunter_10.png");
-                case 340 -> {
+                // The bow of the game in the same pose, to compare.
+                case 336 -> {
+                    minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                    minecraft.options.keyUse.setDown(false);
+                    there.accept(human -> human.setItemInHand(hand, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW)));
+                }
+                case 350 -> minecraft.options.keyUse.setDown(true);
+                case 385 -> grab(minecraft, "hunter_13.png");
+                case 386 -> minecraft.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                case 395 -> grab(minecraft, "hunter_14.png");
+                case 400 -> {
                     minecraft.options.keyUse.setDown(false);
                     minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
                     minecraft.options.hideGui = true;
                     there.accept(human -> gallery(human));
                 }
-                case 380 -> grab(minecraft, "hunter_11.png");
-                case 382 -> there.accept(human -> human.teleportTo(human.serverLevel(), 5000.5, 201.2, 5007.9, 180, 5));
-                case 400 -> grab(minecraft, "hunter_12.png");
-                case 402 -> there.accept(human -> {
+                case 440 -> grab(minecraft, "hunter_11.png");
+                case 442 -> there.accept(human -> human.teleportTo(human.serverLevel(), 5000.5, 201.2, 5007.9, 180, 5));
+                case 460 -> grab(minecraft, "hunter_12.png");
+                case 462 -> there.accept(human -> {
                     // A wall to climb with the essence of a spider.
                     for (int y = 0; y < 12; y++) for (int x = -1; x <= 1; x++) {
                         human.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(5000 + x, 200 + y, 4996), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
@@ -531,12 +541,12 @@ final class DevShots {
                     human.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
                     human.teleportTo(human.serverLevel(), 5000.5, 200, 4998.5, 180, 0);
                 });
-                case 420 -> {
+                case 480 -> {
                     minecraft.options.keyUp.setDown(true);
                     minecraft.options.keyJump.setDown(true);
                 }
-                case 440, 480 -> com.mojang.logging.LogUtils.getLogger().info("DevShots climb: at {} after {} ticks", player.getY(), worldTicks - 420);
-                case 482 -> {
+                case 500, 540 -> com.mojang.logging.LogUtils.getLogger().info("DevShots climb: at {} after {} ticks", player.getY(), worldTicks - 480);
+                case 542 -> {
                     minecraft.options.keyUp.setDown(false);
                     minecraft.options.keyJump.setDown(false);
                     minecraft.stop();
