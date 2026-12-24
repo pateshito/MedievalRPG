@@ -76,7 +76,7 @@ public final class RobotMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return place.accepts(ModuleItem.of(stack)) && free();
+            return place.accepts(ModuleItem.of(stack)) && robot.opens(ModuleItem.of(stack)) && free();
         }
 
         @Override

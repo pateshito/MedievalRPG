@@ -9,13 +9,17 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
+import rpg.medievalrpg.gadget.Gadgets;
+import rpg.medievalrpg.gadget.Steam;
 
-/** A lump of scrap fired by the steam cannon or by a rivet gun. */
+/** A lump of scrap fired by the steam cannon or by a rivet gun, or the shell of a mortar. */
 public final class ScrapShot extends ThrowableItemProjectile {
     private static final int LIFE = 80;
+    private static final double BLAST = 3.5;
     private float damage;
 
     /** The share of its damage that reaches the enemies around the one it hits. */
@@ -37,7 +41,17 @@ public final class ScrapShot extends ThrowableItemProjectile {
 
     @Override
     protected double getDefaultGravity() {
-        return 0.02;
+        return shell() ? 0.05 : 0.02;
+    }
+
+    /** Makes it the shell of a mortar. */
+    void load() {
+        setItem(new ItemStack(Gadgets.STEAM_BOMB.get()));
+    }
+
+    /** Told by what it looks like, which the client knows too. */
+    private boolean shell() {
+        return !getItem().is(Robots.SCRAP.get());
     }
 
     @Override
@@ -57,6 +71,7 @@ public final class ScrapShot extends ThrowableItemProjectile {
     @Override
     protected void onHitEntity(EntityHitResult hit) {
         super.onHitEntity(hit);
+        if (shell()) return;
         if (level() instanceof ServerLevel && hit.getEntity() instanceof LivingEntity target
                 && getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter && RobotArms.mayHurt(shooter, target)) {
             RobotArms.strike(shooter, this, target, damage, 0.6);
@@ -74,6 +89,16 @@ public final class ScrapShot extends ThrowableItemProjectile {
     protected void onHit(HitResult hit) {
         super.onHit(hit);
         if (level() instanceof ServerLevel level) {
+            if (shell()) {
+                // Hitting somebody only tells who: the place would be their feet.
+                var at = hit instanceof EntityHitResult struck ? struck.getEntity().getBoundingBox().getCenter() : hit.getLocation();
+                var from = at.subtract(getDeltaMovement().normalize().scale(0.2));
+                var shooter = getOwner() instanceof net.minecraft.server.level.ServerPlayer player ? player : null;
+                Steam.burst(level, shooter, this, at, from, BLAST, damage, 0.8, target -> RobotArms.isEnemy(shooter, target)
+                        || hit instanceof EntityHitResult direct && direct.getEntity() == target && RobotArms.mayHurt(shooter, target));
+                discard();
+                return;
+            }
             level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, getItem()), getX(), getY(), getZ(), 10, 0.1, 0.1, 0.1, 0.12);
             level.playSound(null, blockPosition(), SoundEvents.CHAIN_BREAK, getSoundSource(), 0.8F, 0.8F);
             discard();

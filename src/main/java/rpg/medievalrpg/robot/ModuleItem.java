@@ -29,5 +29,6 @@ public final class ModuleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("robot.medievalrpg.module." + module.kind()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
+        if (module.specialty() != null) tooltip.add(module.specialty().only(module.rank()).withStyle(ChatFormatting.DARK_AQUA));
     }
 }

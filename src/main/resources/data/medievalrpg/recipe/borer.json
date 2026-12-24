@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "did",
+    "iDi",
+    "gbg"
+  ],
+  "key": {
+    "d": {
+      "item": "minecraft:diamond"
+    },
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "D": {
+      "item": "medievalrpg:drill"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:borer",
+    "count": 1
+  }
+}

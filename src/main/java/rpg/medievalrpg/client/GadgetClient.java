@@ -83,6 +83,7 @@ public final class GadgetClient {
         event.registerLayerDefinition(ArmorDetailLayer.LAYER, ArmorDetailLayer::create);
         event.registerLayerDefinition(MachineRenderers.HOOK, MachineRenderers::hook);
         event.registerLayerDefinition(MachineRenderers.MINE, MachineRenderers::mine);
+        event.registerLayerDefinition(MachineRenderers.WALKING_MINE, MachineRenderers::walkingMine);
         event.registerLayerDefinition(MachineRenderers.TURRET, MachineRenderers::turret);
     }
 

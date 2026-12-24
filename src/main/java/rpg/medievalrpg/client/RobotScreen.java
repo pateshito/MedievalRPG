@@ -130,11 +130,11 @@ final class RobotScreen extends AbstractContainerScreen<RobotMenu> {
     }
 
     /** The name of an empty place and what can go in it. */
-    private static List<Component> modules(rpg.medievalrpg.robot.RobotSlot place) {
+    private List<Component> modules(rpg.medievalrpg.robot.RobotSlot place) {
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable(place.translationKey()).withStyle(net.minecraft.ChatFormatting.GOLD));
         for (var module : RobotModule.values()) {
-            if (place.accepts(module)) lines.add(Component.literal("· ").append(Robots.item(module).getDescription()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            if (place.accepts(module) && menu.robot.opens(module)) lines.add(Component.literal("· ").append(Robots.item(module).getDescription()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
         if (place == rpg.medievalrpg.robot.RobotSlot.LEFT_ARM) {
             lines.add(Component.translatable(KEY + "hands", RobotClient.HANDS.getTranslatedKeyMessage())

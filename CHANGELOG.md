@@ -7,8 +7,14 @@
 
 ## Especialidades del ingeniero
 
-- **Los gnomos eligen una especialidad en el nivel 10,** en la pestaña Habilidades: artillero (armas del robot), excavador (herramientas), coracero (aguante) o inventor (torreta, bombas, mochila propulsora…).
-- Cada una da una mejora en los niveles 10, 20 y 30, y tiene una desventaja desde el principio. Cambiar cuesta 8 engranajes.
+- **Los gnomos eligen una especialidad en el nivel 10,** en la pestaña Habilidades: artillero, excavador, coracero o inventor. Todas conservan lo que ya podía hacer cualquier ingeniero: ninguna tiene desventajas.
+- **Cada una mejora algo suyo** en los niveles 10, 20 y 30. Cambiar cuesta 8 engranajes.
+- **Cada una tiene dos piezas que solo ella puede usar,** en los niveles 10 y 20:
+  - Artillero: mortero de vapor, que estalla sobre un grupo, y cañón de hombro, que dispara solo mientras montas.
+  - Excavador: tuneladora, que cava 5 x 5 bloques, y buscador de menas, que dice cuáles hay cerca y hacia dónde.
+  - Coracero: escudo de torre, que para el 70 % del daño de frente, y blindaje reactivo, que suelta vapor al recibir un golpe.
+  - Inventor: mina andante, que corre hacia los enemigos, y piloto de cuerda, con el que el robot te sigue y pelea sin que lo montes.
+- Si cambias de especialidad, las piezas de la anterior se quedan en el robot, pero no funcionan hasta que vuelvas a ella.
 - **El robot lleva la pintura de su especialidad,** así que los demás también la ven.
 
 ## Iconos y arte propio

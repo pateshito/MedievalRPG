@@ -665,8 +665,10 @@ El bloqueo en «Guardando mundo» se reprodujo saliendo unos segundos después d
 
 ## Runas, especialidades y arte propio
 
-`./gradlew build runGameTestServer` termina con las 198 pruebas correctas. `RuneTests` cubre las runas y la forja; `RobotTests`, la elección y el cambio de especialidad, el daño del artillero y del excavador, el taladro de dos bloques, la vida, la lentitud y el aguante final del coracero, los inventos mejorados y el guardado; `ArtTests`, que no falte ningún icono ni modelo; y `FoundationChecks`, que cada raza tenga su rasgo y su página del manual en los dos idiomas.
+`./gradlew build runGameTestServer` termina con las 204 pruebas correctas. `RuneTests` cubre las runas y la forja; `RobotTests`, la elección y el cambio de especialidad, el daño del artillero y del excavador, el taladro de dos bloques, la vida y el aguante final del coracero, los inventos mejorados y el guardado; `ArtTests`, que no falte ningún icono ni modelo; y `FoundationChecks`, que cada raza tenga su rasgo y su página del manual en los dos idiomas.
 
-Sin prueba propia: la metralla del cañón del artillero, la torreta y la mochila propulsora del inventor y el gasto extra de combustible o chatarra.
+También cubre las ocho piezas exclusivas y que no funcionen con otra especialidad.
+
+Sin prueba propia: la metralla del cañón del artillero, el ritmo de la torreta y la mochila propulsora del inventor, y la reparación mejorada del coracero.
 
 No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot, iconos en pantalla, corona del rey y armas en la mano) ni en una partida seguida.

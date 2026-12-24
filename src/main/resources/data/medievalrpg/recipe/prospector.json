@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "cac",
+    "sCs",
+    " g "
+  ],
+  "key": {
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "a": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "C": {
+      "item": "minecraft:compass"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:prospector",
+    "count": 1
+  }
+}

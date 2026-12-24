@@ -31,6 +31,7 @@ import rpg.medievalrpg.gadget.SteamMine;
 final class MachineRenderers {
     static final ModelLayerLocation HOOK = layer("cable_hook");
     static final ModelLayerLocation MINE = layer("steam_mine");
+    static final ModelLayerLocation WALKING_MINE = layer("walking_mine");
     static final ModelLayerLocation TURRET = layer("rivet_turret");
     private static final ResourceLocation TEXTURE = id("textures/entity/gadget_machines.png");
 
@@ -58,11 +59,26 @@ final class MachineRenderers {
 
     /** Upwards from the ground, y down as in every model. */
     static LayerDefinition mine() {
+        return LayerDefinition.create(mineBox(0), 64, 64);
+    }
+
+    /** The same on six legs, which take the paint of the prongs of the hook. */
+    static LayerDefinition walkingMine() {
+        var mesh = mineBox(-2);
+        for (int i = 0; i < 6; i++) {
+            int side = i < 3 ? -1 : 1;
+            mesh.getRoot().addOrReplaceChild("leg_" + i, CubeListBuilder.create().texOffs(24, 40).addBox(-0.5F, 0, -0.5F, 1, 3, 1),
+                    PartPose.offsetAndRotation(side * 4, -2.6F, i % 3 * 3 - 3, 0, 0, -side * 0.5F));
+        }
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    private static MeshDefinition mineBox(float up) {
         var mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("mine", CubeListBuilder.create().texOffs(0, 48).addBox(-4, -2, -4, 8, 2, 8)
                 .texOffs(32, 48).addBox(-1.5F, -3, -1.5F, 3, 1, 3).texOffs(44, 48).addBox(-3, -2.6F, -3, 1, 1, 1).addBox(2, -2.6F, -3, 1, 1, 1)
-                .addBox(-3, -2.6F, 2, 1, 1, 1).addBox(2, -2.6F, 2, 1, 1, 1), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 64);
+                .addBox(-3, -2.6F, 2, 1, 1, 1).addBox(2, -2.6F, 2, 1, 1, 1), PartPose.offset(0, up, 0));
+        return mesh;
     }
 
     static LayerDefinition turret() {
@@ -120,11 +136,13 @@ final class MachineRenderers {
     }
 
     static final class Mine extends EntityRenderer<SteamMine> {
-        private final ModelPart model;
+        private final ModelPart still;
+        private final ModelPart walking;
 
         Mine(EntityRendererProvider.Context context) {
             super(context);
-            model = context.bakeLayer(MINE);
+            still = context.bakeLayer(MINE);
+            walking = context.bakeLayer(WALKING_MINE);
         }
 
         @Override
@@ -132,7 +150,11 @@ final class MachineRenderers {
             pose.pushPose();
             pose.mulPose(Axis.YP.rotationDegrees(-yaw));
             pose.scale(-1, -1, 1);
-            model.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+            if (mine.walks()) {
+                double moved = mine.position().subtract(mine.xOld, mine.yOld, mine.zOld).horizontalDistance();
+                for (int i = 0; i < 6; i++) walking.getChild("leg_" + i).xRot = moved < 0.01 ? 0 : Mth.sin((mine.tickCount + partial) * 1.2F + i * Mth.PI) * 0.7F;
+            }
+            (mine.walks() ? walking : still).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
             super.render(mine, yaw, partial, pose, buffers, light);
         }

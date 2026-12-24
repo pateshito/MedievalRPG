@@ -251,7 +251,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Cacerías de encargo contra las tropas de los fortines y maestrías de espada, hacha, arco y escudo con efecto propio.
 - [x] Pestaña de logros sin premios y recetas en el libro.
 - [x] Forja de runas de los enanos, también como servicio en sus aldeas.
-- [x] Especialidades del ingeniero: artillero, excavador, coracero e inventor.
+- [x] Especialidades del ingeniero: artillero, excavador, coracero e inventor, sin desventajas y con dos piezas exclusivas cada una.
 - [x] Icono propio para las 231 habilidades, ropa del rey y aspecto de las armas de los jefes.
 - [x] Rasgos de cada raza en la creación de personaje y capítulos que faltaban en el manual.
 - [ ] Ver en el cliente la forja de runas, la pantalla y la pintura de las especialidades, los iconos, la corona sobre cada raza y las armas en la mano.

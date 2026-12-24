@@ -77,6 +77,27 @@ public final class RobotArms {
                 drill(level, robot, rider, module);
                 yield robot.interval(module, robot.chassis().drillInterval);
             }
+            case BORER -> {
+                drill(level, robot, rider, module);
+                yield robot.interval(module, robot.chassis().drillInterval * 3 / 2);
+            }
+            case MORTAR -> {
+                robot.spend(robot.cost(module));
+                var shell = new ScrapShot(level, rider, (float) damage(rider, robot, 9));
+                shell.load();
+                var from = rider.getEyePosition().add(rider.getLookAngle().scale(1.1)).subtract(0, 0.25, 0);
+                shell.setPos(from);
+                shell.shootFromRotation(rider, rider.getXRot() - 12, rider.getYRot(), 0, 1.1F, 0.5F);
+                level.addFreshEntity(shell);
+                puff(level, ParticleTypes.LARGE_SMOKE, from, 12, 0.15);
+                robot.playSound(SoundEvents.DISPENSER_LAUNCH, 1.2F, 0.4F);
+                robot.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 0.6F);
+                yield robot.interval(module, module.interval());
+            }
+            case TOWER_SHIELD -> {
+                robot.spend(robot.cost(module));
+                yield module.interval();
+            }
             case HARVESTER -> {
                 harvest(level, robot, rider, module);
                 yield robot.interval(module, module.interval());
@@ -221,11 +242,11 @@ public final class RobotArms {
         }
         var tool = new ItemStack(robot.chassis().drill);
         var face = hit.getDirection();
-        int broken = 0, depth = robot.rank(Specialty.EXCAVATION) >= 3 ? 2 : 1;
+        int broken = 0, reach = module == RobotModule.BORER ? 2 : 1, depth = robot.rank(Specialty.EXCAVATION) >= 3 ? 2 : 1;
         for (int deep = 0; deep < depth; deep++) {
             var centre = hit.getBlockPos().relative(face, -deep);
-            for (int a = -1; a <= 1; a++) {
-                for (int b = -1; b <= 1; b++) {
+            for (int a = -reach; a <= reach; a++) {
+                for (int b = -reach; b <= reach; b++) {
                     var pos = switch (face.getAxis()) {
                         case X -> centre.offset(0, a, b);
                         case Y -> centre.offset(a, 0, b);

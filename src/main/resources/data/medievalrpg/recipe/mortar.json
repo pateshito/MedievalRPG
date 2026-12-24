@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "i i",
+    "ibi",
+    "gPg"
+  ],
+  "key": {
+    "i": {
+      "item": "minecraft:iron_ingot"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:mortar",
+    "count": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "mmm",
+    "cgc"
+  ],
+  "key": {
+    "m": {
+      "item": "medievalrpg:steam_mine"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:walking_mine",
+    "count": 3
+  }
+}

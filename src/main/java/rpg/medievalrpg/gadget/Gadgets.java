@@ -142,7 +142,11 @@ public final class Gadgets {
     public static final DeferredItem<BlowtorchItem> BLOWTORCH = ITEMS.registerItem("blowtorch", BlowtorchItem::new, new Item.Properties().durability(512));
     public static final DeferredItem<TonicInjectorItem> TONIC_INJECTOR = ITEMS.registerItem("tonic_injector", TonicInjectorItem::new,
             new Item.Properties().durability(64));
-    public static final DeferredItem<SteamMineItem> STEAM_MINE = ITEMS.registerItem("steam_mine", SteamMineItem::new, new Item.Properties().stacksTo(16));
+    public static final DeferredItem<SteamMineItem> STEAM_MINE = ITEMS.registerItem("steam_mine",
+            properties -> new SteamMineItem(properties, false), new Item.Properties().stacksTo(16));
+    /** Only for inventors. */
+    public static final DeferredItem<SteamMineItem> WALKING_MINE = ITEMS.registerItem("walking_mine",
+            properties -> new SteamMineItem(properties, true), new Item.Properties().stacksTo(16));
     public static final DeferredItem<RivetTurretItem> RIVET_TURRET = ITEMS.registerItem("rivet_turret", RivetTurretItem::new,
             new Item.Properties().durability(RivetTurret.HEALTH * 4).rarity(Rarity.UNCOMMON));
     public static final DeferredHolder<EntityType<?>, EntityType<CableHook>> HOOK = ENTITIES.register("cable_hook",
@@ -150,7 +154,7 @@ public final class Gadgets {
                     .updateInterval(2).noSave().noSummon().build("cable_hook"));
     public static final DeferredHolder<EntityType<?>, EntityType<SteamMine>> MINE = ENTITIES.register("steam_mine",
             () -> EntityType.Builder.<SteamMine>of(SteamMine::new, MobCategory.MISC).sized(0.55F, 0.2F).clientTrackingRange(5)
-                    .updateInterval(10).build("steam_mine"));
+                    .updateInterval(2).build("steam_mine"));
     public static final DeferredHolder<EntityType<?>, EntityType<RivetTurret>> TURRET = ENTITIES.register("rivet_turret",
             () -> EntityType.Builder.<RivetTurret>of(RivetTurret::new, MobCategory.MISC).sized(0.7F, 1.1F).eyeHeight(0.85F).clientTrackingRange(8)
                     .updateInterval(2).build("rivet_turret"));
@@ -206,7 +210,7 @@ public final class Gadgets {
         ARMOR.values().forEach(item -> all.add(item.get()));
         all.add(BENCH_ITEM.get());
         GADGETS.values().forEach(item -> all.add(item.get()));
-        all.addAll(List.of(RIVET_GUN.get(), HAND_DRILL.get(), STEAM_BOMB.get(), CABLE_HOOK.get(), BLOWTORCH.get(), TONIC_INJECTOR.get(), STEAM_MINE.get(),
+        all.addAll(List.of(RIVET_GUN.get(), HAND_DRILL.get(), STEAM_BOMB.get(), CABLE_HOOK.get(), BLOWTORCH.get(), TONIC_INJECTOR.get(), STEAM_MINE.get(), WALKING_MINE.get(),
                 RIVET_TURRET.get(), STOVE_ITEM.get()));
         return all;
     }

@@ -3,6 +3,7 @@ package rpg.medievalrpg.client;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import rpg.medievalrpg.client.gui.MedievalButton;
 import rpg.medievalrpg.client.gui.MedievalGui;
@@ -39,7 +40,7 @@ final class SpecialtyScreen extends MedievalScreen {
 
     @Override
     protected void init() {
-        layout(320, 206);
+        layout(340, 226);
         shown = mine();
         if (open == null) open = shown.orElse(Specialty.ARTILLERY);
         int y = top + 24;
@@ -85,10 +86,20 @@ final class SpecialtyScreen extends MedievalScreen {
             int asked = Specialty.level(rank);
             y = write(graphics, Component.translatable(KEY + "at_level", asked, open.perk(rank)), x, y, width, level() >= asked ? GREEN : MedievalGui.INK_SOFT) + 2;
         }
-        y = write(graphics, open.drawback(), x, y + 1, width, MedievalGui.CRIMSON);
+        y = write(graphics, Component.translatable(KEY + "exclusives"), x, y + 2, width, MedievalGui.CRIMSON) + 1;
+        ItemStack hovered = ItemStack.EMPTY;
+        for (int i = 0; i < open.exclusives().size(); i++) {
+            var stack = new ItemStack(open.exclusives().get(i));
+            int asked = Specialty.level(i + 1);
+            graphics.renderItem(stack, x, y);
+            if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + 17) hovered = stack;
+            write(graphics, Component.translatable(KEY + "at_level", asked, stack.getHoverName()), x + 20, y + 5, width - 20, level() >= asked ? GREEN : MedievalGui.INK_SOFT);
+            y += 18;
+        }
         var note = level() < Specialty.level(1) ? Component.translatable(KEY + "too_soon", Specialty.level(1))
                 : shown.isPresent() && shown.get() != open ? Component.translatable(KEY + "change_cost", Specialty.CHANGE, Robots.GEAR.get().getDescription()) : null;
         if (note != null) write(graphics, note, x, y + 3, width, MedievalGui.INK_SOFT);
+        if (!hovered.isEmpty()) graphics.renderTooltip(font, hovered, mouseX, mouseY);
     }
 
     /** Writes {@code text} in lines and returns where the next one goes. */

@@ -327,7 +327,7 @@ Paquete `rune`. Las runas grabadas son el componente `medievalrpg:runes` (una li
 
 ## Especialidades del ingeniero
 
-`robot/Specialty` reúne las cuatro, sus números y la elección (adjunto `specialty`; los tres rangos salen del nivel general, sin guardarse). El robot copia especialidad y rango de su dueño una vez por segundo y los guarda, para que no cambie de vida máxima con el dueño desconectado. `SteamRobot.cost`, `interval` y `craftedFor` aplican lo que cambia en los brazos; los inventos, en `Gnomes.craft`, `RivetTurret` y `Jetpack`. La pintura es una capa sobre cualquier chasis, que dibuja `tools/robot_art.py`.
+`robot/Specialty` reúne las cuatro, sus números y la elección (adjunto `specialty`; los tres rangos salen del nivel general, sin guardarse). El robot copia especialidad y rango de su dueño una vez por segundo y los guarda, para que no cambie de vida máxima con el dueño desconectado. `SteamRobot.cost`, `interval` y `craftedFor` aplican lo que cambia en los brazos; los inventos, en `Gnomes.craft`, `RivetTurret` y `Jetpack`. Los módulos exclusivos dicen su especialidad y su rango en `RobotModule`; `SteamRobot.opens` decide si funcionan, y uno que no toca se queda en su hueco sin efecto. Los módulos nuevos van al final de la lista, porque el robot manda su número al cliente. La mina andante es una `SteamMine` con patas. La pintura es una capa sobre cualquier chasis, que dibuja `tools/robot_art.py`.
 
 ## Iconos de habilidades y armas de los jefes
 

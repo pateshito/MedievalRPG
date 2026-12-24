@@ -18,11 +18,11 @@ import rpg.medievalrpg.robot.RobotArms;
 import java.util.function.Predicate;
 
 /** Bursts of steam: they scald whoever is around, but break no blocks. */
-final class Steam {
+public final class Steam {
     private Steam() {}
 
     /** What a machine that works by itself takes for an enemy of {@code owner}: it must not start fights with those who are calm. */
-    static boolean threatens(ServerPlayer owner, LivingEntity target) {
+    public static boolean threatens(ServerPlayer owner, LivingEntity target) {
         return RobotArms.isEnemy(owner, target) && !(target instanceof NeutralMob && ((Mob) target).getTarget() == null);
     }
 
@@ -30,7 +30,7 @@ final class Steam {
      * Bursts at {@code at}: the closer, the more {@code damage}. The kills are of {@code owner}; without one it only makes
      * noise. {@code from} is where walls are looked for, just outside the block it hit.
      */
-    static void burst(ServerLevel level, @org.jetbrains.annotations.Nullable ServerPlayer owner, Entity direct, Vec3 at, Vec3 from,
+    public static void burst(ServerLevel level, @org.jetbrains.annotations.Nullable ServerPlayer owner, Entity direct, Vec3 at, Vec3 from,
                       double radius, double damage, double knockback, Predicate<LivingEntity> hurts) {
         if (owner != null) {
             for (var target : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(radius + 1), hurts)) {
