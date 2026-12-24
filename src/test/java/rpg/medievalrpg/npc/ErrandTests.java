@@ -297,8 +297,9 @@ public final class ErrandTests {
                 "the neighbour does not walk after the player");
         NpcErrands.update(level.getServer(), data);
         check(escort.state == NpcErrands.State.ACCEPTED, "the escort was ready before arriving");
-        walker.teleportTo(place.getX() + 2.5, walker.getY(), place.getZ() + 0.5);
-        player.teleportTo(place.getX() + 4.5, walker.getY(), place.getZ() + 0.5);
+        // Near the place but still on the platform: the chunk beyond may not be loaded yet, and nobody is found there.
+        walker.teleportTo(place.getX() - 4.5, walker.getY(), place.getZ() - 4.5);
+        player.teleportTo(place.getX() - 2.5, walker.getY(), place.getZ() - 4.5);
         NpcErrands.update(level.getServer(), data);
         check(escort.state == NpcErrands.State.READY_TO_TURN_IN, "arriving with the neighbour did not count");
         check(NpcErrands.turnIn(player, data, escort) == null && coins(player) == escort.copper, "the escort was not paid");
