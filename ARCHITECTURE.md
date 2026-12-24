@@ -470,6 +470,8 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 `FrogTongue` es la lengua de las ranas. El cliente solo pide usarla (`BreedPackets.Use`); el servidor busca qué hay delante, lo hiere y tira de ello, y manda `BreedPackets.Tongue` a quien esté cerca. `TongueClient` tiene la tecla y la dibuja. No alcanza a los vecinos tranquilos.
 
+`RabbitLeap` es el brinco de los conejos, con la misma tecla y el mismo paquete. El servidor empuja al jugador y, mientras está en el aire, mira en cada tick si toca a un enemigo para darle la patada (una por brinco).
+
 ## Lugar de inicio
 
 `CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.

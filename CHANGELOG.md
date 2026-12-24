@@ -12,7 +12,7 @@
   - Pantera: en la oscuridad ve con claridad y corre un 20 % más.
   - Oso: sus golpes lanzan lejos y dejan lento. A él lo empujan la mitad.
   - Jabalí: golpear corriendo es una embestida, con un 35 % más de daño y el enemigo despedido.
-  - Conejo: salta dos bloques.
+  - Conejo: salta dos bloques. Con la tecla G da un gran brinco hacia delante; si alcanza a un enemigo, lo patea lejos y rebota.
   - Mapache: uno de cada tres enemigos que mata suelta algo más. La mitad de las ganzúas que se iban a romper aguanta.
   - Rana: lanza la lengua con la tecla G. Trae enemigos, animales y objetos desde 12 bloques; si pesan demasiado, la lleva a ella.
 - **Las ranas no tienen pelo.** En su lugar eligen el dibujo de la piel (seis), su color y un rasgo de la cabeza: cresta, cuernecillos, verrugas, saco en la garganta o branquias. Tienen los ojos encima de la cabeza, de tres formas.

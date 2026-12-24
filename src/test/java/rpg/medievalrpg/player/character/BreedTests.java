@@ -292,6 +292,45 @@ public final class BreedTests {
         });
     }
 
+    @GameTest(template = PLATFORM, batch = "breeds", timeoutTicks = 200)
+    public static void rabbitsLeapAndKick(GameTestHelper helper) {
+        var player = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-rabbit"));
+        TestPlayers.moveTo(helper, player, 2, 2, 4);
+        player.setYRot(-90);
+        player.setOnGround(true);
+        become(player, "beastfolk", Breed.FOX);
+        check(!RabbitLeap.use(player), "a fox leapt");
+        become(player, "beastfolk", Breed.RABBIT);
+        player.setOnGround(false);
+        check(!RabbitLeap.use(player), "it leapt from the air");
+        player.setOnGround(true);
+        check(RabbitLeap.use(player) && player.getDeltaMovement().x > 0.9 && player.getDeltaMovement().y > 0.5, "no leap: " + player.getDeltaMovement());
+        check(!RabbitLeap.use(player), "the leap does not rest");
+        player.setOnGround(false);
+        var far = zombie(helper, 6, 4);
+        leaping(player);
+        check(far.getHealth() == far.getMaxHealth(), "it kicked from afar");
+        var near = zombie(helper, 3, 4);
+        leaping(player);
+        check(near.getHealth() < near.getMaxHealth() && near.getDeltaMovement().x > 0.2, "no kick: " + near.getDeltaMovement());
+        check(player.getDeltaMovement().x < 0 && player.getDeltaMovement().y > 0.5, "no bounce: " + player.getDeltaMovement());
+        float left = near.getHealth();
+        leaping(player);
+        check(near.getHealth() == left, "it kicked twice in a leap");
+        helper.runAfterDelay(RabbitLeap.COOLDOWN + 1, () -> {
+            player.setOnGround(true);
+            check(RabbitLeap.use(player), "it does not leap again");
+            near.discard();
+            far.discard();
+            TestPlayers.leave(player);
+            helper.succeed();
+        });
+    }
+
+    private static void leaping(ServerPlayer player) {
+        RabbitLeap.onPlayerTick(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(player));
+    }
+
     private static void look(ServerPlayer player, Entity at) {
         player.lookAt(EntityAnchorArgument.Anchor.EYES, at.getBoundingBox().getCenter());
     }

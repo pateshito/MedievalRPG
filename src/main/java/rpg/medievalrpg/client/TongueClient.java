@@ -26,10 +26,10 @@ import rpg.medievalrpg.networking.BreedPackets;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The key of the tongue of the frogs, and the tongues that are out. */
+/** The key of the species that have something to use, and the tongues of the frogs that are out. */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class TongueClient {
-    private static final KeyMapping KEY = new KeyMapping("key.medievalrpg.tongue", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+    private static final KeyMapping KEY = new KeyMapping("key.medievalrpg.species", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_G, "key.categories.medievalrpg");
     /** Ticks it takes to come out, and those it is seen in all. */
     private static final float OUT = 2, LASTS = 9;

@@ -45,7 +45,8 @@ import java.util.UUID;
 
 /**
  * What each species of the beastfolk is better at, always with something to see or feel. None is worse than another at
- * anything. The tongue of the frogs is in {@link FrogTongue}.
+ * anything. The tongue of the frogs is in {@link FrogTongue} and the leap of the
+ * rabbits in {@link RabbitLeap}.
  */
 public final class BreedGifts {
     /** How much of the usual distance a fox is seen from, on foot and crouching. */

@@ -724,6 +724,6 @@ No probado: la barra del asedio al cambiar de dimensión ni la muerte del Rey Os
 
 `dancersCountTheirSteps` fallaba a veces porque contaba también las quemaduras del sol en su zombi. Ahora solo cuenta los golpes del jugador.
 
-Las ventajas se rehicieron porque apenas se notaban. `blowsLeaveTheirMark`, `creepersLeaveCatsAlone`, `raccoonsFindMore` y `frogsCatchWithTheirTongue` cubren las nuevas. `MEDIEVALRPG_DEVTOUR=tongue` fotografía la lengua en primera persona. `./gradlew build runGameTestServer`: 242 pruebas correctas.
+Las ventajas se rehicieron porque apenas se notaban. `blowsLeaveTheirMark`, `creepersLeaveCatsAlone`, `raccoonsFindMore`, `frogsCatchWithTheirTongue` y `rabbitsLeapAndKick` cubren las nuevas. `MEDIEVALRPG_DEVTOUR=tongue` fotografía la lengua en primera persona. `MEDIEVALRPG_DEVTOUR=leap` hace dar el brinco al conejo y escribe en el registro cuánto avanza (8 bloques desde parado) y a dónde va el enemigo pateado (unos 7 bloques). `./gradlew build runGameTestServer`: 243 pruebas correctas.
 
-No probado: las ventajas en una partida seguida, la tecla de la lengua pulsada a mano ni las especies con cada ropa de clase.
+No probado: las ventajas en una partida seguida, la tecla G pulsada a mano ni el brinco con el jugador ya corriendo ni las especies con cada ropa de clase.

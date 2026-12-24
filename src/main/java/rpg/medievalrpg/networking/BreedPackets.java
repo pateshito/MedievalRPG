@@ -13,10 +13,11 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.character.FrogTongue;
+import rpg.medievalrpg.player.character.RabbitLeap;
 
 import java.util.function.Consumer;
 
-/** The tongue of the frogs: a player asks to use it and everybody near sees it. */
+/** The key of the species: a player asks to use what theirs has, and everybody near sees the tongue of a frog. */
 public final class BreedPackets {
     private static Consumer<Tongue> handler = ignored -> {};
 
@@ -29,7 +30,7 @@ public final class BreedPackets {
     public static void register(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar(ProfileSnapshot.PROTOCOL);
         registrar.playToServer(Use.TYPE, Use.CODEC, (packet, context) -> {
-            if (context.player() instanceof ServerPlayer player) FrogTongue.use(player);
+            if (context.player() instanceof ServerPlayer player && FrogTongue.use(player) == null) RabbitLeap.use(player);
         });
         registrar.playToClient(Tongue.TYPE, Tongue.CODEC, (packet, context) -> handler.accept(packet));
     }
@@ -39,7 +40,7 @@ public final class BreedPackets {
     }
 
     public record Use() implements CustomPacketPayload {
-        static final Type<Use> TYPE = new Type<>(id("frog_tongue"));
+        static final Type<Use> TYPE = new Type<>(id("species_key"));
         static final StreamCodec<ByteBuf, Use> CODEC = StreamCodec.unit(new Use());
 
         @Override

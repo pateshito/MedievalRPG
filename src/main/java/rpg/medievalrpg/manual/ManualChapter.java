@@ -25,7 +25,7 @@ public enum ManualChapter {
     /** Only for dwarves. */
     RUNES(p(), p(), p(), p(), p(), p()),
     /** Only for the beastfolk. */
-    BREEDS(p(), p(), p(), p("key.medievalrpg.tongue"), p()),
+    BREEDS(p(), p(), p(), p("key.medievalrpg.species"), p()),
     CHARACTER(p("key.medievalrpg.progression"), p(), p(), p("key.medievalrpg.hud")),
     APPEARANCE(p("key.medievalrpg.appearance"), p(), p(), p(), p()),
     SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),

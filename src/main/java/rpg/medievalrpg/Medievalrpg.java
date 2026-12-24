@@ -219,6 +219,8 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onVisibility);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onDamaged);
+        gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.character.RabbitLeap::onLogout);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onJoin);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onTarget);
         gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.character.BreedGifts::onDrops);

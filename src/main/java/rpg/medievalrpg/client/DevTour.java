@@ -388,6 +388,34 @@ final class DevTour {
         shot("tongue");
     }
 
+    /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
+    private static void leap(Minecraft game) {
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        for (boolean alone : new boolean[]{true, false}) {
+            there(90, player -> {
+                clear(player);
+                become(player, "beastfolk", "warrior", 30, CharacterAppearance.DEFAULT.withBreed(Breed.RABBIT));
+                player.teleportTo(player.serverLevel(), X, Y, Z, 25, 15);
+                show(player);
+                if (alone) return;
+                var husk = EntityType.HUSK.create(player.serverLevel());
+                var at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, 25).scale(5));
+                husk.moveTo(at.x, Y, at.z, 180, 0);
+                husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
+                player.serverLevel().addFreshEntity(husk);
+            });
+            there(8, player -> rpg.medievalrpg.player.character.RabbitLeap.use(player));
+            shot(alone ? "leap" : "leap_kick");
+            there(30, player -> {});
+            there(1, player -> {
+                double way = Math.hypot(player.getX() - X, player.getZ() - Z);
+                var husks = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(30));
+                LogUtils.getLogger().info("Leap: {} blocks, health {} of {}, husks {}", way, player.getHealth(), player.getMaxHealth(),
+                        husks.stream().map(husk -> Math.hypot(husk.getX() - X, husk.getZ() - Z) + " with " + husk.getHealth()).toList());
+            });
+        }
+    }
+
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
     private static void looks(Minecraft game) {
         String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
@@ -532,6 +560,7 @@ final class DevTour {
         if (all || only.contains("outfits")) outfits(game);
         if (all || only.contains("breeds")) breeds(game);
         if (all || only.contains("tongue")) tongue(game);
+        if (all || only.contains("leap")) leap(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }
