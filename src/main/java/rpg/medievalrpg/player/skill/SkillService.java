@@ -324,6 +324,7 @@ public final class SkillService {
     /** Whether a skill aimed at {@code target} may hurt it: never the caster, its pets or players it cannot attack. */
     public static boolean hostileTo(ServerPlayer player, LivingEntity target) {
         if (target == player || !target.isAlive() || target instanceof ArmorStand || target.isInvulnerable()) return false;
+        if (rpg.medievalrpg.party.Parties.friend(player, target)) return false;
         if (target instanceof Player other) return player.canHarmPlayer(other);
         return !(target instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()));
     }

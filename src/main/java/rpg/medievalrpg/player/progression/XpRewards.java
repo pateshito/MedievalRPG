@@ -69,8 +69,11 @@ public final class XpRewards {
                 || source.getDirectEntity() instanceof rpg.medievalrpg.robot.ScrapShot;
         // So are the staff of a hunter and what the essences in their gear do.
         boolean hunt = rpg.medievalrpg.hunter.HunterPowers.striking();
-        if ((melee || arrow || robot || hunt) && award(player, sources.get().monsterXp(mob.getMaxHealth()))) {
+        int xp = sources.get().monsterXp(mob.getMaxHealth());
+        if ((melee || arrow || robot || hunt) && award(player, xp)) {
             mob.getPersistentData().putBoolean(MONSTER_AWARDED, true);
+            // Fighting together takes nothing from who strikes the last blow.
+            for (var mate : rpg.medievalrpg.party.Parties.mates(player, rpg.medievalrpg.party.Parties.NEAR)) award(mate, Math.max(1, xp / 2));
         }
     }
 

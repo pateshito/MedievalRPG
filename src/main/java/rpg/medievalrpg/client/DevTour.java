@@ -448,6 +448,24 @@ final class DevTour {
         there(10, player -> player.setNoGravity(false));
     }
 
+    private static void party(Minecraft game) {
+        then(20, () -> {
+            var you = new rpg.medievalrpg.networking.PartyPackets.Member(game.player.getUUID(), "Lidia", 0, 30, 34, 12);
+            rpg.medievalrpg.networking.PartyPackets.show(new rpg.medievalrpg.networking.PartyPackets.State(List.of(you, mate("Bruno", 3, 38, 40, 18), mate("Alcaudón", 54, 9, 26, 9),
+                    mate("Mirto", -1, 20, 40, 21), mate("Zarza", -2, 0, 0, 0)), ""));
+        });
+        shot("party_hud");
+        then(5, () -> game.setScreen(new PartyScreen()));
+        shot("party_screen");
+        then(5, () -> rpg.medievalrpg.networking.PartyPackets.show(new rpg.medievalrpg.networking.PartyPackets.State(List.of(), "Alcaudón")));
+        shot("party_asked");
+        then(5, () -> game.setScreen(null));
+    }
+
+    private static rpg.medievalrpg.networking.PartyPackets.Member mate(String name, int far, int health, int most, int level) {
+        return new rpg.medievalrpg.networking.PartyPackets.Member(java.util.UUID.nameUUIDFromBytes(name.getBytes(java.nio.charset.StandardCharsets.UTF_8)), name, far, health, most, level);
+    }
+
     private static rpg.medievalrpg.networking.WarPackets.Place place(String name, String race, int x, int z, int state) {
         return new rpg.medievalrpg.networking.WarPackets.Place(name, race, new BlockPos(x, 70, z), state);
     }
@@ -597,6 +615,7 @@ final class DevTour {
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("war")) war(game);
+        if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

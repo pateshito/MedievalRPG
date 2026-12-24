@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import rpg.medievalrpg.party.Parties;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.stronghold.Lord;
 import rpg.medievalrpg.stronghold.Renegade;
@@ -301,7 +302,7 @@ public final class BreedPowers {
     /** The player, those of its side and its own creatures. */
     private static List<LivingEntity> allies(ServerPlayer player, double radius) {
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), each -> each == player || each.isAlive()
-                && (each instanceof ServerPlayer other ? !other.isSpectator() && Sides.of(other) == Sides.of(player)
+                && (each instanceof ServerPlayer other ? !other.isSpectator() && (Sides.of(other) == Sides.of(player) || Parties.together(player, other))
                 : each instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())));
     }
 

@@ -206,7 +206,11 @@ public final class ClassQuests {
     // ---- progress
 
     public void onKill(LivingDeathEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || killer instanceof FakePlayer) return;
+        for (var player : rpg.medievalrpg.party.Parties.hunters(killer)) count(player, event);
+    }
+
+    private void count(ServerPlayer player, LivingDeathEvent event) {
         var state = SkillService.state(player);
         if (state.quests().isEmpty()) return;
         var next = state;

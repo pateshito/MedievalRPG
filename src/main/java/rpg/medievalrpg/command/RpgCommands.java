@@ -89,6 +89,12 @@ public final class RpgCommands {
                                                     "command.medievalrpg.addxp.success", amount, player.getDisplayName()), true);
                                             return 1;
                                         })))))
+                .then(literal("party")
+                        .then(literal("invite").then(argument("player", EntityArgument.player()).executes(context -> party(context, rpg.medievalrpg.party.Parties.invite(
+                                context.getSource().getPlayerOrException(), EntityArgument.getPlayer(context, "player"))))))
+                        .then(literal("accept").executes(context -> party(context, rpg.medievalrpg.party.Parties.accept(context.getSource().getPlayerOrException()))))
+                        .then(literal("decline").executes(context -> party(context, rpg.medievalrpg.party.Parties.decline(context.getSource().getPlayerOrException()))))
+                        .then(literal("leave").executes(context -> party(context, rpg.medievalrpg.party.Parties.leave(context.getSource().getPlayerOrException())))))
                 .then(literal("character").then(literal("options").executes(context -> {
                     var source = context.getSource();
                     source.sendSuccess(() -> options("races", catalog.races().keySet()), false);
@@ -306,6 +312,10 @@ public final class RpgCommands {
         }
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.settlements." + (fall ? "fallen" : "recovered")), true);
         return 1;
+    }
+
+    private static int party(CommandContext<CommandSourceStack> context, String problem) throws CommandSyntaxException {
+        return rpg.medievalrpg.party.Parties.answer(context.getSource().getPlayerOrException(), problem) ? 1 : 0;
     }
 
     /** Sends an army to the nearest village: of the Legion, or of the Crown if it has fallen. */
