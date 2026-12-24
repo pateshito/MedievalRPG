@@ -1,0 +1,70 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "hunter_sword": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_sword"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_bow": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_bow"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_staff": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_staff"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_helmet": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_helmet"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_chestplate": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_chestplate"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_leggings": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_leggings"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    },
+    "hunter_boots": {
+      "conditions": {
+        "recipe_id": "medievalrpg:hunter_boots"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:hunter_sword"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hunter_gear.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hunter_gear.description"
+    }
+  },
+  "requirements": [
+    [
+      "hunter_sword",
+      "hunter_bow",
+      "hunter_staff",
+      "hunter_helmet",
+      "hunter_chestplate",
+      "hunter_leggings",
+      "hunter_boots"
+    ]
+  ]
+}

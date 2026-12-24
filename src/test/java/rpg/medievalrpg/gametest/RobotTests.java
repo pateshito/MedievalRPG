@@ -29,6 +29,7 @@ import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.Gnomes;
+import rpg.medievalrpg.robot.RobotArms;
 import rpg.medievalrpg.robot.RobotChassis;
 import rpg.medievalrpg.robot.RobotLedger;
 import rpg.medievalrpg.robot.RobotMenu;
@@ -36,6 +37,7 @@ import rpg.medievalrpg.robot.RobotModule;
 import rpg.medievalrpg.robot.RobotPart;
 import rpg.medievalrpg.robot.RobotSlot;
 import rpg.medievalrpg.robot.Robots;
+import rpg.medievalrpg.robot.Specialty;
 import rpg.medievalrpg.robot.SteamRobot;
 
 import java.util.HashSet;
@@ -571,5 +573,286 @@ public final class RobotTests {
         robot.discard();
         TestPlayers.leave(gnome);
         helper.succeed();
+    }
+
+    // ---- specialties
+
+    private static void grow(ServerPlayer gnome, int level) {
+        var profile = gnome.getData(ModAttachments.PLAYER_PROFILE);
+        var state = profile.progression().orElseThrow();
+        gnome.setData(ModAttachments.PLAYER_PROFILE, profile.withProgression(new rpg.medievalrpg.player.progression.ProgressionState(level, 0, state.earnedPoints(), state.revision(), state.invested())));
+    }
+
+    /** Has {@code specialty} at {@code level}; the robot hears of it within a second. */
+    private static void specialise(ServerPlayer gnome, Specialty specialty, int level) {
+        grow(gnome, level);
+        gnome.setData(ModAttachments.SPECIALTY, Optional.of(specialty));
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void specialtyIsChosenAndChanged(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-chooser");
+        check(!Specialty.choose(gnome, Specialty.ARTILLERY) && Specialty.of(gnome).isEmpty(), "a beginner chose a specialty");
+        grow(gnome, 10);
+        check(Specialty.choose(gnome, Specialty.ARTILLERY) && Specialty.ARTILLERY.rank(gnome) == 1, "the first choice was refused");
+        check(!Specialty.choose(gnome, Specialty.ARTILLERY), "the same one was chosen again");
+        check(!Specialty.choose(gnome, Specialty.BULWARK), "it was changed without paying");
+        gnome.getInventory().setItem(5, new ItemStack(Robots.GEAR.get(), Specialty.CHANGE + 1));
+        check(Specialty.choose(gnome, Specialty.BULWARK) && gnome.getInventory().countItem(Robots.GEAR.get()) == 1, "the change cost something else");
+        check(Specialty.ARTILLERY.rank(gnome) == 0 && Specialty.BULWARK.rank(gnome) == 1, "it has the wrong specialty");
+        grow(gnome, 30);
+        check(Specialty.BULWARK.rank(gnome) == Specialty.RANKS, "level 30 does not give everything");
+        var codec = Specialty.CODEC;
+        for (var specialty : Specialty.values()) {
+            check(codec.parse(net.minecraft.nbt.NbtOps.INSTANCE, codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, specialty).getOrThrow()).getOrThrow() == specialty, specialty + " is not saved");
+        }
+        var human = TestPlayers.join(helper, new GameProfile(UUID.randomUUID(), "rpg-no-chooser"));
+        become(human, id("human"), id("warrior"));
+        specialise(human, Specialty.INVENTION, 30);
+        check(Specialty.of(human).isEmpty() && Specialty.INVENTION.rank(human) == 0, "a human has the specialty of an engineer");
+        check(!Specialty.choose(human, Specialty.BULWARK), "a human chose a specialty");
+        TestPlayers.leave(human);
+        TestPlayers.leave(gnome);
+        helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void bulwarkHoldsOnce(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-bulwark");
+        var robot = robot(helper, gnome);
+        float plain = robot.getMaxHealth();
+        double speed = robot.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        robot.setHealth(plain / 2);
+        specialise(gnome, Specialty.BULWARK, 30);
+        helper.runAfterDelay(25, () -> {
+            check(robot.specialty() == Specialty.BULWARK, "the robot was not told");
+            check(Math.abs(robot.getMaxHealth() - plain * 1.2F) < 0.1 && Math.abs(robot.getHealth() - robot.getMaxHealth() / 2) < 0.6, "its health is " + robot.getHealth() + " of " + robot.getMaxHealth());
+            check(robot.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == speed, "its plates make it slower");
+            robot.invulnerableTime = 0;
+            robot.hurt(robot.damageSources().generic(), 1000);
+            check(!robot.wrecked() && Math.abs(robot.getHealth() - robot.getMaxHealth() / 4) < 0.1 && gnome.getVehicle() == robot, "the plates did not hold: " + robot.getHealth());
+            var saved = new CompoundTag();
+            robot.addAdditionalSaveData(saved);
+            var copy = new SteamRobot(Robots.ROBOT.get(), helper.getLevel());
+            copy.readAdditionalSaveData(saved);
+            check(copy.specialty() == Specialty.BULWARK && copy.getMaxHealth() == robot.getMaxHealth(), "the specialty was not saved with the robot");
+            robot.invulnerableTime = 0;
+            robot.hurt(robot.damageSources().generic(), 1000);
+            check(robot.wrecked(), "the plates held twice in a row");
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void gunnerHitsHarderAndDiggerDigsDeeper(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-digger");
+        var robot = robot(helper, gnome, RobotModule.DRILL);
+        for (int x = 3; x <= 5; x++) for (int y = 2; y <= 4; y++) for (int z = 7; z <= 8; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        grow(gnome, 30);
+        double plain = RobotArms.damage(gnome, robot, 7);
+        specialise(gnome, Specialty.ARTILLERY, 30);
+        helper.runAfterDelay(22, () -> {
+            check(Math.abs(RobotArms.damage(gnome, robot, 7) / plain - 1.15) < 0.001, "a gunner does " + RobotArms.damage(gnome, robot, 7) + " for " + plain);
+            specialise(gnome, Specialty.EXCAVATION, 30);
+        });
+        helper.runAfterDelay(44, () -> {
+            check(Math.abs(RobotArms.damage(gnome, robot, 7) / plain - 1) < 0.001, "a digger does " + RobotArms.damage(gnome, robot, 7) + " for " + plain);
+            robot.addPressure(5000);
+            lookAt(gnome, helper.absoluteVec(new Vec3(4.5, 3.5, 7)));
+            robot.hold(RobotSlot.RIGHT_ARM, true);
+        });
+        helper.runAfterDelay(48, () -> {
+            for (int x = 3; x <= 5; x++) for (int y = 2; y <= 4; y++) for (int z = 7; z <= 8; z++) helper.assertBlockNotPresent(Blocks.STONE, new BlockPos(x, y, z));
+            int spent = robot.capacity() - robot.pressure();
+            check(spent < 18 * RobotModule.DRILL.cost(), "the digger spent " + spent);
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void inventorsMakeBetterGadgets(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-inventor");
+        grow(gnome, 10);
+        double plain = Gnomes.craft(gnome, 5);
+        gnome.setData(ModAttachments.SPECIALTY, Optional.of(Specialty.INVENTION));
+        check(Math.abs(Gnomes.craft(gnome, 5) / plain - 1.2) < 0.001, "an inventor makes " + Gnomes.craft(gnome, 5) + " of " + plain);
+        TestPlayers.leave(gnome);
+        helper.succeed();
+    }
+
+    /** What only one specialty can use does nothing for the others, and nobody loses what every engineer has. */
+    @GameTest(template = PLATFORM)
+    public static void exclusivesAreOnlyForTheirSpecialty(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-exclusive");
+        var robot = robot(helper, gnome);
+        var plain = robot.getMaxHealth();
+        for (var module : RobotModule.values()) check(robot.opens(module) == (module.specialty() == null), "without a specialty: " + module);
+        fit(robot, RobotModule.MORTAR);
+        check(!robot.has(RobotModule.MORTAR) && robot.module(RobotSlot.RIGHT_ARM) == null, "the mortar works for anybody");
+        specialise(gnome, Specialty.ARTILLERY, 10);
+        helper.runAfterDelay(22, () -> {
+            check(robot.has(RobotModule.MORTAR) && robot.opens(RobotModule.IRON_FIST), "a gunner cannot use a mortar or a fist");
+            check(!robot.opens(RobotModule.SHOULDER_GUN) && !robot.opens(RobotModule.BORER), "a gunner of level 10 has too much");
+            specialise(gnome, Specialty.INVENTION, 20);
+        });
+        helper.runAfterDelay(44, () -> {
+            check(!robot.has(RobotModule.MORTAR) && !robot.modules().getItem(RobotSlot.RIGHT_ARM.ordinal()).isEmpty(), "the mortar of a former gunner works or was lost");
+            check(robot.opens(RobotModule.CLOCKWORK_PILOT) && robot.getMaxHealth() == plain, "an inventor has no pilot, or a weaker robot");
+            robot.openCustomInventoryScreen(gnome);
+            var menu = gnome.containerMenu;
+            check(menu instanceof rpg.medievalrpg.robot.RobotMenu, "the panel did not open");
+            check(!menu.getSlot(RobotSlot.LEFT_ARM.ordinal()).mayPlace(new ItemStack(Robots.item(RobotModule.BORER))), "the panel takes the borer of another");
+            check(menu.getSlot(RobotSlot.LEFT_ARM.ordinal()).mayPlace(new ItemStack(Robots.item(RobotModule.DRILL))), "the panel refuses a drill");
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 140)
+    public static void mortarBurstsAndShoulderGunShoots(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-mortar");
+        var robot = robot(helper, gnome, RobotModule.MORTAR, RobotModule.SHOULDER_GUN);
+        specialise(gnome, Specialty.ARTILLERY, 20);
+        var one = shaded(helper, 4, 8);
+        var two = shaded(helper, 5.5, 8.5);
+        helper.runAfterDelay(60, () -> {
+            check(one.getHealth() < one.getMaxHealth() || two.getHealth() < two.getMaxHealth(), "the shoulder gun did not shoot");
+            robot.modules().setItem(RobotSlot.BACK.ordinal(), ItemStack.EMPTY);
+            one.setHealth(20);
+            two.setHealth(20);
+            robot.addPressure(5000);
+            lookAt(gnome, one.position());
+            robot.hold(RobotSlot.RIGHT_ARM, true);
+            robot.hold(RobotSlot.RIGHT_ARM, false);
+        });
+        helper.runAfterDelay(100, () -> {
+            check(one.getHealth() < 18 && two.getHealth() < 18, "the shell left them at " + one.getHealth() + " and " + two.getHealth());
+            one.discard();
+            two.discard();
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM)
+    public static void borerDigsFiveByFiveAndProspectorPoints(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-borer");
+        var robot = robot(helper, gnome, RobotModule.BORER, RobotModule.PROSPECTOR);
+        for (int x = 2; x <= 6; x++) for (int y = 2; y <= 6; y++) helper.setBlock(new BlockPos(x, y, 7), Blocks.STONE);
+        specialise(gnome, Specialty.EXCAVATION, 20);
+        helper.runAfterDelay(22, () -> {
+            check(robot.has(RobotModule.PROSPECTOR), "the prospector does not work");
+            robot.addPressure(5000);
+            lookAt(gnome, helper.absoluteVec(new Vec3(4.5, 4.5, 7)));
+            robot.hold(RobotSlot.RIGHT_ARM, true);
+        });
+        helper.runAfterDelay(26, () -> {
+            for (int x = 2; x <= 6; x++) for (int y = 2; y <= 6; y++) helper.assertBlockNotPresent(Blocks.STONE, new BlockPos(x, y, 7));
+            gnome.setYRot(0); // To the south.
+            var from = new BlockPos(0, 60, 0);
+            var ahead = SteamRobot.bearing(gnome, from, new BlockPos(0, 60, 6));
+            check(ahead.equals("6 m ↑"), "ahead is " + ahead);
+            var right = SteamRobot.bearing(gnome, from, new BlockPos(-3, 56, 0));
+            check(right.equals("5 m →▼4"), "to the right and below is " + right);
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 140)
+    public static void towerShieldAndReactivePlating(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-shield");
+        var robot = robot(helper, gnome, RobotModule.TOWER_SHIELD, RobotModule.REACTIVE_PLATING);
+        specialise(gnome, Specialty.BULWARK, 20);
+        var front = shaded(helper, 4.5, 6.4);
+        var behind = shaded(helper, 4.5, 2);
+        helper.runAfterDelay(65, () -> {
+            check(robot.has(RobotModule.TOWER_SHIELD) && robot.has(RobotModule.REACTIVE_PLATING), "a bulwark cannot use them");
+            robot.spend(100_000); // Out of steam nothing bursts.
+            robot.setYRot(0);
+            var hits = new float[2];
+            robot.addPressure(60);
+            robot.hold(RobotSlot.RIGHT_ARM, true);
+            helper.runAfterDelay(2, () -> {
+                robot.setYRot(0);
+                hits[0] = blow(robot, front);
+                hits[1] = blow(robot, behind);
+                check(hits[0] > 0 && hits[0] < hits[1] * 0.45, "the shield lets through " + hits[0] + " of " + hits[1]);
+                check(front.getHealth() == front.getMaxHealth(), "the plates burst without steam");
+                robot.addPressure(5000);
+                blow(robot, front);
+                check(front.getHealth() < front.getMaxHealth() && robot.pressure() < robot.capacity() - 90, "the plates did not burst");
+                front.setHealth(front.getMaxHealth());
+                front.invulnerableTime = 0;
+                blow(robot, front);
+                check(front.getHealth() == front.getMaxHealth(), "the plates burst again at once");
+                front.discard();
+                behind.discard();
+                end(helper, gnome, robot);
+            });
+        });
+    }
+
+    /** One that the sun does not burn, for the tests that wait. */
+    private static LivingEntity shaded(GameTestHelper helper, double x, double z) {
+        var zombie = zombie(helper, x, z);
+        zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 1_000));
+        return zombie;
+    }
+
+    private static float blow(SteamRobot robot, LivingEntity from) {
+        robot.repair(1000);
+        robot.invulnerableTime = 0;
+        robot.hurt(robot.damageSources().mobAttack(from), 10);
+        return robot.getMaxHealth() - robot.getHealth();
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 260)
+    public static void clockworkPilotFollowsAndFights(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-pilot");
+        var robot = robot(helper, gnome, RobotModule.CLOCKWORK_PILOT);
+        specialise(gnome, Specialty.INVENTION, 20);
+        helper.runAfterDelay(22, () -> {
+            gnome.stopRiding();
+            robot.moveTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
+            TestPlayers.moveTo(helper, gnome, 8, 2, 8);
+        });
+        helper.runAfterDelay(60, () -> {
+            check(!robot.alone() && robot.distanceTo(gnome) > 7, "it follows without being wound up");
+            gnome.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Robots.GEAR.get()));
+            robot.interact(gnome, InteractionHand.MAIN_HAND);
+            check(gnome.getVehicle() == null && gnome.getMainHandItem().getCount() == 1, "the gear was used for something else");
+        });
+        var enemy = new LivingEntity[1];
+        helper.runAfterDelay(150, () -> {
+            check(robot.alone() && robot.distanceTo(gnome) < 6.5, "it stayed " + robot.distanceTo(gnome) + " away");
+            enemy[0] = shaded(helper, 2.5, 5.5);
+        });
+        helper.runAfterDelay(240, () -> {
+            check(enemy[0].getHealth() < enemy[0].getMaxHealth() && enemy[0].getLastHurtByMob() == gnome, "it did not fight");
+            enemy[0].discard();
+            end(helper, gnome, robot);
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 160)
+    public static void walkingMineRunsToTheEnemy(GameTestHelper helper) {
+        var gnome = gnome(helper, "rpg-mines");
+        TestPlayers.moveTo(helper, gnome, 1, 2, 1);
+        var stack = new ItemStack(rpg.medievalrpg.gadget.Gadgets.WALKING_MINE.get(), 2);
+        gnome.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        var ground = helper.absolutePos(new BlockPos(2, 1, 2));
+        var context = new net.minecraft.world.item.context.UseOnContext(gnome, InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(ground.getCenter().add(0, 0.5, 0), net.minecraft.core.Direction.UP, ground, false));
+        specialise(gnome, Specialty.ARTILLERY, 30);
+        stack.useOn(context);
+        check(stack.getCount() == 2, "a gunner used a walking mine");
+        specialise(gnome, Specialty.INVENTION, 10);
+        stack.useOn(context);
+        check(stack.getCount() == 1, "an inventor could not use a walking mine");
+        var enemy = shaded(helper, 7.5, 7.5);
+        helper.runAfterDelay(130, () -> {
+            check(enemy.getHealth() < enemy.getMaxHealth(), "the mine did not reach the enemy");
+            enemy.discard();
+            TestPlayers.leave(gnome);
+            helper.succeed();
+        });
     }
 }

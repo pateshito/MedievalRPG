@@ -5,6 +5,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -33,6 +35,7 @@ public enum BossWeapon {
     WORLDRENDER("worldrender", "warlord", Items.NETHERITE_AXE, ChatFormatting.GOLD,
             Map.of(Enchantments.SHARPNESS, 7, Enchantments.UNBREAKING, 5, Enchantments.LOOTING, 3, Enchantments.MENDING, 1));
 
+    private final String id;
     private final String key;
     private final String lootTable;
     private final Item base;
@@ -40,11 +43,30 @@ public enum BossWeapon {
     private final Map<ResourceKey<Enchantment>, Integer> enchantments;
 
     BossWeapon(String id, String lootTable, Item base, ChatFormatting colour, Map<ResourceKey<Enchantment>, Integer> enchantments) {
+        this.id = id;
         this.key = "item.medievalrpg." + id;
         this.lootTable = "entities/" + lootTable;
         this.base = base;
         this.colour = colour;
         this.enchantments = enchantments;
+    }
+
+    /** Which of these {@code stack} is, or null. It goes by the name, which an anvil does not change, so those of older worlds count. */
+    public static @Nullable BossWeapon of(ItemStack stack) {
+        var name = stack.get(DataComponents.ITEM_NAME);
+        if (name == null || !(name.getContents() instanceof TranslatableContents contents)) return null;
+        for (var weapon : values()) if (weapon.key.equals(contents.getKey())) return weapon;
+        return null;
+    }
+
+    /** Also the name of its model, {@code models/item/<id>.json}, that client/BossWeaponLooks puts on it. */
+    public String id() {
+        return id;
+    }
+
+    /** The vanilla item it is. */
+    public Item base() {
+        return base;
     }
 
     /** The path of the loot table that drops it. */

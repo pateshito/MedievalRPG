@@ -1,0 +1,27 @@
+{
+  "criteria": {
+    "in_the_world": {
+      "trigger": "minecraft:tick"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:adventurers_manual"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.root.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.root.description"
+    },
+    "background": "minecraft:textures/block/deepslate_bricks.png",
+    "announce_to_chat": false,
+    "show_toast": false
+  },
+  "requirements": [
+    [
+      "in_the_world"
+    ]
+  ]
+}

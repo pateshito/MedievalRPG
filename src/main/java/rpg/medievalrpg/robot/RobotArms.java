@@ -64,26 +64,48 @@ public final class RobotArms {
         }
         return switch (module) {
             case IRON_FIST -> {
-                robot.spend(module.cost());
+                robot.spend(robot.cost(module));
                 blow(level, robot, rider, 7, 1.1, 1.5);
                 robot.playSound(SoundEvents.PISTON_EXTEND, 0.8F, 1.3F);
-                yield module.interval();
+                yield robot.interval(module, module.interval());
             }
             case SAW -> {
                 saw(level, robot, rider, module);
-                yield module.interval();
+                yield robot.interval(module, module.interval());
             }
             case DRILL -> {
                 drill(level, robot, rider, module);
-                yield robot.chassis().drillInterval;
+                yield robot.interval(module, robot.chassis().drillInterval);
+            }
+            case BORER -> {
+                drill(level, robot, rider, module);
+                yield robot.interval(module, robot.chassis().drillInterval * 3 / 2);
+            }
+            case MORTAR -> {
+                robot.spend(robot.cost(module));
+                var shell = new ScrapShot(level, rider, (float) damage(rider, robot, 9));
+                shell.load();
+                var from = rider.getEyePosition().add(rider.getLookAngle().scale(1.1)).subtract(0, 0.25, 0);
+                shell.setPos(from);
+                shell.shootFromRotation(rider, rider.getXRot() - 12, rider.getYRot(), 0, 1.1F, 0.5F);
+                level.addFreshEntity(shell);
+                puff(level, ParticleTypes.LARGE_SMOKE, from, 12, 0.15);
+                robot.playSound(SoundEvents.DISPENSER_LAUNCH, 1.2F, 0.4F);
+                robot.playSound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.8F, 0.6F);
+                yield robot.interval(module, module.interval());
+            }
+            case TOWER_SHIELD -> {
+                robot.spend(robot.cost(module));
+                yield module.interval();
             }
             case HARVESTER -> {
                 harvest(level, robot, rider, module);
-                yield module.interval();
+                yield robot.interval(module, module.interval());
             }
             case STEAM_CANNON -> {
-                robot.spend(module.cost());
+                robot.spend(robot.cost(module));
                 var shot = new ScrapShot(level, rider, (float) damage(rider, robot, 7));
+                if (robot.rank(Specialty.ARTILLERY) >= 3) shot.splash = (float) Specialty.SPLASH;
                 var from = rider.getEyePosition().add(rider.getLookAngle().scale(1.1)).subtract(0, 0.25, 0);
                 shot.setPos(from);
                 shot.shootFromRotation(rider, rider.getXRot(), rider.getYRot(), 0, 2.2F, 0.6F);
@@ -91,12 +113,12 @@ public final class RobotArms {
                 puff(level, ParticleTypes.CLOUD, from, 8, 0.12);
                 robot.playSound(SoundEvents.DISPENSER_LAUNCH, 1, 0.6F);
                 robot.playSound(SoundEvents.FIRE_EXTINGUISH, 0.4F, 1.3F);
-                yield module.interval();
+                yield robot.interval(module, module.interval());
             }
             case STEAM_JET -> {
-                robot.spend(module.cost());
+                robot.spend(robot.cost(module));
                 jet(level, robot, rider);
-                yield module.interval();
+                yield robot.interval(module, module.interval());
             }
             default -> CLAW_INTERVAL;
         };
@@ -107,7 +129,7 @@ public final class RobotArms {
     public static double damage(ServerPlayer rider, SteamRobot robot, double base) {
         double intelligence = Math.max(0, Medievalrpg.progression().effectivePoints(rider, RpgAttribute.INTELLIGENCE));
         return (base + robot.chassis().damage + intelligence * 0.2) * (1 + SkillService.bonus(rider, "robot_damage"))
-                * (1 + robot.boost(SteamRobot.Boost.DAMAGE));
+                * (1 + robot.boost(SteamRobot.Boost.DAMAGE)) * robot.craftedFor();
     }
 
     /** Whether the machine may hurt {@code target}: not its rider's pets, nor players they could not attack. */
@@ -215,30 +237,33 @@ public final class RobotArms {
         var hit = block(level, rider);
         if (hit == null) {
             if (lookedAt(level, robot, rider, REACH) != null) blow(level, robot, rider, 4, 0.2, 0);
-            robot.spend(module.cost());
+            robot.spend(robot.cost(module));
             return;
         }
         var tool = new ItemStack(robot.chassis().drill);
         var face = hit.getDirection();
-        int broken = 0;
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
-                var pos = switch (face.getAxis()) {
-                    case X -> hit.getBlockPos().offset(0, a, b);
-                    case Y -> hit.getBlockPos().offset(a, 0, b);
-                    case Z -> hit.getBlockPos().offset(a, b, 0);
-                };
-                if (!robot.affords(module.cost())) return;
-                var state = level.getBlockState(pos);
-                if (!digs(level, state, pos, tool)) continue;
-                level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
-                if (dig(rider, pos, tool.copy())) {
-                    robot.spend(module.cost());
-                    broken++;
+        int broken = 0, reach = module == RobotModule.BORER ? 2 : 1, depth = robot.rank(Specialty.EXCAVATION) >= 3 ? 2 : 1;
+        for (int deep = 0; deep < depth; deep++) {
+            var centre = hit.getBlockPos().relative(face, -deep);
+            for (int a = -reach; a <= reach; a++) {
+                for (int b = -reach; b <= reach; b++) {
+                    var pos = switch (face.getAxis()) {
+                        case X -> centre.offset(0, a, b);
+                        case Y -> centre.offset(a, 0, b);
+                        case Z -> centre.offset(a, b, 0);
+                    };
+                    if (!robot.affords(robot.cost(module))) return;
+                    var state = level.getBlockState(pos);
+                    if (!digs(level, state, pos, tool)) continue;
+                    level.levelEvent(2001, pos, net.minecraft.world.level.block.Block.getId(state));
+                    if (dig(rider, pos, tool.copy())) {
+                        robot.spend(robot.cost(module));
+                        broken++;
+                    }
                 }
             }
         }
-        if (broken == 0) robot.spend(module.cost());
+        if (broken == 0) robot.spend(robot.cost(module));
         robot.playSound(SoundEvents.GRINDSTONE_USE, 0.5F, 0.6F);
     }
 
@@ -253,20 +278,20 @@ public final class RobotArms {
         robot.playSound(SoundEvents.UI_STONECUTTER_TAKE_RESULT, 0.7F, 0.6F);
         var target = lookedAt(level, robot, rider, REACH);
         if (target != null) {
-            robot.spend(module.cost());
+            robot.spend(robot.cost(module));
             blow(level, robot, rider, 5, 0.1, 0);
             return;
         }
         var hit = block(level, rider);
         if (hit == null || !level.getBlockState(hit.getBlockPos()).is(BlockTags.LOGS)) {
-            robot.spend(module.cost());
+            robot.spend(robot.cost(module));
             return;
         }
         var kind = level.getBlockState(hit.getBlockPos()).getBlock();
         var open = new ArrayDeque<BlockPos>(List.of(hit.getBlockPos()));
         var seen = new HashSet<BlockPos>(open);
         var tool = new ItemStack(Items.IRON_AXE);
-        for (int cut = 0; !open.isEmpty() && cut < TREE && robot.affords(module.cost()); cut++) {
+        for (int cut = 0; !open.isEmpty() && cut < TREE && robot.affords(robot.cost(module)); cut++) {
             var pos = open.poll();
             // Never below the cut: the beams under a floor are not part of a tree.
             for (var next : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 1, 1))) {
@@ -276,7 +301,7 @@ public final class RobotArms {
                     open.add(found);
                 }
             }
-            if (dig(rider, pos, tool.copy())) robot.spend(module.cost());
+            if (dig(rider, pos, tool.copy())) robot.spend(robot.cost(module));
         }
     }
 
@@ -296,7 +321,7 @@ public final class RobotArms {
             gathered++;
         }
         if (gathered > 0) {
-            robot.spend(module.cost());
+            robot.spend(robot.cost(module));
             robot.playSound(SoundEvents.CROP_BREAK, 1, 0.8F);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, centre.getX() + 0.5, centre.getY() + 0.6, centre.getZ() + 0.5, 12, 1.6, 0.3, 1.6, 0);
         } else {

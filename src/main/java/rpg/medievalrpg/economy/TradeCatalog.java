@@ -57,7 +57,7 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
      * in the main hand; {@code heal} and {@code lodging} charge {@code price} once.
      */
     public record Service(String id, long price) {
-        public static final List<String> KINDS = List.of("repair", "heal", "lodging");
+        public static final List<String> KINDS = List.of("repair", "engrave", "heal", "lodging");
         static final Codec<Service> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("id").forGetter(Service::id),
                 Codec.LONG.fieldOf("price").forGetter(Service::price)
@@ -135,6 +135,15 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                             recipe(List.of(stock("copper_ingot", 4), stock("medievalrpg:scrap", 2), stock("medievalrpg:gear", 1)),
                                     stock("medievalrpg:robot_leg", 1), 1_600, 2)),
                     List.of(new Service("repair", 4))),
+            // Those of the dwarves also deal in runestones, and engrave for whoever pays.
+            "dwarf_smithy", new Shop(700,
+                    List.of(offer("medievalrpg:whetstone", 40, 0), offer("medievalrpg:repair_kit", 60, 0), offer("medievalrpg:runestone", 90, 0)),
+                    List.of(offer("iron_ingot", 20, 32), offer("gold_ingot", 40, 16), offer("coal", 5, 32), offer("flint", 3, 16), offer("medievalrpg:runestone", 45, 16)),
+                    List.of(stock("medievalrpg:whetstone", 2), stock("medievalrpg:repair_kit", 1), stock("medievalrpg:runestone", 3),
+                            stock("iron_ingot", 6), stock("coal", 4), stock("flint", 4)),
+                    List.of(recipe(List.of(stock("iron_ingot", 1), stock("flint", 2)), stock("medievalrpg:whetstone", 2), 600, 8),
+                            recipe(List.of(stock("iron_ingot", 2), stock("coal", 1)), stock("medievalrpg:repair_kit", 1), 900, 4)),
+                    List.of(new Service("repair", 4), new Service("engrave", 250))),
             "farm", new Shop(150,
                     List.of(offer("medievalrpg:improved_wheat_seeds", 15, 0), offer("medievalrpg:field_ration", 25, 0)),
                     List.of(offer("wheat_seeds", 1, 32), offer("bone_meal", 2, 16)),

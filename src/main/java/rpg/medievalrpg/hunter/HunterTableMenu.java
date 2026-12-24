@@ -142,6 +142,7 @@ public final class HunterTableMenu extends BenchMenu {
             hunter.sendSystemMessage(Component.translatable("hunter.medievalrpg.discovered", mix.title()).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         hunter.setData(ModAttachments.HUNTER, state.withMixes(Mix.in(gear.essences())));
+        if (!gear.essences().isEmpty()) rpg.medievalrpg.player.Milestones.grant(hunter, "hunter_essence");
     }
 
     private static ResourceLocation icon(String name) {

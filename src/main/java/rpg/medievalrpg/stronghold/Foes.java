@@ -1,0 +1,78 @@
+package rpg.medievalrpg.stronghold;
+
+import com.mojang.logging.LogUtils;
+import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import rpg.medievalrpg.Medievalrpg;
+
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * The people of the strongholds as the target of a hunt. Any of them can be asked for by type or by one of the tags of the
+ * mod; a {@link #CAPTAIN} and a {@link #SHAMAN} are told apart by what they do, as they come from every people.
+ */
+public final class Foes {
+    public static final String CAPTAIN = "medievalrpg:captain", SHAMAN = "medievalrpg:shaman";
+    /** The tags whose creatures live in strongholds. */
+    private static final Set<String> TAGS = Set.of("medievalrpg:raiders", "medievalrpg:stronghold_warriors", "medievalrpg:war_beasts");
+    /** How many cells of the map are searched to every side for the nearest stronghold. */
+    private static final int SEARCH = 3;
+
+    private Foes() {}
+
+    /** Whether {@code target} asks for what somebody does and not for a type of creature. */
+    public static boolean role(String target) {
+        return target.equals(CAPTAIN) || target.equals(SHAMAN);
+    }
+
+    /** Whether {@code victim} is one of those {@code target} asks for, which must be a {@link #role}. */
+    public static boolean counts(String target, LivingEntity victim) {
+        // An evoker does among the illagers what a shaman does in a fort.
+        if (target.equals(SHAMAN) && victim.getType() == EntityType.EVOKER) return true;
+        return victim instanceof Renegade one && one.role() == (target.equals(CAPTAIN) ? Faction.Role.CAPTAIN : Faction.Role.SHAMAN);
+    }
+
+    /** Whether those {@code target} asks for, a tag with or without its {@code #}, are found in strongholds. */
+    public static boolean inStrongholds(String target) {
+        var id = target.startsWith("#") ? target.substring(1) : target;
+        return role(id) || TAGS.contains(id) || lord(id);
+    }
+
+    private static boolean lord(String id) {
+        return id.equals(Medievalrpg.MODID + ":warlord");
+    }
+
+    /** Tells the player where the nearest stronghold with what {@code target} asks for is, once it has been worked out. */
+    public static void pointTo(ServerPlayer player, String target) {
+        var level = player.serverLevel();
+        if (!inStrongholds(target) || level.dimension() != Level.OVERWORLD) return;
+        var from = player.blockPosition();
+        boolean great = lord(target);
+        CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, great, SEARCH), Util.backgroundExecutor())
+                .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, great)), level.getServer())
+                .exceptionally(failure -> {
+                    LogUtils.getLogger().warn("The nearest stronghold could not be worked out", failure);
+                    return null;
+                });
+    }
+
+    private static void tell(ServerPlayer player, BlockPos from, BlockPos at, boolean great) {
+        if (player.hasDisconnected()) return;
+        int far = (int) Math.round(Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ()) / 10) * 10;
+        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.rumour." + (great ? "fortress" : "fort"), far,
+                Component.translatable("stronghold.medievalrpg.way." + way(at.getX() - from.getX(), at.getZ() - from.getZ())),
+                at.getX(), at.getZ()).withStyle(ChatFormatting.GOLD), false);
+    }
+
+    /** The point of the compass, from 0 for the north and clockwise to 7 for the north-west. */
+    static int way(int x, int z) {
+        return Math.floorMod((int) Math.round(Math.atan2(x, -z) / (Math.PI / 4)), 8);
+    }
+}

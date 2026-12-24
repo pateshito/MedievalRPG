@@ -86,7 +86,7 @@ public final class RobotSkills {
     }
 
     private static double strength(ServerPlayer player, SteamRobot robot) {
-        return (1 + SkillService.bonus(player, "robot_damage")) * (1 + robot.boost(SteamRobot.Boost.DAMAGE));
+        return (1 + SkillService.bonus(player, "robot_damage")) * (1 + robot.boost(SteamRobot.Boost.DAMAGE)) * robot.craftedFor();
     }
 
     /** Runs the machine forward through whatever is in the way, as far as walls and drops allow. */

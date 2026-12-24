@@ -49,6 +49,20 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.hunter.HunterState.CODEC))
                     .copyOnDeath().build());
 
+    /** What an engineer specialises in. Kept on death; only its owner is told, as the robot tells the others. */
+    public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.robot.Specialty>>> SPECIALTY = TYPES.register("specialty",
+            () -> AttachmentType.<Optional<rpg.medievalrpg.robot.Specialty>>builder(Optional::empty)
+                    .serialize(rpg.medievalrpg.robot.Specialty.CODEC.optionalFieldOf("specialty").codec(), Optional::isPresent)
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.robot.Specialty.CODEC.optionalFieldOf("specialty").codec()))
+                    .copyOnDeath().build());
+
+    /** What a dwarf has learned of runes. Kept on death; only its owner is told. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.rune.ForgeState>> FORGE = TYPES.register("forge",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.rune.ForgeState.EMPTY)
+                    .serialize(rpg.medievalrpg.rune.ForgeState.CODEC, state -> !state.equals(rpg.medievalrpg.rune.ForgeState.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.rune.ForgeState.CODEC))
+                    .copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> CLIENT_FIRST_LOGIN = TYPES.register("client_first_login",
             () -> AttachmentType.builder(() -> 0L).build());
 

@@ -57,9 +57,10 @@ public final class Gnomes {
         if (melee || source.getDirectEntity() instanceof AbstractArrow) event.setAmount(event.getAmount() * WEAPON_DAMAGE);
     }
 
-    /** What a blow of {@code base} from a gadget of their own does in the hands of {@code gnome}: their Intelligence adds to it. */
+    /** What a blow of {@code base} from a gadget of their own does in the hands of {@code gnome}: their Intelligence and being an inventor add to it. */
     public static double craft(ServerPlayer gnome, double base) {
-        return base + Math.max(0, Medievalrpg.progression().effectivePoints(gnome, rpg.medievalrpg.player.progression.RpgAttribute.INTELLIGENCE)) * 0.2;
+        return (base + Math.max(0, Medievalrpg.progression().effectivePoints(gnome, rpg.medievalrpg.player.progression.RpgAttribute.INTELLIGENCE)) * 0.2)
+                * (Specialty.INVENTION.rank(gnome) >= 1 ? 1 + Specialty.CRAFT : 1);
     }
 
     /** Engineers find scrap on what they defeat. */

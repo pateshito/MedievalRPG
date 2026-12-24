@@ -5,11 +5,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.networking.ProfileSnapshot;
 
-/** The rider presses or lets go of the button of an arm, or looks through the eyes of the robot. Everything else travels with the entity or its panel. */
+/** The rider presses or lets go of the button of an arm, looks through the eyes of the robot, or chooses a specialty. Everything else travels with the entity or its panel. */
 public final class RobotPackets {
     private RobotPackets() {}
 
@@ -20,7 +21,20 @@ public final class RobotPackets {
             if (context.player().getVehicle() instanceof SteamRobot robot && robot.getControllingPassenger() == context.player()) {
                 robot.hold(packet.left() ? RobotSlot.LEFT_ARM : RobotSlot.RIGHT_ARM, packet.held());
             }
+        }).playToServer(Choose.TYPE, Choose.CODEC, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer gnome) Specialty.choose(gnome, packet.specialty());
         });
+    }
+
+    /** An engineer takes {@code specialty}. */
+    public record Choose(Specialty specialty) implements CustomPacketPayload {
+        static final Type<Choose> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "choose_specialty"));
+        static final StreamCodec<ByteBuf, Choose> CODEC = ByteBufCodecs.fromCodec(Specialty.CODEC).map(Choose::new, Choose::specialty);
+
+        @Override
+        public Type<Choose> type() {
+            return TYPE;
+        }
     }
 
     /** Whether to look from the eyes of the robot instead of those of the rider. */

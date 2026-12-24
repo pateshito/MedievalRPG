@@ -309,11 +309,29 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
+`Foes` es la gente de los fortines como objetivo de una cacería, para misiones de clase, del rey y contratos. Se pide por tipo, por una etiqueta (`#medievalrpg:raiders`, `stronghold_warriors`, `war_beasts`) o por lo que hace, `medievalrpg:captain` y `medievalrpg:shaman`, que no son tipos sino papeles. Al aceptar una, `StrongholdStructure.nearest` busca el fortín más cercano a partir de la semilla, sin cargar chunks y fuera del hilo del servidor. `StrongholdTests.huntsAskForWhoCanBeFound` impide que vuelva a haber un objetivo que no se pueda encontrar.
+
 ## Manual del aventurero
 
 `manual/Manual` da el libro en `PlayerLoggedInEvent` a quien tenga personaje y no lo haya recibido, y guarda en el attachment `medievalrpg:manual` si se entregó y qué pasos están hechos. El attachment se copia al morir y solo se envía a su dueño. `Manual.done(jugador, paso)` marca un paso; lo llaman la conversación, la tienda, los encargos, el gremio, el reparto de atributos, las habilidades, el kit, el herrero, el yunque y el robot.
 
 `ManualChapter` es el índice: cuántos párrafos tiene cada capítulo y qué teclas nombra cada uno. El texto está en los archivos de idioma (`manual.medievalrpg.<capítulo>.<n>`) y las teclas se insertan con `Component.keybind`. Para añadir un párrafo hay que declararlo ahí y escribirlo en los dos idiomas; `foundationChecks` falla si falta o si no nombra las mismas teclas. Una raza o clase nueva necesita su texto (`manual.medievalrpg.race.*`, `manual.medievalrpg.class.*`). `client/ManualScreen` dibuja el libro y calcula los atributos fuertes y débiles desde el catálogo de personajes. El icono sale de `tools/manual_art.py`.
+
+## Logros
+
+`tools/advancements.py` escribe toda la carpeta `data/medievalrpg/advancement`: un logro oculto por receta, que la pone en el libro, y la pestaña visible. Borra lo que no haya escrito él, así que se edita el generador y no los JSON. Los que ningún disparador de Minecraft puede reconocer los concede `Milestones`, que también da al entrar los que el estado guardado demuestra. Ninguno visible da recompensa (`AdvancementTests`).
+
+## Runas de los enanos
+
+Paquete `rune`. Las runas grabadas son el componente `medievalrpg:runes` (una lista de `Rune`) y sus efectos están en `RunePowers`; no miran la raza de quien lleva la pieza. `RuneSmith` tiene lo que solo hacen los enanos (encontrar piedras, aprender) y el grabado de los herreros, que es el servicio `engrave` de la tienda `dwarf_smithy`. El nivel de forja es el adjunto `forge` (`ForgeState`). La mesa usa `BenchMenu`, como las otras razas. El temple no cambia la durabilidad máxima, que se conservaría al mejorar la pieza a netherita: quita parte del desgaste en `ItemStackWearMixin`. Iconos y recetas: `tools/rune_art.py`; mesa y ventana: `tools/bench_art.py`.
+
+## Especialidades del ingeniero
+
+`robot/Specialty` reúne las cuatro, sus números y la elección (adjunto `specialty`; los tres rangos salen del nivel general, sin guardarse). El robot copia especialidad y rango de su dueño una vez por segundo y los guarda, para que no cambie de vida máxima con el dueño desconectado. `SteamRobot.cost`, `interval` y `craftedFor` aplican lo que cambia en los brazos; los inventos, en `Gnomes.craft`, `RivetTurret` y `Jetpack`. Los módulos exclusivos dicen su especialidad y su rango en `RobotModule`; `SteamRobot.opens` decide si funcionan, y uno que no toca se queda en su hueco sin efecto. Los módulos nuevos van al final de la lista, porque el robot manda su número al cliente. La mina andante es una `SteamMine` con patas. La pintura es una capa sobre cualquier chasis, que dibuja `tools/robot_art.py`.
+
+## Iconos de habilidades y armas de los jefes
+
+`SkillIcons` dibuja `textures/gui/skill/<clase>/<habilidad>.png` y, si falta, el objeto de `skills.json`. Los hace `tools/skill_icons.py` con los dibujos de `skill_pictures.py`. `BossWeaponLooks` envuelve el modelo ya cocinado de cada objeto base y solo cambia el de las pilas que reconoce `BossWeapon.of`, sin pisar los modelos de Minecraft. El atuendo del rey está en `king/RegaliaItems` y lo dibuja `tools/royal_art.py`.
 
 ## Objetos inutilizables
 

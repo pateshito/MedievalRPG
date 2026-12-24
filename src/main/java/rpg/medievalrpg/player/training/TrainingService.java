@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
@@ -16,12 +17,15 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.progression.XpRewards;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -44,6 +48,7 @@ public final class TrainingService {
     static final int MINING_XP = 10;
     static final int WOODCUTTING_XP = 10;
     static final int MASTERY_XP = 10;
+    static final int SHIELD_XP = 2;
     static final int FARMING_XP = 3;
     static final int SMITHING_XP = 10;
     static final int TAILORING_XP = 5;
@@ -57,6 +62,7 @@ public final class TrainingService {
     private static final Set<net.minecraft.world.item.Item> STORAGE_FOOD = Set.of(Items.DRIED_KELP, Items.HONEY_BOTTLE);
     private final CharacterCatalog catalog;
     private final Supplier<ProfessionCatalog> professions;
+    private final Map<ServerPlayer, Integer> blocked = new WeakHashMap<>();
     private final Map<ServerPlayer, Set<TrainingTrack>> hinted = new WeakHashMap<>();
 
     public TrainingService(CharacterCatalog catalog, Supplier<ProfessionCatalog> professions) {
@@ -119,6 +125,7 @@ public final class TrainingService {
         var updated = new ArrayList<>(known);
         updated.add(track);
         player.setData(ModAttachments.LEARNED_PROFESSIONS, List.copyOf(updated));
+        rpg.medievalrpg.player.Milestones.grant(player, "profession");
         return "learned";
     }
 
@@ -145,12 +152,10 @@ public final class TrainingService {
         if (!(source.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        boolean melee = source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK);
+        boolean melee = blow(player, source);
         boolean arrow = source.getDirectEntity() instanceof AbstractArrow;
-        if (event.getEntity() instanceof Monster mob && mob.getSpawnType() == MobSpawnType.NATURAL && melee) {
-            var weapon = player.getMainHandItem();
-            TrainingTrack track = weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS
-                    : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
+        if (event.getEntity() instanceof Monster mob && worthy(mob) && (melee || arrow)) {
+            var track = weaponTrack(player, source);
             if (track != null && !mob.getPersistentData().getBoolean("medievalrpg:mastery_awarded")) {
                 mob.getPersistentData().putBoolean("medievalrpg:mastery_awarded", true);
                 award(player, track, MASTERY_XP);
@@ -160,6 +165,37 @@ public final class TrainingService {
             animal.getPersistentData().putBoolean("medievalrpg:hunting_awarded", true);
             award(player, TrainingTrack.HUNTING, HUNTING_XP);
         }
+    }
+
+    /** Each blow of a worthy monster stopped with a shield trains it, at most once a second. */
+    public void onShieldBlock(LivingShieldBlockEvent event) {
+        if (!event.getBlocked() || event.getBlockedDamage() < 1 || !(event.getEntity() instanceof ServerPlayer player)
+                || !(event.getDamageSource().getEntity() instanceof Monster mob) || !worthy(mob)) return;
+        var last = blocked.get(player);
+        if (last != null && player.tickCount >= last && player.tickCount - last < 20) return;
+        blocked.put(player, player.tickCount);
+        award(player, TrainingTrack.SHIELDS, SHIELD_XP);
+    }
+
+    private static boolean blow(ServerPlayer player, DamageSource source) {
+        return source.getDirectEntity() == player && source.is(DamageTypes.PLAYER_ATTACK);
+    }
+
+    /** The mastery of the weapon {@code player} deals {@code source} with, or null without one. */
+    @Nullable
+    static TrainingTrack weaponTrack(ServerPlayer player, DamageSource source) {
+        if (source.getDirectEntity() instanceof AbstractArrow arrow) {
+            var bow = arrow.getWeaponItem();
+            return bow != null && bow.getItem() instanceof ProjectileWeaponItem ? TrainingTrack.BOWS : null;
+        }
+        if (!blow(player, source)) return null;
+        var weapon = player.getMainHandItem();
+        return weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
+    }
+
+    /** Monsters of the wild and the garrison of a stronghold teach something; those of a spawner do not. */
+    private static boolean worthy(Mob mob) {
+        return mob.getSpawnType() == MobSpawnType.NATURAL || mob.getSpawnType() == MobSpawnType.STRUCTURE;
     }
 
     static boolean wild(Mob mob) {
@@ -262,8 +298,12 @@ public final class TrainingService {
         }
         updated.put(track, next);
         player.setData(ModAttachments.TRAINING_XP, Map.copyOf(updated));
-        player.displayClientMessage(Component.translatable("training.medievalrpg.gain",
-                Component.translatable(track.translationKey()), next - current, track.rank(next)), true);
+        var name = Component.translatable(track.translationKey());
+        // No master shows the masteries, so what they give is told as they grow.
+        player.displayClientMessage(track.profession()
+                ? Component.translatable("training.medievalrpg.gain", name, next - current, track.rank(next))
+                : Component.translatable("training.medievalrpg.gain_mastery", name, next - current, track.rank(next),
+                ProfessionPerks.describe(track, next)), true);
     }
 
     private static boolean isTrainingBlock(BlockState state) {

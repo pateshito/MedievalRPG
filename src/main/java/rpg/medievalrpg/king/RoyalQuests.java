@@ -22,6 +22,7 @@ import rpg.medievalrpg.player.skill.ClassQuests;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.stronghold.Foes;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.ArrayList;
@@ -60,6 +61,7 @@ public final class RoyalQuests {
 
     static void approve(ServerPlayer player) {
         change(player, state(player).withApproval(true));
+        rpg.medievalrpg.player.Milestones.grant(player, "kings_duel");
     }
 
     static long today(ServerPlayer player) {
@@ -157,6 +159,8 @@ public final class RoyalQuests {
         if (problem != null) return problem;
         change(player, state(player).withQuest(new RoyalState.Active(id, java.util.List.of())));
         player.displayClientMessage(Component.translatable("quest.medievalrpg.accepted", Component.translatable(quest.translationKey())), false);
+        quest.objectives().stream().filter(objective -> objective.type().equals("kill") && Foes.inStrongholds(objective.targetId()))
+                .findFirst().ifPresent(objective -> Foes.pointTo(player, objective.targetId()));
         return null;
     }
 
@@ -202,6 +206,7 @@ public final class RoyalQuests {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1);
         player.displayClientMessage(Component.translatable("king.medievalrpg.completed", Component.translatable(quest.translationKey())), false);
         if (pass) player.displayClientMessage(Component.translatable("king.medievalrpg.pass_given").withStyle(ChatFormatting.GOLD), false);
+        if (pass) rpg.medievalrpg.player.Milestones.grant(player, "royal_pass");
         int level = catalog.level(next.trust());
         if (level > before) {
             King.say(giver, player, "trust", ChatFormatting.GOLD, Component.translatable("king.medievalrpg.trust." + level));
@@ -211,6 +216,7 @@ public final class RoyalQuests {
             skills.synchronize(player);
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
             King.say(giver, player, "ultimate", ChatFormatting.GOLD, Component.translatable(ultimate.translationKey()));
+            rpg.medievalrpg.player.Milestones.grant(player, "ultimate_skill");
         }
         return null;
     }

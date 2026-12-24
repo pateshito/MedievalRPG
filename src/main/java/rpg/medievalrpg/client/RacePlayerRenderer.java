@@ -48,7 +48,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     @Override
     public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         getModel().setLook(look(player), outfit(player));
-        getModel().wearing(shows(player, EquipmentSlot.HEAD), shows(player, EquipmentSlot.CHEST));
+        getModel().wearing(shows(player, EquipmentSlot.HEAD), shows(player, EquipmentSlot.CHEST), shows(player, EquipmentSlot.LEGS));
         super.render(player, yaw, partialTick, pose, buffers, light);
     }
 

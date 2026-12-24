@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "medievalrpg:runes",
+  "ingredients": [
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "minecraft:magma_cream"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:rune_hearth",
+    "count": 1
+  }
+}

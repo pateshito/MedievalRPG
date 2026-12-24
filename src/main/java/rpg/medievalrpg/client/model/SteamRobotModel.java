@@ -29,6 +29,8 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
     private final Leg[] legs;
     private final ModelPart repairArm;
     private final ModelPart repairHand;
+    /** What winds up the pilot, that turns while it works. */
+    private final ModelPart key;
     /** The bones of each module that is not a tool of an arm. */
     private final Map<RobotModule, List<ModelPart>> fitted = new EnumMap<>(RobotModule.class);
 
@@ -69,7 +71,11 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
         fitted.put(RobotModule.CARGO_CHEST, List.of(boiler.getChild("cargo_chest")));
         fitted.put(RobotModule.HEADLAMP, List.of(body.getChild("headlamp")));
         fitted.put(RobotModule.REPAIR_ARM, List.of(repairArm));
-        for (var plates : new RobotModule[] {RobotModule.IRON_PLATING, RobotModule.SPIKED_PLATING}) {
+        fitted.put(RobotModule.SHOULDER_GUN, List.of(body.getChild("shoulder_gun")));
+        fitted.put(RobotModule.PROSPECTOR, List.of(body.getChild("prospector")));
+        fitted.put(RobotModule.CLOCKWORK_PILOT, List.of(boiler.getChild("clockwork_pilot")));
+        key = boiler.getChild("clockwork_pilot").getChild("clockwork_key");
+        for (var plates : new RobotModule[] {RobotModule.IRON_PLATING, RobotModule.SPIKED_PLATING, RobotModule.REACTIVE_PLATING}) {
             fitted.put(plates, List.of(body.getChild(plates.id()), arms[0].upper.getChild("right_" + plates.id()), arms[1].upper.getChild("left_" + plates.id()),
                     legs[0].shin.getChild("right_" + plates.id() + "_shin"), legs[1].shin.getChild("left_" + plates.id() + "_shin")));
         }
@@ -134,8 +140,13 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
             arm.upper.xRot += -swing * way * 0.35F + Mth.sin(age * 0.06F + side) * 0.02F;
             work(robot, arm, side, partial, headPitch * Mth.DEG_TO_RAD);
         }
+        if (robot.alone()) key.zRot += age * 0.15F;
         repairArm.zRot += Mth.sin(age * 0.05F) * 0.06F;
         repairHand.xRot += robot.has(RobotModule.REPAIR_ARM) && robot.getHealth() < robot.getMaxHealth() ? Mth.sin(age * 0.5F) * 0.5F : 0;
+    }
+
+    private static boolean shoots(RobotModule module) {
+        return module == RobotModule.STEAM_CANNON || module == RobotModule.MORTAR;
     }
 
     private void work(SteamRobot robot, Arm arm, int side, float partial, float pitch) {
@@ -143,18 +154,29 @@ public final class SteamRobotModel extends EntityModel<SteamRobot> {
         var module = robot.module(slot);
         float turned = Mth.lerp(partial, robot.oldSpin[side], robot.spin[side]);
         float blow = robot.swing[side] <= 0 ? 0 : Mth.clamp((robot.swing[side] - partial) / 8F, 0, 1);
-        boolean aims = module == RobotModule.DRILL || module == RobotModule.SAW || module == RobotModule.STEAM_CANNON || module == RobotModule.STEAM_JET;
-        if (robot.working(slot) && aims || module == RobotModule.STEAM_CANNON && blow > 0) {
+        boolean aims = shoots(module) || module == RobotModule.DRILL || module == RobotModule.BORER || module == RobotModule.SAW || module == RobotModule.STEAM_JET;
+        if (robot.shielding(slot)) {
+            // Up and in front, across the body.
+            arm.upper.xRot = -0.75F;
+            arm.upper.yRot = side == 0 ? -0.35F : 0.35F;
+            arm.fore.xRot = -0.8F;
+        } else if (robot.working(slot) && aims || shoots(module) && blow > 0) {
             // Straight ahead, where the rider looks.
             arm.upper.xRot = -0.75F + pitch * 0.6F;
-            arm.fore.xRot = -0.75F + pitch * 0.4F + (module == RobotModule.STEAM_CANNON ? blow * 0.35F : 0);
+            arm.fore.xRot = -0.75F + pitch * 0.4F + (shoots(module) ? blow * 0.35F : 0);
         } else if (blow > 0) {
             float push = Mth.sin(blow * Mth.PI);
             arm.upper.xRot -= push * 1.35F;
             arm.fore.xRot += push * 0.7F;
         }
+        if (module == RobotModule.TOWER_SHIELD) {
+            // Always upright: beside the machine while it rests, and in front of it when it covers.
+            if (!robot.shielding(slot)) arm.fore.xRot -= 0.7F;
+            arm.tools.get(module).xRot = -Mth.HALF_PI - arm.upper.xRot - arm.fore.xRot;
+        }
         if (module == RobotModule.SAW) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_saw_wheel").xRot += turned * 1.6F;
         if (module == RobotModule.DRILL) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_drill_bit").yRot += turned * 1.4F;
+        if (module == RobotModule.BORER) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_borer_bit").yRot += turned;
         if (module == RobotModule.HARVESTER) arm.tools.get(module).getChild((side == 0 ? "right" : "left") + "_harvester_reel").xRot += turned;
     }
 

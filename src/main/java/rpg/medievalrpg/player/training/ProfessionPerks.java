@@ -1,6 +1,7 @@
 package rpg.medievalrpg.player.training;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -14,6 +15,8 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -34,6 +37,8 @@ import java.util.ArrayList;
  *     <li>Smithing and tailoring: more durability on what is crafted (metal or leather), and for tailoring an extra
  *     carpet, bed or banner from time to time. Cooking: an extra portion of food.</li>
  *     <li>Trading: better prices, on top of Charisma.</li>
+ *     <li>Weapon masteries, which need no master: more damage with swords, axes and bows, and shields that wear out
+ *     more slowly.</li>
  * </ul>
  * General XP for an activity of a learned profession is doubled by {@link XpRewards}.
  */
@@ -45,17 +50,58 @@ public final class ProfessionPerks {
     static final double DURABILITY = 0.30;
     static final double EXTRA_CRAFT = 0.20;
     static final double TRADE_BONUS = 0.10;
+    static final double WEAPON_DAMAGE = 0.15;
+    static final double SHIELD_WEAR = 0.50;
     static final ResourceLocation SPEED_ID = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "profession_speed");
 
     private ProfessionPerks() {}
 
     /** 0 to 1: how much of a perk of {@code track} the player has, or 0 without the profession. */
     public static double strength(Player player, TrainingTrack track) {
-        if (!(player instanceof ServerPlayer server) || !track.profession() || !TrainingService.knows(server, track)) {
-            return 0;
-        }
-        int xp = server.getData(ModAttachments.TRAINING_XP).getOrDefault(track, 0);
+        if (!(player instanceof ServerPlayer server) || !TrainingService.knows(server, track)) return 0;
+        return strength(track, server.getData(ModAttachments.TRAINING_XP).getOrDefault(track, 0));
+    }
+
+    private static double strength(TrainingTrack track, int xp) {
         return Math.min(FULL_RANK, track.rank(xp)) / (double) FULL_RANK;
+    }
+
+    /** What {@code track} gives with so much XP, in a few words. */
+    public static Component describe(TrainingTrack track, int xp) {
+        double[] perks = switch (track) {
+            case MINING, WOODCUTTING -> new double[]{BREAK_SPEED, EXTRA_DROP};
+            case FARMING -> new double[]{EXTRA_CROP};
+            case HUNTING -> new double[]{EXTRA_DROP};
+            case SMITHING -> new double[]{DURABILITY};
+            case TAILORING -> new double[]{DURABILITY, EXTRA_CRAFT};
+            case COOKING -> new double[]{EXTRA_CRAFT};
+            case TRADING -> new double[]{TRADE_BONUS};
+            case SWORDS, AXES, BOWS -> new double[]{WEAPON_DAMAGE};
+            case SHIELDS -> new double[]{SHIELD_WEAR};
+        };
+        var numbers = new Object[perks.length];
+        for (int i = 0; i < perks.length; i++) numbers[i] = percent(perks[i] * strength(track, xp) * 100);
+        return Component.translatable("training.medievalrpg.perk." + track.getSerializedName(), numbers);
+    }
+
+    private static String percent(double value) {
+        double rounded = Math.round(value * 10) / 10.0;
+        return rounded == Math.rint(rounded) ? Integer.toString((int) rounded) : Double.toString(rounded);
+    }
+
+    /** More damage with the weapon a player has mastered: in the hand for a blow, or the one that shot an arrow. */
+    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+        if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        var track = TrainingService.weaponTrack(player, event.getSource());
+        double bonus = track == null ? 0 : WEAPON_DAMAGE * strength(player, track);
+        if (bonus > 0) event.setAmount((float) (event.getAmount() * (1 + bonus)));
+    }
+
+    /** A master of the shield takes the blows so that it wears out more slowly. */
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (!event.getBlocked() || !(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        double saved = SHIELD_WEAR * strength(player, TrainingTrack.SHIELDS);
+        if (saved > 0) event.setShieldDamage((float) (event.shieldDamage() * (1 - saved)));
     }
 
     /** Extra trade bonus from the trading profession, added to Charisma's. */
@@ -123,7 +169,8 @@ public final class ProfessionPerks {
         event.getDrops().addAll(extra);
     }
 
-    private static boolean placed(BlockDropsEvent event) {
+    /** Whether a player put there the ore or the log that was broken. */
+    public static boolean placed(BlockDropsEvent event) {
         if (!event.getState().is(Tags.Blocks.ORES) && !event.getState().is(BlockTags.LOGS)) return false;
         return event.getLevel().getChunkAt(event.getPos()).getData(ModAttachments.PLACED_TRAINING_BLOCKS)
                 .contains(event.getPos().asLong());

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_rivet_gun": {
+      "conditions": {
+        "items": [
+          {
+            "items": "medievalrpg:rivet_gun"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "medievalrpg:rivet_turret"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_rivet_gun"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "medievalrpg:rivet_turret"
+    ]
+  }
+}

@@ -19,9 +19,9 @@ import robot_art as ra
 
 R = {name: brush.ramp(color) for name, color in dict(wood=(150, 104, 62), strap=(122, 66, 40), bone=(226, 214, 180), fur=(196, 166, 122), iron=(172, 178, 192), brass=(232, 178, 70),
                                                      red=(196, 48, 44), dark=(70, 58, 70), blue=(52, 92, 158), line=(170, 210, 240), glass=(96, 176, 214), poison=(89, 192, 74),
-                                                     moss=(70, 92, 62), glow=(255, 176, 60), wax=(238, 226, 196)).items()}
+                                                     moss=(70, 92, 62), glow=(255, 176, 60), wax=(238, 226, 196), stone=(112, 114, 124), slate=(70, 72, 82), gold=(232, 184, 72), rune=(110, 206, 240)).items()}
 R['copper'] = armor_details.T['copper']
-BENCHES = {'human': 'hunter_table', 'gnome': 'gadget_bench'}
+BENCHES = {'human': 'hunter_table', 'gnome': 'gadget_bench', 'dwarf': 'rune_forge'}
 CORNER = 28
 
 
@@ -56,7 +56,56 @@ def wood():
     return tile(planks)
 
 
+def forge(planks):
+    """That of the dwarves: a slab of stone with a rune cut in it, bound in iron and gold."""
+    rng = dice('dwarf')
+    grain = {(x, y): rng.random() for x in range(16) for y in range(16)}
+    sign = {(7, 4), (8, 4), (6, 5), (9, 5), (5, 6), (10, 6), (7, 6), (8, 6), (7, 7), (8, 7), (6, 8), (9, 8), (5, 9), (10, 9), (7, 10), (8, 10), (7, 11), (8, 11)}
+
+    def top(x, y):
+        depth = min(x, y, 15 - x, 15 - y)
+        if depth == 0:
+            return R['iron'][4 if 0 in (x, y) else 2]
+        if depth == 1:
+            return R['gold'][4] if x in (1, 14) and y in (1, 14) else planks.getpixel((x, y))[:3]
+        if (x, y) in sign:
+            return R['rune'][4 if (x, y - 1) not in sign else 3]
+        return R['stone'][4 if depth == 2 and 2 in (x, y) else 1 if depth == 2 else 2 if grain[x // 2, y] < 0.25 else 3]
+
+    def trim(x, y):
+        return R['gold'][4] if y == 3 and x % 5 == 2 else R['iron'][4 if y == 2 else 3 if y == 3 else 2]
+
+    def front(x, y):
+        if x in (4, 11) or y in (5, 11):
+            return R['gold'][4 if (x, y) in ((4, 5), (11, 5), (4, 11), (11, 11)) else 3 if y == 5 or x == 4 else 2]
+        if (x, y) in ((7, 6), (8, 6), (6, 7), (9, 7), (7, 8), (8, 8), (7, 9), (8, 9), (6, 10), (9, 10)):
+            return R['rune'][4 if y < 8 else 3]
+        return R['slate'][3 if x < 8 else 2]
+
+    # The same things in the same places as in the others: here a graven stone, a flask of melted gold, a chisel, a lantern and its hammer.
+    stone = ('ssssssss', 'sddddddt', 'sdrddrdt', 'sdrrrrdt', 'sddrrddt', 'sddrrddt', 'sddddddt', 'tttttttt')
+    letters = {'s': R['stone'][4], 't': R['stone'][2], 'd': R['stone'][3], 'r': R['rune'][4]}
+
+    def props(x, y):
+        if x < 8 and y < 8:
+            return letters[stone[y][x]]
+        if y < 8 and x < 12:
+            return R['iron'][4 if x < 10 else 2] if y < 2 else R['gold'][4 if x == 8 or y == 2 else 3 if x < 11 else 2]
+        if y < 8:
+            return R['iron'][4 if x == 12 else 3 if x < 15 else 2]
+        if x < 4:
+            return R['iron'][3 if y in (8, 15) else 2] if y in (8, 15) or x in (0, 3) else R['glow'][4 if y < 12 else 3]
+        if x < 8 and y < 12:
+            return R['iron'][3 if y == 8 else 2]
+        if x < 8:
+            return R['stone'][4 if y == 12 else 3 if y < 15 else 2]
+        return R['wood'][4 if x == 8 else 3 if x < 11 else 2]
+    return {'top': tile(top), 'trim': tile(trim), 'front': tile(front), 'props': tile(props)}
+
+
 def bench(race, planks):
+    if race == 'dwarf':
+        return forge(planks)
     human, rng = race == 'human', dice(race)
     grain = {(x, y): rng.random() for x in range(16) for y in range(16)}
     ring = lambda x, y: min(x, y, 15 - x, 15 - y)
@@ -157,7 +206,7 @@ def disc(cx, cy, r):
 
 
 def arms(race):
-    """Along the top and down the left side, from the corner: bones tied with a strap, or pipes with joints."""
+    """Along the top and down the left side, from the corner: bones tied with a strap, pipes with joints, or bars of iron with bands of gold."""
     art = Art()
     along = lambda x0, x1, y0, y1: [{(a, b) for a in range(x0, x1) for b in range(y0, y1)}, {(b, a) for a in range(x0, x1) for b in range(y0, y1)}]
     if race == 'human':
@@ -166,6 +215,12 @@ def arms(race):
         for x0 in (17,):
             for band in along(x0, x0 + 3, 5, 10):
                 art.relief(band, 'strap', 1.5)
+    elif race == 'dwarf':
+        for bar in along(6, 25, 5, 10):
+            art.relief(bar, 'iron', 2)
+        for x0, x1 in ((16, 18), (23, 26)):
+            for band in along(x0, x1, 4, 11):
+                art.relief(band, 'gold', 1.5)
     else:
         for pipe in along(6, 25, 6, 9):
             art.relief(pipe, 'copper')
@@ -192,6 +247,14 @@ def emblem(race, high):
             for y in range(9, 19 + (i == 1) * 2):
                 art.set([(x + d, y) for d in range(2 if y < 16 else 1)], 'bone', 4 if y < 13 else 3)
         art.set([(x, 9) for x in range(8, 20)], 'strap', 1)
+    elif race == 'dwarf' and high:  # A hammer on an anvil-coloured shield.
+        art.relief(disc(c, c, 7), 'slate')
+        art.relief({(x, y) for x in range(13, 15) for y in range(11, 21)}, 'wood', 1.5)
+        art.relief({(x, y) for x in range(8, 20) for y in range(8, 13)}, 'iron', 2)
+        art.set([(x, y) for x in (10, 17) for y in range(8, 13)], 'gold', 4)
+    elif race == 'dwarf':  # A stone with its rune.
+        art.relief({(x, y) for x, y in disc(c, c, 7.4) if 8 <= x <= 19}, 'stone', 2)
+        art.set([(13, 9), (14, 9), (12, 10), (15, 10), (11, 11), (16, 11), (13, 11), (14, 11), (13, 12), (14, 12), (12, 13), (15, 13), (11, 14), (16, 14), (13, 15), (14, 15), (13, 16), (14, 16), (13, 17), (14, 17)], 'rune', 4)
     elif high:  # A gear.
         teeth = {(x, y) for x, y in disc(c, c, 7.6) if math.cos(8 * math.atan2(y - c, x - c)) > 0.1}
         art.relief((disc(c, c, 6) | teeth) - disc(c, c, 1.6), 'brass')
@@ -226,10 +289,14 @@ def corners(race):
 def back(race):
     if race == 'human':  # A wall of dark boards.
         return tile(lambda x, y: R['wood'][0] if x % 8 == 7 else [c * 6 // 10 for c in R['wood'][2 if x % 8 else 3]] if (y + x // 8 * 7) % 16 else R['wood'][1])
+    if race == 'dwarf':  # Blocks of dark stone.
+        return tile(lambda x, y: R['slate'][0] if y % 8 == 7 or (x + y // 8 * 8) % 16 == 15 else R['slate'][2 if y % 8 == 0 else 1])
     return tile(lambda x, y: R['line'][1] if x % 8 == 0 or y % 8 == 0 else R['blue'][1])
 
 
 GHOSTS = {
+    'rune': ('................', '....########....', '...#........#...', '..#..........#..', '..#....##....#..', '..#...#..#...#..', '..#..#.##.#..#..', '..#....##....#..',
+             '..#...#..#...#..', '..#..#....#..#..', '..#....##....#..', '..#....##....#..', '..#..........#..', '...#........#...', '....########....', '................'),
     'gadget': ('......####......', '...#..####..#...', '..############..', '...##########...', '...###....###...', '..###......###..', '####........####', '####........####',
                '####........####', '..###......###..', '...###....###...', '...##########...', '..############..', '...#..####..#...', '......####......', '................'),
     'essence': ('................', '.....######.....', '......#..#......', '......#..#......', '......#..#......', '.....##..##.....', '....#......#....', '...#........#...',

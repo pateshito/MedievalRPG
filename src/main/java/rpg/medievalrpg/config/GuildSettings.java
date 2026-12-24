@@ -17,6 +17,9 @@ import java.nio.file.StandardOpenOption;
 /** Loads {@code guilds.json}. An invalid file keeps the built-in catalog and is never overwritten. */
 public final class GuildSettings {
     private static final Logger LOGGER = LogUtils.getLogger();
+    /** The default contracts of version 2 that asked for illagers, with what they asked for. */
+    private static final java.util.Map<String, String> ILLAGER_CONTRACTS = java.util.Map.of("b_evoker", "minecraft:evoker",
+            "a_ravager", "minecraft:ravager", "c_raid_party", "minecraft:pillager");
     private final Path path;
     private GuildCatalog catalog = GuildCatalog.DEFAULT;
 
@@ -33,6 +36,7 @@ public final class GuildSettings {
         try {
             try {
                 migrateVersionOne();
+                migrateVersionTwo();
                 catalog = read();
                 return;
             } catch (NoSuchFileException missing) {
@@ -79,12 +83,49 @@ public final class GuildSettings {
             added++;
         }
         root.add("contracts", contracts);
-        root.addProperty("schema_version", GuildCatalog.SCHEMA_VERSION);
+        root.addProperty("schema_version", 2);
         var backup = path.resolveSibling("guilds.v1.json");
         Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
         LOGGER.warn("Upgraded the guild catalog to version {} with {} new contracts; the old file is {}",
-                GuildCatalog.SCHEMA_VERSION, added, backup);
+                2, added, backup);
+    }
+
+    /**
+     * Version 2 asked for illagers whose towers and mansions are no longer built. Those contracts, if the file still has
+     * them as they came, give way to the ones of the strongholds; everything else stays as it was.
+     */
+    private void migrateVersionTwo() throws IOException {
+        var json = JsonParser.parseString(Files.readString(path));
+        if (!json.isJsonObject() || !json.getAsJsonObject().has("schema_version")
+                || json.getAsJsonObject().get("schema_version").getAsInt() != 2) {
+            return;
+        }
+        var root = json.getAsJsonObject();
+        var kept = new com.google.gson.JsonArray();
+        var ids = new java.util.HashSet<String>();
+        if (root.has("contracts") && root.get("contracts").isJsonArray()) {
+            for (var element : root.getAsJsonArray("contracts")) {
+                if (element.isJsonObject() && element.getAsJsonObject().has("id") && element.getAsJsonObject().has("target")) {
+                    var contract = element.getAsJsonObject();
+                    var id = contract.get("id").getAsString();
+                    if (contract.get("target").getAsString().equals(ILLAGER_CONTRACTS.get(id))) continue;
+                    ids.add(id);
+                }
+                kept.add(element);
+            }
+        }
+        for (var contract : GuildCatalog.DEFAULT.contracts()) {
+            if (!rpg.medievalrpg.stronghold.Foes.inStrongholds(contract.target()) || !ids.add(contract.id())) continue;
+            kept.add(GuildCatalog.Contract.CODEC.encodeStart(JsonOps.INSTANCE, contract).getOrThrow());
+        }
+        root.add("contracts", kept);
+        root.addProperty("schema_version", GuildCatalog.SCHEMA_VERSION);
+        var backup = path.resolveSibling("guilds.v2.json");
+        Files.copy(path, backup, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.writeString(path, new GsonBuilder().setPrettyPrinting().create().toJson(root) + "\n");
+        LOGGER.warn("Upgraded the guild catalog to version {} with the contracts of the strongholds; the old file is {}",
+                GuildCatalog.SCHEMA_VERSION, backup);
     }
 
     private GuildCatalog read() throws IOException {

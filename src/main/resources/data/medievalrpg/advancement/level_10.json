@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:first_skill",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:experience_bottle"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.level_10.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.level_10.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

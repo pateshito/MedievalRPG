@@ -36,8 +36,8 @@
         "min_level": 30,
         "objective": {
           "type": "kill",
-          "target": "minecraft:ravager",
-          "count": 3
+          "target": "#medievalrpg:war_beasts",
+          "count": 6
         }
       }
     },
@@ -86,7 +86,7 @@
         "min_level": 30,
         "objective": {
           "type": "kill",
-          "target": "minecraft:vindicator",
+          "target": "#medievalrpg:stronghold_warriors",
           "count": 12
         }
       }
@@ -242,8 +242,8 @@
         "min_level": 30,
         "objective": {
           "type": "kill",
-          "target": "minecraft:evoker",
-          "count": 4
+          "target": "medievalrpg:captain",
+          "count": 1
         }
       }
     },

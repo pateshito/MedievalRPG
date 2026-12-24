@@ -187,6 +187,36 @@ public final class GuildTests {
         helper.succeed();
     }
 
+    /** The contracts for illagers give way to those of the strongholds, unless the owner of the server changed them. */
+    @GameTest(template = PLATFORM)
+    public static void guildCatalogVersionTwoHuntsInStrongholds(GameTestHelper helper) {
+        try {
+            var directory = java.nio.file.Files.createTempDirectory("medievalrpg-guilds");
+            var file = directory.resolve("guilds.json");
+            java.nio.file.Files.writeString(file, """
+                    { "schema_version": 2, "contract_interval_minutes": 30, "contract_offer_minutes": 60,
+                      "rank_thresholds": [0, 50, 150, 300, 600, 1000, 1600],
+                      "contracts": [
+                        { "id": "b_evoker", "type": "hunt", "target": "minecraft:evoker", "min": 1, "max": 1, "rank": "B" },
+                        { "id": "a_ravager", "type": "hunt", "target": "minecraft:zombie", "min": 5, "max": 5, "rank": "A" },
+                        { "id": "c_raid_party", "type": "hunt", "target": "minecraft:pillager", "min": 8, "max": 12, "rank": "C", "coop": true } ] }
+                    """);
+            var settings = new rpg.medievalrpg.config.GuildSettings(file);
+            settings.loadAtStartup();
+            var targets = new java.util.HashMap<String, String>();
+            for (var contract : settings.catalog().contracts()) targets.put(contract.id(), contract.target());
+            check(settings.catalog().contractIntervalMinutes() == 30, "the migration did not keep the file's values");
+            check(!targets.containsKey("b_evoker") && "minecraft:zombie".equals(targets.get("a_ravager")), "wrong contracts were replaced: " + targets);
+            check("#medievalrpg:raiders".equals(targets.get("c_raid_party")) && targets.containsKey("a_captain")
+                    && targets.containsKey("s_warlord"), "the contracts of the strongholds are missing: " + targets);
+            check(!targets.containsKey("e_wheat"), "the migration added other default contracts");
+            check(java.nio.file.Files.exists(directory.resolve("guilds.v2.json")), "no backup of version 2");
+        } catch (java.io.IOException failure) {
+            throw new GameTestAssertException("temporary file: " + failure.getMessage());
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM)
     public static void guildCatalogVersionOneGainsThemedContracts(GameTestHelper helper) {
         try {

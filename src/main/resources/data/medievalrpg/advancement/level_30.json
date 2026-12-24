@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:level_10",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:diamond_chestplate"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.level_30.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.level_30.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

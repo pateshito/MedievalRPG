@@ -43,7 +43,7 @@ public final class NpcRenderer extends MobRenderer<Villager, RaceModel<Villager>
     public void render(Villager villager, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         getModel().setLook(look(villager), 0);
         getModel().wearing(!villager.getItemBySlot(EquipmentSlot.HEAD).isEmpty(),
-                !villager.getItemBySlot(EquipmentSlot.CHEST).isEmpty());
+                !villager.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), !villager.getItemBySlot(EquipmentSlot.LEGS).isEmpty());
         super.render(villager, yaw, partialTick, pose, buffers, light);
     }
 

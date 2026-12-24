@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "medievalrpg:runes",
+  "ingredients": [
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "minecraft:fermented_spider_eye"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:rune_thirst",
+    "count": 1
+  }
+}

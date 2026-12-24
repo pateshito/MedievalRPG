@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:errand_parcel"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.first_errand.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.first_errand.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

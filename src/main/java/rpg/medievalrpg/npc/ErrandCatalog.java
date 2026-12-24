@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.stronghold.Foes;
 
 import java.util.HashSet;
 import java.util.List;
@@ -254,7 +255,8 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
     /** Checks, once the registries are loaded, that every item and creature asked for exists. */
     public static DataResult<ErrandCatalog> validateTargets(ErrandCatalog catalog) {
         for (var definition : catalog.definitions) {
-            if (definition.target.startsWith("#") || definition.target.equals(ANY_MONSTER) || definition.travel()) continue;
+            if (definition.target.startsWith("#") || definition.target.equals(ANY_MONSTER) || definition.travel()
+                    || definition.type.equals(HUNT) && Foes.role(definition.target)) continue;
             var id = ResourceLocation.parse(definition.target);
             boolean exists = definition.gather() ? BuiltInRegistries.ITEM.containsKey(id)
                     : BuiltInRegistries.ENTITY_TYPE.containsKey(id);
@@ -276,6 +278,7 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
 
     static boolean counts(String target, LivingEntity victim) {
         if (target.equals(ANY_MONSTER)) return victim instanceof Enemy;
+        if (Foes.role(target)) return Foes.counts(target, victim);
         if (target.startsWith("#")) {
             return victim.getType().is(TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(target.substring(1))));
         }
@@ -290,7 +293,7 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
         if (ESCORT.equals(type)) return new ItemStack(Items.LEAD);
         if (RECOVER.equals(type)) return new ItemStack(rpg.medievalrpg.registry.ModItems.lostKeepsake());
         if (HUNT.equals(type)) {
-            if (!target.equals(ANY_MONSTER) && !target.startsWith("#")) {
+            if (!target.equals(ANY_MONSTER) && !target.startsWith("#") && !Foes.role(target)) {
                 var egg = net.minecraft.world.item.SpawnEggItem.byId(
                         BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(target)));
                 if (egg != null) return new ItemStack(egg);
@@ -310,6 +313,7 @@ public record ErrandCatalog(int schemaVersion, int intervalMinutes, int offerMin
         if (PLACE_TYPES.contains(type)) return "errand.medievalrpg.target.place";
         if (PERSON_TYPES.contains(type)) return "errand.medievalrpg.target.person";
         if (target.equals(ANY_MONSTER)) return "errand.medievalrpg.target.monster";
+        if (Foes.role(target)) return "errand.medievalrpg.target." + target.replace(':', '.');
         if (target.startsWith("#")) {
             return "errand.medievalrpg.target.tag." + target.substring(1).replace(':', '.').replace('/', '.');
         }

@@ -252,6 +252,7 @@ public final class NpcGuilds {
         Data.get(player.server).setDirty();
         player.displayClientMessage(Component.translatable("guild.medievalrpg.joined"), false);
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.GUILD);
+        rpg.medievalrpg.player.Milestones.grant(player, "join_guild");
         return true;
     }
 
@@ -284,6 +285,7 @@ public final class NpcGuilds {
         if (settings.rank(after) > settings.rank(before)) {
             player.displayClientMessage(Component.translatable("guild.medievalrpg.rank_up",
                     GuildCatalog.RANKS.get(settings.rank(after))), false);
+            rpg.medievalrpg.player.Milestones.guildRank(player, settings.rank(after));
         }
     }
 

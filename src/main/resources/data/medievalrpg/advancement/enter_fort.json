@@ -1,0 +1,43 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "medievalrpg:orc_fort",
+                  "medievalrpg:goblin_fort",
+                  "medievalrpg:dark_elf_fort",
+                  "medievalrpg:troll_fort"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:iron_axe"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_fort.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_fort.description"
+    }
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

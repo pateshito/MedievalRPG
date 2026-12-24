@@ -18,6 +18,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.model.SteamRobotModel;
 import rpg.medievalrpg.robot.RobotChassis;
 import rpg.medievalrpg.robot.Robots;
+import rpg.medievalrpg.robot.Specialty;
 import rpg.medievalrpg.robot.SteamRobot;
 
 import java.util.Arrays;
@@ -28,6 +29,7 @@ import java.util.Locale;
 final class SteamRobotRenderer extends LivingEntityRenderer<SteamRobot, SteamRobotModel> {
     private static final List<ResourceLocation> TEXTURES = Arrays.stream(RobotChassis.values())
             .map(chassis -> texture(chassis.name().toLowerCase(Locale.ROOT))).toList();
+    private static final List<ResourceLocation> PAINT = Arrays.stream(Specialty.values()).map(specialty -> texture(specialty.getSerializedName())).toList();
     private static final ResourceLocation GLOW = texture("glow");
 
     @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
@@ -46,6 +48,16 @@ final class SteamRobotRenderer extends LivingEntityRenderer<SteamRobot, SteamRob
 
     private SteamRobotRenderer(EntityRendererProvider.Context context) {
         super(context, new SteamRobotModel(context.bakeLayer(SteamRobotModel.LAYER)), 0.85F);
+        // The paint of what its engineer specialises in.
+        addLayer(new RenderLayer<>(this) {
+            @Override
+            public void render(PoseStack pose, MultiBufferSource buffers, int light, SteamRobot robot, float walk, float speed, float partial,
+                               float age, float yaw, float pitch) {
+                if (robot.specialty() == null || robot.isInvisible()) return;
+                getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(PAINT.get(robot.specialty().ordinal()))), light,
+                        LivingEntityRenderer.getOverlayCoords(robot, 0));
+            }
+        });
         addLayer(new RenderLayer<>(this) {
             @Override
             public void render(PoseStack pose, MultiBufferSource buffers, int light, SteamRobot robot, float walk, float speed, float partial,

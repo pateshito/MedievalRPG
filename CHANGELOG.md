@@ -1,5 +1,63 @@
 # Historial de cambios
 
+## Arreglos vistos en el juego
+
+- **Las botas de cualquier armadura cubren el pie entero.** Antes asomaba la punta del calzado de cada raza. Las grebas tapan también tabardos y faldones.
+- Los avisos de la forja de runas, la mesa del inventor y la del cazador ya no se salen de la ventana, ni el recuadro de las especialidades.
+- El escudo de torre del robot va siempre derecho, también en reposo.
+
+## Creación de personaje y manual
+
+- **Al crear el personaje se ve en qué destaca cada raza,** y al pasar el ratón por la raza o la clase se explica entera.
+- **El manual cuenta lo que faltaba:** gremios de mercaderes, herreros y magos, cacerías compartidas, caravanas, árbol genealógico, qué da cada oficio, maestrías, piedra de afilar, capa de viajero, armas de los jefes y cómo entregarse a un guardia para pagar la multa.
+
+## Especialidades del ingeniero
+
+- **Los gnomos eligen una especialidad en el nivel 10,** en la pestaña Habilidades: artillero, excavador, coracero o inventor. Todas conservan lo que ya podía hacer cualquier ingeniero: ninguna tiene desventajas.
+- **Cada una mejora algo suyo** en los niveles 10, 20 y 30. Cambiar cuesta 8 engranajes.
+- **Cada una tiene dos piezas que solo ella puede usar,** en los niveles 10 y 20:
+  - Artillero: mortero de vapor, que estalla sobre un grupo, y cañón de hombro, que dispara solo mientras montas.
+  - Excavador: tuneladora, que cava 5 x 5 bloques, y buscador de menas, que dice cuáles hay cerca y hacia dónde.
+  - Coracero: escudo de torre, que para el 70 % del daño de frente, y blindaje reactivo, que suelta vapor al recibir un golpe.
+  - Inventor: mina andante, que corre hacia los enemigos, y piloto de cuerda, con el que el robot te sigue y pelea sin que lo montes.
+- Si cambias de especialidad, las piezas de la anterior se quedan en el robot, pero no funcionan hasta que vuelvas a ella.
+- **El robot lleva la pintura de su especialidad,** así que los demás también la ven.
+
+## Iconos y arte propio
+
+- **Las 231 habilidades tienen icono propio:** cuadrado para las activas, redondo para las pasivas y dorado para las definitivas, con el color de su clase.
+- **El rey viste sus propias ropas:** corona, coraza con manto de armiño, grebas y botas. Protegen lo mismo que las de oro de antes.
+- **Las armas de los capitanes y del señor de la guerra tienen su aspecto,** también las que ya estaban en tu mundo.
+- El paquete y el recuerdo de los encargos ya no usan dibujos de Minecraft.
+
+## Forja de runas de los enanos
+
+- **Los enanos graban runas** en armas, herramientas y armaduras de cualquier clase, en su propia mesa. Hay 12, y lo grabado sirve a quien lo lleve.
+- Las **piedras rúnicas** salen a veces al picar menas, el doble de a menudo bajo la capa 0. Las menas colocadas por un jugador no cuentan.
+- **Nivel de forja propio,** que sube picando menas y grabando: abre runas más fuertes y hasta tres por pieza.
+- **Los herreros de las aldeas enanas** venden piedras rúnicas y graban una runa sencilla a cambio de dinero, sea cual sea tu raza.
+- El equipo de cazador no admite runas: tiene ya sus esencias.
+
+## Logros y libro de recetas
+
+- **Pestaña de logros propia,** con 22 que enseñan lo que hay en el mundo: oficios, encargos, gremios, el rey, los fortines y lo propio de gnomos y humanos. No dan nada, solo orientan.
+- Los personajes que ya existían reciben al entrar los que su progreso demuestra.
+- **Las recetas del mod salen en el libro de recetas** en cuanto consigues su material principal. Antes había que fabricarlas a ciegas.
+
+## Las misiones llevan a los fortines
+
+- **Ninguna misión pide ya enemigos sin hogar.** Las torres de saqueadores y las mansiones dejaron de generarse, pero varias misiones de clase, del rey y del gremio seguían pidiendo saqueadores, vindicadores, evocadores y devastadores. Ahora valen los orcos rebeldes, los goblins, los elfos oscuros caídos y los trolls de los fortines, y los de antes siguen contando.
+- **Misiones nuevas contra quien manda:** el rey pide la cabeza de un capitán y la del caudillo, y el gremio paga contratos por asaltar un fortín (rango C), por sus chamanes (B), por un capitán (A) y por un caudillo (S).
+- **Al aceptar una de estas cacerías se te dice dónde queda el fortín más cercano,** con la distancia y el rumbo.
+- `guilds.json` pasa a la versión 3 y conserva los contratos que hayas cambiado.
+
+## Oficios y maestrías
+
+- **Enanos y gnomos reciben por fin su ventaja en herrería** (+35 % y +40 % de experiencia). Un nombre mal escrito la dejaba sin efecto.
+- **Las maestrías de armas sirven para algo:** hasta un 15 % más de daño con espadas y con hachas, al rango 20.
+- **Dos maestrías nuevas:** arcos (hasta un 15 % más de daño) y escudos (se gastan hasta la mitad de despacio). Los enanos aprenden antes la de escudos.
+- Las tropas de los fortines también entrenan las maestrías. El aviso de experiencia dice lo que da cada una, y la pestaña Oficio, lo que da cada oficio.
+
 ## Salir de la partida ya no se queda en «Guardando mundo»
 
 - **Corregido un bloqueo de Minecraft al cerrar el mundo.** Pasaba a veces al salir poco después de entrar o de teletransportarse, con el terreno aún generándose, y había que cerrar el juego a la fuerza.

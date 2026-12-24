@@ -7,6 +7,7 @@ Every module is a group of bones the game shows when it is fitted. It writes:
   art/blockbench/steam_robot.bbmodel                 Blockbench project (Modded Entity, box UV)
   art/blockbench/previews/steam_robot.png            the four chassis and every module
   textures/entity/robot/<chassis>.png                and glow.png, what shines with the fire lit
+  textures/entity/robot/<specialty>.png              the paint of the specialties of the engineer
   client/model/SteamRobotLayer.java                  the boxes as a Minecraft layer definition
   textures/item/*.png, models/item/*.json            scrap, gear, boiler, frame, wrench and modules
   textures/gui/sprites                               the bar of the pressure and two icons
@@ -22,9 +23,9 @@ from race_models import Bone, Box, deg
 ASSETS = os.path.join(rm.ROOT, 'src/main/resources/assets/medievalrpg')
 OUT = os.path.join(ASSETS, 'textures/entity/robot')
 JAVA = os.path.join(rm.ROOT, 'src/main/java/rpg/medievalrpg/client/model/SteamRobotLayer.java')
-ARM_TOOLS = ('claw', 'iron_fist', 'saw', 'drill', 'harvester', 'steam_cannon', 'steam_jet')
+ARM_TOOLS = ('claw', 'iron_fist', 'saw', 'drill', 'harvester', 'steam_cannon', 'steam_jet', 'mortar', 'borer', 'tower_shield')
 OTHERS = ('iron_plating', 'spiked_plating', 'large_boiler', 'economizer', 'spring_legs', 'stride_legs', 'floats',
-          'cargo_chest', 'headlamp', 'repair_arm')
+          'cargo_chest', 'headlamp', 'repair_arm', 'reactive_plating', 'shoulder_gun', 'prospector', 'clockwork_pilot')
 
 bones = []
 
@@ -77,8 +78,9 @@ def build():
              parent=side + '_leg')
         bone(side + '_floats', (sign * 4.5, 0, -1), (-2, -3, -6, 4, 6, 12, 'float'), (-2, -3, -4, 4, 6, 1, 'brass', 0.3), (-2, -3, 3, 4, 6, 1, 'brass', 0.3),
              parent=side + '_foot')
-    plating('iron_plating', False)
-    plating('spiked_plating', True)
+    plating('iron_plating', 'armour')
+    plating('spiked_plating', 'armour_dark')
+    plating('reactive_plating', 'armour_brass')
     bone('large_boiler', (-0.5, 0, 0), (-6, 1, 0, 11, 12, 8, 'boiler_big'), (-7, 4, -0.5, 13, 1, 9, 'brass'), (-7, 9, -0.5, 13, 1, 9, 'brass'),
          (-5, -7, 3, 3, 8, 3, 'pipe'), (-6, -9, 2, 5, 2, 5, 'dark'), parent='boiler')
     bone('economizer', (0, 0, 0), *[(-6, 1 + i * 3, 5.5, 11, 1, 2, 'pipe_x') for i in range(4)],
@@ -89,6 +91,13 @@ def build():
     bone('repair_arm', (-8, -15, 5), (-1.5, -2, -1.5, 3, 3, 3, 'joint'), (-0.5, -9, -0.5, 1, 7, 1, 'piston'), parent='body', turn=(-18, 0, -12))
     bone('repair_hand', (0, -9, 0), (-0.5, -0.5, -7, 1, 1, 7, 'piston_z'), (-1.5, -1, -8, 3, 2, 1, 'brass'), (-1.5, -1, -10, 1, 2, 2, 'steel'), (0.5, -1, -10, 1, 2, 2, 'steel'),
          parent='repair_arm', turn=(28, -24, 0))
+    # Those of the specialties.
+    bone('shoulder_gun', (-6, -15, 5), (-1.5, -4, -1.5, 3, 4, 3, 'dark'), (-2.5, -8, -4, 5, 4, 8, 'red_plate'), (-1, -7, -13, 2, 2, 9, 'steel'),
+         (-1.5, -7.5, -14, 3, 3, 2, 'brass'), (-4.5, -8, -1, 2, 5, 4, 'fist_band'), parent='body', turn=(4, 0, 0))
+    bone('prospector', (-6, -15, 5), (-0.5, -8, -0.5, 1, 8, 1, 'piston'), (-3.5, -14, -1, 7, 7, 1, 'brass'), (-2, -12.5, -2, 4, 4, 1, 'gauge'),
+         (-0.5, -11, -5, 1, 1, 3, 'steel'), (-1, -11.5, -6, 2, 2, 1, 'red'), parent='body', turn=(-10, 14, 0))
+    bone('clockwork_pilot', (-0.5, 6.5, 6), (-4, -4, 0, 8, 8, 2, 'fist_band'), (-1, -1, 2, 2, 2, 3, 'steel'), parent='boiler')
+    bone('clockwork_key', (0, 0, 5), (-1, -1, 0, 2, 2, 1, 'brass'), (-6, -2.5, 0, 5, 5, 1, 'brass'), (1, -2.5, 0, 5, 5, 1, 'brass'), parent='clockwork_pilot', turn=(0, 0, 24))
 
 
 def tools(side):
@@ -114,10 +123,19 @@ def tools(side):
          (-1, 1, -4.5, 2, 3, 2, 'gauge_tiny'), (-3, 2, -3, 6, 1, 6, 'brass'))
     tool('steam_jet', (-1.5, 0, -1.5, 3, 7, 3, 'pipe'), (-2.5, 7, -2.5, 5, 2, 5, 'brass'), (-2, 9.05, -2, 4, 0, 4, 'bore'), (-4, 0, -1.5, 2, 6, 3, 'red_plate'),
          (2, 0, -1.5, 2, 6, 3, 'red_plate'))
+    tool('mortar', (-3.5, 0, -3.5, 7, 3, 7, 'fist_band'), (-3, 3, -3, 6, 6, 6, 'cannon'), (-4, 8, -4, 8, 3, 8, 'brass'), (-2.5, 11.05, -2.5, 5, 0, 5, 'bore'),
+         (-1, 2, -5.5, 2, 4, 2, 'gauge_tiny'))
+    tool('borer', (-4.5, 0, -4.5, 9, 3, 9, 'fist_band'))
+    tool('borer', (-5, 0, -5, 10, 4, 10, 'thread'), (-4, 4, -4, 8, 3, 8, 'thread'), (-2.5, 7, -2.5, 5, 3, 5, 'thread'), (-1, 10, -1, 2, 2, 2, 'steel'),
+         sub='_bit', at=(0, 3, 0), parent=side + '_borer')
+    # Longer to the outside, so that it clears the barrel.
+    x = -10 if side == 'right' else -4
+    tool('tower_shield', (-2, 0, -2, 4, 5, 4, 'dark'), (x, 5, -10, 14, 2, 20, 'armour'), (x - 0.5, 4.5, -10.5, 15, 3, 2, 'brass'), (x - 0.5, 4.5, 8.5, 15, 3, 2, 'brass'),
+         (x + 5, 7, -3, 4, 2, 6, 'brass'))
 
 
-def plating(name, spiked):
-    metal = 'armour_dark' if spiked else 'armour'
+def plating(name, metal):
+    spiked = metal == 'armour_dark'
     bone(name, (0, 0, 0), (-9, -10, -8, 3, 8, 2, metal), (6, -10, -8, 3, 8, 2, metal), (-6, -3, -9, 12, 4, 2, metal),
          (-10, -12, -5, 2, 11, 10, metal), (8, -12, -5, 2, 11, 10, metal), parent='body')
     for side, sign in (('right', -1), ('left', 1)):
@@ -130,6 +148,9 @@ def plating(name, spiked):
     if spiked:
         for i, x in enumerate((-4, 0, 4)):
             bone('%s_front_%d' % (name, i), (x, -1, -9), (-0.5, -0.5, -4, 1, 1, 4, 'steel'), (-1, -1, -1.5, 2, 2, 2, 'steel'), parent=name, turn=(-8, 0, 0))
+    if metal == 'armour_brass':  # The mouths its steam comes out of.
+        for i, x in enumerate((-4, 0, 4)):
+            bone('%s_front_%d' % (name, i), (x, -1, -9), (-1, -1, -2, 2, 2, 2, 'pipe'), parent=name, turn=(-8, 0, 0))
 
 
 # =====================================================================================================================
@@ -297,12 +318,47 @@ def paint_face(part, name, w, h, put, glow, rng, p):
                 put(x, y, mul(COMMON['brass'], 0.9) if edge else (255, 236, 170))
                 if not edge:
                     glow(x, y, (255, 236, 170))
-    elif part in ('armour', 'armour_dark'):
-        base = (190, 192, 196) if part == 'armour' else (74, 70, 74)
+    elif part in ('armour', 'armour_dark', 'armour_brass'):
+        base = {'armour': (190, 192, 196), 'armour_dark': (74, 70, 74), 'armour_brass': (164, 112, 62)}[part]
         plate(put, w, h, base, rng, dict(p, rust=min(p['rust'], 0.08), plates=[base], verdigris=0))
     else:  # shoulder, limb, shin, foot, patch, boiler, fist: cut from any of the metals at hand
         tone = random.Random(zlib.crc32(part.encode())).randrange(1000)
         plate(put, w, h, metals[tone % len(metals)], rng, p)
+
+
+SPECIALTIES = {'artillery': (200, 68, 46), 'excavation': (232, 176, 44), 'bulwark': (76, 120, 184), 'invention': (88, 168, 76)}
+
+
+def coat(model, specialty):
+    """The paint that tells the specialty of its engineer, to put over any chassis: shoulders, hoop, cuffs and feet, chipped as everything else."""
+    color, dark = SPECIALTIES[specialty], (44, 38, 40)
+    img = Image.new('RGBA', (rm.TW, model.th))
+    done = set()
+    for each in model.bones:
+        for box in each.boxes:
+            if (box.u, box.v) in done or box.part not in ('shoulder', 'shoulder_b', 'hoop', 'cuff', 'foot'):
+                continue
+            done.add((box.u, box.v))
+            for name, u, v, w, h in rm.faces_of(box):
+                rng = random.Random(zlib.crc32(('coat %s %s %d %d' % (box.part, name, w, h)).encode()))
+                for x in range(w):
+                    for y in range(h):
+                        side, edge = name not in ('top', 'bottom'), x in (0, w - 1) or y in (0, h - 1)
+                        if name == 'bottom' or box.part == 'foot' and side and y > 0 or box.part in ('hoop', 'cuff') and not side or edge and rng.random() < 0.3 or rng.random() < 0.05:
+                            continue
+                        c = mul(color, rng.uniform(0.92, 1.04) * (1.12 if y == 0 else 0.86 if y == h - 1 else 1))
+                        # Each has a pattern too, for whoever cannot tell the colours apart.
+                        if box.part.startswith('shoulder') and side:
+                            if specialty == 'excavation' and (x + y) % 4 < 2:
+                                c = dark
+                            elif specialty == 'artillery' and x in (2, 3):
+                                c = (236, 226, 204)
+                            elif specialty == 'bulwark' and y in (2, 3):
+                                c = (222, 226, 232)
+                            elif specialty == 'invention' and (x // 2 + y // 2) % 2:
+                                c = mul(color, 0.62)
+                        img.putpixel((u + x, v + y), tuple(min(255, int(i)) for i in c) + (255,))
+    return img
 
 
 def paint(model, chassis):
@@ -460,6 +516,7 @@ ITEMS = {
 SHOWN = {'saw': -62, 'drill': 30, 'steam_cannon': 35, 'steam_jet': 30,
          'iron_plating': 28, 'spiked_plating': 28, 'large_boiler': 205, 'economizer': 200,
          'stride_legs': 75, 'floats': 40, 'cargo_chest': 205, 'headlamp': 25, 'repair_arm': 60,
+         'mortar': 35, 'borer': 30, 'tower_shield': 35, 'reactive_plating': 28, 'shoulder_gun': 55, 'prospector': 20, 'clockwork_pilot': 205,
          'robot_frame': 28, 'robot_arm': 50, 'robot_leg': 50}
 # The pieces the robot is put together from: their first bone.
 PIECES = {'robot_frame': 'body', 'robot_arm': 'right_arm', 'robot_leg': 'right_leg'}
@@ -469,7 +526,7 @@ def picture(model, skin, module):
     """A module as an item: its own boxes drawn at the size of an item, with a dark edge."""
     yaw = SHOWN[module]
     names = [n for n in roots(module) if not n.startswith('left_')] if module in ARM_TOOLS or module.endswith('legs') or module == 'floats' else roots(module)
-    if module in ('iron_plating', 'spiked_plating'):
+    if module.endswith('_plating'):
         names = [module]
     if module in PIECES:
         names = [PIECES[module]]
@@ -484,6 +541,8 @@ def picture(model, skin, module):
         if module == 'robot_frame':
             hidden |= {b.name for b in model.bones if boiler(b, by)}
     turned = {'right_forearm': (150 if module != 'saw' else 128, 0, 0), 'right_arm': (0, 0, 32 if module != 'saw' else 0)} if module in ARM_TOOLS else {}
+    if module == 'tower_shield':  # Held up, or only its edge would be seen.
+        turned = {'right_forearm': (-90, 0, 0), 'right_arm': (0, 0, 0)}
     big = render(model, skin, yaw, hidden, scale=8, pitch=20, wide=80, tall=80, turned=turned)
     pixels = big.load()
     drawn = [(x, y) for x in range(big.size[0]) for y in range(big.size[1]) if pixels[x, y] != rm.BACKGROUND]
@@ -537,7 +596,7 @@ def items(model, skins):
         made[module] = picture(model, skins['copper' if module in PIECES else 'iron' if 'plating' not in module else 'steel'], module)
     for name, image in made.items():
         item(name, image)
-    page = Image.new('RGBA', (7 * 72, 4 * 72), (139, 139, 139, 255))
+    page = Image.new('RGBA', (7 * 72, -(-len(made) // 7) * 72), (139, 139, 139, 255))
     for i, image in enumerate(made.values()):
         big = image.resize((64, 64), Image.NEAREST)
         page.paste(big, (i % 7 * 72 + 4, i // 7 * 72 + 4), big)
@@ -580,6 +639,9 @@ def main():
         skins[chassis], shine = paint(model, chassis)
         skins[chassis].save(os.path.join(OUT, chassis + '.png'))
         shine.save(os.path.join(OUT, 'glow.png'))
+    coats = {name: coat(model, name) for name in SPECIALTIES}
+    for name, image in coats.items():
+        image.save(os.path.join(OUT, name + '.png'))
     java(model)
     items(model, skins)
     gauges()
@@ -591,6 +653,13 @@ def main():
              ('steam_cannon', 'steam_jet', 'large_boiler', 'floats', 'repair_arm'), ('iron_fist', 'steam_cannon', 'economizer', 'spring_legs', 'cargo_chest')]
     for yaw in (28, 205):
         rows.append([render(model, skins[c], yaw, model.hidden({('right', p[0]), ('left', p[1]), *p[2:]})) for c, p in zip(CHASSIS, pairs)])
+    for yaw in (28, 205):
+        rows.append([render(model, Image.alpha_composite(skin, image), yaw, model.hidden(bare)) for skin, image in zip(skins.values(), coats.values())])
+    # Each with what only its specialty can use.
+    own = (('mortar', 'steam_cannon', 'shoulder_gun'), ('borer', 'drill', 'prospector'), ('iron_fist', 'tower_shield', 'reactive_plating'), ('iron_fist', 'steam_jet', 'clockwork_pilot'))
+    for yaw in (28, 205):
+        rows.append([render(model, Image.alpha_composite(skin, image), yaw, model.hidden({('right', p[0]), ('left', p[1]), p[2]}))
+                     for skin, image, p in zip(skins.values(), coats.values(), own)])
     rm.sheet(rows).save(os.path.join(rm.ART, 'previews', 'steam_robot.png'))
 
 

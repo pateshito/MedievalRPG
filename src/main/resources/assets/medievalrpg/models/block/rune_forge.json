@@ -1,0 +1,9 @@
+{
+  "parent": "medievalrpg:block/race_bench",
+  "textures": {
+    "top": "medievalrpg:block/rune_forge_top",
+    "trim": "medievalrpg:block/rune_forge_trim",
+    "front": "medievalrpg:block/rune_forge_front",
+    "props": "medievalrpg:block/rune_forge_props"
+  }
+}

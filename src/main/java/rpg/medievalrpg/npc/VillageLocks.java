@@ -401,6 +401,7 @@ public final class VillageLocks {
         long now = level.getGameTime();
         if (attempt.opens != 0 && now >= attempt.opens) {
             Data.get(level).pick(level, key(level, attempt.pos), player.getUUID());
+            rpg.medievalrpg.player.Milestones.grant(player, "pick_lock");
             ATTEMPTS.remove(player.getUUID());
             remember(player, attempt.suspicion);
             PacketDistributor.sendToPlayer(player, LockPackets.Close.INSTANCE);

@@ -46,7 +46,7 @@ Al empezar recibes el **Manual del aventurero**. Ábrelo con clic derecho: expli
 
 Pulsa **P** para abrir el menú del personaje: Resumen, Atributos, Estadísticas y Habilidades. En Atributos, los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.
 
-Un personaje empieza en nivel RPG 0, XP 0 y con todos los atributos base en 10. Por defecto, `/rpg player addxp @s 100` lleva un perfil nuevo al nivel 1 y entrega 5 puntos para repartir. También se ganan 10 XP RPG por derrotar cuerpo a cuerpo, en supervivencia o aventura, a un monstruo de aparición natural. Los sistemas que concederán XP por misiones y profesiones siguen sus fases del proyecto.
+Un personaje empieza en nivel RPG 0, XP 0 y con todos los atributos base en 10. Por defecto, `/rpg player addxp @s 100` lleva un perfil nuevo al nivel 1 y entrega 5 puntos para repartir. También se gana XP al derrotar monstruos, picar minerales, cosechar, pescar, comerciar y cumplir encargos y misiones.
 
 La ubicación de los ajustes y sus valores se describen en [CONFIGURATION.md](CONFIGURATION.md). El checklist de las 14 fases está en [PROGRESS.md](PROGRESS.md). Consulta el orden y los hitos en [ROADMAP.md](ROADMAP.md) y los resultados de las pruebas en [TESTING.md](TESTING.md).
 

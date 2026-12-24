@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "medievalrpg:runes",
+  "ingredients": [
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "minecraft:packed_ice"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:rune_frost",
+    "count": 1
+  }
+}

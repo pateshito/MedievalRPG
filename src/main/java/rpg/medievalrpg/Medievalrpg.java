@@ -91,6 +91,8 @@ public final class Medievalrpg {
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
+        rpg.medievalrpg.rune.RuneItems.register(modBus);
+        rpg.medievalrpg.king.RegaliaItems.register(modBus);
         rpg.medievalrpg.registry.ModCreativeTab.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
         ModAttachments.register(modBus);
@@ -216,6 +218,7 @@ public final class Medievalrpg {
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
                 rpg.medievalrpg.manual.Manual.onLogin(player);
+                rpg.medievalrpg.player.Milestones.onLogin(player);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> {
@@ -242,7 +245,10 @@ public final class Medievalrpg {
         gameBus.addListener(EventPriority.LOWEST, training::onKill);
         gameBus.addListener(EventPriority.LOWEST, training::onCrafted);
         gameBus.addListener(EventPriority.LOWEST, training::onSmelted);
+        gameBus.addListener(EventPriority.LOWEST, training::onShieldBlock);
         gameBus.addListener(rpg.medievalrpg.player.training.ProfessionPerks::onPlayerTick);
+        gameBus.addListener(rpg.medievalrpg.player.training.ProfessionPerks::onIncomingDamage);
+        gameBus.addListener(rpg.medievalrpg.player.training.ProfessionPerks::onShieldBlock);
         gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onBlockDrops);
         gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.training.ProfessionPerks::onLivingDrops);
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.player.training.ProfessionPerks::onCrafted);

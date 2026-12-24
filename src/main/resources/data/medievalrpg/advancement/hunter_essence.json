@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:hunter_gear",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:essence_zombie"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hunter_essence.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hunter_essence.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

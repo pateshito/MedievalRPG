@@ -44,8 +44,7 @@
       "profession_xp_multipliers": {
         "medievalrpg:mining": 1.5,
         "medievalrpg:woodcutting": 1.4,
-        "medievalrpg:blacksmithing": 1.35,
-        "medievalrpg:carpentry": 1.25
+        "medievalrpg:smithing": 1.35
       },
       "mastery_xp_multipliers": {
         "medievalrpg:shields": 1.3,
@@ -124,9 +123,8 @@
         "charisma": 1.1
       },
       "profession_xp_multipliers": {
-        "medievalrpg:blacksmithing": 1.4,
-        "medievalrpg:mining": 1.15,
-        "medievalrpg:carpentry": 1.15
+        "medievalrpg:smithing": 1.4,
+        "medievalrpg:mining": 1.15
       }
     }
   },

@@ -34,6 +34,7 @@ import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.Gnomes;
 import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.robot.ScrapShot;
+import rpg.medievalrpg.robot.Specialty;
 import rpg.medievalrpg.robot.WrenchItem;
 
 import java.util.Optional;
@@ -155,7 +156,7 @@ public final class RivetTurret extends Mob implements OwnableEntity {
         aim(target);
         scrap--;
         steam--;
-        cooldown = INTERVAL;
+        cooldown = Specialty.INVENTION.rank(gnome) >= 2 ? (int) (INTERVAL * Specialty.TURRET_PACE) : INTERVAL;
         var way = way(target);
         var from = getEyePosition().add(way.normalize().scale(0.6));
         var shot = new ScrapShot(level, gnome, (float) Gnomes.craft(gnome, DAMAGE));

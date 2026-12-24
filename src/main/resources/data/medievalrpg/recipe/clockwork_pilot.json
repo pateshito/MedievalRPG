@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "gcg",
+    "kbk",
+    "sgs"
+  ],
+  "key": {
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "k": {
+      "item": "minecraft:clock"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    },
+    "s": {
+      "item": "medievalrpg:scrap"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:clockwork_pilot",
+    "count": 1
+  }
+}

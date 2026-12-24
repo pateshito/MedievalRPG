@@ -651,6 +651,7 @@ Capturas en el cliente:
 
 - `MEDIEVALRPG_DEVROBOT=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` crea una plataforma con un robot de cada chasis, uno a medio montar, seis vecinos, la armadura de chatarra con gadgets y la mesa de trabajo, vuela con el jetpack hasta que se sobrecalienta (la altura y el calor salen en el registro) y guarda `robot_0.png` a `robot_10.png`. **Cambia el personaje del mundo por un gnomo**: usar una copia.
 - `MEDIEVALRPG_DEVVILLAGE='gnome,gnome!'` construye y fotografía una aldea del mundo y una inicial.
+- `MEDIEVALRPG_DEVTOUR=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (minuto y medio) usa las piezas exclusivas de las cuatro especialidades y apunta en el registro lo que hace cada una; enseña la ventana de especialidad, las habilidades de las once clases, la forja, el manual, las diez combinaciones de raza y clase con armadura de hierro, los atuendos del rey, las armas de los jefes y los objetos nuevos, y avisa de los modelos o nombres que falten. Con `robots`, `screens` o `worn` hace solo esa parte, y con `forget` olvida el personaje para que la próxima vez salga la pantalla de creación. Guarda `tour_*.png`. **Cambia el personaje del mundo**: usar una copia.
 - `MEDIEVALRPG_DEVSHOTS=gnome` abre la pantalla de creación con la raza elegida.
 
 Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación, y después la armadura con gafas y jetpack, la mesa de trabajo, el robot a medio montar y el vuelo.
@@ -662,3 +663,13 @@ No probado: una partida seguida con el robot (ritmo de gasto del combustible, di
 ## Cierre del mundo
 
 El bloqueo en «Guardando mundo» se reprodujo saliendo unos segundos después de cargar el mundo y teletransportarse: ocurrió en varias de las repeticiones, con y sin mesa abierta. En el bloqueo había 65 órdenes en `unloadQueue` y ninguna en `pendingUnloads`. Con `StaleUnloadMixin`, los diez cierres seguidos terminaron, y en cada uno se descartaron entre 89 y 95 órdenes viejas. `staleUnloadsAreDropped` lo comprueba sin depender del azar y falla si se quita el mixin.
+
+## Runas, especialidades y arte propio
+
+`./gradlew build runGameTestServer` termina con las 204 pruebas correctas. `RuneTests` cubre las runas y la forja; `RobotTests`, la elección y el cambio de especialidad, el daño del artillero y del excavador, el taladro de dos bloques, la vida y el aguante final del coracero, los inventos mejorados y el guardado; `ArtTests`, que no falte ningún icono ni modelo; y `FoundationChecks`, que cada raza tenga su rasgo y su página del manual en los dos idiomas.
+
+También cubre las ocho piezas exclusivas y que no funcionen con otra especialidad.
+
+Sin prueba propia: la metralla del cañón del artillero, el ritmo de la torreta y la mochila propulsora del inventor, y la reparación mejorada del coracero.
+
+No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot, iconos en pantalla, corona del rey y armas en la mano) ni en una partida seguida.

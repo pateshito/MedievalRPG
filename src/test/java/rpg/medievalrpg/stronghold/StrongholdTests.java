@@ -109,6 +109,49 @@ public final class StrongholdTests {
         helper.succeed();
     }
 
+    /** No quest or contract may ask only for illagers, which have no home left, and every tag asked for has somebody in it. */
+    @GameTest(template = PLATFORM)
+    public static void huntsAskForWhoCanBeFound(GameTestHelper helper) {
+        var targets = new java.util.HashMap<String, String>();
+        for (var skill : rpg.medievalrpg.player.skill.SkillService.catalog().list()) {
+            var objective = skill.quest().objective();
+            if (objective.type().equals("kill")) targets.put(skill.id().toString(), objective.target().orElseThrow());
+        }
+        var king = rpg.medievalrpg.king.KingCatalog.get();
+        for (var quest : king.quests()) for (var objective : quest.objectives()) {
+            if (objective.type().equals("kill")) targets.put(quest.id() + " " + objective.targetId(), objective.target().orElseThrow());
+        }
+        for (var contract : rpg.medievalrpg.npc.GuildCatalog.DEFAULT.contracts()) {
+            if (contract.type().equals("hunt")) targets.put(contract.id(), contract.target());
+        }
+        var homeless = List.of(EntityType.PILLAGER, EntityType.VINDICATOR, EntityType.EVOKER, EntityType.RAVAGER, EntityType.ILLUSIONER);
+        var types = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE;
+        for (var asked : targets.entrySet()) {
+            var target = asked.getValue();
+            if (target.equals("monster") || Foes.role(target)) continue;
+            if (target.startsWith("#")) {
+                var tag = net.minecraft.tags.TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(target.substring(1)));
+                check(types.getTag(tag).stream().flatMap(set -> set.stream()).anyMatch(holder -> !homeless.contains(holder.value())), asked + " cannot be found");
+            } else {
+                check(types.containsKey(ResourceLocation.parse(target)) && !homeless.contains(types.get(ResourceLocation.parse(target))), asked + " cannot be found");
+            }
+        }
+        check(targets.size() > 60, "only " + targets.size() + " hunts were looked at");
+        helper.succeed();
+    }
+
+    /** Captains and shamans are told from the rest of their people. */
+    @GameTest(template = PLATFORM)
+    public static void huntsTellRolesApart(GameTestHelper helper) {
+        var captain = add(helper, Faction.GOBLIN, Role.CAPTAIN, new BlockPos(1, 2, 1));
+        var shaman = add(helper, Faction.ORC, Role.SHAMAN, new BlockPos(3, 2, 1));
+        check(Foes.counts(Foes.CAPTAIN, captain) && !Foes.counts(Foes.CAPTAIN, shaman), "a captain was not told from a shaman");
+        check(Foes.counts(Foes.SHAMAN, shaman) && !Foes.counts(Foes.SHAMAN, captain), "a shaman was not told from a captain");
+        check(Foes.counts(Foes.SHAMAN, EntityType.EVOKER.create(helper.getLevel())), "an evoker does not count as a shaman");
+        check(Foes.way(0, -10) == 0 && Foes.way(10, -10) == 1 && Foes.way(10, 0) == 2 && Foes.way(0, 10) == 4 && Foes.way(-10, 0) == 6 && Foes.way(-10, -10) == 7, "the compass is wrong");
+        helper.succeed();
+    }
+
     // ---- the people
 
     @GameTest(template = PLATFORM)

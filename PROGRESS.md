@@ -96,7 +96,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 ## Fase 6 — Maestrías y profesiones del jugador · En progreso
 
 - [x] XP independiente y persistente para minería, tala, espadas y hachas, con aviso de progreso.
-- [x] Afinidades enanas conectadas a minería, tala y maestría de hachas.
+- [x] Afinidades de raza conectadas a los oficios y maestrías que existen, comprobado por `FoundationChecks`.
+- [x] Maestrías de espadas, hachas, arcos y escudos, con ventajas hasta el rango 20.
 - [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
 - [x] Profesiones aprendidas con un maestro y una entrega, máximo 2, abandono gratis conservando la XP (`DISEÑO_PROGRESION.md`, bloque 4). Seis profesiones nuevas con XP propia. GameTest `professionsLearnedFromMasters`.
 - [ ] Probar en el cliente la pestaña «Oficio» y las fuentes de XP de herrería, sastrería y cocina.
@@ -244,6 +245,18 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Cofres de aldea con cerradura, ganzúas y minijuego; testigos, sospecha, delito, enfado y aviso a los guardias.
 - [x] Guardias propios de cada raza en lugar de gólems, con gnomos en robot, y relevo de los caídos.
 - [ ] Ajustar jugando la sospecha, la dificultad de las cerraduras y la fuerza de los guardias.
+
+## Logros, runas y especialidades · Implementación jugable probada en servidor
+
+- [x] Cacerías de encargo contra las tropas de los fortines y maestrías de espada, hacha, arco y escudo con efecto propio.
+- [x] Pestaña de logros sin premios y recetas en el libro.
+- [x] Forja de runas de los enanos, también como servicio en sus aldeas.
+- [x] Especialidades del ingeniero: artillero, excavador, coracero e inventor, sin desventajas y con dos piezas exclusivas cada una.
+- [x] Icono propio para las 231 habilidades, ropa del rey y aspecto de las armas de los jefes.
+- [x] Rasgos de cada raza en la creación de personaje y capítulos que faltaban en el manual.
+- [ ] Ver en el cliente la forja de runas, la pantalla y la pintura de las especialidades, los iconos, la corona sobre cada raza y las armas en la mano.
+- [ ] Ajustar jugando los números de las runas y de las especialidades.
+- [ ] Decidir una mecánica propia para elfos, elfos oscuros, orcos, bestiales, goblins y gigantes.
 
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 

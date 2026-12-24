@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "sgs",
+    "cRc",
+    "gbg"
+  ],
+  "key": {
+    "s": {
+      "item": "medievalrpg:scrap"
+    },
+    "g": {
+      "item": "medievalrpg:gear"
+    },
+    "c": {
+      "item": "minecraft:copper_ingot"
+    },
+    "R": {
+      "item": "medievalrpg:rivet_gun"
+    },
+    "b": {
+      "item": "medievalrpg:boiler"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:shoulder_gun",
+    "count": 1
+  }
+}

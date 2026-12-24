@@ -153,6 +153,7 @@ public final class Hunter {
             }
         }
         if (after.level() > before.level()) {
+            if (after.level() >= rpg.medievalrpg.player.Milestones.HUNTER_LEVEL) rpg.medievalrpg.player.Milestones.grant(player, "hunter_level_3");
             player.sendSystemMessage(Component.translatable("hunter.medievalrpg.level_up", after.level(), title(after.level()), after.points())
                     .withStyle(ChatFormatting.GOLD));
             player.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 0.8F);
