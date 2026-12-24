@@ -17,6 +17,8 @@ import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.Gnomes;
 import rpg.medievalrpg.robot.Robots;
+import rpg.medievalrpg.rune.Rune;
+import rpg.medievalrpg.rune.RuneItems;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -143,6 +145,10 @@ final class ManualScreen extends MedievalScreen {
             items(new ItemStack(rpg.medievalrpg.hunter.HunterItems.KNIFE.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.TABLE.get()),
                     new ItemStack(rpg.medievalrpg.hunter.HunterItems.BESTIARY.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.SWORD.get()),
                     new ItemStack(rpg.medievalrpg.hunter.HunterItems.BOW.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.STAFF.get()));
+        }
+        if (open == ManualChapter.RUNES) {
+            items(new ItemStack(RuneItems.RUNESTONE.get()), new ItemStack(RuneItems.FORGE.get()), new ItemStack(RuneItems.rune(Rune.TEMPER)), new ItemStack(RuneItems.rune(Rune.FURY)),
+                    new ItemStack(RuneItems.rune(Rune.STONE)), new ItemStack(RuneItems.rune(Rune.HASTE)));
         }
         scroll = Math.clamp(scroll, 0, limit());
     }

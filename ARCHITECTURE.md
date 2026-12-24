@@ -321,6 +321,10 @@ Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 `tools/advancements.py` escribe toda la carpeta `data/medievalrpg/advancement`: un logro oculto por receta, que la pone en el libro, y la pestaña visible. Borra lo que no haya escrito él, así que se edita el generador y no los JSON. Los que ningún disparador de Minecraft puede reconocer los concede `Milestones`, que también da al entrar los que el estado guardado demuestra. Ninguno visible da recompensa (`AdvancementTests`).
 
+## Runas de los enanos
+
+Paquete `rune`. Las runas grabadas son el componente `medievalrpg:runes` (una lista de `Rune`) y sus efectos están en `RunePowers`; no miran la raza de quien lleva la pieza. `RuneSmith` tiene lo que solo hacen los enanos (encontrar piedras, aprender) y el grabado de los herreros, que es el servicio `engrave` de la tienda `dwarf_smithy`. El nivel de forja es el adjunto `forge` (`ForgeState`). La mesa usa `BenchMenu`, como las otras razas. El temple no cambia la durabilidad máxima, que se conservaría al mejorar la pieza a netherita: quita parte del desgaste en `ItemStackWearMixin`. Iconos y recetas: `tools/rune_art.py`; mesa y ventana: `tools/bench_art.py`.
+
 ## Objetos inutilizables
 
 `item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.

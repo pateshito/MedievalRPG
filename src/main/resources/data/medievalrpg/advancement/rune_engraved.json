@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:rune_forge"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.rune_engraved.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.rune_engraved.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

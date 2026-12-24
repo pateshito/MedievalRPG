@@ -91,6 +91,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
+        rpg.medievalrpg.rune.RuneItems.register(modBus);
         rpg.medievalrpg.registry.ModCreativeTab.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> RebirthPackets.register(event, progression));
         ModAttachments.register(modBus);

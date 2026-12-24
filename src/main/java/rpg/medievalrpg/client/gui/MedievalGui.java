@@ -53,7 +53,7 @@ public final class MedievalGui {
     public static final List<String> BENCH_CORNERS = List.of("top_left", "top_right", "bottom_left", "bottom_right");
     public static final int BENCH_CORNER = 28;
     /** Razas con mesa propia. */
-    public static final List<String> BENCHES = List.of("human", "gnome");
+    public static final List<String> BENCHES = List.of("human", "gnome", "dwarf");
     /** Todos los sprites que el estilo necesita; las comprobaciones verifican que existen. */
     public static final List<ResourceLocation> SPRITES = List.of(PANEL, INSET, BUTTON, BUTTON_HIGHLIGHTED,
             BUTTON_DISABLED, BANNER, BAR_BACKGROUND, BAR_PROGRESS, DIVIDER, ORNAMENT, HUD, SLOT, ITEM_FRAME, TAB,

@@ -11,6 +11,7 @@ import rpg.medievalrpg.npc.NpcGuilds;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.player.training.TrainingService;
+import rpg.medievalrpg.rune.RuneSmith;
 
 import java.util.List;
 
@@ -21,6 +22,9 @@ import java.util.List;
 public final class Milestones {
     /** The hunting level of its advancement. */
     public static final int HUNTER_LEVEL = 3;
+
+    /** The forging level of its advancement. */
+    public static final int FORGE_LEVEL = 3;
 
     private Milestones() {}
 
@@ -59,5 +63,10 @@ public final class Milestones {
         if (!unlocked.isEmpty()) grant(player, "first_skill");
         if (SkillService.ultimate(player).isPresent()) grant(player, "ultimate_skill");
         if (Hunter.is(player) && Hunter.state(player).level() >= HUNTER_LEVEL) grant(player, "hunter_level_3");
+        if (RuneSmith.is(player)) {
+            var forge = RuneSmith.state(player);
+            if (!forge.known().isEmpty()) grant(player, "rune_engraved");
+            if (forge.level() >= FORGE_LEVEL) grant(player, "forge_level_3");
+        }
     }
 }

@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:rune_engraved",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:rune_ember"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.forge_level_3.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.forge_level_3.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

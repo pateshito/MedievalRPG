@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "medievalrpg:runes",
+  "ingredients": [
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:rune_temper",
+    "count": 1
+  }
+}

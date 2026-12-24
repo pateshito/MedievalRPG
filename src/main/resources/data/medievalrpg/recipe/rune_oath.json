@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "medievalrpg:runes",
+  "ingredients": [
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "medievalrpg:runestone"
+    },
+    {
+      "item": "minecraft:diamond"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:rune_oath",
+    "count": 1
+  }
+}

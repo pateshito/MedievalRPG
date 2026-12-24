@@ -8,12 +8,15 @@ import net.minecraft.world.item.Items;
 import rpg.medievalrpg.economy.TradeCatalog;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.TradePackets;
+import rpg.medievalrpg.rune.RuneItems;
+import rpg.medievalrpg.rune.RuneSmith;
 
 import java.util.List;
 import java.util.function.LongUnaryOperator;
 
 /**
- * Work an NPC does for the player for coins (master spec, section 20): the smith repairs the item in the main hand, the
+ * Work an NPC does for the player for coins (master spec, section 20): the smith repairs the item in the main hand (that of
+ * the dwarves also engraves a rune in it), the
  * guards heal, and the innkeeper rents a room that heals, feeds and makes the inn the player's respawn point.
  * {@code price} turns a base price into what this player pays (Charisma and friendship).
  */
@@ -32,6 +35,7 @@ final class NpcServices {
                 int tenths = (int) Math.ceil(item.getDamageValue() * 10.0 / item.getMaxDamage());
                 yield service.price() * Math.max(1, tenths);
             }
+            case "engrave" -> RuneSmith.canHire(player.getMainHandItem()) ? service.price() : -1;
             case "heal" -> needsHealing(player) ? service.price() : -1;
             default -> service.price();
         };
@@ -46,6 +50,7 @@ final class NpcServices {
         return switch (service.id()) {
             case "repair" -> player.getMainHandItem().isDamageableItem() ? player.getMainHandItem().copyWithCount(1)
                     : new ItemStack(Items.ANVIL);
+            case "engrave" -> new ItemStack(RuneItems.RUNESTONE.get());
             case "heal" -> new ItemStack(Items.GLISTERING_MELON_SLICE);
             default -> new ItemStack(Items.RED_BED);
         };
@@ -70,6 +75,7 @@ final class NpcServices {
         if (!Wallet.pay(player, cost, List.of())) return new Result("no_space", 0);
         switch (service.id()) {
             case "repair" -> player.getMainHandItem().setDamageValue(0);
+            case "engrave" -> RuneSmith.engraveFor(player, player.getMainHandItem());
             case "heal" -> heal(player);
             default -> {
                 heal(player);

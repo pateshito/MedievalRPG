@@ -49,6 +49,13 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.hunter.HunterState.CODEC))
                     .copyOnDeath().build());
 
+    /** What a dwarf has learned of runes. Kept on death; only its owner is told. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.rune.ForgeState>> FORGE = TYPES.register("forge",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.rune.ForgeState.EMPTY)
+                    .serialize(rpg.medievalrpg.rune.ForgeState.CODEC, state -> !state.equals(rpg.medievalrpg.rune.ForgeState.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.rune.ForgeState.CODEC))
+                    .copyOnDeath().build());
+
     public static final Supplier<AttachmentType<Long>> CLIENT_FIRST_LOGIN = TYPES.register("client_first_login",
             () -> AttachmentType.builder(() -> 0L).build());
 

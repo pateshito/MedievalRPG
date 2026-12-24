@@ -169,7 +169,8 @@ public final class ProfessionPerks {
         event.getDrops().addAll(extra);
     }
 
-    private static boolean placed(BlockDropsEvent event) {
+    /** Whether a player put there the ore or the log that was broken. */
+    public static boolean placed(BlockDropsEvent event) {
         if (!event.getState().is(Tags.Blocks.ORES) && !event.getState().is(BlockTags.LOGS)) return false;
         return event.getLevel().getChunkAt(event.getPos()).getData(ModAttachments.PLACED_TRAINING_BLOCKS)
                 .contains(event.getPos().asLong());

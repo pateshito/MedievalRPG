@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Forja de runas de los enanos
+
+- **Los enanos graban runas** en armas, herramientas y armaduras de cualquier clase, en su propia mesa. Hay 12, y lo grabado sirve a quien lo lleve.
+- Las **piedras rúnicas** salen a veces al picar menas, el doble de a menudo bajo la capa 0. Las menas colocadas por un jugador no cuentan.
+- **Nivel de forja propio,** que sube picando menas y grabando: abre runas más fuertes y hasta tres por pieza.
+- **Los herreros de las aldeas enanas** venden piedras rúnicas y graban una runa sencilla a cambio de dinero, sea cual sea tu raza.
+- El equipo de cazador no admite runas: tiene ya sus esencias.
+
 ## Logros y libro de recetas
 
 - **Pestaña de logros propia,** con 22 que enseñan lo que hay en el mundo: oficios, encargos, gremios, el rey, los fortines y lo propio de gnomos y humanos. No dan nada, solo orientan.

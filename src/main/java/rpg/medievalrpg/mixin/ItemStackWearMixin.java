@@ -19,10 +19,12 @@ import net.neoforged.neoforge.common.ItemAbility;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import rpg.medievalrpg.item.Unusable;
 import rpg.medievalrpg.registry.ModComponents;
+import rpg.medievalrpg.rune.RuneSmith;
 
 import java.util.function.Consumer;
 
@@ -38,6 +40,11 @@ abstract class ItemStackWearMixin {
     @Inject(method = WEAR, at = @At("HEAD"), cancellable = true)
     private void medievalrpg$worn(int amount, ServerLevel level, LivingEntity holder, Consumer<Item> onBreak, CallbackInfo callback) {
         if (Unusable.is(medievalrpg$self())) callback.cancel();
+    }
+
+    @ModifyVariable(method = WEAR, at = @At("HEAD"), argsOnly = true)
+    private int medievalrpg$tempered(int amount, @Local(argsOnly = true) ServerLevel level) {
+        return RuneSmith.wear(medievalrpg$self(), amount, level.getRandom());
     }
 
     @WrapOperation(method = WEAR, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;shrink(I)V"))

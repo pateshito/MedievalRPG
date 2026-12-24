@@ -19,6 +19,7 @@ DEFINING = [
     [f"{MOD}:rivet_gun", f"{MOD}:wrench"],
     [f"{MOD}:boiler"],
     [f"{MOD}:chitin", f"{MOD}:dense_bone", f"{MOD}:tough_hide", f"{MOD}:volatile_gland"],
+    [f"{MOD}:runestone"],
     [f"{MOD}:gear"],
     [f"{MOD}:scrap"],
     ["minecraft:bone", "minecraft:paper"],
@@ -112,6 +113,9 @@ TAB = [
      crafted("hunter_sword", "hunter_bow", "hunter_staff", "hunter_helmet", "hunter_chestplate", "hunter_leggings", "hunter_boots")),
     ("hunter_essence", "hunter_gear", f"{MOD}:essence_zombie", TASK, GRANTED),
     ("hunter_level_3", "hunter_essence", f"{MOD}:bestiary", GOAL, GRANTED),
+    # Only for dwarves.
+    ("rune_engraved", "root", f"{MOD}:rune_forge", TASK, GRANTED),
+    ("forge_level_3", "rune_engraved", f"{MOD}:rune_ember", GOAL, GRANTED),
 ]
 
 
