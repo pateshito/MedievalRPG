@@ -214,6 +214,7 @@ public final class NpcTrade {
                     : buy(player, villager, counter, shop, offer, quantity);
             player.displayClientMessage(Component.translatable("trade.medievalrpg." + result), true);
             if (result.equals("bought") || result.equals("sold")) rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TRADE);
+            if (result.equals("bought") || result.equals("sold")) rpg.medievalrpg.player.Milestones.grant(player, "first_trade");
             if ((result.equals("bought") || result.equals("sold")) && Medievalrpg.xpRewards() != null
                     && Medievalrpg.xpRewards().onTrade(player) && Medievalrpg.training() != null) {
                 Medievalrpg.training().onTrade(player);

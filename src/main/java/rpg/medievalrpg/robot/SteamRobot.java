@@ -691,6 +691,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             }
             tellOwner("robot.medievalrpg.working");
             if (owner() instanceof ServerPlayer owner) rpg.medievalrpg.manual.Manual.done(owner, rpg.medievalrpg.manual.FirstStep.ROBOT);
+            if (owner() instanceof ServerPlayer owner) rpg.medievalrpg.player.Milestones.grant(owner, "gnome_robot");
             report();
         }
     }

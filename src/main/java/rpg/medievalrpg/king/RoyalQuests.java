@@ -61,6 +61,7 @@ public final class RoyalQuests {
 
     static void approve(ServerPlayer player) {
         change(player, state(player).withApproval(true));
+        rpg.medievalrpg.player.Milestones.grant(player, "kings_duel");
     }
 
     static long today(ServerPlayer player) {
@@ -205,6 +206,7 @@ public final class RoyalQuests {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1);
         player.displayClientMessage(Component.translatable("king.medievalrpg.completed", Component.translatable(quest.translationKey())), false);
         if (pass) player.displayClientMessage(Component.translatable("king.medievalrpg.pass_given").withStyle(ChatFormatting.GOLD), false);
+        if (pass) rpg.medievalrpg.player.Milestones.grant(player, "royal_pass");
         int level = catalog.level(next.trust());
         if (level > before) {
             King.say(giver, player, "trust", ChatFormatting.GOLD, Component.translatable("king.medievalrpg.trust." + level));
@@ -214,6 +216,7 @@ public final class RoyalQuests {
             skills.synchronize(player);
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1, 1);
             King.say(giver, player, "ultimate", ChatFormatting.GOLD, Component.translatable(ultimate.translationKey()));
+            rpg.medievalrpg.player.Milestones.grant(player, "ultimate_skill");
         }
         return null;
     }

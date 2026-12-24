@@ -1,0 +1,39 @@
+{
+  "parent": "medievalrpg:kill_captain",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": "medievalrpg:dark_fortress"
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:polished_blackstone_bricks"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_fortress.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_fortress.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

@@ -149,6 +149,7 @@ public final class ClassQuests {
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.7F, 1.2F);
         player.displayClientMessage(Component.translatable("quest.medievalrpg.completed",
                 Component.translatable(skill.translationKey())), false);
+        rpg.medievalrpg.player.Milestones.grant(player, "first_skill");
         return null;
     }
 

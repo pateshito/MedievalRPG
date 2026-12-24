@@ -1,0 +1,86 @@
+{
+  "parent": "medievalrpg:enter_fort",
+  "criteria": {
+    "rebel_orc": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:rebel_orc",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "goblin_raider": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:goblin_raider",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "fallen_dark_elf": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:fallen_dark_elf",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    },
+    "war_troll": {
+      "conditions": {
+        "entity": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "type": "medievalrpg:war_troll",
+              "nbt": "{Role:\"CAPTAIN\"}"
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:player_killed_entity"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:netherite_axe"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.kill_captain.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.kill_captain.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "rebel_orc",
+      "goblin_raider",
+      "fallen_dark_elf",
+      "war_troll"
+    ]
+  ]
+}

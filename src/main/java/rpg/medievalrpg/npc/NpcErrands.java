@@ -1090,6 +1090,7 @@ public final class NpcErrands {
             NpcGuilds.award(player, errand.village, errand.guild, errand.reputation);
         } else {
             NpcGuilds.award(player, errand.village, NpcGuilds.HELP_REPUTATION);
+            rpg.medievalrpg.player.Milestones.grant(player, "first_errand");
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
         player.displayClientMessage(Component.translatable("errand.medievalrpg.completed", title(errand),

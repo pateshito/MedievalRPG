@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:copper_coin"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.first_trade.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.first_trade.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

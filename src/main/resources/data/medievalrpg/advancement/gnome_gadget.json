@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:gnome_robot",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:jetpack"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.gnome_gadget.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.gnome_gadget.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

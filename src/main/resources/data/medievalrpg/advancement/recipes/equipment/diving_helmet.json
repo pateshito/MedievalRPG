@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_boiler": {
+      "conditions": {
+        "items": [
+          {
+            "items": "medievalrpg:boiler"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "medievalrpg:diving_helmet"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_boiler"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "medievalrpg:diving_helmet"
+    ]
+  }
+}

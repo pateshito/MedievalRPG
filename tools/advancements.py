@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Writes the advancements: the hidden ones that put each recipe in the recipe book, and the tab that guides the player.
+
+Run from the project root: python3 tools/advancements.py
+Those of the tab give nothing. Their texts are in the lang files, as advancement.medievalrpg.<name>.title and .description.
+The ones without a trigger here are granted by rpg.medievalrpg.player.Milestones.
+"""
+import json
+import pathlib
+
+MOD = "medievalrpg"
+DATA = pathlib.Path("src/main/resources/data") / MOD
+OUT = DATA / "advancement"
+
+# ---- the recipe book
+
+# What tells that a recipe is within reach: the first group of which it has something, the rarest first.
+DEFINING = [
+    [f"{MOD}:rivet_gun", f"{MOD}:wrench"],
+    [f"{MOD}:boiler"],
+    [f"{MOD}:chitin", f"{MOD}:dense_bone", f"{MOD}:tough_hide", f"{MOD}:volatile_gland"],
+    [f"{MOD}:gear"],
+    [f"{MOD}:scrap"],
+    ["minecraft:bone", "minecraft:paper"],
+    ["minecraft:copper_ingot"],
+]
+SHOWN = {"minecraft:crafting_shaped", "minecraft:crafting_shapeless"}
+
+
+def ingredients(recipe):
+    """The ids, or #tags, a recipe asks for."""
+    found = []
+    for one in list(recipe.get("key", {}).values()) + recipe.get("ingredients", []):
+        for option in one if isinstance(one, list) else [one]:
+            name = option["item"] if "item" in option else "#" + option["tag"]
+            if name not in found:
+                found.append(name)
+    return found
+
+
+def defining(name, recipe):
+    asked = ingredients(recipe)
+    for group in DEFINING:
+        chosen = [item for item in group if item in asked]
+        if chosen:
+            return chosen
+    raise SystemExit(f"{name}: nothing in DEFINING tells when to unlock it, it asks for {asked}")
+
+
+def unlocking(name, recipe):
+    criteria = {"has_" + item.split(":")[1]: {"conditions": {"items": [{"items": item}]}, "trigger": "minecraft:inventory_changed"}
+                for item in defining(name, recipe)}
+    criteria["has_the_recipe"] = {"conditions": {"recipe": f"{MOD}:{name}"}, "trigger": "minecraft:recipe_unlocked"}
+    return {
+        "parent": "minecraft:recipes/root",
+        "criteria": criteria,
+        "requirements": [["has_the_recipe"] + [key for key in criteria if key != "has_the_recipe"]],
+        "rewards": {"recipes": [f"{MOD}:{name}"]},
+    }
+
+
+# ---- the tab
+
+def this(predicate):
+    return [{"condition": "minecraft:entity_properties", "entity": "this", "predicate": predicate}]
+
+
+def inside(*structures):
+    names = [f"{MOD}:{structure}" for structure in structures]
+    return {"inside": {"conditions": {"player": this({"location": {"structures": names if len(names) > 1 else names[0]}})},
+                       "trigger": "minecraft:location"}}
+
+
+def killed(*types, **more):
+    return {kind: {"conditions": {"entity": this({"type": f"{MOD}:{kind}", **more})}, "trigger": "minecraft:player_killed_entity"}
+            for kind in types}
+
+
+def crafted(*recipes):
+    return {recipe: {"conditions": {"recipe_id": f"{MOD}:{recipe}"}, "trigger": "minecraft:recipe_crafted"} for recipe in recipes}
+
+
+GRANTED = {"done": {"trigger": "minecraft:impossible"}}
+TASK, GOAL, CHALLENGE = "task", "goal", "challenge"
+
+# Name, parent, icon, frame and criteria, any of which is enough.
+TAB = [
+    # Nobody enters the world without a character, so being in it is enough.
+    ("root", None, f"{MOD}:adventurers_manual", TASK, {"in_the_world": {"trigger": "minecraft:tick"}}),
+    ("first_trade", "root", f"{MOD}:copper_coin", TASK, GRANTED),
+    ("profession", "first_trade", "minecraft:anvil", TASK, GRANTED),
+    ("first_errand", "root", f"{MOD}:errand_parcel", TASK, GRANTED),
+    ("join_guild", "first_errand", f"{MOD}:guild_board", TASK, GRANTED),
+    ("guild_rank_b", "join_guild", "minecraft:shield", GOAL, GRANTED),
+    ("royal_pass", "guild_rank_b", "minecraft:paper", GOAL, GRANTED),
+    ("kings_duel", "royal_pass", "minecraft:golden_sword", CHALLENGE, GRANTED),
+    ("ultimate_skill", "kings_duel", "minecraft:nether_star", CHALLENGE, GRANTED),
+    ("first_skill", "root", "minecraft:enchanted_book", TASK, GRANTED),
+    ("level_10", "first_skill", "minecraft:experience_bottle", TASK, GRANTED),
+    ("level_30", "level_10", "minecraft:diamond_chestplate", GOAL, GRANTED),
+    ("pick_lock", "root", f"{MOD}:lockpick", TASK, GRANTED),
+    ("enter_fort", "root", "minecraft:iron_axe", TASK, inside("orc_fort", "goblin_fort", "dark_elf_fort", "troll_fort")),
+    ("kill_captain", "enter_fort", "minecraft:netherite_axe", GOAL,
+     killed("rebel_orc", "goblin_raider", "fallen_dark_elf", "war_troll", nbt='{Role:"CAPTAIN"}')),
+    ("enter_fortress", "kill_captain", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
+    ("kill_warlord", "enter_fortress", "minecraft:wither_skeleton_skull", CHALLENGE, killed("warlord")),
+    # Only for gnomes.
+    ("gnome_robot", "root", f"{MOD}:robot_frame", TASK, GRANTED),
+    ("gnome_gadget", "gnome_robot", f"{MOD}:jetpack", TASK, GRANTED),
+    # Only for humans.
+    ("hunter_gear", "root", f"{MOD}:hunter_sword", TASK,
+     crafted("hunter_sword", "hunter_bow", "hunter_staff", "hunter_helmet", "hunter_chestplate", "hunter_leggings", "hunter_boots")),
+    ("hunter_essence", "hunter_gear", f"{MOD}:essence_zombie", TASK, GRANTED),
+    ("hunter_level_3", "hunter_essence", f"{MOD}:bestiary", GOAL, GRANTED),
+]
+
+
+def milestone(name, parent, icon, frame, criteria):
+    display = {
+        "icon": {"count": 1, "id": icon},
+        "title": {"translate": f"advancement.{MOD}.{name}.title"},
+        "description": {"translate": f"advancement.{MOD}.{name}.description"},
+    }
+    if frame != TASK:
+        display["frame"] = frame
+    if parent is None:
+        display.update(background="minecraft:textures/block/deepslate_bricks.png", announce_to_chat=False, show_toast=False)
+    return {**({"parent": f"{MOD}:{parent}"} if parent else {}), "criteria": criteria, "display": display, "requirements": [list(criteria)]}
+
+
+def main():
+    files, left_out = {}, []
+    for path in sorted((DATA / "recipe").rglob("*.json")):
+        name = path.relative_to(DATA / "recipe").with_suffix("").as_posix()
+        recipe = json.loads(path.read_text(encoding="utf-8"))
+        if recipe["type"] in SHOWN:
+            files[OUT / "recipes" / recipe.get("category", "misc") / f"{name}.json"] = unlocking(name, recipe)
+        else:
+            left_out.append(f"{name} ({recipe['type']})")
+    recipes = len(files)
+    for row in TAB:
+        files[OUT / f"{row[0]}.json"] = milestone(*row)
+    # Everything in the folder is written here: what is no longer made goes.
+    for old in OUT.rglob("*.json"):
+        if old not in files:
+            old.unlink()
+    for path, content in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(content, indent=2) + "\n", encoding="utf-8")
+    print(f"{recipes} recipes unlocked, {len(TAB)} advancements in the tab")
+    if left_out:
+        print("Not for the recipe book:", ", ".join(left_out))
+
+
+if __name__ == "__main__":
+    main()

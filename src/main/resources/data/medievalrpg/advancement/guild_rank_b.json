@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:join_guild",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:shield"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.guild_rank_b.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.guild_rank_b.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

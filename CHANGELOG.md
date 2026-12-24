@@ -1,5 +1,11 @@
 # Historial de cambios
 
+## Logros y libro de recetas
+
+- **Pestaña de logros propia,** con 22 que enseñan lo que hay en el mundo: oficios, encargos, gremios, el rey, los fortines y lo propio de gnomos y humanos. No dan nada, solo orientan.
+- Los personajes que ya existían reciben al entrar los que su progreso demuestra.
+- **Las recetas del mod salen en el libro de recetas** en cuanto consigues su material principal. Antes había que fabricarlas a ciegas.
+
 ## Las misiones llevan a los fortines
 
 - **Ninguna misión pide ya enemigos sin hogar.** Las torres de saqueadores y las mansiones dejaron de generarse, pero varias misiones de clase, del rey y del gremio seguían pidiendo saqueadores, vindicadores, evocadores y devastadores. Ahora valen los orcos rebeldes, los goblins, los elfos oscuros caídos y los trolls de los fortines, y los de antes siguen contando.

@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:royal_pass",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:golden_sword"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.kings_duel.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.kings_duel.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

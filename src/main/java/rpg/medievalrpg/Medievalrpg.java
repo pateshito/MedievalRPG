@@ -216,6 +216,7 @@ public final class Medievalrpg {
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
                 rpg.medievalrpg.manual.Manual.onLogin(player);
+                rpg.medievalrpg.player.Milestones.onLogin(player);
             }
         });
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> {

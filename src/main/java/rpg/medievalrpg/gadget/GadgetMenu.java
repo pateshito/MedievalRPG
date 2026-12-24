@@ -63,6 +63,7 @@ public final class GadgetMenu extends BenchMenu {
             if (!player.level().isClientSide()) {
                 player.level().playSound(null, player.blockPosition(), stack.isEmpty() ? SoundEvents.CHAIN_BREAK : SoundEvents.SMITHING_TABLE_USE,
                         SoundSource.BLOCKS, 0.7F, 1.2F);
+                if (!stack.isEmpty() && player instanceof net.minecraft.server.level.ServerPlayer gnome) rpg.medievalrpg.player.Milestones.grant(gnome, "gnome_gadget");
             }
         }
 

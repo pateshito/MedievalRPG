@@ -317,6 +317,10 @@ Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 `ManualChapter` es el índice: cuántos párrafos tiene cada capítulo y qué teclas nombra cada uno. El texto está en los archivos de idioma (`manual.medievalrpg.<capítulo>.<n>`) y las teclas se insertan con `Component.keybind`. Para añadir un párrafo hay que declararlo ahí y escribirlo en los dos idiomas; `foundationChecks` falla si falta o si no nombra las mismas teclas. Una raza o clase nueva necesita su texto (`manual.medievalrpg.race.*`, `manual.medievalrpg.class.*`). `client/ManualScreen` dibuja el libro y calcula los atributos fuertes y débiles desde el catálogo de personajes. El icono sale de `tools/manual_art.py`.
 
+## Logros
+
+`tools/advancements.py` escribe toda la carpeta `data/medievalrpg/advancement`: un logro oculto por receta, que la pone en el libro, y la pestaña visible. Borra lo que no haya escrito él, así que se edita el generador y no los JSON. Los que ningún disparador de Minecraft puede reconocer los concede `Milestones`, que también da al entrar los que el estado guardado demuestra. Ninguno visible da recompensa (`AdvancementTests`).
+
 ## Objetos inutilizables
 
 `item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.

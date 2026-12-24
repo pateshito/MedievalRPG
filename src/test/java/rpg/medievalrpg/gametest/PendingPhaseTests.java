@@ -148,7 +148,9 @@ public final class PendingPhaseTests {
         checkScale(player, 1.6, "beside the low ceiling");
         var roof = helper.absolutePos(BlockPos.ZERO);
         check(player.getBlockX() < roof.getX() || player.getBlockX() > roof.getX() + 8
-                || player.getBlockZ() < roof.getZ() || player.getBlockZ() > roof.getZ() + 8, "the giant stayed under the roof");
+                || player.getBlockZ() < roof.getZ() || player.getBlockZ() > roof.getZ() + 8
+                // A tall building of a neighbouring test may reach over the platform; its top is open ground as well.
+                || player.getBlockY() > roof.getY() + 6, "the giant stayed under the roof, " + player.position().subtract(roof.getCenter()) + " from its corner");
         leave(player);
         helper.succeed();
     }

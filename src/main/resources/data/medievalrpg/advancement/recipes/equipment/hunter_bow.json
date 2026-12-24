@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_chitin": {
+      "conditions": {
+        "items": [
+          {
+            "items": "medievalrpg:chitin"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_dense_bone": {
+      "conditions": {
+        "items": [
+          {
+            "items": "medievalrpg:dense_bone"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "medievalrpg:hunter_bow"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_chitin",
+      "has_dense_bone"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "medievalrpg:hunter_bow"
+    ]
+  }
+}

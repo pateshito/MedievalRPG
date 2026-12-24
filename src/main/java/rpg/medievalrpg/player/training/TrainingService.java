@@ -125,6 +125,7 @@ public final class TrainingService {
         var updated = new ArrayList<>(known);
         updated.add(track);
         player.setData(ModAttachments.LEARNED_PROFESSIONS, List.copyOf(updated));
+        rpg.medievalrpg.player.Milestones.grant(player, "profession");
         return "learned";
     }
 
