@@ -16,24 +16,27 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
     private final ModelPart rightElbow, leftElbow, rightKnee, leftKnee;
 
     public RaceArmorModel(ModelPart vanilla, RaceModel<T> model, boolean inner) {
-        super(bake(vanilla, model, inner ? .5F : 1F));
+        super(bake(vanilla, model, inner));
         rightElbow = rightArm.getChild("right_elbow");
         leftElbow = leftArm.getChild("left_elbow");
         rightKnee = rightLeg.getChild("right_knee");
         leftKnee = leftLeg.getChild("left_knee");
     }
 
-    private static ModelPart bake(ModelPart vanilla, RaceModel<?> model, float padding) {
+    private static ModelPart bake(ModelPart vanilla, RaceModel<?> model, boolean inner) {
+        float padding = inner ? .5F : 1F;
         float[] sizes = RaceModelLayers.BONE_SIZES.get(model.key());
         return new ModelPart(List.of(), Map.of(
                 "head", vanilla.getChild("head"), "hat", vanilla.getChild("hat"), "body", vanilla.getChild("body"),
-                "right_arm", limb(model.rightArm, sizes, true, false, padding),
-                "left_arm", limb(model.leftArm, sizes, true, true, padding),
-                "right_leg", limb(model.rightLeg, sizes, false, false, padding - .1F),
-                "left_leg", limb(model.leftLeg, sizes, false, true, padding - .1F)));
+                "right_arm", limb(model.rightArm, sizes, true, false, padding, true),
+                "left_arm", limb(model.leftArm, sizes, true, true, padding, true),
+                "right_leg", limb(model.rightLeg, sizes, false, false, padding - .1F, inner),
+                "left_leg", limb(model.leftLeg, sizes, false, true, padding - .1F, inner)));
     }
 
-    private static ModelPart limb(ModelPart source, float[] sizes, boolean arm, boolean left, float padding) {
+    /** {@code capped} closes the upper section at the joint. Boots leave it open: nothing of them reaches the thigh, and
+     * the cap, which has the texture of the sole, would show around their rim. */
+    private static ModelPart limb(ModelPart source, float[] sizes, boolean arm, boolean left, float padding, boolean capped) {
         String name = (left ? "left" : "right") + (arm ? "_elbow" : "_knee");
         var pivot = source.getChild(name).getInitialPose();
         int index = arm ? 6 : 9;
@@ -47,7 +50,8 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
         float dz = depth / 2 - 2 + padding * depth / 4;
         float first = pivot.y - top, last = length - first;
         var upper = new ModelPart.Cube(u, 16, cx - 2, top + first / 2 - 3, -2, 4, 6, 4,
-                dx, (first - 6) / 2 + padding, dz, left, 64, 32, EnumSet.allOf(Direction.class));
+                dx, (first - 6) / 2 + padding, dz, left, 64, 32,
+                capped ? EnumSet.allOf(Direction.class) : EnumSet.complementOf(EnumSet.of(Direction.UP)));
         float y = last / 2 - 3;
         float dy = (last - 6) / 2 + padding;
         // UP is the distal face in model space (+Y). Boots and gauntlets keep their

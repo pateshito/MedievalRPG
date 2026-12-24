@@ -3,6 +3,7 @@
 ## La armadura de chatarra, redibujada
 
 - **Aspecto nuevo de las cuatro piezas,** puestas y en el inventario: planchas de cobre y hierro sobre cuero, remates de latón, un manómetro en el pecho y una cresta en el casco. El óxido verde queda solo en algunos detalles.
+- **Las botas ya no muestran puntos oscuros en el borde.** Pasaba con las de cualquier material.
 
 ## Los humanos, cazadores de monstruos
 
