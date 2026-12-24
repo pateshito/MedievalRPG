@@ -40,7 +40,9 @@ public final class HunterClient {
 
     @SubscribeEvent
     static void colors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer < 1 || layer > PLAIN.length ? -1 : part(stack, layer - 1), HunterItems.gear().toArray(Item[]::new));
+        event.register((stack, layer) -> layer < 1 || layer > PLAIN.length ? -1 : part(stack, layer - 1), HunterItems.gear().stream().filter(item -> !(item instanceof HunterGear.Armor)).toArray(Item[]::new));
+        // As it is worn: a picture for the first essence, and the trims of the other two only with them.
+        event.register((stack, layer) -> layer < 1 ? -1 : layer < HunterGear.of(stack).essences().size() ? part(stack, layer) : 0, HunterItems.gear().stream().filter(item -> item instanceof HunterGear.Armor).toArray(Item[]::new));
     }
 
     @SubscribeEvent
@@ -58,6 +60,14 @@ public final class HunterClient {
     static void setup(FMLClientSetupEvent event) {
         HunterItems.BestiaryItem.setScreenHandler(() -> Minecraft.getInstance().setScreen(new BestiaryScreen()));
         event.enqueueWork(() -> {
+            // Which monster the icon of a piece of armour looks like. The models are written by tools/hunter_art.py.
+            for (var item : HunterItems.gear()) {
+                if (!(item instanceof HunterGear.Armor)) continue;
+                ItemProperties.register(item, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "prey"), (stack, level, holder, seed) -> {
+                    var essences = HunterGear.of(stack).essences();
+                    return essences.isEmpty() ? 0 : (essences.getFirst().ordinal() + 1) / 100F;
+                });
+            }
             var bow = HunterItems.BOW.get();
             ItemProperties.register(bow, ResourceLocation.withDefaultNamespace("pull"), (stack, level, holder, seed) ->
                     holder == null || holder.getUseItem() != stack ? 0 : (stack.getUseDuration(holder) - holder.getUseItemRemainingTicks()) / 20F);

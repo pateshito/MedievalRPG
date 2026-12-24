@@ -61,6 +61,13 @@ public record HunterState(Map<String, Integer> kills, int xp, Set<Mix> mixes) {
         return SLOTS[level() - 1];
     }
 
+    /** The level from which a piece holds an essence in {@code place}, counted from 0. */
+    public static int opens(int place) {
+        int level = 1;
+        while (level < MAX_LEVEL && SLOTS[level - 1] <= place) level++;
+        return level;
+    }
+
     public int improvements() {
         return level();
     }

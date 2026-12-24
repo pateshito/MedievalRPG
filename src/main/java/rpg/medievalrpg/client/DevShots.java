@@ -478,16 +478,33 @@ final class DevShots {
                     gear.set(rpg.medievalrpg.hunter.HunterItems.GEAR.get(), new rpg.medievalrpg.hunter.GearState(java.util.List.of(rpg.medievalrpg.hunter.Prey.ZOMBIE,
                             rpg.medievalrpg.hunter.Prey.SPIDER), java.util.List.of(rpg.medievalrpg.hunter.Prey.SPIDER, rpg.medievalrpg.hunter.Prey.SKELETON)));
                     for (var item : rpg.medievalrpg.hunter.HunterItems.items()) if (human.getInventory().getFreeSlot() >= 0) human.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(12, item.getDefaultMaxStackSize())));
+                    human.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
+                    var chest = human.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+                    chest.set(rpg.medievalrpg.hunter.HunterItems.GEAR.get(), new rpg.medievalrpg.hunter.GearState(java.util.List.of(rpg.medievalrpg.hunter.Prey.ZOMBIE),
+                            java.util.List.of(rpg.medievalrpg.hunter.Prey.CREEPER)));
                     human.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, opener) -> {
                         var menu = new rpg.medievalrpg.hunter.HunterTableMenu(id, inventory, net.minecraft.world.inventory.ContainerLevelAccess.create(human.level(), table));
-                        menu.getSlot(0).set(gear);
-                        menu.getSlot(1).set(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.hunter.HunterItems.essence(rpg.medievalrpg.hunter.Prey.BLAZE)));
+                        menu.getSlot(rpg.medievalrpg.hunter.HunterTableMenu.WEAPON).set(gear);
                         return menu;
                     }, net.minecraft.network.chat.Component.translatable("block.medievalrpg.hunter_table")));
                 });
                 case 160 -> grab(minecraft, "hunter_2.png");
-                case 165 -> minecraft.gameMode.handleInventoryButtonClick(player.containerMenu.containerId, 0);
-                case 185 -> grab(minecraft, "hunter_3.png");
+                // With an essence on the mouse: where it fits.
+                case 165 -> {
+                    for (var slot : player.containerMenu.slots) {
+                        if (slot.container != player.getInventory() || !slot.getItem().is(rpg.medievalrpg.hunter.HunterItems.essence(rpg.medievalrpg.hunter.Prey.BLAZE))) continue;
+                        minecraft.gameMode.handleInventoryMouseClick(player.containerMenu.containerId, slot.index, 1, net.minecraft.world.inventory.ClickType.PICKUP, player);
+                        break;
+                    }
+                }
+                case 185 -> {
+                    grab(minecraft, "hunter_3.png");
+                    // Only the gear and the table.
+                    if ("table".equals(System.getenv("MEDIEVALRPG_DEVHUNTER"))) {
+                        minecraft.stop();
+                        return;
+                    }
+                }
                 case 190 -> player.closeContainer();
                 case 200 -> minecraft.setScreen(BestiaryScreen.at(null, false));
                 case 210 -> grab(minecraft, "hunter_4.png");
@@ -597,6 +614,8 @@ final class DevShots {
          * them worn, of the backpack, of the turret, the mine and the stove, of the cable and the blowtorch, of a climb with
          * the claws (which it logs, like the pull of the cable) and of the robot seen by its rider, from their eyes and its own.
          */
+        private static int bench;
+
         private static void gadgets(Minecraft minecraft) {
             var player = minecraft.player;
             var server = minecraft.getSingleplayerServer();
@@ -611,6 +630,31 @@ final class DevShots {
                     action -> server.execute(() -> action.accept(server.getPlayerList().getPlayer(player.getUUID())));
             // With "armor", only the scrap armour with nothing on it.
             boolean plain = "armor".equals(System.getenv("MEDIEVALRPG_DEVGADGETS"));
+            if (bench > 0) {
+                var at = new net.minecraft.core.BlockPos(5015, 220, 5018);
+                switch (bench++) {
+                    case 1 -> there.accept(gnome -> {
+                        gnome.serverLevel().setBlockAndUpdate(at, rpg.medievalrpg.gadget.Gadgets.BENCH.get().defaultBlockState());
+                        gnome.serverLevel().setBlockAndUpdate(at.east(2), rpg.medievalrpg.hunter.HunterItems.TABLE.get().defaultBlockState());
+                        gnome.teleportTo(gnome.serverLevel(), 5016.5, 220, 5015.5, 0, 25);
+                        gnome.getInventory().clearOrCountMatchingItems(stack -> !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem), -1, gnome.inventoryMenu.getCraftSlots());
+                        gnome.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), rpg.medievalrpg.gadget.Gadget.REINFORCED_PLATES);
+                        for (var gadget : rpg.medievalrpg.gadget.Gadget.values()) gnome.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.item(gadget)));
+                        for (var slot : rpg.medievalrpg.gadget.GadgetMenu.PIECES) gnome.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(slot)));
+                    });
+                    case 5 -> minecraft.options.setCameraType(own);
+                    case 25 -> grab(minecraft, "bench_0.png");
+                    case 28 -> {
+                        minecraft.options.hideGui = false;
+                        there.accept(gnome -> gnome.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, opener) -> new rpg.medievalrpg.gadget.GadgetMenu(id, inventory,
+                                net.minecraft.world.inventory.ContainerLevelAccess.create(gnome.level(), at)), net.minecraft.network.chat.Component.translatable("block.medievalrpg.gadget_bench"))));
+                    }
+                    case 45 -> grab(minecraft, "bench_1.png");
+                    case 50 -> minecraft.stop();
+                    default -> {}
+                }
+                return;
+            }
             switch (worldTicks) {
                 case 40 -> {
                     minecraft.options.pauseOnLostFocus = false;
@@ -635,7 +679,7 @@ final class DevShots {
                 case 170 -> grab(minecraft, "gadget_1.png");
                 case 175 -> {
                     if (plain) {
-                        minecraft.stop();
+                        bench = 1;
                         return;
                     }
                     minecraft.options.hideGui = false;

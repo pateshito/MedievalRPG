@@ -1,4 +1,4 @@
-"""The scrap armour, the gadgets of the gnomes, their tools and their bench: textures, icons and models of items.
+"""The scrap armour, the gadgets of the gnomes and their tools (their bench is in bench_art.py): textures, icons and models of items.
 
 It paints with the materials of the steam robot (tools/robot_art.py), so everything looks cut from the same scrap. It writes:
 
@@ -6,7 +6,6 @@ It paints with the materials of the steam robot (tools/robot_art.py), so everyth
   textures/entity/gadgets.png                        the gadgets over the armour; same boxes as client/GadgetLayer.java
   textures/entity/gadget_machines.png                turret, mine and hook; same boxes as client/MachineRenderers.java
   textures/item/*.png, models/item/*.json            armour, gadgets and tools
-  textures/block/gadget_bench_*.png                  the bench (its model is written by hand)
   textures/block/camp_stove_*.png, models/block      the stove
   art/blockbench/previews/gadgets.png                every icon, larger, and the armour textures
 
@@ -15,6 +14,7 @@ Run from the project root: python3 tools/gadget_art.py
 import json, os, random, zlib
 from PIL import Image
 
+import armor_details
 import brush
 import race_models as rm
 import robot_art as ra
@@ -41,31 +41,13 @@ TONES = {name: brush.ramp(color) for name, color in dict(copper=(214, 122, 74), 
                                                          red=(206, 52, 44), face=(244, 236, 212), dark=(74, 62, 72)).items()}
 
 # As orange as that of the robot also in the shadow.
-TONES['copper'] = ((58, 30, 24), (124, 66, 40), (172, 98, 58), (212, 130, 78), (244, 174, 116))
-
-
-class Piece(brush.Icon):
-    tones = TONES
-
-
-LETTERS = dict({c: (name, i + 1) for name, letters in (('copper', '1234'), ('iron', 'abcd'), ('brass', 'wxyz'), ('leather', 'pqrs')) for i, c in enumerate(letters)},
-               v=('green', 3), R=('red', 3), W=('face', 4), K=('dark', 0))
-# Halves are mirrored; the breastplate is not the same on both sides.
-SCRAP = {
-    'scrap_helmet': ('.......z', '....334y', '...3443y', '..34433y', '..34333y', '..33323x', '.zyyyyyy', '.dccbKKK', '.cvcbKKK', '.cccb...', '.bccb...', '..bb....'),
-    'scrap_chestplate': ('...sr......rs...', '.344yr....ry443.', '34433yrrrry33432', '3433zddc4433z332', 'yyyydcWWc443yyyx', '.ppdcWWRWc433pp.', '...dcWRWWc432...',
-                         '...dccWWcb432...', '...dcccccb332...', '...cvccccb3v2...', '...bcccbbb322...', '...rqqyzzyqqp...', '...qbbbqqbbbp...'),
-    'scrap_leggings': ('..rqyqqz', '..sr4433', '..s34432', '..s3432q', '..rqrq..', '..yzyx..', '..dzcb..', '..ddcb..', '..yxxw..', '..3432..', '..3432..', '..3321..', '..qppp..'),
-    'scrap_boots': ('', '..yzyy..', '..rqrq..', '..dccb..', '..dvcb..', '..dccb..', '..zyyx..', '.dddccb.', '3443332.', '3433332.', 'yyyyyyx.', '.ppppp..')}
+TONES['copper'] = armor_details.T['copper']
 
 
 def scrap_icons():
-    made = {}
-    for name, rows in SCRAP.items():
-        piece = Piece()
-        piece.text(rows, LETTERS, 1, len(rows[0] or rows[1]) == 8)
-        made[name] = piece.image()
-    return made
+    """The icons are the armour itself seen from the front."""
+    outer, inner = armour_layer(False), armour_layer(True)
+    return {'scrap_' + piece: brush.worn_icon(piece, outer, inner, armor_details.on_icon('scrap', piece)) for piece in ('helmet', 'chestplate', 'leggings', 'boots')}
 
 
 def armour_layer(inner):
@@ -88,7 +70,7 @@ def armour_layer(inner):
                 return tone('brass', 4 if x == 3 else 2)
             if y == 1 and x in (1, 6):
                 return tone('copper', 4)
-            return tone('copper', (4, 3, 2)[y] - (x in (0, w - 1)) + (y == 2 and x in (1, 6)) * -1)
+            return tone('copper', (4, 3, 3)[y] - (x in (0, w - 1)))
         if y == 3:
             return tone('brass', 4 if x % 3 == 1 else 3)
         if y > 6:
@@ -113,14 +95,9 @@ def armour_layer(inner):
                 return tone('brass', 4 if y == 9 else 3)
             return tone('leather', 4 if y == 9 else 2)
         if y == 11:
-            return plate('iron' if x % 4 < 2 else 'copper', x % 2, 0, 2, 2)
+            return tone('iron', 3 - (x % 4 == 3)) if x // 4 % 2 == 0 else tone('copper', 3 - (x % 4 == 3))
         if name == 'front':
-            if x < 5:  # The iron side, with a gauge.
-                gauge = {(2, 3): 'face', (1, 4): 'face', (2, 4): 'red', (3, 4): 'face', (2, 5): 'face'}.get((x, y))
-                if gauge:
-                    return tone(gauge, 4)
-                if 1 <= x <= 3 and 3 <= y <= 5:
-                    return tone('brass', 4 if y == 3 else 2)
+            if x < 5:  # The iron side, under the gauge of ArmorDetailLayer.
                 if (x, y) in ((1, 7), (3, 7)):
                     return tone('brass', 4)
                 return plate('iron', x, y - 1, 5, 8)
@@ -172,7 +149,7 @@ def armour_layer(inner):
             return None
         if name == 'front' and 3 <= x <= 4 and y in (7, 8):
             return tone('brass', 4 if y == 7 else 3)
-        return tone('leather', (4, 2)[y - 7]) if y < 9 else plate('copper' if x // 2 % 2 else 'iron', x % 2, y - 9, 2, 3)
+        return tone('leather', (4, 2)[y - 7]) if y < 9 else plate('copper' if x // 4 % 2 else 'iron', x % 4, y - 9, 4, 3)
 
     def leg(name, x, y, w, h):
         if name == 'top':
@@ -180,7 +157,7 @@ def armour_layer(inner):
         if name == 'bottom' or y > 8:
             return None
         if y < 3:
-            return plate('copper', x, y, 4, 3) if name in ('left', 'right') else tone('leather', 3 - (x in (0, 3)))
+            return plate('copper', x, y, 4, 3)
         if y < 6:
             if name == 'front':
                 return tone('brass', 4) if y == 4 and x == 1 else plate('iron', x, y - 3, 4, 3)
@@ -331,32 +308,6 @@ def icons():
     return made
 
 
-def bench():
-    made = {}
-    for name, part in (('top', None), ('wood', 'wood'), ('metal', 'dark'), ('copper', None), ('scrap', None)):
-        image = made[name] = Image.new('RGBA', (16, 16))
-        put, rng = painter(image, 0, 0), dice('bench ' + name)
-        if name == 'top':
-            ra.staves(put, 16, 16, rng, METAL['wood'])
-            rim = painter(image, 0, 0, lambda x, y: x in (0, 15) or y in (0, 15))
-            ra.plate(rim, 16, 16, COPPER, rng, METAL, rivets=False)
-            for x, y in ((0, 0), (15, 0), (0, 15), (15, 15), (7, 0), (7, 15), (0, 7), (15, 7)):
-                put(x, y, ra.mul(COPPER, 1.4))
-            for x, y in ((4, 9), (5, 10), (6, 10), (10, 5), (11, 5), (11, 6), (9, 11)):  # Scratches and burns.
-                put(x, y, ra.mul(METAL['wood'], 0.5))
-        elif name == 'scrap':
-            for y in range(0, 16, 4):
-                for x in range(0, 16, 4):
-                    cell = painter(image, x, y)
-                    ra.plate(cell, 4, 4, rng.choice([IRON, COPPER, DULL, DARK_COPPER]), rng, dict(METAL, rust=0.3), rivets=False)
-        elif name == 'copper':
-            ra.plate(put, 16, 16, COPPER, rng, METAL)
-        else:
-            ra.paint_face(part, 'front', 16, 16, put, lambda *_: None, rng, METAL)
-        image.save(os.path.join(ra.ASSETS, 'textures/block', 'gadget_bench_%s.png' % name))
-    return made
-
-
 def stove():
     """A little iron stove: its textures, its model with the fire out and lit, and the model in the hand."""
     made = {}
@@ -406,6 +357,7 @@ def stove():
 def main():
     armour = os.path.join(ra.ASSETS, 'textures/models/armor')
     os.makedirs(armour, exist_ok=True)
+    armor_details.main()
     layers = [armour_layer(False), armour_layer(True)]
     for i, layer in enumerate(layers):
         layer.save(os.path.join(armour, 'scrap_layer_%d.png' % (i + 1)))
@@ -413,7 +365,7 @@ def main():
     for name, boxes in (('gadgets', WORN), ('gadget_machines', MACHINES)):
         sheets.append(sheet(boxes))
         sheets[-1].save(os.path.join(ra.ASSETS, 'textures/entity', name + '.png'))
-    pictures = list(icons().values()) + list(bench().values()) + list(stove().values())
+    pictures = list(icons().values()) + list(stove().values())
     rows = (len(pictures) + 7) // 8
     page = Image.new('RGBA', (8 * 72, rows * 72 + 132 + 264), (139, 139, 139, 255))
     for i, image in enumerate(pictures):

@@ -49,6 +49,11 @@ public final class MedievalGui {
     public static final List<ResourceLocation> STATUS_SPRITES = List.of(sprite("bar_large"), sprite("bar_health"),
             sprite("bar_poison"), sprite("bar_wither"), sprite("bar_absorption"), sprite("bar_armor"),
             sprite("icon/heart"), sprite("icon/armor"));
+    /** Adornos de la mesa de cada raza: las cuatro esquinas (de arriba abajo) y el fondo de la figura. */
+    public static final List<String> BENCH_CORNERS = List.of("top_left", "top_right", "bottom_left", "bottom_right");
+    public static final int BENCH_CORNER = 28;
+    /** Razas con mesa propia. */
+    public static final List<String> BENCHES = List.of("human", "gnome");
     /** Todos los sprites que el estilo necesita; las comprobaciones verifican que existen. */
     public static final List<ResourceLocation> SPRITES = List.of(PANEL, INSET, BUTTON, BUTTON_HIGHLIGHTED,
             BUTTON_DISABLED, BANNER, BAR_BACKGROUND, BAR_PROGRESS, DIVIDER, ORNAMENT, HUD, SLOT, ITEM_FRAME, TAB,
@@ -71,6 +76,10 @@ public final class MedievalGui {
     public static final int TOOLTIP_BORDER_BOTTOM = 0xFF8A5F2C;
 
     private MedievalGui() {}
+
+    public static ResourceLocation bench(String race, String part) {
+        return sprite("bench/" + race + "_" + part);
+    }
 
     private static ResourceLocation sprite(String name) {
         return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, name);

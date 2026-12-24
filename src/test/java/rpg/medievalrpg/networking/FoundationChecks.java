@@ -647,6 +647,14 @@ public final class FoundationChecks {
 
     private static void checkGuiSprites() throws Exception {
         var loader = FoundationChecks.class.getClassLoader();
+        for (var race : rpg.medievalrpg.client.gui.MedievalGui.BENCHES) {
+            var parts = new java.util.ArrayList<>(rpg.medievalrpg.client.gui.MedievalGui.BENCH_CORNERS);
+            parts.add("back");
+            for (var part : parts) {
+                var sprite = rpg.medievalrpg.client.gui.MedievalGui.bench(race, part);
+                require(loader.getResource("assets/" + sprite.getNamespace() + "/textures/gui/sprites/" + sprite.getPath() + ".png") != null, "missing bench sprite " + sprite);
+            }
+        }
         for (var sprite : rpg.medievalrpg.client.gui.MedievalGui.SPRITES) {
             String base = "assets/" + sprite.getNamespace() + "/textures/gui/sprites/" + sprite.getPath() + ".png";
             try (var png = loader.getResourceAsStream(base)) {

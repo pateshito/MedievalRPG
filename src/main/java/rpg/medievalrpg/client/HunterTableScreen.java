@@ -1,155 +1,108 @@
 package rpg.medievalrpg.client;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import rpg.medievalrpg.client.gui.MedievalButton;
+import rpg.medievalrpg.bench.BenchMenu;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.hunter.Hunter;
 import rpg.medievalrpg.hunter.HunterGear;
 import rpg.medievalrpg.hunter.HunterItems;
 import rpg.medievalrpg.hunter.HunterTableMenu;
 import rpg.medievalrpg.hunter.Mix;
-import rpg.medievalrpg.hunter.Prey;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** The hunter's table: the piece and what goes in it on the left, what the piece holds already on the right. */
-final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
-    private static final String KEY = "hunter.medievalrpg.table.";
-    private static final int RIGHT = 80, ROWS = 43, ROW = 17, MIXES = 95;
-    private MedievalButton apply;
-    private final List<MedievalButton> extract = new ArrayList<>();
+/** The bench of the humans: the essences of each piece and how many times it was improved. */
+final class HunterTableScreen extends BenchScreen<HunterTableMenu> {
+    private static final int TEXT_X = HunterTableMenu.IMPROVE_X + 22;
+    private static final int LOCKED = 0xA0251A14, MIX = 0xFF7A3FA0;
 
     HunterTableScreen(HunterTableMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        imageWidth = HunterTableMenu.WIDTH;
-        imageHeight = HunterTableMenu.HEIGHT;
+        super(menu, inventory, title, "human");
     }
 
     @Override
-    protected void init() {
-        super.init();
-        topPos = Math.max(9, topPos + 3);
-        extract.clear();
-        apply = addRenderableWidget(MedievalButton.create(Component.translatable(KEY + "apply"), pressed -> press(HunterTableMenu.APPLY),
-                leftPos + 14, topPos + 66, 58, 18));
-        for (int i = 0; i < 3; i++) {
-            int button = i + 1;
-            extract.add(addRenderableWidget(MedievalButton.create(Component.translatable(KEY + "extract"), pressed -> press(button),
-                    leftPos + imageWidth - 62, topPos + ROWS + i * ROW, 48, 14)));
-        }
-        refresh();
-    }
-
-    private void press(int button) {
-        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, button);
-    }
-
-    private void refresh() {
-        apply.active = menu.plan().possible();
-        var essences = HunterGear.of(menu.gear()).essences();
-        for (int i = 0; i < extract.size(); i++) {
-            extract.get(i).visible = i < essences.size();
-            extract.get(i).active = i < essences.size() && menu.canExtract(essences.get(i));
-        }
+    protected void headings(GuiGraphics graphics, int x, int y) {
+        MedievalGui.ink(graphics, font, text("essences"), x + BenchMenu.WORK_X, y, MedievalGui.CRIMSON);
+        MedievalGui.ink(graphics, font, text("improve"), x + HunterTableMenu.IMPROVE_X, y, MedievalGui.CRIMSON);
     }
 
     @Override
-    protected void containerTick() {
-        super.containerTick();
-        refresh();
+    protected void details(GuiGraphics graphics, int row, ItemStack piece, int x, int y) {
+        var gear = HunterGear.of(piece);
+        int made = gear.improvements().size();
+        MedievalGui.ink(graphics, font, Component.literal("+" + made), x + TEXT_X, y + 4, made > 0 ? MedievalGui.INK : MedievalGui.INK_SOFT);
+        if (!Mix.in(gear.essences()).isEmpty()) MedievalGui.ink(graphics, font, Component.literal("✦"), x + TEXT_X + 22, y + 4, MIX);
+    }
+
+    /** With the weapon on the table or, without one, that in the hand. */
+    private Hunter.Loadout loadout() {
+        var weapon = menu.piece(HunterTableMenu.WEAPON);
+        return Hunter.loadout(minecraft.player, weapon.isEmpty() ? minecraft.player.getMainHandItem() : weapon);
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
-        int x = leftPos, y = topPos;
-        MedievalGui.window(graphics, font, title, x, y, imageWidth, imageHeight);
-        var state = Hunter.state(minecraft.player);
-        var loadout = Hunter.loadout(minecraft.player, minecraft.player.getMainHandItem());
-        MedievalGui.ink(graphics, font, Component.translatable("hunter.medievalrpg.level", state.level(), Hunter.title(state.level())), x + 14, y + 18, MedievalGui.CRIMSON);
-        var points = Component.translatable(KEY + "points", loadout.used(), state.points());
-        MedievalGui.ink(graphics, font, points, x + imageWidth - 14 - font.width(points), y + 18, MedievalGui.INK_SOFT);
-        MedievalGui.rule(graphics, x + 14, y + 29, imageWidth - 28);
-        for (var slot : menu.slots) graphics.blitSprite(MedievalGui.SLOT, x + slot.x - 1, y + slot.y - 1, 18, 18);
-
-        var gear = HunterGear.of(menu.gear());
-        if (menu.gear().getItem() instanceof HunterGear) {
-            MedievalGui.ink(graphics, font, Component.translatable(KEY + "improved", gear.improvements().size(), state.improvements()), x + RIGHT, y + 33);
-            int icon = x + imageWidth - 14 - gear.improvements().size() * 13;
-            for (var prey : gear.improvements()) {
-                small(graphics, new ItemStack(HunterItems.material(prey)), icon, y + 31);
-                icon += 13;
-            }
-            for (int i = 0; i < Math.max(state.slots(), gear.essences().size()); i++) {
-                int row = y + ROWS + i * ROW;
-                if (i < gear.essences().size()) {
-                    graphics.renderItem(new ItemStack(HunterItems.essence(gear.essences().get(i))), x + RIGHT, row);
-                    graphics.drawString(font, font.plainSubstrByWidth(gear.essences().get(i).title().getString(), 88), x + RIGHT + 20, row + 4, MedievalGui.INK, false);
-                } else {
-                    graphics.renderOutline(x + RIGHT, row, 16, 16, MedievalGui.INK_SOFT);
-                    MedievalGui.ink(graphics, font, Component.translatable(KEY + "free"), x + RIGHT + 20, row + 4, MedievalGui.INK_SOFT);
-                }
-            }
-            var mixes = Mix.in(gear.essences());
-            if (!mixes.isEmpty()) {
-                var names = Component.literal("✦ ");
-                int listed = 0;
-                for (var mix : mixes) names.append(listed++ == 0 ? "" : ", ").append(mix.title());
-                String line = names.getString();
-                int width = imageWidth - 30;
-                graphics.drawString(font, font.width(line) > width ? font.plainSubstrByWidth(line, width - 8) + "…" : line, x + 15, y + MIXES, 0xFF7A3FA0, false);
-            }
-        }
-        var plan = menu.plan();
-        int line = y + 107;
-        for (var part : font.split(plan.text(), imageWidth - 30)) {
-            if (line > y + 135) break;
-            graphics.drawString(font, part, x + 15, line, plan.possible() ? MedievalGui.INK : MedievalGui.INK_SOFT, false);
-            line += 10;
-        }
-    }
-
-    private static void small(GuiGraphics graphics, ItemStack stack, int x, int y) {
-        var pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x, y, 0);
-        pose.scale(0.75F, 0.75F, 1);
-        graphics.renderItem(stack, 0, 0);
-        pose.popPose();
+    protected int used() {
+        return loadout().used();
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {}
+    protected int limit() {
+        return Hunter.state(minecraft.player).points();
+    }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partial) {
-        super.render(graphics, mouseX, mouseY, partial);
-        renderTooltip(graphics, mouseX, mouseY);
-        if (!(menu.gear().getItem() instanceof HunterGear item)) return;
-        var essences = HunterGear.of(menu.gear()).essences();
-        var mixes = Mix.in(essences);
-        if (!mixes.isEmpty() && mouseY >= topPos + MIXES && mouseY < topPos + MIXES + 10 && mouseX >= leftPos + 14 && mouseX < leftPos + imageWidth - 14) {
-            var lines = new ArrayList<Component>();
-            for (var mix : mixes) {
-                lines.add(mix.title().withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
-                lines.add(mix.effect(item.weapon()).withStyle(net.minecraft.ChatFormatting.GRAY));
-            }
-            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+    protected List<Component> meaning() {
+        var lines = new ArrayList<Component>();
+        int level = Hunter.state(minecraft.player).level(), asleep = loadout().asleep();
+        lines.add(Component.translatable("hunter.medievalrpg.level", level, Hunter.title(level)).withStyle(ChatFormatting.GOLD));
+        lines.add(text("used", used(), limit()));
+        if (asleep > 0) lines.add(text("asleep", asleep).withStyle(ChatFormatting.RED));
+        return lines;
+    }
+
+    @Override
+    protected void renderSlot(GuiGraphics graphics, Slot slot) {
+        super.renderSlot(graphics, slot);
+        if (slot instanceof HunterTableMenu.Grafted grafted && grafted.locked() > 0) graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, LOCKED);
+    }
+
+    @Override
+    protected List<Component> about(Slot slot, ItemStack carried) {
+        if (!carried.isEmpty()) {
+            var plan = menu.plan(slot, carried);
+            return List.of(plan.text().copy().withStyle(plan.possible() ? ChatFormatting.GREEN : ChatFormatting.RED));
         }
-        for (int i = 0; i < essences.size(); i++) {
-            int row = topPos + ROWS + i * ROW;
-            if (mouseY < row || mouseY >= row + 16) continue;
-            Prey prey = essences.get(i);
-            if (extract.get(i).isHovered()) {
-                graphics.renderTooltip(font, Component.translatable(KEY + "extract.cost", HunterTableMenu.EXTRACTION,
-                        HunterItems.material(prey).getDescription()), mouseX, mouseY);
-            } else if (mouseX >= leftPos + RIGHT && mouseX < leftPos + imageWidth - 64) {
-                graphics.renderComponentTooltip(font, List.of(prey.title(), prey.effect(item.weapon()).withStyle(net.minecraft.ChatFormatting.GRAY)), mouseX, mouseY);
+        var lines = new ArrayList<Component>();
+        var gear = HunterGear.of(menu.piece(((BenchMenu.Work) slot).row()));
+        boolean weapon = ((BenchMenu.Work) slot).row() == HunterTableMenu.WEAPON;
+        if (slot instanceof HunterTableMenu.Grafted grafted) {
+            var essence = grafted.essence();
+            if (essence == null) {
+                lines.add(text("essence_slot").withStyle(ChatFormatting.GOLD));
+                lines.add((grafted.locked() > 0 ? text("locked", grafted.locked()) : text("essence_slot.what")).withStyle(ChatFormatting.GRAY));
+                return lines;
             }
+            lines.add(essence.title().copy().withStyle(style -> style.withColor(essence.color())));
+            lines.add(essence.effect(weapon).copy().withStyle(ChatFormatting.GRAY));
+            for (var mix : Mix.in(gear.essences())) {
+                if (!mix.has(essence)) continue;
+                lines.add(Component.literal("✦ ").append(mix.title()).withStyle(ChatFormatting.LIGHT_PURPLE));
+                lines.add(mix.effect(weapon).copy().withStyle(ChatFormatting.GRAY));
+            }
+            lines.add(text("extract", HunterTableMenu.EXTRACTION, HunterItems.material(essence).getDescription())
+                    .withStyle(menu.canExtract(essence) ? ChatFormatting.GREEN : ChatFormatting.RED));
+            return lines;
         }
+        int made = gear.improvements().size(), most = Hunter.state(minecraft.player).improvements();
+        lines.add(text("improve_slot", made, most).withStyle(ChatFormatting.GOLD));
+        lines.add((made < most ? text("improve_slot.what", HunterTableMenu.price(made)) : text("improve_slot.most")).withStyle(ChatFormatting.GRAY));
+        for (var prey : gear.improvements()) lines.add(Component.literal("· ").append(prey.title()).withStyle(ChatFormatting.DARK_GRAY));
+        return lines;
     }
 }
