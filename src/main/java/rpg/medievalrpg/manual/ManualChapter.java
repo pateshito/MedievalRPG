@@ -19,7 +19,7 @@ public enum ManualChapter {
     STEPS(p()),
     /** Only for gnomes. */
     ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p("key.medievalrpg.robot_view"),
-            p("key.medievalrpg.gadget_storage"), p()),
+            p("key.medievalrpg.gadget_storage"), p("key.medievalrpg.progression"), p()),
     /** Only for humans. */
     HUNTER(p(), p(), p(), p(), p(), p("key.use"), p()),
     /** Only for dwarves. */

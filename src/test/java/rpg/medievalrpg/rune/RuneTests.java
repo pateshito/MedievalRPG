@@ -86,6 +86,13 @@ public final class RuneTests {
         return before - target.getHealth();
     }
 
+    /** What a blow takes when it is not a critical one, which come by chance. */
+    private static float plainHit(ServerPlayer player, LivingEntity target) {
+        float least = Float.MAX_VALUE;
+        for (int i = 0; i < 12; i++) least = Math.min(least, hit(player, target));
+        return least;
+    }
+
     private static void put(RuneForgeMenu menu, ServerPlayer player, int slot, ItemStack stack) {
         menu.setCarried(stack);
         menu.clicked(slot, 0, ClickType.PICKUP, player);
@@ -164,9 +171,9 @@ public final class RuneTests {
         var target = monster(helper, 5, 5);
         human.getInventory().selected = 0;
         human.getInventory().setItem(0, new ItemStack(Items.STICK));
-        float plain = hit(human, target);
+        float plain = plainHit(human, target);
         human.getInventory().setItem(0, runed(new ItemStack(Items.IRON_SWORD), Rune.FURY, Rune.FROST, Rune.EMBER));
-        float fury = hit(human, target);
+        float fury = plainHit(human, target);
         check(Math.abs(fury / plain - 1 - RunePowers.FURY) < 0.01, "fury turned " + plain + " into " + fury);
         check(target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && target.isOnFire(), "frost or ember did nothing");
         human.getInventory().setItem(0, runed(new ItemStack(Items.IRON_SWORD), Rune.THIRST));

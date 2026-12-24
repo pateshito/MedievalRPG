@@ -11,6 +11,7 @@ import rpg.medievalrpg.npc.NpcGuilds;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.player.training.TrainingService;
+import rpg.medievalrpg.robot.Specialty;
 import rpg.medievalrpg.rune.RuneSmith;
 
 import java.util.List;
@@ -62,6 +63,7 @@ public final class Milestones {
         var unlocked = SkillService.state(player).unlocked();
         if (!unlocked.isEmpty()) grant(player, "first_skill");
         if (SkillService.ultimate(player).isPresent()) grant(player, "ultimate_skill");
+        if (Specialty.of(player).isPresent()) grant(player, "engineer_specialty");
         if (Hunter.is(player) && Hunter.state(player).level() >= HUNTER_LEVEL) grant(player, "hunter_level_3");
         if (RuneSmith.is(player)) {
             var forge = RuneSmith.state(player);

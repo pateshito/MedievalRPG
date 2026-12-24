@@ -69,9 +69,14 @@ public final class Jetpack {
         PacketDistributor.sendToPlayer(player, now);
     }
 
+    /** That of an experienced inventor heats up a quarter more slowly. */
+    private static boolean cool(ServerPlayer player) {
+        return rpg.medievalrpg.robot.Specialty.INVENTION.rank(player) >= 3;
+    }
+
     private static void fly(ServerPlayer player, State state) {
         state.burning--;
-        state.heat = Math.min(MAX_HEAT, state.heat + HEATS);
+        state.heat = Math.min(MAX_HEAT, state.heat + (cool(player) && player.tickCount % 2 == 0 ? HEATS - 1 : HEATS));
         // A fall is only forgotten once it has been stopped.
         if (player.getKnownMovement().y > -0.4) player.resetFallDistance();
         ((FlyingTicksAccess) player.connection).medievalrpg$setAboveGroundTicks(0);

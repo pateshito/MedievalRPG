@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:gnome_robot",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:gear"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.engineer_specialty.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.engineer_specialty.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

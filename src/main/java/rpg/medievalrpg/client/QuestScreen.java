@@ -228,7 +228,7 @@ final class QuestScreen extends MedievalScreen {
         int y = rowY(row);
         MedievalGui.stripe(graphics, x, y, innerWidth(), ROW - 2, row);
         MedievalGui.itemFrame(graphics, x + 3, y + 5);
-        graphics.renderItem(SkillClient.icon(skill), x + 4, y + 6);
+        SkillIcons.draw(graphics, skill, x + 4, y + 6);
         int textX = x + 26;
         int textWidth = innerWidth() - 26 - BUTTON - 10;
         var status = status(skill);

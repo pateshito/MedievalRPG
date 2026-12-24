@@ -13,6 +13,8 @@ import rpg.medievalrpg.networking.SkillPackets;
 import rpg.medievalrpg.player.skill.ClassQuests;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillState;
+import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.robot.Specialty;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +27,7 @@ import java.util.List;
  */
 final class SkillsPage {
     private static final String KEY = "progression.medievalrpg.skills.";
+    private static final String ENGINEER = "medievalrpg:engineer";
     private static final int CELL = 20;
     private static final int PITCH = 23;
     private static final int COLUMNS = 5;
@@ -147,8 +150,19 @@ final class SkillsPage {
 
     // ---- widgets and input
 
+    /** Engineers have a specialty to choose, in the place of the second hint. */
+    private static boolean engineer() {
+        return snapshot() != null && ENGINEER.equals(snapshot().archetype());
+    }
+
     void init() {
         shown = snapshot();
+        if (engineer()) {
+            int x = keyX(SkillState.ULTIMATE) + PITCH + 1;
+            var mine = Minecraft.getInstance().player.getData(ModAttachments.SPECIALTY);
+            screen.add(MedievalButton.create(mine.<Component>map(Specialty::title).orElse(Component.translatable("specialty.medievalrpg.title")),
+                    button -> Minecraft.getInstance().setScreen(new SpecialtyScreen(screen)), x, keysY() + 11, x() + width() - x, 13));
+        }
         var skill = selectedSkill();
         if (skill != null && !skill.active() && learned(skill)) {
             boolean on = !snapshot().disabled().contains(skill.id());
@@ -264,20 +278,20 @@ final class SkillsPage {
             int ux = keyX(SkillState.ULTIMATE);
             SkillClient.drawSlot(graphics, snapshot, SkillState.ULTIMATE, ux, ky);
             if (!learned(ultimate)) {
-                graphics.renderItem(SkillClient.icon(ultimate), ux + 2, ky + 2);
+                SkillIcons.draw(graphics, ultimate, ux + 2, ky + 2);
                 locked(graphics, ux, ky);
             }
             outline(graphics, ux - 1, ky - 1, CELL + 2, current == ultimate ? MedievalGui.GOLD : MedievalGui.CRIMSON);
         }
         int hintX = keyX(SkillState.ULTIMATE) + PITCH + 1;
         MedievalGui.hint(graphics, font, Component.translatable(KEY + "drag_hint"), hintX, ky + 2, x() + width() - hintX);
-        MedievalGui.hint(graphics, font, Component.translatable(KEY + "clear_hint"), hintX, ky + 13, x() + width() - hintX);
+        if (!engineer()) MedievalGui.hint(graphics, font, Component.translatable(KEY + "clear_hint"), hintX, ky + 13, x() + width() - hintX);
 
         if (dragging && pressed != null) {
             SkillCatalog.get().skill(pressed).ifPresent(skill -> {
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 300);
-                graphics.renderItem(SkillClient.icon(skill), mouseX - 8, mouseY - 8);
+                SkillIcons.draw(graphics, skill, mouseX - 8, mouseY - 8);
                 graphics.pose().popPose();
             });
         } else {
@@ -304,7 +318,7 @@ final class SkillsPage {
                 continue;
             }
             var skill = list.get(i);
-            graphics.renderItem(SkillClient.icon(skill), cx + 2, cy + 2);
+            SkillIcons.draw(graphics, skill, cx + 2, cy + 2);
             boolean learned = learned(skill);
             boolean off = learned && !skill.active() && snapshot().disabled().contains(skill.id());
             if (!learned) locked(graphics, cx, cy);
@@ -350,7 +364,7 @@ final class SkillsPage {
         var player = Minecraft.getInstance().player;
         var snapshot = snapshot();
         MedievalGui.itemFrame(graphics, px + 4, py + 4);
-        graphics.renderItem(SkillClient.icon(skill), px + 5, py + 5);
+        SkillIcons.draw(graphics, skill, px + 5, py + 5);
         graphics.drawString(font, font.plainSubstrByWidth(Component.translatable(skill.translationKey()).getString(), pw - 30),
                 px + 26, py + 5, MedievalGui.INK, false);
         var status = status(skill, snapshot);

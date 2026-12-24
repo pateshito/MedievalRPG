@@ -325,6 +325,14 @@ Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
 Paquete `rune`. Las runas grabadas son el componente `medievalrpg:runes` (una lista de `Rune`) y sus efectos están en `RunePowers`; no miran la raza de quien lleva la pieza. `RuneSmith` tiene lo que solo hacen los enanos (encontrar piedras, aprender) y el grabado de los herreros, que es el servicio `engrave` de la tienda `dwarf_smithy`. El nivel de forja es el adjunto `forge` (`ForgeState`). La mesa usa `BenchMenu`, como las otras razas. El temple no cambia la durabilidad máxima, que se conservaría al mejorar la pieza a netherita: quita parte del desgaste en `ItemStackWearMixin`. Iconos y recetas: `tools/rune_art.py`; mesa y ventana: `tools/bench_art.py`.
 
+## Especialidades del ingeniero
+
+`robot/Specialty` reúne las cuatro, sus números y la elección (adjunto `specialty`; los tres rangos salen del nivel general, sin guardarse). El robot copia especialidad y rango de su dueño una vez por segundo y los guarda, para que no cambie de vida máxima con el dueño desconectado. `SteamRobot.cost`, `interval` y `craftedFor` aplican lo que cambia en los brazos; los inventos, en `Gnomes.craft`, `RivetTurret` y `Jetpack`. La pintura es una capa sobre cualquier chasis, que dibuja `tools/robot_art.py`.
+
+## Iconos de habilidades y armas de los jefes
+
+`SkillIcons` dibuja `textures/gui/skill/<clase>/<habilidad>.png` y, si falta, el objeto de `skills.json`. Los hace `tools/skill_icons.py` con los dibujos de `skill_pictures.py`. `BossWeaponLooks` envuelve el modelo ya cocinado de cada objeto base y solo cambia el de las pilas que reconoce `BossWeapon.of`, sin pisar los modelos de Minecraft. El atuendo del rey está en `king/RegaliaItems` y lo dibuja `tools/royal_art.py`.
+
 ## Objetos inutilizables
 
 `item/Unusable` define el estado: el componente `medievalrpg:unusable` más el daño al máximo. `ItemStackWearMixin` lo pone en `ItemStack.hurtAndBreak`, en lugar de quitar el objeto, y lo borra en `setDamageValue` al reparar. Por eso cubre cualquier mod que gaste sus objetos con `hurtAndBreak`. Solo cuenta la marca, no el daño al máximo: así una batería vacía de otro mod sigue funcionando a su manera.

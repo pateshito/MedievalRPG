@@ -18,6 +18,9 @@ public final class ScrapShot extends ThrowableItemProjectile {
     private static final int LIFE = 80;
     private float damage;
 
+    /** The share of its damage that reaches the enemies around the one it hits. */
+    float splash;
+
     public ScrapShot(EntityType<? extends ScrapShot> type, Level level) {
         super(type, level);
     }
@@ -57,6 +60,10 @@ public final class ScrapShot extends ThrowableItemProjectile {
         if (level() instanceof ServerLevel && hit.getEntity() instanceof LivingEntity target
                 && getOwner() instanceof net.minecraft.server.level.ServerPlayer shooter && RobotArms.mayHurt(shooter, target)) {
             RobotArms.strike(shooter, this, target, damage, 0.6);
+            if (splash <= 0) return;
+            for (var other : level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(Specialty.SPLASH_REACH), near -> near != target && RobotArms.isEnemy(shooter, near))) {
+                RobotArms.strike(shooter, this, other, damage * splash, 0.3);
+            }
         } else if (level() instanceof ServerLevel && hit.getEntity() instanceof LivingEntity target
                 && getOwner() instanceof net.minecraft.world.entity.npc.Villager guard) {
             target.hurt(damageSources().mobProjectile(this, guard), damage);

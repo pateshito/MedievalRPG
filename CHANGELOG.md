@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## Especialidades del ingeniero
+
+- **Los gnomos eligen una especialidad en el nivel 10,** en la pestaña Habilidades: artillero (armas del robot), excavador (herramientas), coracero (aguante) o inventor (torreta, bombas, mochila propulsora…).
+- Cada una da una mejora en los niveles 10, 20 y 30, y tiene una desventaja desde el principio. Cambiar cuesta 8 engranajes.
+- **El robot lleva la pintura de su especialidad,** así que los demás también la ven.
+
+## Iconos y arte propio
+
+- **Las 231 habilidades tienen icono propio:** cuadrado para las activas, redondo para las pasivas y dorado para las definitivas, con el color de su clase.
+- **El rey viste sus propias ropas:** corona, coraza con manto de armiño, grebas y botas. Protegen lo mismo que las de oro de antes.
+- **Las armas de los capitanes y del señor de la guerra tienen su aspecto,** también las que ya estaban en tu mundo.
+- El paquete y el recuerdo de los encargos ya no usan dibujos de Minecraft.
+
 ## Forja de runas de los enanos
 
 - **Los enanos graban runas** en armas, herramientas y armaduras de cualquier clase, en su propia mesa. Hay 12, y lo grabado sirve a quien lo lleve.

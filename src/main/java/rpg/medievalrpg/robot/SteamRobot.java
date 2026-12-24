@@ -111,6 +111,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     /** Ticks without its guard until it is taken away. */
     private static final int ABANDONED = 24_000;
 
+    /** What its engineer specialises in: the ordinal of the {@link Specialty} plus one, or 0. The paint tells everybody. */
+    private static final EntityDataAccessor<Integer> SPECIALTY = SynchedEntityData.defineId(SteamRobot.class, EntityDataSerializers.INT);
+    private static final ResourceLocation SPECIALTY_ID = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "robot_specialty");
+
     /** Passing bonuses from the skills of the engineer. */
     public enum Boost { DAMAGE, SPEED, ARMOR, REPAIR }
 
@@ -148,6 +152,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     private double economy;
     private double fuelBonus;
     private double pressureBonus;
+    /** How many things of its specialty it has. */
+    private int rank;
+    /** The game time from which the plates of a bulwark hold again. */
+    private long holds;
     @Nullable
     private BlockPos safe;
     /** Where the light of the headlamp is now, on the server. */
@@ -235,6 +243,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         builder.define(WORKING, (byte) 0);
         builder.define(GUARDED, false);
         builder.define(EYES, false);
+        builder.define(SPECIALTY, 0);
     }
 
     // ---- what it is made of
@@ -278,6 +287,43 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             if (module(slot) == module) return true;
         }
         return false;
+    }
+
+    @Nullable
+    public Specialty specialty() {
+        int specialty = entityData.get(SPECIALTY);
+        return specialty == 0 ? null : Specialty.values()[specialty - 1];
+    }
+
+    /** How many things of {@code specialty} it has; 0 if its engineer has another. */
+    int rank(Specialty specialty) {
+        return specialty() == specialty ? rank : 0;
+    }
+
+    /** What its blows do for what they would do without a specialty. */
+    double craftedFor() {
+        return rank(Specialty.ARTILLERY) >= 1 ? 1 + Specialty.BLOWS : rank(Specialty.EXCAVATION) >= 1 ? 1 - Specialty.WEAK_BLOWS : 1;
+    }
+
+    /** The pressure an arm tool spends each time. */
+    double cost(RobotModule module) {
+        return specialty() == null ? module.cost() : module.cost() * specialty().steam(module, rank);
+    }
+
+    int interval(RobotModule module, int ticks) {
+        return specialty() == null ? ticks : Math.max(1, (int) Math.round(ticks * specialty().pace(module, rank)));
+    }
+
+    /** Takes the specialty of {@code owner}, keeping the share of its health. */
+    private void specialise(ServerPlayer owner) {
+        var mine = Specialty.of(owner).orElse(null);
+        int now = mine == null ? 0 : mine.rank(owner);
+        if (mine == specialty() && now == rank) return;
+        float share = getHealth() / getMaxHealth();
+        entityData.set(SPECIALTY, now == 0 ? 0 : mine.ordinal() + 1);
+        rank = now;
+        refit();
+        if (!wrecked()) setHealth(Math.max(1, share * getMaxHealth()));
     }
 
     public int pressure() {
@@ -333,8 +379,9 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         }
         entityData.set(FITTED, fitted);
         var chassis = chassis();
-        base(Attributes.MAX_HEALTH, chassis.health);
-        base(Attributes.ARMOR, chassis.armor + (has(RobotModule.IRON_PLATING) ? 4 : has(RobotModule.SPIKED_PLATING) ? 2 : 0));
+        base(Attributes.MAX_HEALTH, chassis.health * (rank(Specialty.BULWARK) >= 1 ? Specialty.HULL : rank(Specialty.INVENTION) >= 1 ? Specialty.FRAIL_HULL : 1));
+        modifier(SPECIALTY_ID, rank(Specialty.BULWARK) >= 1 ? -Specialty.SLOW : 0);
+        base(Attributes.ARMOR, chassis.armor + (rank(Specialty.BULWARK) >= 1 ? Specialty.ARMOR : 0) + (has(RobotModule.IRON_PLATING) ? 4 : has(RobotModule.SPIKED_PLATING) ? 2 : 0));
         base(Attributes.MOVEMENT_SPEED, guarded() ? GUARD_SPEED : chassis.speed);
         // Only that of a guard finds its own way, and as far as a villager does.
         base(Attributes.FOLLOW_RANGE, guarded() ? 48 : 16);
@@ -663,7 +710,8 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             return false;
         }
         double dexterity = Medievalrpg.progression().effectivePoints(user, RpgAttribute.DEXTERITY);
-        repair(SCRAP_REPAIR * (1 + Math.max(0, dexterity) * 0.02) * (1 + SkillService.bonus(user, "robot_repair")));
+        repair(SCRAP_REPAIR * (1 + Math.max(0, dexterity) * 0.02) * (1 + SkillService.bonus(user, "robot_repair"))
+                * (rank(Specialty.BULWARK) >= 2 ? 1 + Specialty.SCRAP : 1));
         user.getCooldowns().addCooldown(Robots.WRENCH.get(), 8);
         playSound(SoundEvents.ANVIL_USE, 0.5F, 1.4F + random.nextFloat() * 0.3F);
         if (level() instanceof ServerLevel level) {
@@ -750,7 +798,18 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
     @Override
     public void die(DamageSource source) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) super.die(source);
-        else breakDown();
+        else if (!hold()) breakDown();
+    }
+
+    /** The plates of an experienced bulwark hold the blow that would have broken it, now and then. */
+    private boolean hold() {
+        if (rank(Specialty.BULWARK) < 3 || wrecked() || level().getGameTime() < holds) return false;
+        holds = level().getGameTime() + Specialty.LAST_STAND_REST;
+        setHealth((float) (getMaxHealth() * Specialty.LAST_STAND));
+        playSound(SoundEvents.ANVIL_LAND, 0.9F, 0.7F);
+        if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.2, getZ(), 40, 0.7, 0.7, 0.7, 0.3);
+        tellOwner("specialty.medievalrpg.held");
+        return true;
     }
 
     /** Out of health: the fire goes out, the rider is thrown and what remains waits to be mended. */
@@ -876,7 +935,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         if (burning > 0) {
             // A larger boiler makes more steam out of a larger fire: it is faster, not cheaper.
             double draught = has(RobotModule.LARGE_BOILER) ? 1.25 : 1;
-            economy += BURN * draught * (has(RobotModule.ECONOMIZER) ? 0.75 : 1);
+            economy += BURN * draught * (has(RobotModule.ECONOMIZER) ? 0.75 : 1) * (rank(Specialty.ARTILLERY) >= 1 ? Specialty.HUNGER : 1);
             int burned = (int) economy;
             economy -= burned;
             burning = Math.max(0, burning - burned);
@@ -923,6 +982,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             var owner = owner();
             fuelBonus = owner == null ? 0 : Math.min(0.6, SkillService.bonus(owner, "robot_fuel"));
             pressureBonus = owner == null ? 0 : SkillService.bonus(owner, "robot_pressure");
+            if (owner instanceof ServerPlayer engineer) specialise(engineer);
             measure();
             int left = 0;
             for (int slot = 0; slot < FUEL_SLOTS; slot++) if (isFuel(fuel.getItem(slot))) left += fuel.getItem(slot).getCount();
@@ -1000,7 +1060,7 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
             if (cooldown[side] <= 0) {
                 pressed[side] = 0;
                 var module = module(arm);
-                if (!affords(module == null ? RobotArms.CLAW_COST : module.cost())) {
+                if (!affords(module == null ? RobotArms.CLAW_COST : cost(module))) {
                     rider.displayClientMessage(Component.translatable("robot.medievalrpg.no_pressure"), true);
                     cooldown[side] = 20;
                     continue;
@@ -1131,6 +1191,11 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         if (guarded()) tag.putBoolean("Guarded", true);
         tag.putInt("Parts", entityData.get(PARTS));
         tag.putString("Chassis", chassis().name());
+        if (specialty() != null) {
+            tag.putString("Specialty", specialty().getSerializedName());
+            tag.putInt("Rank", rank);
+            tag.putLong("Holds", holds);
+        }
         tag.putDouble("Pressure", pressure);
         tag.putInt("Burning", burning);
         tag.putInt("BurnTotal", burnTotal);
@@ -1161,6 +1226,11 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         for (var chassis : RobotChassis.values()) {
             if (chassis.name().equals(tag.getString("Chassis"))) entityData.set(CHASSIS, chassis.ordinal());
         }
+        for (var specialty : Specialty.values()) {
+            if (specialty.getSerializedName().equals(tag.getString("Specialty"))) entityData.set(SPECIALTY, specialty.ordinal() + 1);
+        }
+        rank = Math.clamp(tag.getInt("Rank"), 0, Specialty.RANKS);
+        holds = tag.getLong("Holds");
         items(tag.getCompound("Modules"), modules, registryAccess());
         items(tag.getCompound("Fuel"), fuel, registryAccess());
         items(tag.getCompound("Cargo"), cargo, registryAccess());

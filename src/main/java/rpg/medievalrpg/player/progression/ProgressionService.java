@@ -87,6 +87,7 @@ public final class ProgressionService {
             player.displayClientMessage(Component.translatable("progression.medievalrpg.level_up",
                     next.level(), next.earnedPoints() - state.earnedPoints()), false);
             rpg.medievalrpg.player.Milestones.level(player, next.level());
+            rpg.medievalrpg.robot.Specialty.onLevel(player, state.level(), next.level());
         }
         return true;
     }

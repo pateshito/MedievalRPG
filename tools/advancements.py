@@ -108,6 +108,7 @@ TAB = [
     # Only for gnomes.
     ("gnome_robot", "root", f"{MOD}:robot_frame", TASK, GRANTED),
     ("gnome_gadget", "gnome_robot", f"{MOD}:jetpack", TASK, GRANTED),
+    ("engineer_specialty", "gnome_robot", f"{MOD}:gear", GOAL, GRANTED),
     # Only for humans.
     ("hunter_gear", "root", f"{MOD}:hunter_sword", TASK,
      crafted("hunter_sword", "hunter_bow", "hunter_staff", "hunter_helmet", "hunter_chestplate", "hunter_leggings", "hunter_boots")),

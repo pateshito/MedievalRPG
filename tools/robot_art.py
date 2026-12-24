@@ -7,6 +7,7 @@ Every module is a group of bones the game shows when it is fitted. It writes:
   art/blockbench/steam_robot.bbmodel                 Blockbench project (Modded Entity, box UV)
   art/blockbench/previews/steam_robot.png            the four chassis and every module
   textures/entity/robot/<chassis>.png                and glow.png, what shines with the fire lit
+  textures/entity/robot/<specialty>.png              the paint of the specialties of the engineer
   client/model/SteamRobotLayer.java                  the boxes as a Minecraft layer definition
   textures/item/*.png, models/item/*.json            scrap, gear, boiler, frame, wrench and modules
   textures/gui/sprites                               the bar of the pressure and two icons
@@ -305,6 +306,41 @@ def paint_face(part, name, w, h, put, glow, rng, p):
         plate(put, w, h, metals[tone % len(metals)], rng, p)
 
 
+SPECIALTIES = {'artillery': (200, 68, 46), 'excavation': (232, 176, 44), 'bulwark': (76, 120, 184), 'invention': (88, 168, 76)}
+
+
+def coat(model, specialty):
+    """The paint that tells the specialty of its engineer, to put over any chassis: shoulders, hoop, cuffs and feet, chipped as everything else."""
+    color, dark = SPECIALTIES[specialty], (44, 38, 40)
+    img = Image.new('RGBA', (rm.TW, model.th))
+    done = set()
+    for each in model.bones:
+        for box in each.boxes:
+            if (box.u, box.v) in done or box.part not in ('shoulder', 'shoulder_b', 'hoop', 'cuff', 'foot'):
+                continue
+            done.add((box.u, box.v))
+            for name, u, v, w, h in rm.faces_of(box):
+                rng = random.Random(zlib.crc32(('coat %s %s %d %d' % (box.part, name, w, h)).encode()))
+                for x in range(w):
+                    for y in range(h):
+                        side, edge = name not in ('top', 'bottom'), x in (0, w - 1) or y in (0, h - 1)
+                        if name == 'bottom' or box.part == 'foot' and side and y > 0 or box.part in ('hoop', 'cuff') and not side or edge and rng.random() < 0.3 or rng.random() < 0.05:
+                            continue
+                        c = mul(color, rng.uniform(0.92, 1.04) * (1.12 if y == 0 else 0.86 if y == h - 1 else 1))
+                        # Each has a pattern too, for whoever cannot tell the colours apart.
+                        if box.part.startswith('shoulder') and side:
+                            if specialty == 'excavation' and (x + y) % 4 < 2:
+                                c = dark
+                            elif specialty == 'artillery' and x in (2, 3):
+                                c = (236, 226, 204)
+                            elif specialty == 'bulwark' and y in (2, 3):
+                                c = (222, 226, 232)
+                            elif specialty == 'invention' and (x // 2 + y // 2) % 2:
+                                c = mul(color, 0.62)
+                        img.putpixel((u + x, v + y), tuple(min(255, int(i)) for i in c) + (255,))
+    return img
+
+
 def paint(model, chassis):
     img = Image.new('RGBA', (rm.TW, model.th))
     shine = Image.new('RGBA', (rm.TW, model.th))
@@ -580,6 +616,9 @@ def main():
         skins[chassis], shine = paint(model, chassis)
         skins[chassis].save(os.path.join(OUT, chassis + '.png'))
         shine.save(os.path.join(OUT, 'glow.png'))
+    coats = {name: coat(model, name) for name in SPECIALTIES}
+    for name, image in coats.items():
+        image.save(os.path.join(OUT, name + '.png'))
     java(model)
     items(model, skins)
     gauges()
@@ -591,6 +630,8 @@ def main():
              ('steam_cannon', 'steam_jet', 'large_boiler', 'floats', 'repair_arm'), ('iron_fist', 'steam_cannon', 'economizer', 'spring_legs', 'cargo_chest')]
     for yaw in (28, 205):
         rows.append([render(model, skins[c], yaw, model.hidden({('right', p[0]), ('left', p[1]), *p[2:]})) for c, p in zip(CHASSIS, pairs)])
+    for yaw in (28, 205):
+        rows.append([render(model, Image.alpha_composite(skin, image), yaw, model.hidden(bare)) for skin, image in zip(skins.values(), coats.values())])
     rm.sheet(rows).save(os.path.join(rm.ART, 'previews', 'steam_robot.png'))
 
 

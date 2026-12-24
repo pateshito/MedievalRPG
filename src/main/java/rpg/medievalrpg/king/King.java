@@ -143,8 +143,7 @@ public final class King {
         king.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1);
         king.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(1.1);
         king.setHealth(king.getMaxHealth());
-        king.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.GOLDEN_HELMET));
-        king.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.GOLDEN_CHESTPLATE));
+        RegaliaItems.dress(king);
         king.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.NETHERITE_SWORD));
         for (var slot : EquipmentSlot.values()) king.setDropChance(slot, 0);
         king.setCanPickUpLoot(false);
@@ -153,6 +152,8 @@ public final class King {
 
     public void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Villager king) || !is(king)) return;
+        // The kings of older worlds wore gold.
+        RegaliaItems.dress(king);
         var data = KingData.get(level);
         if (data.entity != null && !data.entity.equals(king.getUUID()) && level.getEntity(data.entity) != null) {
             event.setCanceled(true);

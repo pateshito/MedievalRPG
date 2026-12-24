@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -113,10 +111,6 @@ public final class SkillClient {
         return archetype == null ? java.util.Optional.empty() : SkillCatalog.get().ultimate(archetype);
     }
 
-    static ItemStack icon(SkillCatalog.Skill skill) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(skill.icon()));
-    }
-
     /** Fraction of the cooldown still to wait, 0 when ready. */
     static double cooling(SkillPackets.Snapshot snapshot, ResourceLocation skill) {
         var level = Minecraft.getInstance().level;
@@ -133,7 +127,7 @@ public final class SkillClient {
         graphics.blitSprite(MedievalGui.SLOT, x, y, SLOT, SLOT);
         var skill = skillOn(snapshot, index).flatMap(id -> SkillCatalog.get().skill(id)).orElse(null);
         if (skill != null) {
-            graphics.renderItem(icon(skill), x + 2, y + 2);
+            SkillIcons.draw(graphics, skill, x + 2, y + 2);
             double cooling = cooling(snapshot, skill.id());
             if (cooling > 0) {
                 int shade = (int) Math.ceil((SLOT - 2) * cooling);
