@@ -62,6 +62,9 @@ public final class RoyalQuests {
     static void approve(ServerPlayer player) {
         change(player, state(player).withApproval(true));
         rpg.medievalrpg.player.Milestones.grant(player, "kings_duel");
+        rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, RegaliaItems.items());
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable("wardrobe.medievalrpg.royal",
+                net.minecraft.network.chat.Component.keybind("key.medievalrpg.appearance")), false);
     }
 
     static long today(ServerPlayer player) {
@@ -244,6 +247,8 @@ public final class RoyalQuests {
     // ---- client sync
 
     public static void synchronize(ServerPlayer player) {
+        // Whoever won his approval before it had a prize gets it too.
+        if (state(player).approved()) rpg.medievalrpg.player.wardrobe.Wardrobe.award(player, RegaliaItems.items());
         if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, snapshot(player));
     }
 

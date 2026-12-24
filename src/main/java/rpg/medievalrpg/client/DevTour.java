@@ -34,6 +34,8 @@ import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
 import rpg.medievalrpg.player.progression.ProgressionState;
 import rpg.medievalrpg.player.skill.SkillCatalog;
+import rpg.medievalrpg.player.wardrobe.Outfit;
+import rpg.medievalrpg.player.wardrobe.Part;
 import rpg.medievalrpg.player.wardrobe.Wardrobe;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.RobotModule;
@@ -217,7 +219,7 @@ final class DevTour {
             if (stack.isEmpty()) continue;
             var slot = ((ArmorItem) stack.getItem()).getEquipmentSlot();
             player.setItemSlot(slot, stack);
-            wardrobe = wardrobe.unlock(key).choose(slot, key);
+            wardrobe = wardrobe.unlock(key).choose(Part.of(slot), key);
         }
         player.setData(ModAttachments.WARDROBE, wardrobe);
         CharacterPackets.synchronize(player);
@@ -225,6 +227,58 @@ final class DevTour {
 
     private static String[] set(String name) {
         return new String[]{name + "_helmet", name + "_chestplate", name + "_leggings", name + "_boots"};
+    }
+
+    /** Dyes, weapons and outfits: the three pages of the wardrobe and what others see. */
+    private static void wardrobe(Minecraft game) {
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        there(14, player -> {
+            clear(player);
+            become(player, "human", "knight", 30);
+            player.getInventory().clearContent();
+            show(player, set("minecraft:iron"));
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_AXE));
+        });
+        then(6, () -> {
+            for (var part : Part.ARMOUR) rpg.medievalrpg.networking.RaceLooks.dye(part, new Outfit.Dye(0x7A2A24, 0xE0B040));
+        });
+        shot("dyed");
+        there(4, player -> {
+            Wardrobe.award(player, rpg.medievalrpg.king.RegaliaItems.items());
+            player.setData(ModAttachments.WARDROBE, player.getData(ModAttachments.WARDROBE).unlock("boss:worldrender").unlock("minecraft:diamond_axe"));
+        });
+        then(8, () -> rpg.medievalrpg.networking.RaceLooks.choose(Part.AXE, "boss:worldrender"));
+        shot("weapon_look");
+        camera(4, CameraType.FIRST_PERSON, false);
+        shot("weapon_look_hand");
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        then(6, () -> rpg.medievalrpg.networking.RaceLooks.saveOutfit("Hierro rojo"));
+        then(6, () -> {
+            for (var item : rpg.medievalrpg.king.RegaliaItems.items()) rpg.medievalrpg.networking.RaceLooks.choose(Part.of(new ItemStack(item)),
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString());
+            for (var part : Part.ARMOUR) rpg.medievalrpg.networking.RaceLooks.dye(part, Outfit.Dye.NONE);
+        });
+        shot("royal");
+        then(6, () -> rpg.medievalrpg.networking.RaceLooks.saveOutfit("  Rey por un día  "));
+        for (var mode : AppearanceScreen.Mode.values()) {
+            for (var part : new Part[]{Part.CHEST, Part.AXE}) {
+                if (mode == AppearanceScreen.Mode.OUTFITS && part == Part.AXE) continue;
+                then(8, () -> {
+                    AppearanceScreen.select(part, mode);
+                    game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE));
+                });
+                shot("mode_" + mode.name().toLowerCase(java.util.Locale.ROOT) + "_" + part.getSerializedName());
+            }
+        }
+        then(4, () -> rpg.medievalrpg.networking.RaceLooks.wearOutfit(0));
+        then(6, () -> point(game, 760, 250));
+        shot("mode_outfits_over");
+        then(1, () -> log("outfits: {}", game.player.getData(ModAttachments.WARDROBE).saved()));
+        then(4, () -> {
+            point(game, 1, 1);
+            AppearanceScreen.select(Part.HEAD, AppearanceScreen.Mode.LOOKS);
+            game.setScreen(null);
+        });
     }
 
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
@@ -297,7 +351,7 @@ final class DevTour {
         }
         then(8, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE)));
         then(8, () -> press(game, "class_clothes"));
-        then(1, () -> log("class clothes: {}", rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(rpg.medievalrpg.networking.RaceLooks.PlayerLook::armor)));
+        then(1, () -> log("class clothes: {}", rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(rpg.medievalrpg.networking.RaceLooks.PlayerLook::outfit)));
         shot("press_class_clothes");
         there(8, player -> show(player, set("minecraft:iron")));
         then(2, () -> game.setScreen(null));
@@ -365,6 +419,7 @@ final class DevTour {
             dressed(game);
         }
         if (all || only.contains("looks")) looks(game);
+        if (all || only.contains("wardrobe")) wardrobe(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

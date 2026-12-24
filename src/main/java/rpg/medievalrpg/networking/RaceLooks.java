@@ -12,10 +12,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.character.CharacterAppearance;
+import rpg.medievalrpg.player.wardrobe.Outfit;
+import rpg.medievalrpg.player.wardrobe.Part;
 import rpg.medievalrpg.player.wardrobe.Wardrobe;
 import rpg.medievalrpg.registry.ModAttachments;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,10 +29,10 @@ public final class RaceLooks {
     /**
      * What a client knows of a player: the race, the class (for the clothes), the look chosen at creation, the
      * armour slots it hides (a bit per {@link EquipmentSlot#getIndex()}), how it wants to be drawn ({@link #OWN_SKIN},
-     * {@link #GAME_MOTION}) and the armour looks it chose, in the order of {@link Wardrobe#SLOTS}.
+     * {@link #GAME_MOTION}) and the looks and dyes it chose.
      */
     public record PlayerLook(ResourceLocation race, ResourceLocation archetype, CharacterAppearance appearance, int hiddenArmor, int style,
-                             List<String> armor) {
+                             Outfit outfit) {
         public static final int OWN_SKIN = 1, GAME_MOTION = 2;
 
         /** Drawn by the game, with the skin of its account and the armour it wears. */
@@ -46,8 +47,8 @@ public final class RaceLooks {
 
         /** The armour look shown on {@code slot}, or an empty text for the clothes of the class. */
         public String armor(EquipmentSlot slot) {
-            int place = Wardrobe.SLOTS.indexOf(slot);
-            return place < 0 || place >= armor.size() || hides(slot) ? "" : armor.get(place);
+            var part = Part.of(slot);
+            return part == null || hides(slot) ? "" : outfit.look(part);
         }
 
         public boolean hides(EquipmentSlot slot) {
@@ -70,7 +71,7 @@ public final class RaceLooks {
             }
             if (packet.race().isPresent()) {
                 CLIENT.put(packet.entity(), new PlayerLook(packet.race().get(), packet.archetype().orElse(null),
-                        packet.appearance(), packet.hiddenArmor(), packet.style(), packet.armor()));
+                        packet.appearance(), packet.hiddenArmor(), packet.style(), packet.outfit()));
             } else {
                 CLIENT.remove(packet.entity());
             }
@@ -86,8 +87,20 @@ public final class RaceLooks {
             if (context.player() instanceof ServerPlayer player) drawAs(player, packet.style());
         });
         registrar.playToServer(ChooseLook.TYPE, ChooseLook.CODEC, (packet, context) -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
-            for (var slot : Wardrobe.SLOTS) if (slot.getIndex() == packet.slot()) Wardrobe.choose(player, slot, packet.key());
+            if (context.player() instanceof ServerPlayer player) Wardrobe.change(player, wardrobe -> wardrobe.choose(packet.part(), packet.key()));
+        });
+        registrar.playToServer(DyeLook.TYPE, DyeLook.CODEC, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer player) Wardrobe.change(player, wardrobe -> wardrobe.wear(wardrobe.worn()
+                    .with(packet.part(), new Outfit.Dye(packet.plates(), packet.trims()))));
+        });
+        registrar.playToServer(OutfitAction.TYPE, OutfitAction.CODEC, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer player) Wardrobe.change(player, wardrobe -> switch (packet.action()) {
+                case OutfitAction.SAVE -> wardrobe.save(packet.name());
+                case OutfitAction.WEAR -> wardrobe.wearSaved(packet.index());
+                case OutfitAction.FORGET -> wardrobe.forget(packet.index());
+                case OutfitAction.CLASS_CLOTHES -> wardrobe.wear(Outfit.CLASS_CLOTHES);
+                default -> wardrobe;
+            });
         });
     }
 
@@ -104,9 +117,30 @@ public final class RaceLooks {
         PacketDistributor.sendToServer(new DrawAs((ownSkin ? PlayerLook.OWN_SKIN : 0) | (gameMotion ? PlayerLook.GAME_MOTION : 0)));
     }
 
-    /** On the client: asks to show an armour look, or the clothes of the class if {@code key} is empty. */
-    public static void choose(EquipmentSlot slot, String key) {
-        PacketDistributor.sendToServer(new ChooseLook(slot.getIndex(), key));
+    /** On the client: asks to show a look, or the clothes of the class if {@code key} is empty. */
+    public static void choose(Part part, String key) {
+        PacketDistributor.sendToServer(new ChooseLook(part, key));
+    }
+
+    public static void dye(Part part, Outfit.Dye dye) {
+        PacketDistributor.sendToServer(new DyeLook(part, dye.plates(), dye.trims()));
+    }
+
+    /** On the client: keeps what is worn as an outfit of that name. */
+    public static void saveOutfit(String name) {
+        PacketDistributor.sendToServer(new OutfitAction(OutfitAction.SAVE, 0, name));
+    }
+
+    public static void wearOutfit(int index) {
+        PacketDistributor.sendToServer(new OutfitAction(OutfitAction.WEAR, index, ""));
+    }
+
+    public static void forgetOutfit(int index) {
+        PacketDistributor.sendToServer(new OutfitAction(OutfitAction.FORGET, index, ""));
+    }
+
+    public static void wearClassClothes() {
+        PacketDistributor.sendToServer(new OutfitAction(OutfitAction.CLASS_CLOTHES, 0, ""));
     }
 
     /** On the client: whether the local player hides the armour of {@code slot}. */
@@ -134,7 +168,7 @@ public final class RaceLooks {
         return new Look(player.getId(), character.map(identity -> identity.race()), character.map(identity -> identity.archetype()),
                 character.map(identity -> identity.appearance()).orElse(CharacterAppearance.DEFAULT),
                 player.getData(ModAttachments.HIDDEN_ARMOR), player.getData(ModAttachments.DRAWN_AS),
-                Wardrobe.SLOTS.stream().map(player.getData(ModAttachments.WARDROBE)::shown).toList());
+                player.getData(ModAttachments.WARDROBE).worn());
     }
 
     /** Sends the player's race to the player and everyone tracking them. */
@@ -149,12 +183,11 @@ public final class RaceLooks {
     }
 
     record Look(int entity, Optional<ResourceLocation> race, Optional<ResourceLocation> archetype, CharacterAppearance appearance,
-                int hiddenArmor, int style, List<String> armor) implements CustomPacketPayload {
+                int hiddenArmor, int style, Outfit outfit) implements CustomPacketPayload {
         private static final StreamCodec<ByteBuf, ResourceLocation> ID = ByteBufCodecs.stringUtf8(96)
                 .map(ResourceLocation::parse, ResourceLocation::toString);
         static final Type<Look> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "race_look"));
         private static final StreamCodec<ByteBuf, Optional<ResourceLocation>> MAYBE = ByteBufCodecs.optional(ID);
-        private static final StreamCodec<ByteBuf, List<String>> KEYS = ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(4));
         static final StreamCodec<ByteBuf, Look> CODEC = StreamCodec.of((buffer, look) -> {
             ByteBufCodecs.VAR_INT.encode(buffer, look.entity);
             MAYBE.encode(buffer, look.race);
@@ -162,10 +195,10 @@ public final class RaceLooks {
             CharacterAppearance.STREAM_CODEC.encode(buffer, look.appearance);
             ByteBufCodecs.VAR_INT.encode(buffer, look.hiddenArmor);
             ByteBufCodecs.VAR_INT.encode(buffer, look.style);
-            KEYS.encode(buffer, look.armor);
+            Outfit.STREAM_CODEC.encode(buffer, look.outfit);
         }, buffer -> new Look(ByteBufCodecs.VAR_INT.decode(buffer), MAYBE.decode(buffer), MAYBE.decode(buffer),
                 CharacterAppearance.STREAM_CODEC.decode(buffer), ByteBufCodecs.VAR_INT.decode(buffer), ByteBufCodecs.VAR_INT.decode(buffer),
-                KEYS.decode(buffer)));
+                Outfit.STREAM_CODEC.decode(buffer)));
 
         @Override
         public Type<Look> type() {
@@ -184,14 +217,39 @@ public final class RaceLooks {
         }
     }
 
-    /** From a client: the look for a slot (its {@link EquipmentSlot#getIndex()}), empty for the clothes of the class. */
-    record ChooseLook(int slot, String key) implements CustomPacketPayload {
+    /** From a client: the look for a part, empty for the clothes of the class. */
+    record ChooseLook(Part part, String key) implements CustomPacketPayload {
         static final Type<ChooseLook> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "choose_look"));
-        static final StreamCodec<ByteBuf, ChooseLook> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, ChooseLook::slot,
+        static final StreamCodec<ByteBuf, ChooseLook> CODEC = StreamCodec.composite(Part.STREAM_CODEC, ChooseLook::part,
                 ByteBufCodecs.stringUtf8(256), ChooseLook::key, ChooseLook::new);
 
         @Override
         public Type<ChooseLook> type() {
+            return TYPE;
+        }
+    }
+
+    /** From a client: the dyes of the armour on a part. */
+    record DyeLook(Part part, int plates, int trims) implements CustomPacketPayload {
+        static final Type<DyeLook> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dye_look"));
+        static final StreamCodec<ByteBuf, DyeLook> CODEC = StreamCodec.composite(Part.STREAM_CODEC, DyeLook::part,
+                ByteBufCodecs.INT, DyeLook::plates, ByteBufCodecs.INT, DyeLook::trims, DyeLook::new);
+
+        @Override
+        public Type<DyeLook> type() {
+            return TYPE;
+        }
+    }
+
+    /** From a client: what to do with an outfit. */
+    record OutfitAction(int action, int index, String name) implements CustomPacketPayload {
+        static final int SAVE = 0, WEAR = 1, FORGET = 2, CLASS_CLOTHES = 3;
+        static final Type<OutfitAction> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "outfit_action"));
+        static final StreamCodec<ByteBuf, OutfitAction> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, OutfitAction::action,
+                ByteBufCodecs.VAR_INT, OutfitAction::index, ByteBufCodecs.stringUtf8(64), OutfitAction::name, OutfitAction::new);
+
+        @Override
+        public Type<OutfitAction> type() {
             return TYPE;
         }
     }

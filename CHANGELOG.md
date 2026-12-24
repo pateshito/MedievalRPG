@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## Armario: conjuntos, tintes y armas
+
+- **Conjuntos guardados:** hasta seis, con nombre, tintes y armas. Un clic y te lo pones entero.
+- **Tintes:** cada pieza se tiñe por separado, las placas y los adornos, con 16 colores a mano o el que quieras.
+- **Aspecto de las armas:** cada espada, hacha o maza que empuñas una vez se puede lucir en lugar de otra de su misma clase. También vale con tu skin.
+- **La corona y el manto del rey** se desbloquean al ganar su duelo.
+
 ## Apariencia y armario
 
 - **Menú nuevo de apariencia,** con la tecla K o la percha del inventario. Cada uno decide cómo se ve su propio personaje, y los demás lo ven así.

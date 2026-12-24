@@ -74,11 +74,17 @@ public enum BossWeapon {
         return lootTable;
     }
 
-    public ItemStack stack(HolderLookup.Provider registries) {
+    /** Only what it looks like and its name. */
+    public ItemStack bare() {
         var stack = new ItemStack(base);
+        stack.set(DataComponents.ITEM_NAME, Component.translatable(key).withStyle(colour));
+        return stack;
+    }
+
+    public ItemStack stack(HolderLookup.Provider registries) {
+        var stack = bare();
         var known = registries.lookupOrThrow(Registries.ENCHANTMENT);
         enchantments.forEach((enchantment, level) -> stack.enchant(known.getOrThrow(enchantment), level));
-        stack.set(DataComponents.ITEM_NAME, Component.translatable(key).withStyle(colour));
         stack.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable(key + ".lore").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC))));
         stack.set(DataComponents.RARITY, Rarity.EPIC);
         return stack;

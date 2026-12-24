@@ -676,7 +676,7 @@ No probado: nada de esto se ha visto en el cliente (ventanas, pintura del robot,
 
 ## Apariencia y armario
 
-`./gradlew build runGameTestServer` termina con las 209 pruebas correctas. `WardrobeTests` comprueba que ponerse una armadura desbloquea su aspecto y no cambia la ropa, que solo se pueden elegir los desbloqueados de esa parte del cuerpo, que todo sobrevive a la muerte y al guardado y que cada clase y cada armadura tienen diseño. `ArmorLookChecks` dibuja cada diseño en cada raza y sexo y comprueba que no se sale del cuerpo ni del suelo.
+`./gradlew build runGameTestServer` termina con las 211 pruebas correctas. `WardrobeTests` comprueba que ponerse una armadura desbloquea su aspecto y no cambia la ropa, que solo se pueden elegir los desbloqueados de esa parte del cuerpo, que todo sobrevive a la muerte y al guardado y que cada clase y cada armadura tienen diseño. `ArmorLookChecks` dibuja cada diseño en cada raza y sexo y comprueba que no se sale del cuerpo ni del suelo.
 
 `MEDIEVALRPG_DEVTOUR=looks` se vio entero en el cliente: las once clases de hierro por delante y por detrás, siete armaduras en tres clases, doce combinaciones de raza y clase, los botones del menú y el jugador andando con el modelo del mod, con las animaciones de Minecraft y con su skin.
 
