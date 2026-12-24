@@ -567,7 +567,8 @@ public final class FoundationChecks {
             var status = new CharacterPackets.Status(false, java.util.Optional.of(looked));
             CharacterPackets.Status.CODEC.encode(buffer, status);
             require(status.equals(CharacterPackets.Status.CODEC.decode(buffer)), "Character status failed round trip");
-            var view = new RaceLooks.Look(15, java.util.Optional.of(dwarf), java.util.Optional.of(mage), appearance, 3);
+            var view = new RaceLooks.Look(15, java.util.Optional.of(dwarf), java.util.Optional.of(mage), appearance, 3, 2,
+                    java.util.List.of("minecraft:iron_helmet", "", "medievalrpg:hunter_leggings#zombie", ""));
             RaceLooks.Look.CODEC.encode(buffer, view);
             require(view.equals(RaceLooks.Look.CODEC.decode(buffer)), "Other players lost the character's proportions");
             require(!buffer.isReadable(), "Unexpected bytes after character packets");

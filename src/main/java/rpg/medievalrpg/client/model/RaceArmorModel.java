@@ -78,7 +78,7 @@ public final class RaceArmorModel<T extends LivingEntity> extends HumanoidModel<
     }
 
     /** The height at which the tips of the feet of a race start and how far forward they reach, over all its clothes. */
-    private static java.util.Optional<float[]> toe(ModelPart knee, float length, float depth) {
+    static java.util.Optional<float[]> toe(ModelPart knee, float length, float depth) {
         float[] found = {length, -depth / 2 - .5F};
         boolean[] any = {false};
         knee.visit(new com.mojang.blaze3d.vertex.PoseStack(), (pose, path, index, cube) -> {

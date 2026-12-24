@@ -35,6 +35,17 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Integer>> HIDDEN_ARMOR = TYPES.register("hidden_armor",
             () -> AttachmentType.builder(() -> 0).serialize(com.mojang.serialization.Codec.INT).copyOnDeath().build());
 
+    /** How the player wants to be drawn: the bits of {@link rpg.medievalrpg.networking.RaceLooks.PlayerLook#style}. */
+    public static final Supplier<AttachmentType<Integer>> DRAWN_AS = TYPES.register("drawn_as",
+            () -> AttachmentType.builder(() -> 0).serialize(Codec.INT, style -> style != 0).copyOnDeath().build());
+
+    /** The armour looks unlocked and those chosen. Kept on death; only its owner is told, RaceLooks tells the others what they see. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.player.wardrobe.Wardrobe>> WARDROBE = TYPES.register("wardrobe",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.player.wardrobe.Wardrobe.EMPTY)
+                    .serialize(rpg.medievalrpg.player.wardrobe.Wardrobe.CODEC, state -> !state.equals(rpg.medievalrpg.player.wardrobe.Wardrobe.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.player.wardrobe.Wardrobe.CODEC))
+                    .copyOnDeath().build());
+
     /** Whether the player has had the adventurer's manual and which first steps are done. Kept on death; only its owner is told. */
     public static final Supplier<AttachmentType<rpg.medievalrpg.manual.Manual.State>> MANUAL = TYPES.register("manual",
             () -> AttachmentType.builder(() -> rpg.medievalrpg.manual.Manual.State.EMPTY)

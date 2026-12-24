@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Apariencia y armario
+
+- **Menú nuevo de apariencia,** con la tecla K o la percha del inventario. Cada uno decide cómo se ve su propio personaje, y los demás lo ven así.
+- **Puedes jugar con tu skin:** se ve la de tu cuenta con la armadura que llevas puesta, como en Minecraft. También puedes dejar el modelo de tu raza con las animaciones de Minecraft.
+- **Con el modelo de tu raza la armadura ya no te cambia la ropa.** Protege igual, pero sigues viéndote con la ropa de tu clase hasta que elijas otra cosa en el armario.
+- **Cada armadura que te pones una vez desbloquea su aspecto,** pieza a pieza. En el armario combinas los que tengas aunque lleves puesta otra armadura.
+- **Las 11 clases lucen cada armadura a su manera:** con hierro, el caballero lleva yelmo cerrado y placas; el mago, sombrero y hombreras sobre la túnica; el asesino, máscara y láminas finas. Las armaduras de otros mods toman los colores de su icono.
+- El menú reúne también las opciones de la pantalla: tamaño y esquina del HUD, marcas de encargo y cartel de los pueblos.
+
 ## Arreglos vistos en el juego
 
 - **Las botas de cualquier armadura cubren el pie entero.** Antes asomaba la punta del calzado de cada raza. Las grebas tapan también tabardos y faldones.

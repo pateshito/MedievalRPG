@@ -2,7 +2,6 @@ package rpg.medievalrpg.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -13,26 +12,24 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
-import rpg.medievalrpg.client.model.RaceArmorModel;
+import rpg.medievalrpg.client.model.ArmorLooks;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.Looks;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.networking.RaceLooks;
 import rpg.medievalrpg.player.character.CharacterAppearance;
+import rpg.medievalrpg.player.wardrobe.Wardrobe;
 
-/** Draws a player who has a character with the low-poly model of their race. */
+/** Draws a player who has a character with the low-poly model of their race, their class clothes and the armour looks they chose. */
 public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClientPlayer, RaceModel<AbstractClientPlayer>> {
     private final String key;
 
     public RacePlayerRenderer(EntityRendererProvider.Context context, String key) {
         super(context, new RaceModel<AbstractClientPlayer>(context.bakeLayer(RaceModels.layer(key)), key).forWorld(), 0.5F);
         this.key = key;
-        addLayer(new RaceArmorLayer<>(this, new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR), getModel(), true),
-                new RaceArmorModel<>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR), getModel(), false), context.getModelManager(),
-                RacePlayerRenderer::hides));
-        addLayer(new ArmorDetailLayer<>(this, context.bakeLayer(ArmorDetailLayer.LAYER), RacePlayerRenderer::hides));
-        addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides));
+        addLayer(new ArmorLookLayer(this));
+        addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, RacePlayerRenderer::bare));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
     }
 
@@ -48,7 +45,11 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     @Override
     public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         getModel().setLook(look(player), outfit(player));
-        getModel().wearing(shows(player, EquipmentSlot.HEAD), shows(player, EquipmentSlot.CHEST), shows(player, EquipmentSlot.LEGS));
+        getModel().moveLikeGame(RaceLooks.look(player.getId()).filter(RaceLooks.PlayerLook::gameMotion).isPresent());
+        for (var slot : Wardrobe.SLOTS) {
+            var worn = ArmorLooks.shown(player.getId(), slot);
+            if (worn != null) getModel().wearingLook(slot, worn.keeps(), worn.closed());
+        }
         super.render(player, yaw, partialTick, pose, buffers, light);
     }
 
@@ -63,12 +64,15 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
     }
 
     /** Whether the player chose not to show the armour of {@code slot}. */
-    private static boolean hides(AbstractClientPlayer player, EquipmentSlot slot) {
+    static boolean hides(AbstractClientPlayer player, EquipmentSlot slot) {
         return RaceLooks.look(player.getId()).map(look -> look.hides(slot)).orElse(false);
     }
 
-    private static boolean shows(AbstractClientPlayer player, EquipmentSlot slot) {
-        return !player.getItemBySlot(slot).isEmpty() && !hides(player, slot);
+    /** The slots where the player shows nothing over the clothes. */
+    private static int bare(AbstractClientPlayer player) {
+        int bare = 0;
+        for (var slot : Wardrobe.SLOTS) if (ArmorLooks.shown(player.getId(), slot) == null) bare |= 1 << slot.getIndex();
+        return bare;
     }
 
     /** The clothes of the player's class. */

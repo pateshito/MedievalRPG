@@ -34,6 +34,7 @@ import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.character.RacialScale;
 import rpg.medievalrpg.player.progression.ProgressionState;
 import rpg.medievalrpg.player.skill.SkillCatalog;
+import rpg.medievalrpg.player.wardrobe.Wardrobe;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.RobotModule;
 import rpg.medievalrpg.robot.RobotSlot;
@@ -54,7 +55,7 @@ import java.util.function.Consumer;
 /**
  * Development aid: with the environment variable MEDIEVALRPG_DEVTOUR set, plays through the specialties of the engineer,
  * the rune forge, the skill icons, the regalia and the weapons of the bosses in a singleplayer world, logs what each
- * piece does and saves tour_{name}.png of all of it; with robots, screens or worn, only that part. Closes the game at the end.
+ * piece does and saves tour_{name}.png of all of it; with robots, screens, worn or looks, only that part. Closes the game at the end.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class DevTour {
@@ -182,6 +183,152 @@ final class DevTour {
         }
     }
 
+    /** Makes the game believe that the pointer is there, without moving the real one. */
+    private static void point(Minecraft game, int x, int y) {
+        try {
+            for (var each : java.util.Map.of("xpos", x, "ypos", y).entrySet()) {
+                var field = net.minecraft.client.MouseHandler.class.getDeclaredField(each.getKey());
+                field.setAccessible(true);
+                field.setDouble(game.mouseHandler, each.getValue());
+            }
+        } catch (ReflectiveOperationException problem) {
+            log("no pointer: {}", problem.toString());
+        }
+    }
+
+    private static void press(Minecraft game, String name) {
+        var text = net.minecraft.network.chat.Component.translatable("wardrobe.medievalrpg." + name).getString();
+        for (var each : game.screen.children()) {
+            if (each instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(text)) {
+                button.onPress();
+                return;
+            }
+        }
+        log("no button {}", text);
+    }
+
+    /** Wears armour once and shows its look. */
+    private static void show(ServerPlayer player, String... pieces) {
+        for (var slot : Wardrobe.SLOTS) player.setItemSlot(slot, ItemStack.EMPTY);
+        player.setData(ModAttachments.WARDROBE, Wardrobe.EMPTY);
+        var wardrobe = Wardrobe.EMPTY;
+        for (var key : pieces) {
+            var stack = Wardrobe.stack(key);
+            if (stack.isEmpty()) continue;
+            var slot = ((ArmorItem) stack.getItem()).getEquipmentSlot();
+            player.setItemSlot(slot, stack);
+            wardrobe = wardrobe.unlock(key).choose(slot, key);
+        }
+        player.setData(ModAttachments.WARDROBE, wardrobe);
+        CharacterPackets.synchronize(player);
+    }
+
+    private static String[] set(String name) {
+        return new String[]{name + "_helmet", name + "_chestplate", name + "_leggings", name + "_boots"};
+    }
+
+    /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
+    private static void looks(Minecraft game) {
+        String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
+        camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        for (var archetype : new String[]{"warrior", "knight", "paladin", "archer", "ranger", "assassin", "mage", "sorcerer", "cleric", "druid", "engineer"}) {
+            there(12, player -> {
+                clear(player);
+                become(player, archetype.equals("engineer") ? "gnome" : "human", archetype, 30);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                show(player, set("minecraft:iron"));
+            });
+            shot("look_" + archetype + "_front");
+            camera(4, CameraType.THIRD_PERSON_BACK, true);
+            shot("look_" + archetype + "_back");
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        }
+        there(12, player -> {
+            become(player, "human", "sorcerer", 30);
+            show(player);
+        });
+        shot("plain_sorcerer");
+        for (var archetype : new String[]{"knight", "mage", "assassin"}) {
+            for (var kind : kinds) {
+                there(10, player -> {
+                    become(player, "human", archetype, 30);
+                    show(player, set(kind));
+                });
+                shot("kind_" + archetype + "_" + kind.substring(kind.indexOf(':') + 1));
+            }
+        }
+        String[][] races = {{"dwarf", "warrior"}, {"elf", "druid"}, {"dark_elf", "sorcerer"}, {"orc", "knight"}, {"goblin", "assassin"}, {"giant", "paladin"}, {"beastfolk", "ranger"}, {"dwarf", "mage"},
+                {"goblin", "knight"}, {"beastfolk", "knight"}, {"orc", "assassin"}, {"gnome", "engineer"}};
+        for (var one : races) {
+            there(12, player -> {
+                become(player, one[0], one[1], 30);
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+                show(player, set("minecraft:diamond"));
+            });
+            shot("body_" + one[0] + "_" + one[1]);
+        }
+        there(12, player -> {
+            become(player, "human", "knight", 30);
+            player.getInventory().clearContent();
+            show(player, set("minecraft:iron"));
+        });
+        then(1, () -> {
+            for (var item : new Item[]{Items.LEATHER_HELMET, Items.IRON_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.DIAMOND_BOOTS, Items.NETHERITE_HELMET}) {
+                log("icon of {}: {}", item, rpg.medievalrpg.client.model.ArmorLooks.icon((ArmorItem) item).stream().map(Integer::toHexString).toList());
+            }
+        });
+        for (var tab : AppearanceScreen.Tab.values()) {
+            then(12, () -> game.setScreen(AppearanceScreen.at(tab)));
+            shot("window_" + tab.name().toLowerCase(java.util.Locale.ROOT));
+        }
+        then(4, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE)));
+        for (int[] at : new int[][]{{842, 172}, {546, 172}, {1, 1}}) {
+            then(6, () -> point(game, at[0], at[1]));
+            if (at[0] > 1) shot("window_over_" + at[0]);
+        }
+        then(8, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.APPEARANCE)));
+        shot("window_manual");
+        // The buttons themselves, up to what everybody is told.
+        then(8, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.CHARACTER)));
+        for (var name : new String[]{"model.game", "model.mod", "motion.game", "motion.mod"}) {
+            then(8, () -> press(game, name));
+            then(1, () -> log("{}: {}", name, rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(look -> look.ownSkin() + " " + look.gameMotion())));
+            shot("press_" + name.replace('.', '_'));
+        }
+        then(8, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE)));
+        then(8, () -> press(game, "class_clothes"));
+        then(1, () -> log("class clothes: {}", rpg.medievalrpg.networking.RaceLooks.look(game.player.getId()).map(rpg.medievalrpg.networking.RaceLooks.PlayerLook::armor)));
+        shot("press_class_clothes");
+        there(8, player -> show(player, set("minecraft:iron")));
+        then(2, () -> game.setScreen(null));
+        // The same player, with the animations of the game and then with their own skin.
+        for (int step = 0; step < 3; step++) {
+            int now = step;
+            then(8, () -> rpg.medievalrpg.networking.RaceLooks.drawAs(now == 2, now == 1));
+            then(6, () -> {
+                game.options.keyUp.setDown(true);
+                game.options.keyAttack.setDown(true);
+            });
+            shot("drawn_" + new String[]{"mod", "game_motion", "own_skin"}[now]);
+            then(2, () -> {
+                game.options.keyUp.setDown(false);
+                game.options.keyAttack.setDown(false);
+            });
+            camera(4, CameraType.FIRST_PERSON, false);
+            shot("hand_" + new String[]{"mod", "game_motion", "own_skin"}[now]);
+            camera(1, CameraType.THIRD_PERSON_FRONT, true);
+        }
+        then(12, () -> game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE)));
+        shot("window_own_skin");
+        then(5, () -> {
+            game.setScreen(null);
+            rpg.medievalrpg.networking.RaceLooks.drawAs(false, false);
+        });
+        then(10, () -> game.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(game.player)));
+        shot("window_inventory");
+        then(5, () -> game.setScreen(null));
+    }
+
     private static void clear(ServerPlayer player) {
         for (var entity : player.serverLevel().getEntities(player, player.getBoundingBox().inflate(60))) entity.discard();
     }
@@ -217,6 +364,7 @@ final class DevTour {
             armour(game);
             dressed(game);
         }
+        if (all || only.contains("looks")) looks(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

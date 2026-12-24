@@ -129,6 +129,7 @@ public final class Medievalrpg {
         gameBus.addListener(new RpgCommands(settings, profiles, progression, catalog, skinSettings)::register);
         var settlement = new StarterSettlement(villagers);
         gameBus.addListener(rpg.medievalrpg.networking.RaceLooks::onStartTracking);
+        gameBus.addListener(rpg.medievalrpg.player.wardrobe.Wardrobe::onEquipmentChange);
         gameBus.addListener(settlement::onServerStarted);
         gameBus.addListener(settlement::onTick);
         gameBus.addListener(settlement::onStopping);

@@ -42,6 +42,14 @@ El servidor aplica la escala racial y los multiplicadores de raza y clase al con
 
 Al empezar recibes el **Manual del aventurero**. Ábrelo con clic derecho: explica tu raza y tu clase, los sistemas del mod con tus propias teclas y una lista de primeros pasos que se marca sola. Si lo pierdes, fabrica otro con 2 de papel y un palo.
 
+## Apariencia y armario
+
+Pulsa **K**, o la percha del inventario, para elegir cómo se ve tu personaje. Solo cambia el tuyo, y los demás jugadores lo ven como tú decidas:
+
+- **Personaje:** el modelo de tu raza o tu propia skin, y las animaciones del mod o las de Minecraft. Con tu skin se ve la armadura que llevas puesta.
+- **Armario:** con el modelo de tu raza vistes la ropa de tu clase, y la armadura solo protege. Cada pieza que te pones una vez desbloquea su aspecto, que cada clase luce a su manera. Arrastra la figura para girarla.
+- **Pantalla:** tamaño y esquina del HUD, marcas de encargo y cartel de los pueblos.
+
 ## Progresión
 
 Pulsa **P** para abrir el menú del personaje: Resumen, Atributos, Estadísticas y Habilidades. En Atributos, los botones **+** y **−** editan el borrador. **Confirmar** envía la distribución al servidor y **Borrar cambios** descarta el borrador. La pestaña **Estadísticas** permite comparar los atributos derivados con los puntos preparados. Pulsa **O** para mostrar u ocultar el HUD RPG durante la sesión. Las dos teclas se pueden reasignar en Controles.

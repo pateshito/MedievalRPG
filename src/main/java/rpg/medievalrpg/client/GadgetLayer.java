@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import rpg.medievalrpg.Medievalrpg;
-import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.gadget.Gadget;
 import rpg.medievalrpg.gadget.Gadgets;
 
@@ -25,23 +24,27 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
+import java.util.function.ToIntFunction;
 
 /**
  * The gadgets that show over the scrap armour. They hang from the head and the body of an empty human-sized figure, which
- * {@link RaceModel#copyPropertiesTo} fits to the race like the armour. tools/gadget_art.py paints the texture with these boxes.
+ * {@link rpg.medievalrpg.client.model.RaceModel#copyPropertiesTo} fits to the race like the armour. tools/gadget_art.py paints the texture with these boxes.
  */
-final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel<T>> {
+final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(id("gadgets"), "main");
     private static final ResourceLocation TEXTURE = id("textures/entity/gadgets.png");
     private final HumanoidModel<T> figure;
     private final List<ModelPart> pockets;
     private final Map<Gadget, ModelPart> shown = new EnumMap<>(Gadget.class);
     private final BiPredicate<T, EquipmentSlot> hidden;
+    /** The slots with nothing but clothes on them, a bit for each: what hangs there comes nearer the body. */
+    private final ToIntFunction<T> bare;
 
-    GadgetLayer(RenderLayerParent<T, RaceModel<T>> parent, ModelPart root, BiPredicate<T, EquipmentSlot> hidden) {
+    GadgetLayer(RenderLayerParent<T, M> parent, ModelPart root, BiPredicate<T, EquipmentSlot> hidden, ToIntFunction<T> bare) {
         super(parent);
         figure = new HumanoidModel<>(root);
         this.hidden = hidden;
+        this.bare = bare;
         for (var gadget : List.of(Gadget.HELMET_LAMP, Gadget.SPY_GOGGLES, Gadget.DIVING_HELMET)) shown.put(gadget, figure.head.getChild(gadget.getSerializedName()));
         for (var gadget : List.of(Gadget.JETPACK, Gadget.REINFORCED_PLATES, Gadget.MENDING_ARM, Gadget.SAFETY_VALVE, Gadget.BACKPACK)) {
             shown.put(gadget, figure.body.getChild(gadget.getSerializedName()));
@@ -96,6 +99,9 @@ final class GadgetLayer<T extends LivingEntity> extends RenderLayer<T, RaceModel
         for (var pocket : pockets) pocket.visible = pocketed;
         if (!any && !pocketed) return;
         getParentModel().copyPropertiesTo(figure);
+        int near = bare.applyAsInt(entity);
+        if ((near >> EquipmentSlot.HEAD.getIndex() & 1) != 0) figure.head.zScale *= .87F;
+        if ((near >> EquipmentSlot.CHEST.getIndex() & 1) != 0) figure.body.zScale *= .87F;
         figure.renderToBuffer(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
     }
 }
