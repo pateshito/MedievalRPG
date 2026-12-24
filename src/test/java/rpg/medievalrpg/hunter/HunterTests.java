@@ -294,4 +294,123 @@ public final class HunterTests {
             end(helper, human);
         });
     }
+
+    @GameTest(template = PLATFORM)
+    public static void newWeaponEssencesWork(GameTestHelper helper) {
+        var human = player(helper, "rpg-brute", "human");
+        level(human, 5);
+        // Nobody else ticks a player without a client.
+        helper.onEachTick(() -> {
+            if (human.isAlive() && !human.hasDisconnected()) human.doTick();
+        });
+        human.setOnGround(true);
+        var target = monster(helper, EntityType.RAVAGER, 5, 5, MobSpawnType.NATURAL);
+        var troll = gear(HunterItems.SWORD.get(), Prey.TROLL, Prey.SLIME, Prey.BLAZE);
+        human.setItemInHand(InteractionHand.MAIN_HAND, troll);
+        check(HunterPowers.harder(human, troll, target) == 1.5F, "the first blow is not a heavy one");
+        hit(human, target);
+        hit(human, target);
+        float third = HunterPowers.harder(human, troll, target);
+        check(Math.abs(third - 1.37F) < 0.001, "two blows in a row on somebody burning make the third " + third);
+        human.setOnGround(false);
+        check(HunterPowers.harder(human, gear(HunterItems.SWORD.get(), Prey.PHANTOM), target) == 1.3F, "no more from the air");
+        human.setOnGround(true);
+
+        var near = monster(helper, EntityType.PILLAGER, 6, 5, MobSpawnType.NATURAL);
+        human.setItemInHand(InteractionHand.MAIN_HAND, gear(HunterItems.SWORD.get(), Prey.WITHER_SKELETON, Prey.WITCH));
+        hit(human, target);
+        check(target.hasEffect(MobEffects.WITHER) && (target.hasEffect(MobEffects.WEAKNESS) || target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN)), "no ailments");
+        check(!near.hasEffect(MobEffects.WITHER), "the plague spread before the death");
+        kill(human, target);
+        check(near.hasEffect(MobEffects.WITHER) && near.hasEffect(MobEffects.WEAKNESS), "the plague did not spread");
+
+        near.removeAllEffects();
+        human.setItemInHand(InteractionHand.MAIN_HAND, gear(HunterItems.SWORD.get(), Prey.GUARDIAN));
+        hit(human, near);
+        float before = near.getHealth();
+        helper.runAfterDelay(30, () -> {
+            check(near.getHealth() == before - 4, "the ray took " + (before - near.getHealth()));
+            end(helper, human);
+        });
+    }
+
+    @GameTest(template = PLATFORM, timeoutTicks = 400)
+    public static void newArmorEssencesWork(GameTestHelper helper) {
+        var human = player(helper, "rpg-warden", "human");
+        level(human, 5);
+        // Nobody else ticks a player without a client.
+        helper.onEachTick(() -> {
+            if (human.isAlive() && !human.hasDisconnected()) human.doTick();
+        });
+        // A player that has just joined cannot be hurt for three seconds.
+        helper.runAfterDelay(65, () -> {
+            human.setItemSlot(EquipmentSlot.CHEST, gear(HunterItems.armor(EquipmentSlot.CHEST), Prey.PHANTOM, Prey.WITHER_SKELETON, Prey.WITCH));
+            human.setHealth(human.getMaxHealth());
+            check(!human.hurt(human.damageSources().fall(), 10) && human.getHealth() == human.getMaxHealth(), "the fall hurt");
+            human.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 100));
+            check(!human.hasEffect(MobEffects.POISON), "the poison worked");
+            var near = monster(helper, EntityType.PILLAGER, 4, 4, MobSpawnType.NATURAL);
+            human.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, 1));
+            HunterPowers.answer(human, near);
+            check(near.hasEffect(MobEffects.WITHER), "the plague of the armour does nothing");
+            human.setItemSlot(EquipmentSlot.CHEST, gear(HunterItems.armor(EquipmentSlot.CHEST), Prey.GUARDIAN, Prey.SLIME, Prey.TROLL));
+            float before = near.getHealth();
+            human.invulnerableTime = 0;
+            human.hurt(human.damageSources().mobAttack(near), 4);
+            check(near.getHealth() < before && near.getDeltaMovement().horizontalDistance() > 0.3, "the attacker was not pricked and thrown back");
+            check(human.getHealth() < human.getMaxHealth(), "the blow did nothing");
+            human.setAirSupply(5);
+            human.getFoodData().setFoodLevel(10);
+            float hurt = human.getHealth();
+            near.discard();
+            helper.runAfterDelay(30, () -> check(human.getAirSupply() == human.getMaxAirSupply() && human.getHealth() == hurt, "no air, or it healed too soon"));
+            helper.runAfterDelay(200, () -> {
+                check(human.getHealth() > hurt, "the wounds did not close");
+                end(helper, human);
+            });
+        });
+    }
+
+    /** Every tenth kill gives the essence to each hunter with a knife, and only one takes the materials. */
+    @GameTest(template = PLATFORM)
+    public static void trollsAndPartiesGiveEssences(GameTestHelper helper) {
+        var human = player(helper, "rpg-first", "human");
+        var other = player(helper, "rpg-second", "human");
+        check(Prey.of(rpg.medievalrpg.stronghold.Strongholds.type(rpg.medievalrpg.stronghold.Faction.TROLL)) == Prey.TROLL, "a troll is no prey");
+        for (var player : List.of(human, other)) {
+            player.setData(ModAttachments.HUNTER, new HunterState(Map.of(Prey.TROLL.species(), 19), 0, Set.of()));
+            player.getInventory().setItem(20, new ItemStack(HunterItems.KNIFE.get()));
+        }
+        var troll = monster(helper, rpg.medievalrpg.stronghold.Strongholds.type(rpg.medievalrpg.stronghold.Faction.TROLL), 5, 5, MobSpawnType.STRUCTURE);
+        troll.hurt(other.damageSources().playerAttack(other), 1);
+        kill(human, troll);
+        check(drops(helper, HunterItems.essence(Prey.TROLL)) == 2, "essences for the two: " + drops(helper, HunterItems.essence(Prey.TROLL)));
+        end(helper, human, other);
+    }
+
+    /** Everything a prey and a mix need: texts in both languages, models, textures and what the armour looks like. */
+    @GameTest(template = PLATFORM)
+    public static void everyPreyIsComplete(GameTestHelper helper) {
+        var needed = new java.util.ArrayList<String>();
+        for (var prey : Prey.values()) {
+            String name = prey.getSerializedName(), key = "hunter.medievalrpg.prey." + name;
+            needed.addAll(List.of(key, key + ".weapon", key + ".armor", "item.medievalrpg." + prey.material(), "item.medievalrpg.essence_" + name));
+            for (var path : List.of("models/item/" + prey.material() + ".json", "models/item/essence_" + name + ".json", "textures/item/" + prey.material() + ".png",
+                    "textures/item/essence_" + name + ".png", "textures/models/armor/hunter_" + name + "_layer_1.png", "textures/models/armor/hunter_" + name + "_layer_2.png")) {
+                check(HunterTests.class.getResource("/assets/medievalrpg/" + path) != null, "there is no " + path);
+            }
+            check(java.util.Arrays.stream(Mix.values()).anyMatch(mix -> mix.has(prey)), name + " mixes with nothing");
+        }
+        for (var mix : Mix.values()) for (var end : List.of("", ".weapon", ".armor")) needed.add("hunter.medievalrpg.mix." + mix.getSerializedName() + end);
+        for (int level = 1; level <= HunterState.MAX_LEVEL; level++) needed.add("hunter.medievalrpg.level." + level);
+        for (var language : List.of("es_es", "en_us")) {
+            try (var in = HunterTests.class.getResourceAsStream("/assets/medievalrpg/lang/" + language + ".json")) {
+                var texts = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                for (var key : needed) check(texts.has(key), "there is no " + key + " in " + language);
+            } catch (java.io.IOException exception) {
+                throw new GameTestAssertException(exception.toString());
+            }
+        }
+        helper.succeed();
+    }
 }

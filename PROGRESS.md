@@ -71,8 +71,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Raza gnomo y clase Ingeniero, exclusivas entre sí: robot de vapor con combustible, módulos, chasis, averías y panel, 20 habilidades y una definitiva, aldea propia, modelo y voz (paquete `robot`). GameTests `RobotTests`.
 - [x] Más inventos del gnomo (mochila y bolsillos, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y vista desde los ojos del robot. GameTests `GadgetTests` y `RobotTests`.
 - [ ] Ajustar jugando el daño, el gasto y las recetas de los inventos.
-- [x] Humanos cazadores de monstruos, primera versión: nivel de caza 1 a 3, bestiario, cuchillo, mesa, espada, arco, bastón, armadura, 6 esencias y 4 mezclas (paquete `hunter`). GameTests `HunterTests`.
-- [ ] Cazador: niveles 4 y 5, esencias de trolls, capitanes y caudillo, más mezclas y que el equipo cambie de aspecto según el monstruo.
+- [x] Humanos cazadores de monstruos: nivel de caza 1 a 5, bestiario, cuchillo, mesa, espada, arco, bastón, armadura, 12 esencias, 10 mezclas y equipo que cambia de aspecto (paquete `hunter`). GameTests `HunterTests`.
+- [ ] Cazador: esencias propias de los jefes (caudillo, Wither, dragón).
 - [ ] Ajustar jugando los puntos, la experiencia, el daño y la probabilidad de los materiales del cazador.
 - [ ] Jugar una partida con el robot para ajustar el gasto de combustible, el daño y el precio de los módulos.
 

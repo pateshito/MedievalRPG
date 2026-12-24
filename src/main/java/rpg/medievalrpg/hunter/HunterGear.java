@@ -3,11 +3,14 @@ package rpg.medievalrpg.hunter;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -167,6 +170,15 @@ public interface HunterGear {
         @Override
         public boolean weapon() {
             return false;
+        }
+
+        /** The second layer looks like the monster whose essence was grafted first. HunterClient leaves out the empty ones. */
+        @Override
+        public ResourceLocation getArmorTexture(ItemStack stack, Entity entity, EquipmentSlot slot, ArmorMaterial.Layer layer, boolean inner) {
+            var essences = of(stack).essences();
+            if (essences.isEmpty() || layer != getMaterial().value().layers().get(1)) return null;
+            return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/models/armor/hunter_" + essences.getFirst().getSerializedName()
+                    + "_layer_" + (inner ? 2 : 1) + ".png");
         }
 
         @Override

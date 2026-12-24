@@ -1,7 +1,10 @@
 {
   "parent": "minecraft:item/bow",
   "textures": {
-    "layer0": "medievalrpg:item/hunter_bow"
+    "layer0": "medievalrpg:item/hunter_bow",
+    "layer1": "medievalrpg:item/hunter_bow_part_1",
+    "layer2": "medievalrpg:item/hunter_bow_part_2",
+    "layer3": "medievalrpg:item/hunter_bow_part_3"
   },
   "overrides": [
     {

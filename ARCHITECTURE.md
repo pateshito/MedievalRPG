@@ -360,10 +360,12 @@ La vista desde el robot es un dato sincronizado de `SteamRobot` (`lookThrough`).
 
 El paquete `hunter` contiene lo propio de los humanos:
 
-- `HunterState` (attachment `HUNTER`, que solo se envía a su dueño) guarda las muertes por especie, la experiencia de caza y las mezclas descubiertas. El nivel y los límites se calculan de ahí. Para abrir los niveles 4 y 5 basta con alargar sus tres tablas.
-- `Prey` enumera los monstruos aprovechables y `Mix` las parejas de esencias. Lo que hace cada uno está en `HunterPowers`.
+- `HunterState` (attachment `HUNTER`, que solo se envía a su dueño) guarda las muertes por especie, la experiencia de caza y las mezclas descubiertas. El nivel y los límites se calculan de ahí. Para añadir niveles basta con alargar sus tres tablas.
+- `Prey` enumera los monstruos aprovechables y `Mix` las parejas de esencias. Los nuevos van al final, y necesitan textos, un color y un dibujo en `tools/hunter_art.py` (`everyPreyIsComplete` lo comprueba). Lo que hace cada uno está en `HunterPowers`.
 - `GearState` es un componente de la pieza: las especies que la mejoraron y sus esencias.
 - `Hunter.loadout` decide qué esencias funcionan. Es la única fuente: la usan el combate, la trepada en el cliente y las pantallas.
+- `HunterPowers.harder` da el daño de más de un golpe, antes de que llegue; `strike`, lo que pasa después, y `answer`, lo que hace la armadura a quien pega de cerca.
+- La armadura tiene cuatro capas: el cuero, la del monstruo de la primera esencia (`HunterGear.Armor.getArmorTexture`) y dos grises que `HunterClient` tiñe con el color de las otras dos. Las armas y los iconos usan tres capas teñidas (`*_part_1` a `3`).
 - `HunterPowers.striking` está activo mientras daña una esencia o un bastón, para que ese daño no active otras esencias y para que `XpRewards` cuente la muerte.
 - `HunterTableMenu.plan` dice qué haría la mesa o por qué no; el servidor lo vuelve a calcular al pulsar el botón.
 - `tools/hunter_art.py` escribe las texturas, los modelos, las recetas y las etiquetas.

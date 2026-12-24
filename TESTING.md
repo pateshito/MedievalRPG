@@ -635,11 +635,11 @@ No probado: que te pillen jugando en una aldea llena (solo en GameTest), el equi
 
 ## Humanos cazadores
 
-`src/test/java/rpg/medievalrpg/hunter/HunterTests.java`: qué enseñan las muertes y a quién, el cuchillo, los niveles, el guardado, las recetas, la mesa (mejorar, injertar, sacar, descubrir mezclas y rechazos), el límite de puntos, y los efectos de las esencias en espada, arco, bastón y armadura.
+`src/test/java/rpg/medievalrpg/hunter/HunterTests.java`: qué enseñan las muertes y a quién, el cuchillo, los niveles, el guardado, las recetas, la mesa (mejorar, injertar, sacar, descubrir mezclas y rechazos), el límite de puntos, los efectos de las esencias y las mezclas en espada, arco, bastón y armadura, el reparto en grupo, y que cada monstruo tenga sus textos, modelos y texturas.
 
-`MEDIEVALRPG_DEVHUNTER=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` enseña el equipo, la mesa, el bestiario, el manual y el arco, y guarda `hunter_0.png` a `hunter_10.png`. **Cambia el personaje del mundo por un humano y vacía su inventario:** usar una copia.
+`MEDIEVALRPG_DEVHUNTER=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` enseña el equipo, la mesa, el bestiario, el manual y el arco, y guarda `hunter_0.png` a `hunter_12.png` (las dos últimas, la armadura con cada esencia). Al final trepa un muro con la esencia de araña y apunta la altura en el registro. **Cambia el personaje del mundo por un humano y vacía su inventario:** usar una copia.
 
-No probado: una partida seguida (ritmo de los niveles y equilibrio), trepar con la esencia de araña en el cliente, ni con varios jugadores a la vez.
+No probado: una partida seguida (ritmo de los niveles y equilibrio), ni con varios jugadores a la vez.
 
 ## Gnomos y robot de vapor
 

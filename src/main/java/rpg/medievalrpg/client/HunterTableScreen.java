@@ -20,7 +20,7 @@ import java.util.List;
 /** The hunter's table: the piece and what goes in it on the left, what the piece holds already on the right. */
 final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
     private static final String KEY = "hunter.medievalrpg.table.";
-    private static final int RIGHT = 80, ROWS = 46, ROW = 18;
+    private static final int RIGHT = 80, ROWS = 43, ROW = 17, MIXES = 95;
     private MedievalButton apply;
     private final List<MedievalButton> extract = new ArrayList<>();
 
@@ -36,11 +36,11 @@ final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
         topPos = Math.max(9, topPos + 3);
         extract.clear();
         apply = addRenderableWidget(MedievalButton.create(Component.translatable(KEY + "apply"), pressed -> press(HunterTableMenu.APPLY),
-                leftPos + 14, topPos + 68, 58, 18));
+                leftPos + 14, topPos + 66, 58, 18));
         for (int i = 0; i < 3; i++) {
             int button = i + 1;
             extract.add(addRenderableWidget(MedievalButton.create(Component.translatable(KEY + "extract"), pressed -> press(button),
-                    leftPos + imageWidth - 62, topPos + ROWS + i * ROW, 48, 15)));
+                    leftPos + imageWidth - 62, topPos + ROWS + i * ROW, 48, 14)));
         }
         refresh();
     }
@@ -78,10 +78,10 @@ final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
 
         var gear = HunterGear.of(menu.gear());
         if (menu.gear().getItem() instanceof HunterGear) {
-            MedievalGui.ink(graphics, font, Component.translatable(KEY + "improved", gear.improvements().size(), state.improvements()), x + RIGHT, y + 34);
+            MedievalGui.ink(graphics, font, Component.translatable(KEY + "improved", gear.improvements().size(), state.improvements()), x + RIGHT, y + 33);
             int icon = x + imageWidth - 14 - gear.improvements().size() * 13;
             for (var prey : gear.improvements()) {
-                small(graphics, new ItemStack(HunterItems.material(prey)), icon, y + 32);
+                small(graphics, new ItemStack(HunterItems.material(prey)), icon, y + 31);
                 icon += 13;
             }
             for (int i = 0; i < Math.max(state.slots(), gear.essences().size()); i++) {
@@ -95,12 +95,19 @@ final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
                 }
             }
             var mixes = Mix.in(gear.essences());
-            if (!mixes.isEmpty()) MedievalGui.ink(graphics, font, Component.literal("✦ ").append(mixes.iterator().next().title()), x + RIGHT, y + ROWS + 2 * ROW, 0xFF7A3FA0);
+            if (!mixes.isEmpty()) {
+                var names = Component.literal("✦ ");
+                int listed = 0;
+                for (var mix : mixes) names.append(listed++ == 0 ? "" : ", ").append(mix.title());
+                String line = names.getString();
+                int width = imageWidth - 30;
+                graphics.drawString(font, font.width(line) > width ? font.plainSubstrByWidth(line, width - 8) + "…" : line, x + 15, y + MIXES, 0xFF7A3FA0, false);
+            }
         }
         var plan = menu.plan();
-        int line = y + 100;
+        int line = y + 107;
         for (var part : font.split(plan.text(), imageWidth - 30)) {
-            if (line > y + 130) break;
+            if (line > y + 135) break;
             graphics.drawString(font, part, x + 15, line, plan.possible() ? MedievalGui.INK : MedievalGui.INK_SOFT, false);
             line += 10;
         }
@@ -124,6 +131,15 @@ final class HunterTableScreen extends AbstractContainerScreen<HunterTableMenu> {
         renderTooltip(graphics, mouseX, mouseY);
         if (!(menu.gear().getItem() instanceof HunterGear item)) return;
         var essences = HunterGear.of(menu.gear()).essences();
+        var mixes = Mix.in(essences);
+        if (!mixes.isEmpty() && mouseY >= topPos + MIXES && mouseY < topPos + MIXES + 10 && mouseX >= leftPos + 14 && mouseX < leftPos + imageWidth - 14) {
+            var lines = new ArrayList<Component>();
+            for (var mix : mixes) {
+                lines.add(mix.title().withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));
+                lines.add(mix.effect(item.weapon()).withStyle(net.minecraft.ChatFormatting.GRAY));
+            }
+            graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
+        }
         for (int i = 0; i < essences.size(); i++) {
             int row = topPos + ROWS + i * ROW;
             if (mouseY < row || mouseY >= row + 16) continue;

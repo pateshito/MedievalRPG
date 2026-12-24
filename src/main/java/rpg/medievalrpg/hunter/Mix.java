@@ -19,7 +19,19 @@ public enum Mix implements StringRepresentable {
     /** The shards hold their targets. */
     BINDING_SHARDS(Prey.SKELETON, Prey.SPIDER),
     /** Blasts that feed their owner, and one more when death is cheated. */
-    LAST_WORD(Prey.ZOMBIE, Prey.CREEPER);
+    LAST_WORD(Prey.ZOMBIE, Prey.CREEPER),
+    /** What burns is easier to hurt. */
+    TAR(Prey.SLIME, Prey.BLAZE),
+    /** The ailments of the dead jump to those around. */
+    PLAGUE(Prey.WITHER_SKELETON, Prey.WITCH),
+    /** Whoever has just vanished strikes harder, or is not seen. */
+    DIVE(Prey.PHANTOM, Prey.ENDERMAN),
+    /** The rays and the spines reach more than one. */
+    ABYSSAL_STORM(Prey.GUARDIAN, Prey.SKELETON),
+    /** Heavy blows that heal, and death cheated twice as often. */
+    COLOSSUS(Prey.TROLL, Prey.ZOMBIE),
+    /** Heavy blows that shake the ground. */
+    AVALANCHE(Prey.TROLL, Prey.SLIME);
 
     public static final Codec<Mix> CODEC = StringRepresentable.fromEnum(Mix::values);
     private final Prey first;

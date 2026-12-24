@@ -449,6 +449,7 @@ final class DevShots {
                     action -> server.execute(() -> action.accept(server.getPlayerList().getPlayer(player.getUUID())));
             var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
             var table = new net.minecraft.core.BlockPos(5000, 200, 5003);
+            minecraft.getToasts().clear();
             switch (worldTicks) {
                 case 30 -> there.accept(human -> {
                     var level = human.serverLevel();
@@ -475,8 +476,8 @@ final class DevShots {
                 case 135 -> there.accept(human -> {
                     var gear = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.hunter.HunterItems.SWORD.get());
                     gear.set(rpg.medievalrpg.hunter.HunterItems.GEAR.get(), new rpg.medievalrpg.hunter.GearState(java.util.List.of(rpg.medievalrpg.hunter.Prey.ZOMBIE,
-                            rpg.medievalrpg.hunter.Prey.SPIDER), java.util.List.of(rpg.medievalrpg.hunter.Prey.SPIDER)));
-                    for (var item : rpg.medievalrpg.hunter.HunterItems.items()) human.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(12, item.getDefaultMaxStackSize())));
+                            rpg.medievalrpg.hunter.Prey.SPIDER), java.util.List.of(rpg.medievalrpg.hunter.Prey.SPIDER, rpg.medievalrpg.hunter.Prey.SKELETON)));
+                    for (var item : rpg.medievalrpg.hunter.HunterItems.items()) if (human.getInventory().getFreeSlot() >= 0) human.getInventory().add(new net.minecraft.world.item.ItemStack(item, Math.min(12, item.getDefaultMaxStackSize())));
                     human.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, opener) -> {
                         var menu = new rpg.medievalrpg.hunter.HunterTableMenu(id, inventory, net.minecraft.world.inventory.ContainerLevelAccess.create(human.level(), table));
                         menu.getSlot(0).set(gear);
@@ -488,11 +489,11 @@ final class DevShots {
                 case 165 -> minecraft.gameMode.handleInventoryButtonClick(player.containerMenu.containerId, 0);
                 case 185 -> grab(minecraft, "hunter_3.png");
                 case 190 -> player.closeContainer();
-                case 200 -> minecraft.setScreen(BestiaryScreen.at(null));
+                case 200 -> minecraft.setScreen(BestiaryScreen.at(null, false));
                 case 210 -> grab(minecraft, "hunter_4.png");
-                case 215 -> minecraft.setScreen(BestiaryScreen.at(rpg.medievalrpg.hunter.Prey.SPIDER));
+                case 215 -> minecraft.setScreen(BestiaryScreen.at(rpg.medievalrpg.hunter.Prey.TROLL, false));
                 case 225 -> grab(minecraft, "hunter_5.png");
-                case 230 -> minecraft.setScreen(BestiaryScreen.at(rpg.medievalrpg.hunter.Prey.CREEPER));
+                case 230 -> minecraft.setScreen(BestiaryScreen.at(null, true));
                 case 240 -> grab(minecraft, "hunter_6.png");
                 case 245 -> minecraft.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.HUNTER));
                 case 255 -> grab(minecraft, "hunter_7.png");
@@ -511,10 +512,62 @@ final class DevShots {
                 case 335 -> grab(minecraft, "hunter_10.png");
                 case 340 -> {
                     minecraft.options.keyUse.setDown(false);
+                    minecraft.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+                    minecraft.options.hideGui = true;
+                    there.accept(human -> gallery(human));
+                }
+                case 380 -> grab(minecraft, "hunter_11.png");
+                case 382 -> there.accept(human -> human.teleportTo(human.serverLevel(), 5000.5, 201.2, 5007.9, 180, 5));
+                case 400 -> grab(minecraft, "hunter_12.png");
+                case 402 -> there.accept(human -> {
+                    // A wall to climb with the essence of a spider.
+                    for (int y = 0; y < 12; y++) for (int x = -1; x <= 1; x++) {
+                        human.serverLevel().setBlockAndUpdate(new net.minecraft.core.BlockPos(5000 + x, 200 + y, 4996), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+                    }
+                    var chest = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.hunter.HunterItems.armor(net.minecraft.world.entity.EquipmentSlot.CHEST));
+                    chest.set(rpg.medievalrpg.hunter.HunterItems.GEAR.get(), new rpg.medievalrpg.hunter.GearState(java.util.List.of(),
+                            java.util.List.of(rpg.medievalrpg.hunter.Prey.SPIDER, rpg.medievalrpg.hunter.Prey.BLAZE)));
+                    human.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, chest);
+                    human.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    human.teleportTo(human.serverLevel(), 5000.5, 200, 4998.5, 180, 0);
+                });
+                case 420 -> {
+                    minecraft.options.keyUp.setDown(true);
+                    minecraft.options.keyJump.setDown(true);
+                }
+                case 440, 480 -> com.mojang.logging.LogUtils.getLogger().info("DevShots climb: at {} after {} ticks", player.getY(), worldTicks - 420);
+                case 482 -> {
+                    minecraft.options.keyUp.setDown(false);
+                    minecraft.options.keyJump.setDown(false);
                     minecraft.stop();
                 }
                 default -> {}
             }
+        }
+
+        /** The armour with the essence of each monster, on stands in two rows. */
+        private static void gallery(net.minecraft.server.level.ServerPlayer human) {
+            var level = human.serverLevel();
+            level.removeBlock(new net.minecraft.core.BlockPos(5000, 200, 5003), false);
+            var all = rpg.medievalrpg.hunter.Prey.values();
+            for (var prey : all) {
+                int place = prey.ordinal();
+                var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, 4994.5 + place % 6 * 2.2, 200 + place / 6 * 2.1, 5005.5 + place / 6 * 0.01);
+                stand.setNoGravity(true);
+                stand.setYRot(180);
+                stand.setShowArms(true);
+                for (var slot : new net.minecraft.world.entity.EquipmentSlot[]{net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                        net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.MAINHAND}) {
+                    var item = slot != net.minecraft.world.entity.EquipmentSlot.MAINHAND ? rpg.medievalrpg.hunter.HunterItems.armor(slot)
+                            : rpg.medievalrpg.hunter.HunterItems.gear().get(place % 3);
+                    var stack = new net.minecraft.world.item.ItemStack(item);
+                    stack.set(rpg.medievalrpg.hunter.HunterItems.GEAR.get(), new rpg.medievalrpg.hunter.GearState(java.util.List.of(),
+                            place < 6 ? java.util.List.of(prey) : java.util.List.of(prey, all[place - 6], all[(place + 2) % 12])));
+                    stand.setItemSlot(slot, stack);
+                }
+                level.addFreshEntity(stand);
+            }
+            human.teleportTo(level, 5000.3, 200.6, 5000.2, 0, 0);
         }
 
         private static void press(int key) {

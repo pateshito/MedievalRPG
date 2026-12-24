@@ -19,10 +19,10 @@ public record HunterState(Map<String, Integer> kills, int xp, Set<Mix> mixes) {
     ).apply(instance, HunterState::new));
 
     /** XP at which each level starts. */
-    private static final int[] LEVELS = {0, 100, 350};
+    private static final int[] LEVELS = {0, 100, 350, 900, 2000};
     /** Points of essences that work at once, essences in a piece and improvements of a piece, at each level. */
-    private static final int[] POINTS = {3, 6, 10};
-    private static final int[] SLOTS = {1, 1, 2};
+    private static final int[] POINTS = {3, 6, 10, 14, 18};
+    private static final int[] SLOTS = {1, 1, 2, 2, 3};
     public static final int MAX_LEVEL = LEVELS.length;
 
     /** Kills that open each part of a page of the bestiary: what it is, its ability, its mixes, and mastery over it. */

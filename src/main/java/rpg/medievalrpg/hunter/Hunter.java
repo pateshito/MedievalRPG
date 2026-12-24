@@ -8,7 +8,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.ElderGuardian;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -23,6 +27,7 @@ import rpg.medievalrpg.stronghold.Faction;
 import rpg.medievalrpg.stronghold.Renegade;
 import rpg.medievalrpg.stronghold.Warlord;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Map;
@@ -36,7 +41,7 @@ import java.util.WeakHashMap;
  */
 public final class Hunter {
     public static final ResourceLocation RACE = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "human");
-    static final int CAPTAIN_XP = 100, WARLORD_XP = 300;
+    static final int CAPTAIN_XP = 100, WARDEN_XP = 200, WARLORD_XP = 300;
     private static final double MATERIAL_CHANCE = 0.75, ESSENCE_CHANCE = 0.1;
     /** How far from the monster somebody who hurt it still learns from its death. */
     private static final double PARTY_REACH = 64;
@@ -118,22 +123,24 @@ public final class Hunter {
         var hunters = HURT_BY.remove(monster);
         if (hunters == null || !(monster instanceof Enemy) || monster.level().isClientSide() || !XpRewards.rewardedSpawn(monster)) return;
         ServerPlayer butcher = null;
+        var knives = new ArrayList<ServerPlayer>();
         for (var id : hunters) {
             if (!(monster.level().getPlayerByUUID(id) instanceof ServerPlayer player) || !is(player) || player.isCreative() || player.isSpectator()
                     || player.distanceToSqr(monster) > PARTY_REACH * PARTY_REACH) continue;
             learn(player, monster);
-            if (!knife(player).isEmpty() && (butcher == null || event.getSource().getEntity() == player)) butcher = player;
+            if (knife(player).isEmpty()) continue;
+            knives.add(player);
+            if (butcher == null || event.getSource().getEntity() == player) butcher = player;
         }
-        if (butcher != null && monster.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) butcher(butcher, monster);
+        if (butcher == null || !monster.level().getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
+        for (var player : knives) butcher(player, monster, player == butcher);
     }
 
     /** One more kill for {@code player}, and the news of what it teaches. */
     static void learn(ServerPlayer player, LivingEntity monster) {
         var before = state(player);
         String species = Prey.species(monster.getType());
-        int extra = monster instanceof Warlord ? WARLORD_XP
-                : monster instanceof Renegade renegade && renegade.role() == Faction.Role.CAPTAIN ? CAPTAIN_XP : 0;
-        var after = before.withKill(species, extra);
+        var after = before.withKill(species, bonus(monster));
         player.setData(ModAttachments.HUNTER, after);
         var prey = Prey.of(monster.getType());
         int kills = after.kills(species);
@@ -152,6 +159,13 @@ public final class Hunter {
         }
     }
 
+    /** What a boss teaches on top of its species. */
+    private static int bonus(LivingEntity monster) {
+        if (monster instanceof Warlord || monster instanceof WitherBoss || monster instanceof EnderDragon) return WARLORD_XP;
+        if (monster instanceof Warden) return WARDEN_XP;
+        return monster instanceof ElderGuardian || monster instanceof Renegade renegade && renegade.role() == Faction.Role.CAPTAIN ? CAPTAIN_XP : 0;
+    }
+
     public static Component title(int level) {
         return Component.translatable("hunter.medievalrpg.level." + level);
     }
@@ -166,13 +180,16 @@ public final class Hunter {
         return ItemStack.EMPTY;
     }
 
-    /** Takes what is useful out of {@code monster}. The first essence comes for sure once its ability is known. */
-    private static void butcher(ServerPlayer player, LivingEntity monster) {
+    /**
+     * Takes what is useful out of {@code monster}. Every tenth of its species gives {@code player} the essence for sure;
+     * the rest is for one alone, the {@code first} of those who have a knife.
+     */
+    private static void butcher(ServerPlayer player, LivingEntity monster, boolean first) {
         var prey = Prey.of(monster.getType());
         if (prey == null) return;
         var random = player.getRandom();
-        boolean sure = state(player).kills(prey) == HunterState.STUDIED;
-        boolean material = random.nextDouble() < MATERIAL_CHANCE, essence = sure || random.nextDouble() < ESSENCE_CHANCE;
+        boolean sure = state(player).kills(prey) % HunterState.STUDIED == 0;
+        boolean material = first && random.nextDouble() < MATERIAL_CHANCE, essence = sure || first && random.nextDouble() < ESSENCE_CHANCE;
         if (material) monster.spawnAtLocation(new ItemStack(HunterItems.material(prey), 1 + random.nextInt(2)));
         if (essence) monster.spawnAtLocation(new ItemStack(HunterItems.essence(prey)));
         if (material || essence) knife(player).hurtAndBreak(1, player.serverLevel(), player, item -> {});

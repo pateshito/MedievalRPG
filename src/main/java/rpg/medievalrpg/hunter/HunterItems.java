@@ -77,7 +77,10 @@ public final class HunterItems {
     private static final SimpleTier TIER = new SimpleTier(BlockTags.INCORRECT_FOR_IRON_TOOL, 420, 6, 2, 12, () -> Ingredient.of(material(Prey.SKELETON)));
     private static final Holder<ArmorMaterial> ARMOR_MATERIAL = MATERIALS.register("hunter", () -> new ArmorMaterial(
             Map.of(ArmorItem.Type.HELMET, 2, ArmorItem.Type.CHESTPLATE, 5, ArmorItem.Type.LEGGINGS, 4, ArmorItem.Type.BOOTS, 2),
-            12, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(material(Prey.ZOMBIE)), List.of(new ArmorMaterial.Layer(id("hunter"))), 0, 0));
+            12, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(material(Prey.ZOMBIE)), 
+            // The leather, what the first essence makes of it, and trims with the colours of the other two.
+            List.of(new ArmorMaterial.Layer(id("hunter")), new ArmorMaterial.Layer(id("hunter"), "_essence", false),
+                    new ArmorMaterial.Layer(id("hunter"), "_trim", false), new ArmorMaterial.Layer(id("hunter"), "_studs", false)), 0, 0));
     private static final int ARMOR_DURABILITY = 15;
 
     public static final DeferredItem<KnifeItem> KNIFE = ITEMS.registerItem("hunting_knife", KnifeItem::new, new Item.Properties().durability(240));
@@ -120,9 +123,16 @@ public final class HunterItems {
         return ARMOR.get(slot).get();
     }
 
-    public static List<Item> items() {
-        var all = new ArrayList<Item>(List.of(KNIFE.get(), BESTIARY.get(), TABLE_ITEM.get(), SWORD.get(), BOW.get(), STAFF.get()));
+    /** What takes improvements and essences. */
+    public static List<Item> gear() {
+        var all = new ArrayList<Item>(List.of(SWORD.get(), BOW.get(), STAFF.get()));
         for (var slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) all.add(armor(slot));
+        return all;
+    }
+
+    public static List<Item> items() {
+        var all = new ArrayList<Item>(List.of(KNIFE.get(), BESTIARY.get(), TABLE_ITEM.get()));
+        all.addAll(gear());
         for (var prey : Prey.values()) all.add(material(prey));
         for (var prey : Prey.values()) all.add(essence(prey));
         return all;
@@ -225,6 +235,8 @@ public final class HunterItems {
         game.addListener(HunterPowers::onDamage);
         game.addListener(HunterPowers::onTick);
         game.addListener(EventPriority.HIGH, HunterPowers::onDeath);
+        game.addListener(EventPriority.LOW, HunterPowers::spread);
+        game.addListener(HunterPowers::onEffect);
         game.addListener(Hunter::onHurt);
         game.addListener(EventPriority.LOWEST, Hunter::onDeath);
         game.addListener((ServerStoppedEvent event) -> Hunter.forget());
