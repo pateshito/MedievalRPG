@@ -329,7 +329,98 @@
         "intelligence": 1.4
       },
       "skills": ["medievalrpg:quick_fix"],
-      "only_race": "medievalrpg:gnome"
+      "only_races": ["medievalrpg:gnome"],
+      "sole": true
+    },
+    "medievalrpg:necromancer": {
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "vitality": 0.9,
+        "intelligence": 1.45,
+        "wisdom": 1.3
+      },
+      "skills": ["medievalrpg:raise_dead"],
+      "only_races": ["medievalrpg:undead", "medievalrpg:demon", "medievalrpg:dark_elf"]
+    },
+    "medievalrpg:plague_alchemist": {
+      "attribute_multipliers": {
+        "strength": 0.85,
+        "dexterity": 1.4,
+        "intelligence": 1.15,
+        "agility": 1.1,
+        "luck": 1.2
+      },
+      "skills": ["medievalrpg:plague_flask"],
+      "only_races": ["medievalrpg:ratman", "medievalrpg:goblin"]
+    },
+    "medievalrpg:beast_master": {
+      "attribute_multipliers": {
+        "dexterity": 1.2,
+        "vitality": 1.1,
+        "wisdom": 1.25,
+        "agility": 1.2,
+        "charisma": 1.15,
+        "intelligence": 0.85
+      },
+      "skills": ["medievalrpg:call_beast"],
+      "only_races": ["medievalrpg:beastfolk", "medievalrpg:lizardman"]
+    },
+    "medievalrpg:colossus": {
+      "attribute_multipliers": {
+        "strength": 1.4,
+        "vitality": 1.3,
+        "resistance": 1.35,
+        "intelligence": 0.8,
+        "agility": 0.85
+      },
+      "skills": ["medievalrpg:hurl_rock"],
+      "only_races": ["medievalrpg:giant", "medievalrpg:troll"]
+    },
+    "medievalrpg:rune_guardian": {
+      "attribute_multipliers": {
+        "strength": 1.05,
+        "vitality": 1.2,
+        "wisdom": 1.35,
+        "resistance": 1.3,
+        "agility": 0.9
+      },
+      "skills": ["medievalrpg:fire_rune"],
+      "only_races": ["medievalrpg:dwarf"]
+    },
+    "medievalrpg:moon_dancer": {
+      "attribute_multipliers": {
+        "strength": 1.05,
+        "dexterity": 1.4,
+        "vitality": 0.95,
+        "agility": 1.4,
+        "charisma": 1.1,
+        "resistance": 0.9
+      },
+      "skills": ["medievalrpg:twin_cuts"],
+      "only_races": ["medievalrpg:elf", "medievalrpg:dark_elf"]
+    },
+    "medievalrpg:totem_shaman": {
+      "attribute_multipliers": {
+        "strength": 1.1,
+        "vitality": 1.2,
+        "wisdom": 1.4,
+        "intelligence": 1.05,
+        "agility": 0.95
+      },
+      "skills": ["medievalrpg:healing_totem"],
+      "only_races": ["medievalrpg:orc"]
+    },
+    "medievalrpg:monster_hunter": {
+      "attribute_multipliers": {
+        "strength": 1.15,
+        "dexterity": 1.3,
+        "vitality": 1.05,
+        "wisdom": 1.1,
+        "agility": 1.1,
+        "luck": 1.1
+      },
+      "skills": ["medievalrpg:mark_prey"],
+      "only_races": ["medievalrpg:human"]
     }
   },
   "skills": {
@@ -374,6 +465,38 @@
       "unlock_level": 2
     },
     "medievalrpg:quick_fix": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:raise_dead": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:plague_flask": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:call_beast": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:hurl_rock": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:fire_rune": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:twin_cuts": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:healing_totem": {
+      "kind": "active",
+      "unlock_level": 2
+    },
+    "medievalrpg:mark_prey": {
       "kind": "active",
       "unlock_level": 2
     }

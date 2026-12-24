@@ -28,10 +28,16 @@ public record SkillCatalog(List<Skill> list) {
     /** One more skill per class, taught by the king (rpg.medievalrpg.king) instead of a class quest. */
     private static final String ULTIMATES = "/data/medievalrpg/skills/ultimates.json";
     public static final Set<String> ACTIVE_EFFECTS = Set.of("strike", "cleave", "bolt", "dash", "heal", "buff", "nova",
-            "robot_repair", "robot_pressure", "robot_boost", "robot_burst", "robot_call", "robot_charge", "robot_volley");
-    public static final Set<String> PASSIVE_EFFECTS = Set.of("attribute", "bonus");
+            "robot_repair", "robot_pressure", "robot_boost", "robot_burst", "robot_call", "robot_charge", "robot_volley",
+            "raise", "minion_buff", "minion_heal", "minion_burst", "minion_strike", "beast_call", "beast_pack", "throw", "grab", "quake",
+            "place", "trigger", "mark", "oil", "flurry", "finisher", "lunge");
+    public static final Set<String> PASSIVE_EFFECTS = Set.of("attribute", "bonus", "extra");
     public static final Set<String> BONUSES = Set.of("damage_taken", "arrow_damage", "technique_damage", "spell_damage",
-            "healing", "cost", "cooldown", "robot_damage", "robot_armor", "robot_fuel", "robot_repair", "robot_pressure", "scrap_find");
+            "healing", "cost", "cooldown", "robot_damage", "robot_armor", "robot_fuel", "robot_repair", "robot_pressure", "scrap_find",
+            "minion_health", "minion_damage", "minion_time", "beast_guard", "beast_xp", "drain", "throw_damage", "plague_damage", "plague_spread",
+            "fixture_damage", "fixture_time", "fixture_radius", "night", "offhand", "step_damage", "prey_damage", "oil_time");
+    /** What an {@code extra} passive gives one or more of. */
+    public static final Set<String> EXTRAS = Set.of("thralls", "runes", "totems", "traps", "steps");
     /** What {@code robot_boost} can raise for a while. */
     public static final Set<String> ROBOT_BOOSTS = Set.of("damage", "speed", "armor", "repair");
     public static final Set<String> OBJECTIVES = Set.of("kill", "gather", "visit");
@@ -126,12 +132,14 @@ public record SkillCatalog(List<Skill> list) {
 
     /**
      * What a skill does. {@code target} is a mob effect for active skills, a vanilla attribute for {@code attribute}
-     * passives, what to raise for {@code robot_boost} and a bonus name for {@code bonus} passives. {@code stat} is the attribute that scales the power.
+     * passives, what to raise for {@code robot_boost} and a bonus name for {@code bonus} passives. {@code kind} is what is
+     * thrown, set in the ground or set off by the special classes. {@code stat} is the attribute that scales the power.
      */
-    public record Effect(String type, Optional<RpgAttribute> stat, Optional<String> target, Map<String, Double> values) {
+    public record Effect(String type, Optional<RpgAttribute> stat, Optional<String> kind, Optional<String> target, Map<String, Double> values) {
         static final Codec<Effect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("type").forGetter(Effect::type),
                 RpgAttribute.CODEC.optionalFieldOf("stat").forGetter(Effect::stat),
+                Codec.STRING.optionalFieldOf("kind").forGetter(Effect::kind),
                 Codec.STRING.optionalFieldOf("target").forGetter(Effect::target),
                 Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("values", Map.of()).forGetter(Effect::values)
         ).apply(instance, Effect::new));
@@ -260,6 +268,8 @@ public record SkillCatalog(List<Skill> list) {
                 if (Set.of("strike", "cleave", "bolt", "heal", "nova", "robot_repair", "robot_burst", "robot_charge", "robot_volley").contains(type) && effect.stat().isEmpty()) {
                     return type + " needs a stat";
                 }
+                String special = rpg.medievalrpg.special.SpecialSkills.problem(effect);
+                if (special != null) return special;
                 if (Set.of("buff").contains(type) && effect.target().isEmpty()) return "buff needs a mob effect";
                 if (Set.of("strike", "bolt").contains(type) && effect.value("range") <= 0) return type + " needs a range";
                 if (Set.of("cleave", "nova", "robot_burst").contains(type) && effect.value("radius") <= 0) return type + " needs a radius";
@@ -271,6 +281,7 @@ public record SkillCatalog(List<Skill> list) {
                 if (!PASSIVE_EFFECTS.contains(type)) return "unknown passive effect " + type;
                 if (cost.isPresent() || cooldown > 0) return "a passive skill has no cost or cooldown";
                 if (effect.target().isEmpty()) return "a passive needs a target";
+                if (type.equals("extra")) return !EXTRAS.contains(effect.target().get()) || effect.value("amount") < 1 ? "an extra is one more of something known" : null;
                 if (type.equals("bonus") && !BONUSES.contains(effect.target().get())) return "unknown bonus";
                 if (type.equals("bonus") && (effect.value("amount") <= 0 || effect.value("amount") >= 1)) {
                     return "a bonus is a fraction between 0 and 1";

@@ -60,6 +60,11 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.hunter.HunterState.CODEC))
                     .copyOnDeath().build());
 
+    /** What a beast master shares with their beasts. Kept on death. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.special.Bond>> BOND = TYPES.register("bond",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.special.Bond.EMPTY)
+                    .serialize(rpg.medievalrpg.special.Bond.CODEC, bond -> !bond.equals(rpg.medievalrpg.special.Bond.EMPTY)).copyOnDeath().build());
+
     /** What an engineer specialises in. Kept on death; only its owner is told, as the robot tells the others. */
     public static final Supplier<AttachmentType<Optional<rpg.medievalrpg.robot.Specialty>>> SPECIALTY = TYPES.register("specialty",
             () -> AttachmentType.<Optional<rpg.medievalrpg.robot.Specialty>>builder(Optional::empty)

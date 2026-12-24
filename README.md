@@ -38,6 +38,22 @@ Si tu perfil aún no tiene personaje, el menú se abre durante la conexión y el
 
 El servidor aplica la escala racial y los multiplicadores de raza y clase al confirmar. La actualización del protocolo requiere el mismo build en el cliente y el servidor.
 
+### Clases especiales
+
+Además de las diez clases de todos, cada raza tiene al menos una que casi nadie más puede elegir. Llevan una estrella en la lista:
+
+| Clase | Razas | Lo que solo hace ella |
+|---|---|---|
+| Nigromante | No muertos, demonios, elfos oscuros | Levanta a los enemigos caídos |
+| Alquimista de la peste | Hombres rata, goblins | Frascos, bombas y una peste que se contagia |
+| Señor de las bestias | Bestiales, hombres lagarto | Un animal salvaje de compañero, que crece |
+| Coloso | Gigantes, trols | Lanza rocas y enemigos |
+| Guardián rúnico | Enanos | Runas en el suelo |
+| Danzante lunar | Elfos, elfos oscuros | Un arma en cada mano y golpes encadenados |
+| Chamán de tótems | Orcos | Tótems que curan o atacan |
+| Cazador de monstruos | Humanos | Presas marcadas, trampas y aceites |
+| Ingeniero | Gnomos (la única que tienen) | El robot de vapor |
+
 ## Manual del aventurero
 
 Al empezar recibes el **Manual del aventurero**. Ábrelo con clic derecho: explica tu raza y tu clase, los sistemas del mod con tus propias teclas y una lista de primeros pasos que se marca sola. Si lo pierdes, fabrica otro con 2 de papel y un palo.

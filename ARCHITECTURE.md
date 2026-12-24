@@ -381,7 +381,7 @@ El mismo mixin anula usar, picar, golpear y las `ItemAbility`. Los atributos y l
 
 ## Gnomos y robot de vapor
 
-`catalog.json` marca la clase Ingeniero con `only_race`. `CharacterCatalog.allows(raza, clase)` exige que esa clase y esa raza vayan juntas en los dos sentidos: lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
+`catalog.json` marca la clase Ingeniero con `only_races` y `sole`: solo es de los gnomos y ellos no tienen otra. `CharacterCatalog.allows(raza, clase)` lo comprueban el servidor al confirmar el personaje y la pantalla de creación, que solo ofrece `classesFor(raza)`.
 
 El paquete `robot` contiene todo lo demás:
 
@@ -435,6 +435,24 @@ El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 El modelo del gnomo solo tiene dos atuendos, el de diario y el del Ingeniero. `RaceModelLayers.OUTFITS` lista todos los del juego y `Looks.wardrobe` los traduce por nombre a los de cada modelo; el que falta se cambia por la ropa de diario. Las tiendas de `TradeCatalog` admiten una versión por raza con el nombre `<raza>_<oficio>` (`gnome_smithy`).
 
 El hábitat `WORKSHOP` es subterráneo: usa `CavernLayout`, siempre con canal de lava, y se busca en desiertos y tierras baldías (`cultures.json`). `rockAt` pone las vetas de carbón y cobre con ruido, `mineHead` construye la entrada y `chimneys` las chimeneas de la superficie. El túnel mide 5 de ancho para que quepa el robot. Sus casas están en `RaceHouses` y sus lugares en `CavernPlaces.workshop`. No deben llevar bloques que devuelvan lingotes, carbón o piezas; lo vigila `gnomeBuildingsAreNoMine`.
+
+## Clases especiales
+
+`only_races` en `catalog.json` dice qué razas pueden tomar una clase; sin ese campo es de todas. `classesFor(raza)` pone primero las especiales.
+
+Sus habilidades usan los mismos `skills.json` y `ultimates.json`, con tipos de efecto que solo tienen ellas (`SpecialSkills.TYPES`). `SkillService` las comprueba y cobra como las demás y pasa el efecto a `SpecialSkills.perform`. Los campos nuevos de un efecto son `kind` (qué se lanza, se planta o se activa) y las pasivas `extra` (uno más de algo a la vez). El paquete `special` contiene:
+
+- `Minion`: la criatura que pelea por un jugador (alzado, bestia o espíritu). No se guarda nunca. Lleva en `FORM` el NBT de lo que parece, y `SpecialRenderers.Puppet` crea en el cliente una criatura de ese tipo que copia sus movimientos. Golpea con `Blows.strike`, que da la muerte a su dueño.
+- `Graves` recuerda a los caídos cerca de un nigromante y sus alzados. `Beasts` y `Bond` llevan la bestia: `Bond` se guarda en `ModAttachments.BOND`, con experiencia y nombre por especie (`Species`).
+- `Fixture` y `FixtureKind`: runas, tótems, trampas y nubes. Trabajan solas mientras su dueño siga en ese mundo. Al pasar del límite se va la más vieja; las de las definitivas (`free`) no cuentan.
+- `Missile`: frascos, bombas y rocas. No rompen bloques.
+- `Plague` (contagio), `Dance` (pasos y segunda arma) y `Hunt` (presa y aceites) guardan su estado en memoria y lo aplican en los eventos de daño de `Specials`.
+- `Later`: tareas de unos pocos ticks (olas, enemigos por el aire, cortes seguidos).
+- `Gauge`: los números que `SpecialHud` enseña encima de las habilidades. Se mandan solo cuando cambian.
+
+La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_models.py`, solo en los modelos de sus razas; sus armaduras, en `tools/armor_looks.py`, y sus posturas, en `RaceMotion.Stance`. Los colores van a mano en `race_appearance.json`. A las texturas de armadura (256×160) les quedan 4 filas libres: otra clase más pide agrandarlas también en `ArmorLooks`.
+
+`Blows.threatens` decide a quién atacan solas las criaturas y los tótems: nunca a los tranquilos ni a los aliados. `tools/special_art.py` pinta runas, tótems y trampas con las mismas cajas que `SpecialRenderers`.
 
 ## Lugar de inicio
 

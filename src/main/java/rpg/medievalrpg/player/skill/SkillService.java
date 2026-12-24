@@ -39,6 +39,7 @@ import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.player.progression.VitalsService;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.special.SpecialSkills;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -126,7 +127,8 @@ public final class SkillService {
         }
         if (!perform(player, skill)) {
             if (skill.effect().type().startsWith("robot_")) return false; // The robot tells what is missing.
-            tell(player, Component.translatable("skill.medievalrpg.message.no_target"));
+            var refusal = SpecialSkills.is(skill.effect().type()) ? SpecialSkills.refusal(skill.effect()) : Component.translatable("skill.medievalrpg.message.no_target");
+            if (refusal != null) tell(player, refusal);
             return false;
         }
         vitals.spend(player, cost.resource(), amount);
@@ -233,6 +235,7 @@ public final class SkillService {
                 particles(level, ParticleTypes.HAPPY_VILLAGER, player.position().add(0, 1, 0), 16, effect.value("radius") / 2);
             }
             default -> {
+                if (SpecialSkills.is(effect.type())) return SpecialSkills.perform(player, effect, power(player, effect, effect.value("heal") > 0 ? "heal" : "damage"));
                 return effect.type().startsWith("robot_") && rpg.medievalrpg.robot.RobotSkills.perform(player, effect,
                         power(player, effect, effect.type().equals("robot_repair") ? "heal" : "damage"));
             }
@@ -240,10 +243,29 @@ public final class SkillService {
         return true;
     }
 
+    /** While a skill strikes: those blows are not the ones of a swing of the weapon. */
+    private static boolean striking;
+
+    public static boolean striking() {
+        return striking;
+    }
+
     private void hit(ServerPlayer player, SkillCatalog.Effect effect, LivingEntity target, double knockback) {
+        hit(player, effect, target, knockback, 1);
+    }
+
+    /** Hurts {@code target} with {@code times} the damage of {@code effect}, and all that comes with it. */
+    public void hit(ServerPlayer player, SkillCatalog.Effect effect, LivingEntity target, double knockback, double times) {
         DamageSource source = effect.magical() ? player.damageSources().indirectMagic(player, player)
                 : player.damageSources().playerAttack(player);
-        target.hurt(source, (float) damage(player, effect, target));
+        double amount = damage(player, effect, target) * times;
+        striking = true;
+        try {
+            target.hurt(source, (float) amount);
+        } finally {
+            striking = false;
+        }
+        if (effect.magical()) drain(player, amount);
         if (knockback > 0) {
             var away = target.position().subtract(player.position()).multiply(1, 0, 1).normalize();
             target.knockback(knockback, -away.x, -away.z);
@@ -251,6 +273,12 @@ public final class SkillService {
         if (effect.value("fire_seconds") > 0) target.igniteForSeconds((float) effect.value("fire_seconds"));
         applyEffect(effect, target);
         player.setLastHurtMob(target);
+    }
+
+    /** Gives back a part of the {@code damage} of a spell to who has learned to drink it. */
+    public static void drain(ServerPlayer player, double damage) {
+        double share = bonus(player, "drain");
+        if (share > 0 && player.isAlive()) player.heal((float) (damage * share));
     }
 
     private static void applyEffect(SkillCatalog.Effect effect, LivingEntity entity) {
@@ -266,7 +294,7 @@ public final class SkillService {
     }
 
     /** Moves the player up to {@code distance} blocks along its horizontal look (negative: backwards), stopping at walls. */
-    private static void dash(ServerPlayer player, double distance) {
+    public static void dash(ServerPlayer player, double distance) {
         var look = player.getLookAngle().multiply(1, 0, 1);
         if (look.lengthSqr() < 1e-6) look = Vec3.directionFromRotation(0, player.getYRot());
         var direction = look.normalize().scale(Math.signum(distance));
@@ -282,7 +310,7 @@ public final class SkillService {
     }
 
     /** The living entity the player looks at within {@code range}, not behind a wall; null if none. */
-    private static LivingEntity lookTarget(ServerPlayer player, double range) {
+    public static LivingEntity lookTarget(ServerPlayer player, double range) {
         var eye = player.getEyePosition();
         var end = eye.add(player.getLookAngle().scale(range));
         var block = player.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
@@ -294,17 +322,22 @@ public final class SkillService {
     }
 
     /** Whether a skill aimed at {@code target} may hurt it: never the caster, its pets or players it cannot attack. */
-    private static boolean hostileTo(ServerPlayer player, LivingEntity target) {
+    public static boolean hostileTo(ServerPlayer player, LivingEntity target) {
         if (target == player || !target.isAlive() || target instanceof ArmorStand || target.isInvulnerable()) return false;
         if (target instanceof Player other) return player.canHarmPlayer(other);
         return !(target instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()));
     }
 
+    /** Whether {@code target} is a monster, or something that is after the player or what fights for them. */
+    public static boolean enemy(ServerPlayer player, LivingEntity target) {
+        // The people of a stronghold of their own side are no enemies unless they have turned on the player.
+        return hostileTo(player, target) && !(target instanceof Player) && !target.isAlliedTo((net.minecraft.world.entity.Entity) player) && (target instanceof Enemy || target instanceof Mob mob && mob.getTarget() != null
+                && (mob.getTarget() == player || mob.getTarget() instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())));
+    }
+
     /** Area skills only hit monsters and creatures that are attacking the player. */
-    private static List<LivingEntity> enemiesAround(ServerPlayer player, double radius) {
-        Predicate<LivingEntity> enemy = entity -> hostileTo(player, entity) && !(entity instanceof Player)
-                && (entity instanceof Enemy || entity instanceof Mob mob && mob.getTarget() == player)
-                && entity.distanceToSqr(player) <= radius * radius;
+    public static List<LivingEntity> enemiesAround(ServerPlayer player, double radius) {
+        Predicate<LivingEntity> enemy = entity -> enemy(player, entity) && entity.distanceToSqr(player) <= radius * radius;
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), enemy);
     }
 
@@ -360,6 +393,14 @@ public final class SkillService {
             }
         }
         return Math.min(0.9, total);
+    }
+
+    /** How many more {@code name} the passives of the player give. */
+    public static int extra(ServerPlayer player, String name) {
+        var state = state(player);
+        var archetype = archetype(player).orElse(null);
+        return (int) catalog().list().stream().filter(skill -> skill.effect().type().equals("extra") && skill.archetype().equals(archetype) && state.enabled(skill.id())
+                && skill.effect().target().filter(name::equals).isPresent()).mapToDouble(skill -> skill.effect().value("amount")).sum();
     }
 
     public static ResourceLocation modifierId(ResourceLocation skill) {

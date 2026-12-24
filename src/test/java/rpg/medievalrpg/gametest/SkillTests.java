@@ -289,6 +289,7 @@ public final class SkillTests {
                 zombie.stopRiding();
                 zombie.teleportTo(zombie.getX(), zombie.getY(), zombie.getZ());
                 player.setData(ModAttachments.SKILLS, SkillService.state(player).equip(0, Optional.of(skill.id())));
+                rpg.medievalrpg.special.SpecialTests.ready(helper, player, skill.id(), zombie);
                 check(skills.use(player, 0), name + " did not take effect");
                 zombie.discard();
             }

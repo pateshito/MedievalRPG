@@ -691,3 +691,17 @@ No probado: varios jugadores a la vez, armaduras de otros mods ni una partida se
 Visto en el cliente: un no muerto que empieza en la Capital Malvada, el Rey Oscuro y sus dos ventanas, el asedio, la ruina y la recuperación de una aldea humana y otra enana, los cuatro fortines nuevos, los ocho bastiones y los ocho jefes.
 
 No probado: ganar un asedio o al Rey Oscuro jugando de verdad, la dificultad, varios jugadores a la vez, ni la traición en el cliente.
+
+## Clases especiales
+
+`SpecialTests` tiene una prueba por clase: los alzados pelean y estallan, la peste salta de un enemigo a otro y no toca a una vaca, la bestia se doma, reparte el daño, crece y vuelve, el coloso agarra y lanza, las runas queman y se rompen, la danzante golpea con las dos manos, los tótems curan y atacan, y el cazador marca, unta y atrapa. `foundationChecks` comprueba que cada clase tenga diez activas, diez pasivas, su definitiva, sus razas y todos los textos.
+
+`MEDIEVALRPG_DEVTOUR=special ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` (un minuto y medio) usa en el cliente las habilidades más vistosas de las ocho y fotografía sus páginas de habilidades. Se cierra solo.
+
+`MEDIEVALRPG_DEVTOUR=outfits` viste cada clase especial en cada una de sus razas, por delante, por detrás y con armadura de hierro.
+
+Al medir golpes en una prueba hay que contar con que el 5 % son críticos: `SpecialTests.blow` se queda con el menor de cinco.
+
+`mortarBurstsAndShoulderGunShoots` (robot) falla de vez en cuando: falló en dos de las pasadas completas del 24 de diciembre de 2026 y pasó en las demás, y también 150 repeticiones seguidas ella sola. El mortero no falla: sus dos zombis ya no existen cuando dispara. No se sabe qué los quita; la prueba dice ahora el motivo si vuelve a pasar.
+
+No probado: la fuerza de cada clase en una partida seguida, varios jugadores a la vez ni un combate entre jugadores.

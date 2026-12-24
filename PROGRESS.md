@@ -274,6 +274,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando la dificultad de los asedios, de los jefes y del Rey Oscuro.
 - [ ] Probar los dos bandos con varios jugadores a la vez.
 
+### Clases especiales
+
+- [x] Ocho clases limitadas a algunas razas, con mecánica propia, 20 habilidades y una definitiva cada una. GameTests `SpecialTests`.
+- [x] Icono para las 168 habilidades nuevas, ropa y aspecto de armaduras de cada clase.
+- [ ] Ajustar jugando la fuerza de cada clase especial.
+- [ ] Probarlas con varios jugadores a la vez.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

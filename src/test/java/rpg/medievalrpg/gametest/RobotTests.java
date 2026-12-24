@@ -715,6 +715,9 @@ public final class RobotTests {
         var one = shaded(helper, 4, 8);
         var two = shaded(helper, 5.5, 8.5);
         helper.runAfterDelay(60, () -> {
+            for (var zombie : new LivingEntity[]{one, two}) {
+                check(zombie.isAlive(), "a zombie was gone too early: " + zombie.getRemovalReason() + ", " + zombie.getCombatTracker().getDeathMessage().getString());
+            }
             check(one.getHealth() < one.getMaxHealth() || two.getHealth() < two.getMaxHealth(), "the shoulder gun did not shoot");
             robot.modules().setItem(RobotSlot.BACK.ordinal(), ItemStack.EMPTY);
             one.setHealth(20);
@@ -725,7 +728,9 @@ public final class RobotTests {
             robot.hold(RobotSlot.RIGHT_ARM, false);
         });
         helper.runAfterDelay(100, () -> {
-            check(one.getHealth() < 18 && two.getHealth() < 18, "the shell left them at " + one.getHealth() + " and " + two.getHealth());
+            check(one.getHealth() < 18 && two.getHealth() < 18, "the shell left them at " + one.getHealth() + " and " + two.getHealth()
+                    + " removed " + one.getRemovalReason() + " " + two.getRemovalReason() + " age " + one.tickCount + " " + two.tickCount + " at " + helper.relativeVec(one.position()) + helper.relativeVec(two.position()) + " robot " + helper.relativeVec(robot.position())
+                    + " pressure " + robot.pressure() + " riding " + (gnome.getVehicle() == robot) + " look " + gnome.getYRot() + "/" + gnome.getXRot());
             one.discard();
             two.discard();
             end(helper, gnome, robot);

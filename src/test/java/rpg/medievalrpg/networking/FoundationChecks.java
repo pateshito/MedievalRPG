@@ -336,7 +336,7 @@ public final class FoundationChecks {
 
     private static void checkCharacterCatalog() {
         var catalog = CharacterCatalog.loadBuiltIn();
-        require(catalog.races().size() == 14 && catalog.classes().size() == 11, "Incomplete character catalog");
+        require(catalog.races().size() == 14 && catalog.classes().size() == 19, "Incomplete character catalog");
         var human = catalog.races().get(ResourceLocation.parse("medievalrpg:human"));
         require(human.standingScale() == 1 && human.multiplier(RpgAttribute.STRENGTH) == 1,
                 "Human reference changed");
@@ -362,16 +362,34 @@ public final class FoundationChecks {
         var gnome = ResourceLocation.parse("medievalrpg:gnome");
         var engineer = ResourceLocation.parse("medievalrpg:engineer");
         require(catalog.classesFor(gnome).equals(java.util.List.of(engineer)), "A gnome must be an engineer and nothing else");
-        require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)
-                && (race.equals(gnome) || catalog.classesFor(race).size() == 10)), "The engineer must be only for gnomes");
+        require(catalog.races().keySet().stream().allMatch(race -> race.equals(gnome) == catalog.allows(race, engineer)), "The engineer must be only for gnomes");
+        checkSpecialClasses(catalog);
         checkSides(catalog);
         var mage = catalog.classes().get(ResourceLocation.parse("medievalrpg:mage"));
-        require(catalog.skills().size() == 11, "Incomplete skill catalog");
+        require(catalog.skills().size() == 19, "Incomplete skill catalog");
         var arcaneBolt = ResourceLocation.parse("medievalrpg:arcane_bolt");
         require(mage.skills().contains(arcaneBolt) && catalog.skills().get(arcaneBolt).unlockLevel() == 2,
                 "Mage skill or level requirement was not loaded");
         require(mage.multiplier(RpgAttribute.STRENGTH) > 0 && mage.multiplier(RpgAttribute.INTELLIGENCE) == 1.5,
                 "Mage strengths and weaknesses changed");
+    }
+
+    /** Every race but the gnomes has the ten classes of all and at least one that few have, which comes first. */
+    private static void checkSpecialClasses(CharacterCatalog catalog) {
+        var special = java.util.Map.of("necromancer", "dark_elf demon undead", "plague_alchemist", "goblin ratman", "beast_master", "beastfolk lizardman", "colossus", "giant troll",
+                "rune_guardian", "dwarf", "moon_dancer", "dark_elf elf", "totem_shaman", "orc", "monster_hunter", "human", "engineer", "gnome");
+        special.forEach((archetype, races) -> {
+            var id = ResourceLocation.parse("medievalrpg:" + archetype);
+            require(catalog.special(id), archetype + " must be special");
+            require(catalog.races().keySet().stream().filter(race -> catalog.allows(race, id)).map(ResourceLocation::getPath).sorted().collect(java.util.stream.Collectors.joining(" ")).equals(races),
+                    archetype + " must be only for " + races);
+        });
+        for (var race : catalog.races().keySet()) {
+            var classes = catalog.classesFor(race);
+            long own = classes.stream().filter(catalog::special).count();
+            require(own >= 1 && catalog.special(classes.getFirst()), race + " has no special class at the head of its list");
+            require(race.getPath().equals("gnome") || classes.size() - own == 10, race + " must have the ten classes of all");
+        }
     }
 
     /** Each people is in one of three groups, and only those in the middle can choose whom to fight for. */
@@ -445,7 +463,7 @@ public final class FoundationChecks {
     private static void checkSkillCatalog() throws Exception {
         var characters = CharacterCatalog.loadBuiltIn();
         var skills = rpg.medievalrpg.player.skill.SkillCatalog.get();
-        require(skills.list().size() == 231, "The four batches have twenty skills per class, and the king teaches one more");
+        require(skills.list().size() == 19 * 21, "Nineteen classes have twenty skills each, and the king teaches one more");
         var languages = new java.util.ArrayList<com.google.gson.JsonObject>();
         for (var language : new String[]{"es_es", "en_us"}) {
             try (var reader = new java.io.InputStreamReader(FoundationChecks.class.getResourceAsStream(
@@ -497,6 +515,8 @@ public final class FoundationChecks {
                 var effect = skill.effect();
                 if (effect.type().equals("bonus")) require(language.has("skill.medievalrpg.bonus." + effect.target().orElseThrow()),
                         "Missing bonus text for " + path);
+                if (effect.type().equals("extra")) require(language.has("skill.medievalrpg.extra." + effect.target().orElseThrow()), "Missing extra text for " + path);
+                if (effect.type().equals("trigger")) require(language.has("skill.medievalrpg.effect.trigger." + effect.kind().orElseThrow()), "Missing effect text for " + path);
                 if (effect.type().equals("attribute")) require(language.has("skill.medievalrpg.effect.attribute."
                         + effect.target().orElseThrow().replace(':', '.')), "Missing attribute text for " + path);
                 var objective = skill.quest().objective();

@@ -531,7 +531,8 @@ public final class CharacterCreationScreen extends MedievalScreen {
         }
         graphics.fill(x, tabsTop() + 15, x + LEFT_COLUMN - 1, tabsTop() + 16, MedievalGui.INK);
         label(graphics, "race", x, top + 36, MedievalGui.INK);
-        label(graphics, "class", x, top + 67, MedievalGui.INK);
+        boolean special = CATALOG.special(classes.get(classIndex));
+        label(graphics, special ? "special" : "class", x, top + 67, special ? MedievalGui.CRIMSON : MedievalGui.INK);
         label(graphics, "body", x, top + 98, MedievalGui.INK);
         label(graphics, "side", x + LEFT_COLUMN - HALF_COLUMN, top + 98, MedievalGui.INK);
         label(graphics, "start", x, top + 129, MedievalGui.INK);

@@ -165,6 +165,7 @@ public final class SkillClient {
         for (int index = 0; index < SkillState.SLOTS; index++) {
             drawSlot(graphics, snapshot, index, x + index * (SLOT + 1), y);
         }
+        SpecialHud.draw(graphics, snapshot, x, y - 2);
         if (skillOn(snapshot, SkillState.ULTIMATE).isPresent()) {
             drawSlot(graphics, snapshot, SkillState.ULTIMATE, x + SkillState.ULTIMATE * (SLOT + 1) + 3, y);
         }

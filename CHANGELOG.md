@@ -1,5 +1,23 @@
 # Historial de cambios
 
+## Clases especiales
+
+- **Ocho clases que solo pueden elegir algunas razas,** marcadas con una estrella al crear el personaje. Cada una tiene 20 habilidades, una definitiva, ropa propia y algo que ninguna otra puede hacer:
+  - **Nigromante** (no muertos, demonios, elfos oscuros): levanta a los enemigos que caen cerca, con su mismo aspecto, para que peleen por él.
+  - **Alquimista de la peste** (hombres rata, goblins): lanza frascos y bombas, y contagia una peste que salta de un enemigo a otro.
+  - **Señor de las bestias** (bestiales, hombres lagarto): hace compañero a un animal salvaje de once especies. Crece hasta el nivel 20 y aprende cuatro trucos.
+  - **Coloso** (gigantes, trols): lanza rocas, agarra enemigos y los arroja, y manda olas por el suelo.
+  - **Guardián rúnico** (enanos): clava runas en el suelo que amparan, curan, queman, frenan o fulminan.
+  - **Danzante lunar** (elfos, elfos oscuros): pelea con un arma en cada mano, y las dos golpean. Cada golpe seguido suma daño, y de noche más.
+  - **Chamán de tótems** (orcos): planta tótems que curan, dan fuerza o atacan solos.
+  - **Cazador de monstruos** (humanos): marca a su presa, le hace más daño cuanto mejor conoce a su especie, pone trampas y unta su arma con aceites.
+- El Ingeniero de los gnomos pasa a ser también una clase especial. No cambia nada en ella.
+- Encima de las habilidades se ve lo que cada clase especial necesita saber: alzados, runas, pasos de la danza, vida de la bestia...
+- Cada una tiene su ropa, su postura y su manera de lucir cada armadura en el armario.
+- **Las 399 habilidades tienen icono propio.**
+- Las habilidades de zona ya no hieren a las tropas de tu propio bando.
+- Arreglado: un personaje con más de 256 habilidades aprendidas perdía la conexión.
+
 ## La Corona y la Legión
 
 - **Tres grupos de pueblos al crear el personaje:** Reinos de la Corona, Pueblos Divididos y Legión Sombría. Los divididos (humanos, goblins, orcos, elfos oscuros...) eligen por qué bando luchan.
