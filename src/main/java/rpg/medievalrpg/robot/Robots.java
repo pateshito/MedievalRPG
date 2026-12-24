@@ -4,7 +4,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.inventory.MenuType;
-import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -13,7 +12,6 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
-import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -83,9 +81,6 @@ public final class Robots {
         ITEMS.register(bus);
         bus.addListener(RobotPackets::register);
         bus.addListener((EntityAttributeCreationEvent event) -> event.put(ROBOT.get(), SteamRobot.attributes().build()));
-        bus.addListener((BuildCreativeModeTabContentsEvent event) -> {
-            if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) items().forEach(event::accept);
-        });
         var game = NeoForge.EVENT_BUS;
         game.addListener(EventPriority.HIGH, Gnomes::onIncomingDamage);
         game.addListener(EventPriority.LOWEST, Gnomes::onWeapon);

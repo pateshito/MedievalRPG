@@ -15,6 +15,11 @@
 - **Los iconos de la chatarra y del cazador salen de la propia textura de la armadura.** Los del cazador cambian también con la esencia, como la pieza puesta.
 - **Las dos armaduras ganan relieve:** cresta, orejeras, manómetro y hombreras en la de chatarra; cuernos y pieles en los hombros en la de cazador.
 
+## Pestaña propia en el creativo
+
+- **Todo lo del mod está en una sola pestaña, Medieval RPG,** ordenado por sistemas: objetos generales, caza, robot, artilugios, armas de los jefes y generadores. Ya no sale nada en las pestañas de Minecraft.
+- **Las cinco armas con nombre de los capitanes y del caudillo** también están en ella. Antes solo se conseguían matándolos.
+
 ## La armadura de chatarra, redibujada
 
 - **Aspecto nuevo de las cuatro piezas,** puestas y en el inventario: planchas de cobre y hierro sobre cuero, remates de latón, un manómetro en el pecho y una cresta en el casco. El óxido verde queda solo en algunos detalles.

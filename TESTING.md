@@ -109,7 +109,7 @@ Con la bolsa equipada, pulsa **B**, elige una denominación y retira una cantida
 
 El build con Gradle pasó y el servidor dedicado aislado llegó a `Done`. Se cargó el mixin de cosecha y se generó `villager_skins.json` con las cuatro categorías. Las pruebas automatizadas comprobaron las conversiones de la bolsa y las afinidades enanas de minería, tala y hachas. Queda reproducir en juego la retirada con inventario lleno, la obtención de XP mediante acciones reales y el guardado de un aldeano creado con la ficha.
 
-La ficha de aldeano está en Huevos generadores del inventario creativo. El prototipo usa el modelo y comportamiento del aldeano vanilla. La validación de skins se limita al formato y esquema HTTPS. La descarga, caché, variantes visuales y validación efectiva de destinos quedan pendientes.
+La ficha de aldeano está en la pestaña Medieval RPG del inventario creativo. El prototipo usa el modelo y comportamiento del aldeano vanilla. La validación de skins se limita al formato y esquema HTTPS. La descarga, caché, variantes visuales y validación efectiva de destinos quedan pendientes.
 
 ### Identidad, apariencias y navegación de NPC
 
