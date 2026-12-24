@@ -32,7 +32,8 @@
     "LockedChestHopperMixin",
     "VillageGolemMixin",
     "FearlessGuardMixin",
-    "RobotEyesMixin"
+    "RobotEyesMixin",
+    "StaleUnloadMixin"
   ],
   "client": [
     "ToastComponentMixin",

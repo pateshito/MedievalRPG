@@ -399,3 +399,7 @@ El hábitat `WORKSHOP` es subterráneo: usa `CavernLayout`, siempre con canal de
 ## Lugar de inicio
 
 `CharacterPackets.Create` lleva un `StartPlace` (`CAPITAL`, `RACE_VILLAGE` o `RANDOM`). `CharacterOnboarding` retiene al jugador en la fase de configuración hasta que el lugar está listo: la aldea de su raza (`StarterSettlement.requestStarter`), la capital (`Capital.want`, que la construye sin esperar a que haya jugadores) o un punto al azar (`RandomStart`, que descarta el mar con el ruido del generador y carga un chunk cada vez). `applyBeforeSpawn` coloca al jugador y fija allí su reaparición. Ninguna aldea inicial se construye hasta que alguien la elige.
+
+## Cierre del mundo
+
+`StaleUnloadMixin` corrige un fallo del juego en `ChunkMap.scheduleUnload`. Un chunk que se vuelve a pedir mientras espera su descarga deja en `unloadQueue` la orden vieja, que se encola otra vez mientras el chunk se genera. Al cerrar, `processUnloads` vacía esa cola sin límite de tiempo y el hilo del servidor nunca atiende la generación. El mixin descarta la orden si el chunk ya no está en `pendingUnloads`: no haría nada, y el juego crea otra si el chunk se suelta de nuevo.
