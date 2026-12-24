@@ -179,6 +179,34 @@ public final class StrongholdStructure extends Structure {
         return false;
     }
 
+    /**
+     * The nearest great fortress, or the nearest fort, among those of the map cells up to {@code cells} away. Like
+     * {@link #near}, it needs no chunk and may run in any thread.
+     */
+    public static Optional<BlockPos> nearest(ServerLevel level, BlockPos from, boolean great, int cells) {
+        BlockPos best = null;
+        double least = Double.MAX_VALUE;
+        for (var set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
+            if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)
+                    || set.structures().stream().noneMatch(entry -> entry.structure().value() instanceof StrongholdStructure stronghold && stronghold.great() == great)) continue;
+            int cell = placement.spacing() * 16, cx = Math.floorDiv(from.getX(), cell), cz = Math.floorDiv(from.getZ(), cell);
+            for (int ring = 0; ring <= cells; ring++) {
+                // Nothing of this ring or the ones after it can be nearer than what has been found.
+                if (least < (ring - 1.0) * cell) break;
+                for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    var chunk = placement.getPotentialStructureChunk(level.getSeed(), (cx + dx) * placement.spacing(), (cz + dz) * placement.spacing());
+                    int x = chunk.getBlockX(8), z = chunk.getBlockZ(8);
+                    double far = Math.hypot(x - from.getX(), z - from.getZ());
+                    if (far >= least || SPOTS.computeIfAbsent(new Spot(level, set, chunk.toLong()), ignored -> stands(level, set, placement, chunk)) == 0) continue;
+                    least = far;
+                    best = new BlockPos(x, from.getY(), z);
+                }
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
     private static int stands(ServerLevel level, StructureSet set, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
         var chunks = level.getChunkSource();
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()

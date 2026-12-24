@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## Las misiones llevan a los fortines
+
+- **Ninguna misión pide ya enemigos sin hogar.** Las torres de saqueadores y las mansiones dejaron de generarse, pero varias misiones de clase, del rey y del gremio seguían pidiendo saqueadores, vindicadores, evocadores y devastadores. Ahora valen los orcos rebeldes, los goblins, los elfos oscuros caídos y los trolls de los fortines, y los de antes siguen contando.
+- **Misiones nuevas contra quien manda:** el rey pide la cabeza de un capitán y la del caudillo, y el gremio paga contratos por asaltar un fortín (rango C), por sus chamanes (B), por un capitán (A) y por un caudillo (S).
+- **Al aceptar una de estas cacerías se te dice dónde queda el fortín más cercano,** con la distancia y el rumbo.
+- `guilds.json` pasa a la versión 3 y conserva los contratos que hayas cambiado.
+
+## Oficios y maestrías
+
+- **Enanos y gnomos reciben por fin su ventaja en herrería** (+35 % y +40 % de experiencia). Un nombre mal escrito la dejaba sin efecto.
+- **Las maestrías de armas sirven para algo:** hasta un 15 % más de daño con espadas y con hachas, al rango 20.
+- **Dos maestrías nuevas:** arcos (hasta un 15 % más de daño) y escudos (se gastan hasta la mitad de despacio). Los enanos aprenden antes la de escudos.
+- Las tropas de los fortines también entrenan las maestrías. El aviso de experiencia dice lo que da cada una, y la pestaña Oficio, lo que da cada oficio.
+
 ## Salir de la partida ya no se queda en «Guardando mundo»
 
 - **Corregido un bloqueo de Minecraft al cerrar el mundo.** Pasaba a veces al salir poco después de entrar o de teletransportarse, con el terreno aún generándose, y había que cerrar el juego a la fuerza.

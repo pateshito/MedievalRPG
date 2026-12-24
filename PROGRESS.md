@@ -96,7 +96,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 ## Fase 6 — Maestrías y profesiones del jugador · En progreso
 
 - [x] XP independiente y persistente para minería, tala, espadas y hachas, con aviso de progreso.
-- [x] Afinidades enanas conectadas a minería, tala y maestría de hachas.
+- [x] Afinidades de raza conectadas a los oficios y maestrías que existen, comprobado por `FoundationChecks`.
+- [x] Maestrías de espadas, hachas, arcos y escudos, con ventajas hasta el rango 20.
 - [x] Verificar la XP por minería, tala y espada con acciones reales, el rechazo de bloques colocados y la persistencia al reconectar y reaparecer.
 - [x] Profesiones aprendidas con un maestro y una entrega, máximo 2, abandono gratis conservando la XP (`DISEÑO_PROGRESION.md`, bloque 4). Seis profesiones nuevas con XP propia. GameTest `professionsLearnedFromMasters`.
 - [ ] Probar en el cliente la pestaña «Oficio» y las fuentes de XP de herrería, sastrería y cocina.

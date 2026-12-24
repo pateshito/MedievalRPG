@@ -22,6 +22,7 @@ import rpg.medievalrpg.player.skill.ClassQuests;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.stronghold.Foes;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.ArrayList;
@@ -157,6 +158,8 @@ public final class RoyalQuests {
         if (problem != null) return problem;
         change(player, state(player).withQuest(new RoyalState.Active(id, java.util.List.of())));
         player.displayClientMessage(Component.translatable("quest.medievalrpg.accepted", Component.translatable(quest.translationKey())), false);
+        quest.objectives().stream().filter(objective -> objective.type().equals("kill") && Foes.inStrongholds(objective.targetId()))
+                .findFirst().ifPresent(objective -> Foes.pointTo(player, objective.targetId()));
         return null;
     }
 

@@ -11,6 +11,8 @@ import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.economy.Currency;
 import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.TradePackets;
+import rpg.medievalrpg.player.training.ProfessionPerks;
+import rpg.medievalrpg.player.training.TrainingTrack;
 
 import java.util.List;
 
@@ -309,7 +311,10 @@ final class TradeScreen extends MedievalScreen {
             var known = offer.known().get(index);
             int y = knownY(index);
             graphics.drawString(font, professionName(known.profession()), x + 4, y + 1, MedievalGui.INK, false);
-            graphics.drawString(font, Component.translatable(PROFESSION + "rank", known.xp() / 100, known.xp()),
+            var line = Component.translatable(PROFESSION + "rank", known.xp() / 100, known.xp());
+            TrainingTrack.CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive(known.profession()))
+                    .ifSuccess(track -> line.append(" · ").append(ProfessionPerks.describe(track, known.xp())));
+            graphics.drawString(font, font.plainSubstrByWidth(line.getString(), innerWidth() - ROW_BUTTON - 12),
                     x + 4, y + 11, MedievalGui.INK_SOFT, false);
         }
     }

@@ -346,6 +346,9 @@ public final class RoyalTests {
         kill(helper, player, EntityType.WITHER);
         check("unfinished".equals(royal.turnIn(player)), "the enemies of the class were not asked for");
         for (int i = 0; i < 3; i++) kill(helper, player, EntityType.RAVAGER);
+        check("unfinished".equals(royal.turnIn(player)), "half of the enemies of the class were enough");
+        // The trolls of the strongholds count as much as the beasts of a raid.
+        for (int i = 0; i < 3; i++) kill(helper, player, rpg.medievalrpg.stronghold.Strongholds.type(rpg.medievalrpg.stronghold.Faction.TROLL));
         check(royal.turnIn(player) == null, "the last quest could not be handed in");
         check(SkillService.state(player).knows(titan.id()), "the king did not teach the ultimate skill");
         check("learned".equals(royal.accept(player, "crown_oath")), "the last quest was offered again");

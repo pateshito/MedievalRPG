@@ -996,6 +996,7 @@ public final class NpcErrands {
         data.setDirty();
         player.displayClientMessage(Component.translatable("errand.medievalrpg.accepted", title(errand),
                 errand.giverName), false);
+        if (errand.hunt()) rpg.medievalrpg.stronghold.Foes.pointTo(player, errand.target);
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.ERRAND);
         return null;
     }

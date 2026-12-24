@@ -243,7 +243,8 @@ public final class SkillTests {
             }
             var objective = skill.quest().objective();
             if (!objective.tag() && !objective.type().equals("visit")
-                    && objective.target().filter("monster"::equals).isEmpty()) {
+                    && objective.target().filter("monster"::equals).isEmpty()
+                    && !(objective.type().equals("kill") && rpg.medievalrpg.stronghold.Foes.role(objective.targetId()))) {
                 var target = ResourceLocation.parse(objective.targetId());
                 check(objective.type().equals("kill") ? BuiltInRegistries.ENTITY_TYPE.containsKey(target)
                         : BuiltInRegistries.ITEM.containsKey(target), name + ": unknown quest target " + target);

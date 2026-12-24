@@ -347,6 +347,18 @@ public final class FoundationChecks {
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:mining")) == 1.5
                         && dwarf.professionAffinities().get(ResourceLocation.parse("medievalrpg:woodcutting")) == 1.4,
                 "Dwarf affinities changed");
+        // A bonus under a name no track has would never be given.
+        for (var race : catalog.races().entrySet()) {
+            for (var id : race.getValue().professionAffinities().keySet()) {
+                require(java.util.Arrays.stream(TrainingTrack.values()).anyMatch(track -> track.profession() && track.id().equals(id)),
+                        race.getKey() + " has a bonus for the unknown profession " + id);
+            }
+            for (var id : race.getValue().masteryAffinities().keySet()) {
+                require(java.util.Arrays.stream(TrainingTrack.values()).anyMatch(track -> !track.profession() && track.id().equals(id)),
+                        race.getKey() + " has a bonus for the unknown mastery " + id);
+            }
+        }
+        require(dwarf.professionAffinities().get(TrainingTrack.SMITHING.id()) == 1.35, "Dwarf smithing affinity missing");
         var gnome = ResourceLocation.parse("medievalrpg:gnome");
         var engineer = ResourceLocation.parse("medievalrpg:engineer");
         require(catalog.classesFor(gnome).equals(java.util.List.of(engineer)), "A gnome must be an engineer and nothing else");

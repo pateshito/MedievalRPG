@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.stronghold.Foes;
 
 import java.util.HashSet;
 import java.util.List;
@@ -24,7 +25,7 @@ import java.util.List;
 public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int contractOfferMinutes,
                            int maxContractsPerVillage, long startingTreasury, List<Integer> rankThresholds,
                            List<Contract> contracts) {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
     public static final List<String> RANKS = List.of("E", "D", "C", "B", "A", "S", "SS");
     public static final String MERCHANTS = "merchants";
     public static final String SMITHS = "smiths";
@@ -98,15 +99,17 @@ public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int c
             hunt("c_witches", "minecraft:witch", 1, 2, 150, 60, 180, "C", 25),
             new Contract("c_ruins", ErrandCatalog.EXPLORE, ErrandCatalog.PLACE, 300, 500, 120, 0, 150, "C", 25, 180, 1),
             hunt("b_endermen", "minecraft:enderman", 3, 5, 150, 50, 300, "B", 40),
-            hunt("b_evoker", "minecraft:evoker", 1, 1, 400, 0, 400, "B", 40),
+            hunt("c_fort", "#medievalrpg:raiders", 6, 10, 120, 18, 200, "C", 25),
+            hunt("b_shamans", Foes.SHAMAN, 2, 3, 200, 100, 400, "B", 40),
             gather("b_diamonds", "minecraft:diamond", 3, 6, 100, 80, 300, "B", 40),
-            hunt("a_ravager", "minecraft:ravager", 1, 1, 800, 0, 700, "A", 60),
+            hunt("a_captain", Foes.CAPTAIN, 1, 1, 1_000, 0, 700, "A", 60),
             hunt("a_blazes", "minecraft:blaze", 6, 10, 200, 50, 600, "A", 60),
             new Contract("a_far_lands", ErrandCatalog.EXPLORE, ErrandCatalog.PLACE, 800, 1_000, 500, 0, 600, "A", 60, 240, 1),
             hunt("s_elder_guardian", "minecraft:elder_guardian", 1, 1, 2_000, 0, 1_500, "S", 90),
+            hunt("s_warlord", "medievalrpg:warlord", 1, 1, 3_000, 0, 2_000, "S", 110),
             hunt("ss_wither", "minecraft:wither", 1, 1, 5_000, 0, 4_000, "SS", 140),
             // Shared hunts for groups of members.
-            coop("c_raid_party", "minecraft:pillager", 8, 12, 150, 20, 250, "C", 30),
+            coop("c_raid_party", "#medievalrpg:raiders", 8, 12, 150, 20, 250, "C", 30),
             coop("b_blaze_party", "minecraft:blaze", 12, 16, 300, 40, 500, "B", 45),
             // The merchants' guild, at the market.
             themed(MERCHANTS, "merchant_paper", ErrandCatalog.GATHER, "minecraft:paper", 32, 48, 30, 2, 40, "E", 10),

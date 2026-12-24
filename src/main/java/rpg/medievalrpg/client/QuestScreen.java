@@ -14,6 +14,7 @@ import rpg.medievalrpg.networking.SkillPackets;
 import rpg.medievalrpg.player.skill.ClassQuests;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillState;
+import rpg.medievalrpg.stronghold.Foes;
 
 import java.util.List;
 
@@ -187,6 +188,7 @@ final class QuestScreen extends MedievalScreen {
                     : objective.targetId().replace(':', '.');
             return Component.translatable(KEY + "target." + id);
         }
+        if (Foes.role(objective.targetId())) return Component.translatable(KEY + "target." + objective.targetId().replace(':', '.'));
         var id = ResourceLocation.tryParse(objective.targetId());
         if (id == null) return Component.literal(objective.targetId());
         if (objective.type().equals("kill")) return BuiltInRegistries.ENTITY_TYPE.get(id).getDescription();

@@ -115,6 +115,28 @@ public final class ContentTests {
     }
 
     // Profession perks grow with rank, need the profession learned, and learned activities give double general XP.
+    /** A mastery needs no master: it makes the blows of its weapon stronger, and only of its weapon. */
+    private static void weaponMasteries(GameTestHelper helper, net.minecraft.server.level.ServerPlayer player) {
+        player.setData(ModAttachments.TRAINING_XP, Map.of(TrainingTrack.SWORDS, 2_000, TrainingTrack.BOWS, 1_000));
+        check(ProfessionPerks.strength(player, TrainingTrack.SWORDS) == 1 && ProfessionPerks.strength(player, TrainingTrack.AXES) == 0,
+                "a weapon mastery has no strength of its own");
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(helper.getLevel());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        check(Math.abs(struck(zombie, player.damageSources().playerAttack(player)) - 11.5) < 1e-3, "a master of the sword should deal 15 % more");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        check(struck(zombie, player.damageSources().playerAttack(player)) == 10, "the mastery of the sword worked with an axe");
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), player, new ItemStack(Items.ARROW), new ItemStack(Items.BOW));
+        check(Math.abs(struck(zombie, player.damageSources().arrow(arrow, player)) - 10.75) < 1e-3, "half a mastery of the bow should deal 7.5 % more");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static float struck(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource source) {
+        var event = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(victim,
+                new net.neoforged.neoforge.common.damagesource.DamageContainer(source, 10));
+        ProfessionPerks.onIncomingDamage(event);
+        return event.getAmount();
+    }
+
     @GameTest(template = PLATFORM, timeoutTicks = 200)
     public static void professionPerksScaleWithRank(GameTestHelper helper) {
         var player = player(helper, "rpg-perks");
@@ -124,6 +146,9 @@ public final class ContentTests {
         check(ProfessionPerks.strength(player, TrainingTrack.MINING) == 1, "rank 20 mining should be full strength");
         check(ProfessionPerks.strength(player, TrainingTrack.TRADING) == 0.5, "rank 10 trading should be half strength");
         check(ProfessionPerks.strength(player, TrainingTrack.SMITHING) == 0, "an unlearned profession gave perks");
+        weaponMasteries(helper, player);
+        player.setData(ModAttachments.TRAINING_XP, Map.of(TrainingTrack.MINING, 2_000, TrainingTrack.TRADING, 1_000,
+                TrainingTrack.SMITHING, 2_000));
         check(Math.abs(ProfessionPerks.tradeBonus(player) - 0.05) < 1e-9, "trading bonus should be 5 %");
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));

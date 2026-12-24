@@ -309,6 +309,8 @@ Cristel Lib copia `spacing` y `separation` a `config/cristellib/medievalrpg/stru
 
 Las tablas de botín las genera `python3 tools/stronghold_loot.py`.
 
+`Foes` es la gente de los fortines como objetivo de una cacería, para misiones de clase, del rey y contratos. Se pide por tipo, por una etiqueta (`#medievalrpg:raiders`, `stronghold_warriors`, `war_beasts`) o por lo que hace, `medievalrpg:captain` y `medievalrpg:shaman`, que no son tipos sino papeles. Al aceptar una, `StrongholdStructure.nearest` busca el fortín más cercano a partir de la semilla, sin cargar chunks y fuera del hilo del servidor. `StrongholdTests.huntsAskForWhoCanBeFound` impide que vuelva a haber un objetivo que no se pueda encontrar.
+
 ## Manual del aventurero
 
 `manual/Manual` da el libro en `PlayerLoggedInEvent` a quien tenga personaje y no lo haya recibido, y guarda en el attachment `medievalrpg:manual` si se entregó y qué pasos están hechos. El attachment se copia al morir y solo se envía a su dueño. `Manual.done(jugador, paso)` marca un paso; lo llaman la conversación, la tienda, los encargos, el gremio, el reparto de atributos, las habilidades, el kit, el herrero, el yunque y el robot.

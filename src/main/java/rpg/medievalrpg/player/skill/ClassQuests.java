@@ -23,6 +23,7 @@ import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.networking.SkillPackets;
 import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.stronghold.Foes;
 
 import java.util.Map;
 import java.util.Optional;
@@ -113,6 +114,7 @@ public final class ClassQuests {
                 .withQuest(id, new SkillState.QuestProgress(0, destination)));
         player.displayClientMessage(Component.translatable("quest.medievalrpg.accepted",
                 Component.translatable(questKey(id))), false);
+        if (objective.type().equals("kill")) Foes.pointTo(player, objective.targetId());
         return null;
     }
 
@@ -165,6 +167,7 @@ public final class ClassQuests {
     /** Whether a kill objective counts {@code victim}. */
     public static boolean counts(SkillCatalog.Objective objective, LivingEntity victim) {
         if (objective.target().filter(SkillCatalog.ANY_MONSTER::equals).isPresent()) return victim instanceof Enemy;
+        if (Foes.role(objective.targetId())) return Foes.counts(objective.targetId(), victim);
         var id = ResourceLocation.tryParse(objective.targetId());
         if (id == null) return false;
         if (objective.tag()) return victim.getType().is(TagKey.create(Registries.ENTITY_TYPE, id));

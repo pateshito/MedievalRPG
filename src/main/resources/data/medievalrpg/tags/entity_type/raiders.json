@@ -1,0 +1,14 @@
+{
+  "values": [
+    "medievalrpg:rebel_orc",
+    "medievalrpg:goblin_raider",
+    "medievalrpg:fallen_dark_elf",
+    "medievalrpg:war_troll",
+    "medievalrpg:warlord",
+    "minecraft:pillager",
+    "minecraft:vindicator",
+    "minecraft:evoker",
+    "minecraft:illusioner",
+    "minecraft:ravager"
+  ]
+}

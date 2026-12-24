@@ -232,7 +232,7 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "contract_interval_minutes": 20,
   "contract_offer_minutes": 120,
   "max_contracts_per_village": 4,
@@ -243,7 +243,7 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
       "base_copper": 50, "copper_per_unit": 15, "xp": 100, "rank": "D", "reputation": 15, "time_limit_minutes": 120 },
     { "id": "smith_gold", "type": "gather", "target": "minecraft:gold_ingot", "min": 8, "max": 16,
       "base_copper": 80, "copper_per_unit": 20, "xp": 150, "rank": "C", "reputation": 25, "guild": "smiths" },
-    { "id": "c_raid_party", "type": "hunt", "target": "minecraft:pillager", "min": 8, "max": 12,
+    { "id": "c_raid_party", "type": "hunt", "target": "#medievalrpg:raiders", "min": 8, "max": 12,
       "base_copper": 150, "copper_per_unit": 20, "xp": 250, "rank": "C", "reputation": 30, "coop": true }
   ]
 }
@@ -257,7 +257,9 @@ En el arranque del servidor se lee `config/medieval_rpg/guilds.json` y se genera
 - Ventajas de los gremios temáticos por rango (E = 0 … SS = 6): los mercaderes dan un 2 % de mejor precio por rango con todos los vecinos de su aldea; los herreros, un 4 % por rango en la herrería; los magos acortan los tiempos de recarga de las habilidades un 3 % por rango (cuenta el mejor rango entre todas las aldeas). La suma de las ventajas de precio, el Carisma y el oficio de comercio no pasa del 50 %.
 - `coop: true` (solo en cacerías) hace un contrato compartido: después de que alguien lo acepte, hasta dos miembros más pueden unirse desde el mismo sitio. Cuentan las muertes de todos, cualquiera puede entregarlo, todos reciben la XP y la reputación, y el dinero se reparte a partes iguales en la bolsa de cada uno (si no cabe, se lo queda quien entrega). Si quien lo aceptó lo abandona, sigue el primer ayudante.
 
-Un `guilds.json` con `schema_version` 1 se copia a `guilds.v1.json` y se le añaden los contratos predeterminados de los gremios temáticos y las cacerías compartidas cuyo `id` no use; el resto del archivo se conserva.
+Un `guilds.json` con `schema_version` 1 se copia a `guilds.v1.json` y se le añaden los contratos predeterminados de los gremios temáticos y las cacerías compartidas cuyo `id` no use; el resto del archivo se conserva. Uno con `schema_version` 2 se copia a `guilds.v2.json`: los contratos predeterminados que pedían un evocador, un devastador o saqueadores dejan paso a los de los fortines, y los que hayas cambiado se conservan.
+
+En las cacerías, `target` admite además `medievalrpg:captain` (el capitán de un fortín) y `medievalrpg:shaman` (un chamán de los fortines o un evocador). Las etiquetas `#medievalrpg:raiders`, `#medievalrpg:stronghold_warriors` y `#medievalrpg:war_beasts` reúnen a la gente de los fortines con los saqueadores que se les parecen. Al aceptar una de estas cacerías, el jugador recibe el rumbo del fortín más cercano.
 
 ## Interfaz (cliente)
 
