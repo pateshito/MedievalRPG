@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "guild=adventurers": {
+      "model": "medievalrpg:block/founder_altar_adventurers"
+    },
+    "guild=merchants": {
+      "model": "medievalrpg:block/founder_altar_merchants"
+    },
+    "guild=smiths": {
+      "model": "medievalrpg:block/founder_altar_smiths"
+    },
+    "guild=mages": {
+      "model": "medievalrpg:block/founder_altar_mages"
+    }
+  }
+}

@@ -57,7 +57,7 @@ public final class VitalsService {
         var stats = progression.stats(player);
         var stored = player.getData(ModAttachments.VITALS);
         var vitals = stored.resolve(stats.mana(), stats.stamina())
-                .regenerate(stats.manaRegen(), stats.staminaRegen(), stats.mana(), stats.stamina());
+                .regenerate(stats.manaRegen() * (rpg.medievalrpg.stronghold.LordArmor.worn(player) == rpg.medievalrpg.stronghold.LordKind.LOST_ARCHMAGE ? 2 : 1), stats.staminaRegen(), stats.mana(), stats.stamina());
         if (!vitals.equals(stored)) {
             player.setData(ModAttachments.VITALS, vitals);
         }

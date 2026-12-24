@@ -49,7 +49,7 @@ public final class Sides {
 
     /** Whether {@code entity} belongs to the Legion. */
     public static boolean legion(Entity entity) {
-        return entity instanceof Renegade || entity instanceof Player player && evil(player) || entity instanceof Villager villager && of(villager) == Side.EVIL;
+        return entity instanceof Renegade one && !one.free() || entity instanceof Player player && evil(player) || entity instanceof Villager villager && of(villager) == Side.EVIL;
     }
 
     /** Whether {@code player} and {@code villager} are at war. */

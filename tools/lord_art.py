@@ -53,7 +53,9 @@ def outer(kind):
     crests = {
         'warlord': ('h......h', 'hh....hh', '.h.hh.h.'), 'bomb_king': ('...gg...', '.gg..gg.', '.gg..gg.'), 'night_matron': ('t......t', 'tt....tt', '.tt..tt.'),
         'mountain_eater': ('..mmm...', '.mmmmm.m', 'mmmmmmmm'), 'lich': ('h.h.h.hh', 'h.hhhh.h', 'hhhgghhh'), 'plague_king': ('........', 'f..hh..f', '..hhhh..'),
-        'tide_lord': ('...tt...', 't..tt..t', '.t.gg.t.'), 'archdemon': ('h..gg..h', 'hh.gg.hh', '.hh..hh.'), 'dark_king': ('t..tt..t', 't.tttt.t', 'tttggttt')}
+        'tide_lord': ('...tt...', 't..tt..t', '.t.gg.t.'), 'archdemon': ('h..gg..h', 'hh.gg.hh', '.hh..hh.'), 'dark_king': ('t..tt..t', 't.tttt.t', 'tttggttt'),
+        'fallen_champion': ('...ff...', '...ff...', 'tttfgttt'), 'smuggler_queen': ('........', '.tttttt.', 'tttggttt'),
+        'forge_master': ('.m....m.', '.m....m.', 'tttttttt'), 'lost_archmage': ('g..gg..g', '.g.tt.g.', 'tttggttt')}
 
     def head(name, x, y, w, h):
         if name == 'bottom':
@@ -191,8 +193,18 @@ WEAPONS = {
     # The sword of the dark king: his crown is its guard.
     'kingsbane': [beam((0.8, 14.4), (4, 11.2), 0.9, 'l'), blob({(1, 14), (0, 15)}, 'g', 4), group(beam((1.6, 8.4), (7, 13.8), 0.8, 'g'), blob({(1, 7), (3, 8), (8, 14), (7, 12)}, 'g', 4)), poly([(4.2, 9.8), (11.4, 2), (15.6, -0.2), (13.6, 4.2), (6, 11.6)], 'k', 2),
                   path([(6, 9.8), (10, 5.8), (13.4, 2.2)], 0.6, 'r', 3), blob({(8, 9), (10, 7), (12, 5), (7, 6), (9, 4), (11, 2)}, 'g', 3), ball(4.6, 11, 1.4, 'r')],
+    # A tournament sword, notched by a thousand pupils.
+    'last_lesson': HILT('u', 'g') + [path([(5, 10.4), (9.4, 6), (14.2, 1.2)], 1.5, 'i'), path([(6.4, 9), (12.6, 2.8)], 0.4, 'i', 4), blob({(8, 6), (11, 5), (12, 2)}, 't', 2), ball(1.4, 13.8, 1.3, 'g'), blob({(4, 12), (3, 13)}, 'r', 3)],
+    # Curved, light, and with a coin for a pommel.
+    'fair_share': HILT('r', 'g') + [path([(5, 10.2), (9.6, 7.6), (12.6, 4.2), (13.4, 0.8)], 1.35, 't'), path([(6, 9), (10, 6.6), (12.6, 3)], 0.4, 'g', 4), disk(1.6, 13.6, 1.7, 'g', 4), blob({(1, 13), (2, 14)}, 'g', 2)],
+    # The first tool the guild ever made.
+    'first_hammer': [beam((1, 14.4), (9, 6.4), 0.95, 'w'), blob({(3, 12), (5, 10), (7, 8)}, 'g', 4), poly([(4.4, 4.6), (8.6, 0.2), (15.4, 7), (11.2, 11.4)], 'k', 3), path([(5.4, 5), (10.8, 10.4)], 0.7, 'f', 4), path([(8.8, 1.6), (14.2, 7)], 0.6, 'g', 4),
+                     blob({(8, 5), (10, 7), (9, 6)}, 'y', 4)],
+    # It has not moved since the night it was hung there.
+    'fixed_star': [beam((0.8, 14.8), (10, 5.6), 0.7, 'm'), blob({(2, 13), (4, 11), (6, 9)}, 'g', 4), path([(8.4, 7.4), (8, 3.4), (11, 0.6)], 0.6, 'g'), path([(8.4, 7.4), (12.4, 7.8), (15.2, 5)], 0.6, 'g'),
+                   ball(11.6, 4.2, 2.3, 'v'), blob({(11, 4), (12, 4), (11, 3), (12, 3)}, 'h', 4), blob({(15, 0), (14, 2), (9, 1), (14, 8)}, 'h', 4)],
 }
-MACES = {'shortfuse', 'avalanche'}
+MACES = {'shortfuse', 'avalanche', 'first_hammer'}
 
 
 def dump(path_, value):
@@ -234,7 +246,7 @@ def main():
     for name, image in weapons.items():
         image.save('%s/textures/item/%s.png' % (ASSETS, name))
         model(name, 'handheld_mace' if name in MACES else 'handheld')
-    page = Image.new('RGB', (1500, 1420), (222, 202, 160))
+    page = Image.new('RGB', (1500, 1900), (222, 202, 160))
     draw, font = ImageDraw.Draw(page), ImageFont.truetype(skill_icons.FONT, 13)
     for i, (kind, icons, front, back) in enumerate(shown):
         x, y = 8 + i % 5 * 298, 8 + i // 5 * 470
@@ -247,8 +259,8 @@ def main():
             page.paste(big, (x + k * 73, y + 300), big)
     for i, (name, image) in enumerate(weapons.items()):
         big = image.resize((160, 160), Image.NEAREST)
-        page.paste(big, (8 + i % 9 * 165, 960 + i // 9 * 200), big)
-        draw.text((8 + i % 9 * 165, 1125 + i // 9 * 200), name, (50, 34, 24), font)
+        page.paste(big, (8 + i % 9 * 165, 1430 + i // 9 * 200), big)
+        draw.text((8 + i % 9 * 165, 1595 + i // 9 * 200), name, (50, 34, 24), font)
     os.makedirs('build/previews', exist_ok=True)
     page.save('build/previews/lords.png')
 

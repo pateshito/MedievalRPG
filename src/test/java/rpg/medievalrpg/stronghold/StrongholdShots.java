@@ -29,6 +29,7 @@ import java.util.concurrent.CompletableFuture;
 final class StrongholdShots {
     private static final int[][] FORT = {{0, 16, 66, 0, 8, 0}, {46, 38, 46, 0, 6, 0}, {-46, 30, -46, 0, 6, 0}, {0, 4, 22, 0, 6, -8}, {12, 12, 12, -4, 4, -8}};
     private static final int[][] BASTION = {{0, 26, 92, 0, 6, 0}, {62, 44, 62, 0, 4, 0}, {0, 7, 19, 0, 5, -20}};
+    private static final int[][] HALL = {{0, 18, 50, 0, 7, 0}, {34, 24, 34, 0, 4, 0}, {0, 3, 9, 0, 4, -10}, {8, 8, 9, -6, 5, -8}, {0, -4, -8, 0, -8, -16}, {-12, -7, -10, -12, -8, 0}, {-9, -5, 3, -14, -8, -3}, {-3, -5, 9, 3, -8, 15}, {8, -16, 8, -12, -23, 0}, {-6, -21, 0, -13, -23, 0}};
     private static final int[][] FORTRESS = {{0, 40, 175, 0, 25, 0}, {120, 100, 120, 0, 20, 0}, {-110, 90, -120, 0, 20, 0}, {0, 4, 128, 0, 12, 100}, {10, 34, 88, 60, 3, 45},
             {-10, 34, 88, -60, 3, 45}, {-10, 34, -88, -60, 3, -45}, {10, 34, -88, 60, 3, -45}, {0, 3, 88, 0, 14, 40}, {86, 3, 0, 40, 10, 0}, {-86, 3, 0, -40, 10, 0},
             {30, 3, 62, 70, 6, 40}, {-30, 3, 62, -70, 6, 40}, {-62, 3, -30, -40, 6, -70}, {62, 3, -30, 40, 6, -70}, {0, 6, 36, 0, 40, 0}, {0, 100, 70, 0, 88, 0}};
@@ -101,7 +102,7 @@ final class StrongholdShots {
             court(minecraft);
             return;
         }
-        int[][] views = plan.startsWith("fortress") ? FORTRESS : plan.contains("_bastion") ? BASTION : FORT;
+        int[][] views = plan.startsWith("fortress") ? FORTRESS : plan.contains("_bastion") ? BASTION : plan.startsWith(GuildHalls.PLAN) ? HALL : FORT;
         int first = plan.startsWith("fortress") ? 500 : 200, each = 30, step = (since - first) / each;
         if (since == 1) view(minecraft, views[0]);
         if (since < first) return;

@@ -277,6 +277,20 @@ abstract class Fight {
         lord.level().playSound(null, at.x, at.y, at.z, sound, lord.getSoundSource(), volume, pitch);
     }
 
+    /** Draws all those in reach to {@code centre}. */
+    protected final void pull(ServerLevel level, Vec3 centre, double reach, double much, ParticleOptions look) {
+        for (var victim : foes(level, centre, reach, 6)) {
+            var to = centre.subtract(victim.position()).multiply(1, 0, 1);
+            if (to.length() < 2) continue;
+            victim.push(to.normalize().x * much, 0, to.normalize().z * much);
+            victim.hurtMarked = true;
+        }
+        for (int k = 0; k < 14; k++) {
+            double angle = lord.tickCount * 0.25 + k * Math.PI / 7, far = reach * (1 - (lord.tickCount * 3 + k * 5) % 40 / 40.0);
+            level.sendParticles(look, centre.x + Math.cos(angle) * far, centre.y + 0.2, centre.z + Math.sin(angle) * far, 2, 0.1, 0.05, 0.1, 0);
+        }
+    }
+
     // ---- moves that several of them share
 
     /** A blow around the lord after {@code warning} ticks. */

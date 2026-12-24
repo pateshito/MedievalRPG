@@ -114,6 +114,11 @@ public class Renegade extends Monster implements RangedAttackMob {
         builder.define(ROLE, (byte) 0);
     }
 
+    /** Whose model they have. */
+    public ResourceLocation race() {
+        return faction.race();
+    }
+
     public Faction faction() {
         return faction;
     }
@@ -341,7 +346,7 @@ public class Renegade extends Monster implements RangedAttackMob {
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity victim && random.nextInt(3) == 0) {
+        if (hit && !free() && target instanceof LivingEntity victim && random.nextInt(3) == 0) {
             switch (faction) {
                 case DARK_ELF, RATMAN -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), this);
                 case UNDEAD -> victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), this);
@@ -356,7 +361,7 @@ public class Renegade extends Monster implements RangedAttackMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() instanceof Renegade other && other != this) return false;
-        if (source.getEntity() instanceof ServerPlayer player) betrayed(player);
+        if (!free() && source.getEntity() instanceof ServerPlayer player) betrayed(player);
         return super.hurt(source, amount);
     }
 
@@ -370,9 +375,15 @@ public class Renegade extends Monster implements RangedAttackMob {
         if (super.isAlliedTo(other)) return true;
         if (getTeam() != null || other.getTeam() != null) return false;
         if (other instanceof Renegade) return true;
+        if (free()) return false;
         if (!(level() instanceof ServerLevel level) || !Sides.legion(other)) return false;
         return !(other instanceof ServerPlayer player) || !King.fighting(this, player) && TRAITORS.getOrDefault(player.getUUID(), 0L) <= level.getGameTime()
                 && Settlements.get(level).dark().filter(capital -> capital.contains(blockPosition()) && NpcLaw.wanted(level, capital.center, player)).isEmpty();
+    }
+
+    /** Whether they serve nobody, neither the Legion nor the Crown. */
+    public boolean free() {
+        return false;
     }
 
     /** An ally strikes one of them: for a while they are no ally, and it is a crime if it happens in the capital. */

@@ -949,6 +949,10 @@ public final class NpcErrands {
                 }
                 yield NpcGuilds.leave(player, source.guild(), source.theme()) ? null : "not_member";
             }
+            case ErrandPackets.HALL -> {
+                rpg.medievalrpg.stronghold.GuildHalls.direct(player, source.theme());
+                yield null;
+            }
             default -> {
                 if (source.board() == null || Medievalrpg.quests() == null) yield "away";
                 Medievalrpg.quests().open(player, new rpg.medievalrpg.player.skill.ClassQuests.Giver(

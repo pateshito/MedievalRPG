@@ -310,7 +310,7 @@ public final class ErrandTests {
         check(NpcErrands.offer(level, data, population, village,
                 definition -> definition.id().equals("home_lost_keepsake")) == null, "no lost keepsake was offered");
         var search = relocate(data, data.errands.values().stream().filter(open -> open.is(ErrandCatalog.RECOVER)
-                && open.village.equals(village)).findFirst().orElseThrow(), helper.absolutePos(new BlockPos(14, 2, 4)));
+                && open.village.equals(village)).findFirst().orElseThrow(), helper.absolutePos(new BlockPos(8, 2, 4)));
         var giver = (Villager) level.getEntity(search.giver);
         var spot = search.place();
         var seeker = player(helper, "rpg-seeker");

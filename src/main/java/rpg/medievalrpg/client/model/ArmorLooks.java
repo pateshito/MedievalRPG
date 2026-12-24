@@ -337,7 +337,7 @@ public final class ArmorLooks {
         int[] t = box.texels();
         float gx = (x1 - x0 - t[0]) / 2, gy = (to[1] - from[1] - t[1]) / 2, gz = (to[2] - from[2] - t[2]) / 2;
         return new ModelPart.Cube(box.u(), box.v(), x0 + gx + offset[0], from[1] + gy + offset[1], from[2] + gz + offset[2], t[0], t[1], t[2], gx, gy, gz,
-                left, 256, 160, EnumSet.allOf(Direction.class));
+                left, 256, 208, EnumSet.allOf(Direction.class));
     }
 
     /**

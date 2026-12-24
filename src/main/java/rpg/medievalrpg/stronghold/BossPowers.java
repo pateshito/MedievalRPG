@@ -4,6 +4,9 @@ import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.ItemStack;
+import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.registry.ModItems;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -67,6 +70,35 @@ final class BossPowers {
                 Renegade.trail(level, ParticleTypes.WITCH, victim.getEyePosition(), player.getEyePosition());
                 around(level, player, victim, 4, 8, ParticleTypes.WITCH, other -> other.addEffect(new MobEffectInstance(MobEffects.WITHER, 80, 1), player));
                 player.heal(3);
+            }
+            case LAST_LESSON -> {
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY(0.6), victim.getZ(), 6, 1, 0.4, 1, 0);
+                around(level, player, victim, 3.5, Math.max(4, event.getNewDamage() * 0.6F), ParticleTypes.CRIT, other -> {});
+                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 120, 1));
+                level.playSound(null, player.blockPosition(), SoundEvents.SHIELD_BLOCK, player.getSoundSource(), 1, 1.3F);
+            }
+            case FAIR_SHARE -> {
+                if (victim instanceof Enemy) {
+                    victim.spawnAtLocation(new ItemStack(ModItems.coin(Currency.COPPER), 3 + player.getRandom().nextInt(6)));
+                    if (player.getRandom().nextInt(5) == 0) victim.spawnAtLocation(ModItems.coin(Currency.SILVER));
+                }
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1));
+                level.playSound(null, victim.blockPosition(), SoundEvents.CHAIN_BREAK, player.getSoundSource(), 1, 1.7F);
+            }
+            case FIRST_HAMMER -> {
+                level.playSound(null, victim.blockPosition(), SoundEvents.ANVIL_LAND, player.getSoundSource(), 0.8F, 0.7F);
+                around(level, player, victim, 4, 6, ParticleTypes.LAVA, other -> {
+                    other.igniteForSeconds(5);
+                    other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 3), player);
+                });
+            }
+            case FIXED_STAR -> {
+                level.playSound(null, victim.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, player.getSoundSource(), 2, 0.7F);
+                level.getEntitiesOfClass(LivingEntity.class, victim.getBoundingBox().inflate(10), other -> other != victim && other != player && other instanceof Enemy && other.isAlive() && victim.hasLineOfSight(other))
+                        .stream().sorted(java.util.Comparator.comparingDouble(victim::distanceToSqr)).limit(5).forEach(other -> {
+                            Renegade.trail(level, ParticleTypes.END_ROD, victim.getEyePosition(), other.getEyePosition());
+                            other.hurt(level.damageSources().indirectMagic(player, player), 9);
+                        });
             }
             default -> {}
         }

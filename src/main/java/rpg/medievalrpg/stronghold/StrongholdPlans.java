@@ -41,6 +41,7 @@ final class StrongholdPlans {
 
     static Blueprint draw(Key key) {
         if (key.plan().equals(FORTRESS)) return FortressPlan.draw(key.seed());
+        for (var guild : GuildHalls.Guild.values()) if (guild.plan().equals(key.plan())) return HallPlans.draw(guild, key.seed());
         for (var faction : Faction.values()) {
             if (faction.getSerializedName().equals(key.plan())) return FortPlans.draw(faction, key.seed());
             if (key.plan().equals(faction.getSerializedName() + BastionPlan.SUFFIX)) return BastionPlan.draw(faction, key.seed());

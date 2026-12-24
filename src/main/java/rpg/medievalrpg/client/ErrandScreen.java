@@ -98,7 +98,7 @@ final class ErrandScreen extends MedievalScreen {
         int count = Math.max(1, offers().size()) * (showsOffers() ? 1 : 0)
                 + Math.max(1, journal.mine().size());
         int preferredWidth = journal.guild().isPresent() ? 360 : 320;
-        guildButtons = journal.guild().isPresent() ? 64 + 8 + (journal.guild().get().board() ? 78 : 0) : 0;
+        guildButtons = journal.guild().isPresent() ? 64 + 8 + 52 + (journal.guild().get().board() ? 78 : 0) : 0;
         guildLines = journal.guild().isPresent()
                 ? font.split(guildLine(), Math.min(width - 8, preferredWidth) - 32 - guildButtons) : List.of();
         int guildHeight = guildHeight();
@@ -111,6 +111,10 @@ final class ErrandScreen extends MedievalScreen {
             buttonX -= 64;
             guildButton(Component.translatable("guild.medievalrpg." + (guild.member() ? "leave" : "join")),
                     guild.member() ? ErrandPackets.LEAVE : ErrandPackets.JOIN, buttonX, y);
+            buttonX -= 52;
+            var hall = guildButton(Component.translatable("guild.medievalrpg.hall"), ErrandPackets.HALL, buttonX, y);
+            hall.setWidth(48);
+            hall.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("guild.medievalrpg.hall.hint")));
             if (guild.board()) {
                 buttonX -= 78;
                 guildButton(Component.translatable("guild.medievalrpg.class_quests"), ErrandPackets.CLASS_QUESTS, buttonX, y)

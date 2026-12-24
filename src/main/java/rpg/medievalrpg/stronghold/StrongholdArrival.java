@@ -45,6 +45,13 @@ public final class StrongholdArrival {
 
     private static void announce(ServerPlayer player, StrongholdStructure stronghold) {
         boolean great = stronghold.kind() == StrongholdStructure.Kind.CAPITAL, bastion = stronghold.kind() == StrongholdStructure.Kind.BASTION;
+        if (stronghold.kind() == StrongholdStructure.Kind.HALL) {
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(15, 60, 25));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.GOLD)));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
+            player.playNotifySound(SoundEvents.BELL_BLOCK, SoundSource.AMBIENT, 1, 0.8F);
+            return;
+        }
         // To its own people the sign of the city welcomes them.
         if (great && rpg.medievalrpg.player.character.Sides.evil(player)) return;
         var name = Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.DARK_RED);

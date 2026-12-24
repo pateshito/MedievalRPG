@@ -6,6 +6,10 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -34,6 +38,9 @@ final class Blueprint {
 
     record Chest(BlockPos at, ResourceKey<LootTable> loot) {}
 
+    /** What the block at a place keeps inside, if it is neither a chest nor a banner. */
+    record Filled(BlockPos at, CompoundTag tag) {}
+
     record Post(BlockPos at, Faction faction, Faction.Role role, int reach) {}
 
     record Flag(BlockPos at, Faction faction) {}
@@ -46,6 +53,9 @@ final class Blueprint {
     private final List<BlockState> palette = new ArrayList<>();
     private final Object2IntOpenHashMap<BlockState> numbers = new Object2IntOpenHashMap<>();
     final List<Chest> chests = new ArrayList<>();
+    /** Dispensers: like the chests, but nobody is meant to open them. */
+    final List<Chest> traps = new ArrayList<>();
+    final List<Filled> filled = new ArrayList<>();
     final List<Post> posts = new ArrayList<>();
     final List<Flag> flags = new ArrayList<>();
     final List<House> houses = new ArrayList<>();
@@ -149,14 +159,70 @@ final class Blueprint {
 
     void chest(int x, int y, int z, Direction facing, String loot) {
         put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
-        chests.add(new Chest(at(x, y, z), ResourceKey.create(Registries.LOOT_TABLE,
-                ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "chests/stronghold/" + loot))));
+        chests.add(new Chest(at(x, y, z), loot(loot)));
     }
 
     void barrel(int x, int y, int z, String loot) {
         put(x, y, z, Blocks.BARREL.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
-        chests.add(new Chest(at(x, y, z), ResourceKey.create(Registries.LOOT_TABLE,
-                ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "chests/stronghold/" + loot))));
+        chests.add(new Chest(at(x, y, z), loot(loot)));
+    }
+
+    private static ResourceKey<LootTable> loot(String path) {
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "chests/stronghold/" + path));
+    }
+
+    void trap(int x, int y, int z, BlockState dispenser, String loot) {
+        put(x, y, z, dispenser);
+        traps.add(new Chest(at(x, y, z), loot(loot)));
+    }
+
+    /** A trial spawner: {@code all} monsters of the {@code kinds} for one player, {@code together} at once, and two more for each other player. It leaves a seal of the guilds. */
+    void spawner(int x, int y, int z, List<String> kinds, int all, int together) {
+        put(x, y, z, Blocks.TRIAL_SPAWNER);
+        var monsters = new ListTag();
+        for (var kind : kinds) {
+            var entity = new CompoundTag();
+            entity.putString("id", "minecraft:" + kind);
+            var data = new CompoundTag();
+            data.put("entity", entity);
+            monsters.add(weighed(data));
+        }
+        var rewards = new ListTag();
+        rewards.add(weighed(StringTag.valueOf(Medievalrpg.MODID + ":spawners/guild_seal")));
+        var config = new CompoundTag();
+        config.putFloat("total_mobs", all);
+        config.putFloat("simultaneous_mobs", together);
+        config.putFloat("total_mobs_added_per_player", 2);
+        config.putFloat("simultaneous_mobs_added_per_player", 1);
+        config.putInt("ticks_between_spawn", 30);
+        config.putInt("spawn_range", 4);
+        config.put("spawn_potentials", monsters);
+        config.put("loot_tables_to_eject", rewards);
+        var tag = new CompoundTag();
+        tag.put("normal_config", config);
+        tag.putInt("required_player_range", 9);
+        filled.add(new Filled(at(x, y, z), tag));
+    }
+
+    private static CompoundTag weighed(Tag data) {
+        var entry = new CompoundTag();
+        entry.put("data", data);
+        entry.putInt("weight", 1);
+        return entry;
+    }
+
+    /** A vault that opens once for each player, with a key of the founders. */
+    void vault(int x, int y, int z, Direction facing, String loot) {
+        put(x, y, z, Blocks.VAULT.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
+        var key = new CompoundTag();
+        key.putString("id", Medievalrpg.MODID + ":founder_key");
+        key.putInt("count", 1);
+        var config = new CompoundTag();
+        config.putString("loot_table", loot(loot).location().toString());
+        config.put("key_item", key);
+        var tag = new CompoundTag();
+        tag.put("config", config);
+        filled.add(new Filled(at(x, y, z), tag));
     }
 
     void post(int x, int y, int z, Faction faction, Faction.Role role, int reach) {

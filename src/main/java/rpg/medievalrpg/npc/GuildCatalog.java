@@ -25,7 +25,7 @@ import java.util.List;
 public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int contractOfferMinutes,
                            int maxContractsPerVillage, long startingTreasury, List<Integer> rankThresholds,
                            List<Contract> contracts) {
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
     public static final List<String> RANKS = List.of("E", "D", "C", "B", "A", "S", "SS");
     public static final String MERCHANTS = "merchants";
     public static final String SMITHS = "smiths";
@@ -106,6 +106,7 @@ public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int c
             hunt("a_blazes", "minecraft:blaze", 6, 10, 200, 50, 600, "A", 60),
             new Contract("a_far_lands", ErrandCatalog.EXPLORE, ErrandCatalog.PLACE, 800, 1_000, 500, 0, 600, "A", 60, 240, 1),
             hunt("s_elder_guardian", "minecraft:elder_guardian", 1, 1, 2_000, 0, 1_500, "S", 90),
+            hunt("b_champion", "medievalrpg:fallen_champion", 1, 1, 1_500, 0, 900, "B", 70),
             hunt("s_warlord", "#medievalrpg:lords", 1, 1, 3_000, 0, 2_000, "S", 110),
             hunt("ss_wither", "minecraft:wither", 1, 1, 5_000, 0, 4_000, "SS", 140),
             // Shared hunts for groups of members.
@@ -116,16 +117,19 @@ public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int c
             themed(MERCHANTS, "merchant_leather", ErrandCatalog.GATHER, "minecraft:leather", 16, 24, 40, 6, 70, "D", 15),
             themed(MERCHANTS, "merchant_route", ErrandCatalog.EXPLORE, ErrandCatalog.PLACE, 250, 400, 120, 0, 150, "C", 25),
             themed(MERCHANTS, "merchant_emeralds", ErrandCatalog.GATHER, "minecraft:emerald", 8, 16, 100, 25, 250, "B", 40),
+            themed(MERCHANTS, "merchant_founder", ErrandCatalog.HUNT, "medievalrpg:smuggler_queen", 1, 1, 1_500, 0, 900, "B", 70),
             // The smiths' guild, at the smithy.
             themed(SMITHS, "smith_coal_bulk", ErrandCatalog.GATHER, "minecraft:coal", 48, 64, 30, 1, 40, "E", 10),
             themed(SMITHS, "smith_iron_bulk", ErrandCatalog.GATHER, "minecraft:iron_ingot", 24, 32, 50, 12, 90, "D", 15),
             themed(SMITHS, "smith_gold", ErrandCatalog.GATHER, "minecraft:gold_ingot", 8, 16, 80, 20, 150, "C", 25),
             themed(SMITHS, "smith_diamonds", ErrandCatalog.GATHER, "minecraft:diamond", 3, 5, 150, 90, 350, "A", 60),
+            themed(SMITHS, "smith_founder", ErrandCatalog.HUNT, "medievalrpg:forge_master", 1, 1, 1_500, 0, 900, "B", 70),
             // The mages' guild, with the class instructor.
             themed(MAGES, "mage_lapis", ErrandCatalog.GATHER, "minecraft:lapis_lazuli", 16, 32, 30, 3, 50, "E", 10),
             themed(MAGES, "mage_amethyst", ErrandCatalog.GATHER, "minecraft:amethyst_shard", 12, 24, 40, 5, 80, "D", 15),
             themed(MAGES, "mage_witches", ErrandCatalog.HUNT, "minecraft:witch", 2, 3, 150, 60, 200, "C", 25),
-            themed(MAGES, "mage_pearls", ErrandCatalog.GATHER, "minecraft:ender_pearl", 4, 8, 120, 40, 300, "B", 40)));
+            themed(MAGES, "mage_pearls", ErrandCatalog.GATHER, "minecraft:ender_pearl", 4, 8, 120, 40, 300, "B", 40),
+            themed(MAGES, "mage_founder", ErrandCatalog.HUNT, "medievalrpg:lost_archmage", 1, 1, 1_500, 0, 900, "B", 70)));
 
     private static Contract coop(String id, String target, int min, int max, long base, long perUnit, int xp,
                                  String rank, int reputation) {

@@ -35,6 +35,7 @@ public final class ModCreativeTab {
                 RuneItems.items().forEach(output::accept);
                 Robots.items().forEach(output::accept);
                 Gadgets.items().forEach(output::accept);
+                rpg.medievalrpg.stronghold.GuildHalls.items().forEach(output::accept);
                 for (var weapon : BossWeapon.values()) output.accept(weapon.stack(parameters.holders()));
                 LordArmor.items().forEach(output::accept);
                 output.accept(ModItems.villagerToken());

@@ -10,9 +10,11 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.BossEvent;
@@ -75,6 +77,16 @@ public final class Lord extends Renegade {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(CHARGING, false);
+    }
+
+    @Override
+    public ResourceLocation race() {
+        return kind.race();
+    }
+
+    @Override
+    public boolean free() {
+        return kind.founder();
     }
 
     public LordKind kind() {
@@ -266,6 +278,7 @@ public final class Lord extends Renegade {
         var pieces = LordArmor.of(kind);
         Wardrobe.award(player, pieces);
         Wardrobe.change(player, wardrobe -> wardrobe.unlock(Wardrobe.key(kind.arm()).orElseThrow()));
+        if (kind.founder()) GuildHalls.beaten(player, kind.guild);
         if (last) return;
         var share = new ItemStack(pieces.get(random.nextInt(pieces.size())));
         if (!player.getInventory().add(share)) player.drop(share, false);
@@ -285,6 +298,26 @@ public final class Lord extends Renegade {
     @Override
     public boolean canBeAffected(MobEffectInstance effect) {
         return !effect.is(MobEffects.MOVEMENT_SLOWDOWN) && !effect.is(MobEffects.WEAKNESS) && !effect.is(MobEffects.LEVITATION) && super.canBeAffected(effect);
+    }
+
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return switch (kind) {
+            case SMUGGLER_QUEEN -> SoundEvents.FOX_AMBIENT;
+            case FORGE_MASTER -> SoundEvents.PIGLIN_BRUTE_AMBIENT;
+            case LOST_ARCHMAGE -> SoundEvents.EVOKER_AMBIENT;
+            default -> super.getAmbientSound();
+        };
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return switch (kind) {
+            case SMUGGLER_QUEEN -> SoundEvents.FOX_HURT;
+            case FORGE_MASTER -> SoundEvents.PIGLIN_BRUTE_HURT;
+            case LOST_ARCHMAGE -> SoundEvents.EVOKER_HURT;
+            default -> super.getHurtSound(source);
+        };
     }
 
     /** Only the troll burns. */

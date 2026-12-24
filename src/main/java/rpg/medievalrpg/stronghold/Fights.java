@@ -590,23 +590,10 @@ final class Fights {
             move("maelstrom", 3, 100, 18, 0, 20, this::maelstrom);
         }
 
-        private void pull(ServerLevel level, double reach, double much) {
-            for (var victim : foes(level, lord.position(), reach, 6)) {
-                var to = lord.position().subtract(victim.position()).multiply(1, 0, 1);
-                if (to.length() < 2) continue;
-                victim.push(to.normalize().x * much, 0, to.normalize().z * much);
-                victim.hurtMarked = true;
-            }
-            for (int k = 0; k < 14; k++) {
-                double angle = lord.tickCount * 0.25 + k * Math.PI / 7, far = reach * (1 - (lord.tickCount * 3 + k * 5) % 40 / 40.0);
-                level.sendParticles(ParticleTypes.FISHING, lord.getX() + Math.cos(angle) * far, lord.getY() + 0.2, lord.getZ() + Math.sin(angle) * far, 2, 0.1, 0.05, 0.1, 0);
-            }
-        }
-
         /** The water runs to him, and he waits with his weapon raised. */
         private void undertow(ServerLevel level, LivingEntity target, int t) {
             if (t == 0) sound(SoundEvents.ELDER_GUARDIAN_AMBIENT, 3, 0.7F);
-            if (t < 34) pull(level, 15, 0.075);
+            if (t < 34) pull(level, lord.position(), 15, 0.075, ParticleTypes.FISHING);
             if (t >= 26 && t < 50) circle(level, lord.position(), 5.5, (t - 26) / 24.0);
             if (t != 50) return;
             lord.strike();
@@ -646,7 +633,7 @@ final class Fights {
 
         private void maelstrom(ServerLevel level, LivingEntity target, int t) {
             if (t == 0) sound(SoundEvents.ELDER_GUARDIAN_CURSE, 3, 0.7F);
-            if (t < 84) pull(level, 18, 0.055);
+            if (t < 84) pull(level, lord.position(), 18, 0.055, ParticleTypes.FISHING);
             circle(level, lord.position(), 3, 0);
             if (t % 10 == 0) for (var victim : foes(level, lord.position(), 3, 3)) harm(victim, 0.4, 0.2, 0.1, lord.position());
             if (t % 9 == 0 && t < 72) spots.add(around(lord.position(), 4, 13));
