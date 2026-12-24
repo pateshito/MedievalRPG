@@ -31,7 +31,8 @@ import java.util.List;
 @PrefixGameTestTemplate(false)
 public final class StrongholdTests {
     private static final String PLATFORM = "rpg_platform";
-    private static final String[] PLANS = {"orc", "goblin", "dark_elf", "troll", "fortress"};
+    private static final String[] PLANS = java.util.stream.Stream.concat(java.util.Arrays.stream(Faction.values()).map(Faction::getSerializedName)
+            .flatMap(people -> java.util.stream.Stream.of(people, people + BastionPlan.SUFFIX)), java.util.stream.Stream.of("fortress")).toArray(String[]::new);
 
     private StrongholdTests() {}
 
@@ -66,7 +67,7 @@ public final class StrongholdTests {
             var problems = StrongholdChecks.problems(b);
             check(problems.isEmpty(), plan + " with seed " + seed + ": " + problems);
             long captains = b.posts.stream().filter(post -> post.role() == Role.CAPTAIN).count(), lords = b.posts.stream().filter(post -> post.role() == Role.WARLORD).count();
-            check(plan.equals("fortress") ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
+            check(plan.equals("fortress") || plan.endsWith(BastionPlan.SUFFIX) ? lords == 1 && captains == 0 : lords == 0 && captains == 1, plan + " has " + captains + " captains and " + lords + " lords");
             for (var chest : b.chests) check(!loot(helper, chest.loot(), true).isEmpty(), chest.loot().location() + " is empty");
             check(b.reach() <= 135, plan + " is wider than a structure may be");
         }
@@ -97,7 +98,7 @@ public final class StrongholdTests {
             boolean old = path.contains("pillager_outpost") || path.equals("mansion");
             check(StrongholdStructure.replaced(structure) == old, structure.key().location() + (old ? " is still built" : " is no longer built"));
             check(structure.is(StrongholdStructure.TAG) == structure.value() instanceof StrongholdStructure, structure.key().location() + " and the tag of the strongholds do not agree");
-            check(structure.is(StructureTags.ON_WOODLAND_EXPLORER_MAPS) == path.equals("dark_fortress"), "the woodland map and " + structure.key().location());
+            check(structure.is(StructureTags.ON_WOODLAND_EXPLORER_MAPS) == path.endsWith("_bastion"), "the woodland map and " + structure.key().location());
         }
         for (var set : access.registryOrThrow(Registries.STRUCTURE_SET).holders().toList()) {
             var structures = set.value().structures();

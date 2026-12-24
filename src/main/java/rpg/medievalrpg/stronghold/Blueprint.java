@@ -164,8 +164,16 @@ final class Blueprint {
 
     /** A banner hanging from the wall behind it. */
     void flag(int x, int y, int z, Direction facing, Faction faction) {
-        put(x, y, z, (faction == Faction.DARK_ELF ? Blocks.PURPLE_WALL_BANNER : faction == Faction.GOBLIN ? Blocks.YELLOW_WALL_BANNER
-                : faction == Faction.TROLL ? Blocks.GREEN_WALL_BANNER : Blocks.RED_WALL_BANNER).defaultBlockState()
+        put(x, y, z, (switch (faction) {
+            case ORC -> Blocks.RED_WALL_BANNER;
+            case GOBLIN -> Blocks.YELLOW_WALL_BANNER;
+            case DARK_ELF -> Blocks.PURPLE_WALL_BANNER;
+            case TROLL -> Blocks.GREEN_WALL_BANNER;
+            case UNDEAD -> Blocks.LIGHT_GRAY_WALL_BANNER;
+            case RATMAN -> Blocks.LIME_WALL_BANNER;
+            case LIZARDMAN -> Blocks.CYAN_WALL_BANNER;
+            case DEMON -> Blocks.BLACK_WALL_BANNER;
+        }).defaultBlockState()
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, facing));
         flags.add(new Flag(at(x, y, z), faction));
     }

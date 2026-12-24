@@ -9,6 +9,8 @@ import json
 import pathlib
 
 MOD = "medievalrpg"
+PEOPLES = ("orc", "goblin", "dark_elf", "troll", "undead", "ratman", "lizardman", "demon")
+LORDS = ("warlord", "bomb_king", "night_matron", "mountain_eater", "lich", "plague_king", "tide_lord", "archdemon")
 DATA = pathlib.Path("src/main/resources/data") / MOD
 OUT = DATA / "advancement"
 
@@ -100,11 +102,12 @@ TAB = [
     ("level_10", "first_skill", "minecraft:experience_bottle", TASK, GRANTED),
     ("level_30", "level_10", "minecraft:diamond_chestplate", GOAL, GRANTED),
     ("pick_lock", "root", f"{MOD}:lockpick", TASK, GRANTED),
-    ("enter_fort", "root", "minecraft:iron_axe", TASK, inside("orc_fort", "goblin_fort", "dark_elf_fort", "troll_fort")),
+    ("enter_fort", "root", "minecraft:iron_axe", TASK, inside(*(f"{people}_fort" for people in PEOPLES))),
     ("kill_captain", "enter_fort", "minecraft:netherite_axe", GOAL,
      killed("rebel_orc", "goblin_raider", "fallen_dark_elf", "war_troll", "risen_soldier", "ratman_raider", "lizardman_hunter", "demon_legionary", nbt='{Role:"CAPTAIN"}')),
-    ("enter_fortress", "kill_captain", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
-    ("kill_warlord", "enter_fortress", "minecraft:wither_skeleton_skull", CHALLENGE, killed("warlord")),
+    ("enter_bastion", "kill_captain", "minecraft:iron_bars", GOAL, inside(*(f"{people}_bastion" for people in PEOPLES))),
+    ("kill_warlord", "enter_bastion", "minecraft:wither_skeleton_skull", CHALLENGE, killed(*LORDS)),
+    ("enter_fortress", "kill_warlord", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
     # Only for gnomes.
     ("gnome_robot", "root", f"{MOD}:robot_frame", TASK, GRANTED),
     ("gnome_gadget", "gnome_robot", f"{MOD}:jetpack", TASK, GRANTED),

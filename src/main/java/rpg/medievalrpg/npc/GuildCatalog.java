@@ -106,7 +106,7 @@ public record GuildCatalog(int schemaVersion, int contractIntervalMinutes, int c
             hunt("a_blazes", "minecraft:blaze", 6, 10, 200, 50, 600, "A", 60),
             new Contract("a_far_lands", ErrandCatalog.EXPLORE, ErrandCatalog.PLACE, 800, 1_000, 500, 0, 600, "A", 60, 240, 1),
             hunt("s_elder_guardian", "minecraft:elder_guardian", 1, 1, 2_000, 0, 1_500, "S", 90),
-            hunt("s_warlord", "medievalrpg:warlord", 1, 1, 3_000, 0, 2_000, "S", 110),
+            hunt("s_warlord", "#medievalrpg:lords", 1, 1, 3_000, 0, 2_000, "S", 110),
             hunt("ss_wither", "minecraft:wither", 1, 1, 5_000, 0, 4_000, "SS", 140),
             // Shared hunts for groups of members.
             coop("c_raid_party", "#medievalrpg:raiders", 8, 12, 150, 20, 250, "C", 30),

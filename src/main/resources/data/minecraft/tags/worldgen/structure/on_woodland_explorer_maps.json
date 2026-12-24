@@ -1,6 +1,13 @@
 {
   "replace": true,
   "values": [
-    "medievalrpg:dark_fortress"
+    "medievalrpg:orc_bastion",
+    "medievalrpg:goblin_bastion",
+    "medievalrpg:dark_elf_bastion",
+    "medievalrpg:troll_bastion",
+    "medievalrpg:undead_bastion",
+    "medievalrpg:ratman_bastion",
+    "medievalrpg:lizardman_bastion",
+    "medievalrpg:demon_bastion"
   ]
 }

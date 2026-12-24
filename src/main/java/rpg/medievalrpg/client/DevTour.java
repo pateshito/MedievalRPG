@@ -81,6 +81,8 @@ final class DevTour {
             if (waited % 40 == 0 && game.screen instanceof CharacterCreationScreen sheet) sheet.submit();
             return;
         }
+        // "enter" only gets into the world, for other aids to go on.
+        if (System.getenv("MEDIEVALRPG_DEVTOUR").equals("enter")) return;
         game.options.pauseOnLostFocus = false;
         game.getToasts().clear();
         if (game.screen instanceof PauseScreen) game.setScreen(null);

@@ -44,12 +44,13 @@ public final class StrongholdArrival {
     }
 
     private static void announce(ServerPlayer player, StrongholdStructure stronghold) {
+        boolean great = stronghold.kind() == StrongholdStructure.Kind.CAPITAL, bastion = stronghold.kind() == StrongholdStructure.Kind.BASTION;
         var name = Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.DARK_RED);
         player.connection.send(new ClientboundSetTitlesAnimationPacket(15, 60, 25));
         // The name of a fort is too long for the great letters of a title.
-        player.connection.send(new ClientboundSetSubtitleTextPacket(stronghold.great() ? Component.empty() : name));
-        player.connection.send(new ClientboundSetTitleTextPacket(stronghold.great() ? name : Component.literal("☠").withStyle(ChatFormatting.DARK_RED)));
-        player.playNotifySound(stronghold.great() ? SoundEvents.WITHER_SPAWN : SoundEvents.RAID_HORN.value(), SoundSource.AMBIENT, stronghold.great() ? 0.5F : 1, 0.7F);
+        player.connection.send(new ClientboundSetSubtitleTextPacket(great ? Component.empty() : name));
+        player.connection.send(new ClientboundSetTitleTextPacket(great ? name : Component.literal("☠").withStyle(ChatFormatting.DARK_RED)));
+        player.playNotifySound(great || bastion ? SoundEvents.WITHER_SPAWN : SoundEvents.RAID_HORN.value(), SoundSource.AMBIENT, great || bastion ? 0.5F : 1, 0.7F);
     }
 
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {

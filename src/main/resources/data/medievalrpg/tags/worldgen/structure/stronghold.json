@@ -4,6 +4,18 @@
     "medievalrpg:goblin_fort",
     "medievalrpg:dark_elf_fort",
     "medievalrpg:troll_fort",
+    "medievalrpg:undead_fort",
+    "medievalrpg:ratman_fort",
+    "medievalrpg:lizardman_fort",
+    "medievalrpg:demon_fort",
+    "medievalrpg:orc_bastion",
+    "medievalrpg:goblin_bastion",
+    "medievalrpg:dark_elf_bastion",
+    "medievalrpg:troll_bastion",
+    "medievalrpg:undead_bastion",
+    "medievalrpg:ratman_bastion",
+    "medievalrpg:lizardman_bastion",
+    "medievalrpg:demon_bastion",
     "medievalrpg:dark_fortress"
   ]
 }

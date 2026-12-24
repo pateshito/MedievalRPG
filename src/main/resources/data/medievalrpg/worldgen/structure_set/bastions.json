@@ -1,0 +1,42 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:orc_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:goblin_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:dark_elf_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:troll_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:undead_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:ratman_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lizardman_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:demon_bastion",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 54,
+    "separation": 26,
+    "salt": 770151303
+  }
+}

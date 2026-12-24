@@ -1,5 +1,13 @@
 package rpg.medievalrpg.stronghold;
 
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.Biome;
+import java.util.function.Predicate;
+import org.jetbrains.annotations.Nullable;
+import java.util.ArrayList;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -28,9 +36,9 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The strongholds of the evil peoples: a small fort for each of them, where the towers of the pillagers would be, and the
- * great fortress they all share, instead of the woodland mansions. They want land that is dry and not too steep, and keep
- * away from where the world begins.
+ * The strongholds of the evil peoples: small forts, where the towers of the pillagers would be; bastions, instead of the
+ * woodland mansions, each with the lord of its people; and the one dark capital of the world, where their king sits. They
+ * want land that is dry and not too steep, and keep away from where the world begins.
  */
 public final class StrongholdStructure extends Structure {
     /** All the strongholds. */
@@ -67,34 +75,85 @@ public final class StrongholdStructure extends Structure {
         PIECES.register(bus);
     }
 
-    /** The key of its name: that of the people of a fort, or that of the great fortress. */
+    public enum Kind {FORT, BASTION, CAPITAL}
+
+    /** The key of its name: that of the people of a fort or a bastion, or that of the dark capital. */
     public String plan() {
         return plan;
     }
 
-    public boolean great() {
-        return plan.equals(StrongholdPlans.FORTRESS);
+    public Kind kind() {
+        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
+    }
+
+    private boolean great() {
+        return kind() == Kind.CAPITAL;
     }
 
     /** How far from its middle a stronghold of this kind reaches, slope included. */
     int reach() {
-        return great() ? FortressPlan.PAD + FortressPlan.SLOPE : FortPlans.PAD + FortPlans.SLOPE;
+        return switch (kind()) {
+            case FORT -> FortPlans.PAD + FortPlans.SLOPE;
+            case BASTION -> BastionPlan.PAD + BastionPlan.SLOPE;
+            case CAPITAL -> FortressPlan.PAD + FortressPlan.SLOPE;
+        };
     }
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         // In the middle of its chunk, so that it reaches as far as a structure may on every side.
         int x = context.chunkPos().getBlockX(8), z = context.chunkPos().getBlockZ(8);
-        if (Math.hypot(x, z) < fromOrigin) return Optional.empty();
-        var biome = context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(context.chunkGenerator().getSeaLevel() + 8), QuartPos.fromBlock(z), context.randomState().sampler());
-        if (!context.validBiome().test(biome)) return Optional.empty();
-        int y = level(context, x, z);
+        int y = suits(context, context.validBiome(), x, z);
         if (y == Integer.MIN_VALUE) return Optional.empty();
+        var capital = ordered(context) ? null : capital(context);
+        if (great() && !ordered(context)) {
+            if (!context.chunkPos().equals(capital)) return Optional.empty();
+        } else if (capital != null && Math.hypot(capital.getBlockX(8) - x, capital.getBlockZ(8) - z) < FortressPlan.PAD + FortressPlan.SLOPE + reach() + CAPITAL_GAP) return Optional.empty();
         var centre = new BlockPos(x, y, z);
         int reach = reach();
         long seed = Blueprint.facing(context.random().nextLong(), gate(context, x, y, z));
         return Optional.of(new GenerationStub(centre, pieces -> pieces.addPiece(new StrongholdPiece(new StrongholdPlans.Key(plan, seed), centre,
-                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : 50), z + reach)))));
+                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : kind() == Kind.BASTION ? 80 : 50), z + reach)))));
+    }
+
+    /** The height of the ground a stronghold in the middle of a chunk would have, or {@link Integer#MIN_VALUE} if it cannot stand there. */
+    private int suits(GenerationContext context, Predicate<Holder<Biome>> biomes, int x, int z) {
+        if (Math.hypot(x, z) < fromOrigin || !fits(context, biomes, x, context.chunkGenerator().getSeaLevel() + 8, z)) return Integer.MIN_VALUE;
+        int y = level(context, x, z);
+        return y == Integer.MIN_VALUE || fits(context, biomes, x, y, z) ? y : Integer.MIN_VALUE;
+    }
+
+    /** Whether somebody asks for it with a command, which takes any biome, and not the world as it is made. */
+    private static boolean ordered(GenerationContext context) {
+        return context.registryAccess().registryOrThrow(Registries.BIOME).getHolder(Biomes.THE_VOID).filter(context.validBiome()).isPresent();
+    }
+
+    private static boolean fits(GenerationContext context, Predicate<Holder<Biome>> biomes, int x, int y, int z) {
+        return biomes.test(context.biomeSource().getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), context.randomState().sampler()));
+    }
+
+    /** The only dark capital of a world, worked out once for each: the first place of its map, from the middle outwards, whose land will do. */
+    private static final Map<RandomState, Optional<ChunkPos>> CAPITALS = new ConcurrentHashMap<>();
+    /** How many cells of the map are tried to every side, and how far from the capital other strongholds stay. */
+    private static final int CAPITAL_CELLS = 12, CAPITAL_GAP = 60;
+
+    private static @Nullable ChunkPos capital(GenerationContext context) {
+        return CAPITALS.computeIfAbsent(context.randomState(), ignored -> {
+            for (var set : context.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) for (var entry : set.structures()) {
+                if (!(entry.structure().value() instanceof StrongholdStructure structure) || !structure.great() || !(set.placement() instanceof RandomSpreadStructurePlacement placement)) continue;
+                for (int ring = 0; ring <= CAPITAL_CELLS; ring++) for (int dx = -ring; dx <= ring; dx++) for (int dz = -ring; dz <= ring; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    var chunk = placement.getPotentialStructureChunk(context.seed(), dx * placement.spacing(), dz * placement.spacing());
+                    if (structure.suits(context, structure.biomes()::contains, chunk.getBlockX(8), chunk.getBlockZ(8)) != Integer.MIN_VALUE) return Optional.of(chunk);
+                }
+            }
+            return Optional.empty();
+        }).orElse(null);
+    }
+
+    /** Where the dark capital of a world stands, whether or not anybody has seen it. It may take a moment the first time, in any thread. */
+    public static Optional<BlockPos> capital(ServerLevel level) {
+        return nearest(level, BlockPos.ZERO, Kind.CAPITAL, null, CAPITAL_CELLS);
     }
 
     /** The side with the easiest way in: dry, and neither a climb nor a drop. */
@@ -117,7 +176,7 @@ public final class StrongholdStructure extends Structure {
 
     /** The height of the ground a stronghold here would have, or {@link Integer#MIN_VALUE} if the land will not do. */
     private int level(GenerationContext context, int x, int z) {
-        int sea = context.chunkGenerator().getSeaLevel(), rings = great() ? 4 : 2, wet = 0, count = 0;
+        int sea = context.chunkGenerator().getSeaLevel(), rings = great() ? 4 : kind() == Kind.BASTION ? 3 : 2, wet = 0, count = 0;
         var heights = new int[1 + rings * 8];
         for (int ring = 0; ring <= rings; ring++) for (int k = 0; k < (ring == 0 ? 1 : 8); k++) {
             double angle = (k + ring * 0.5) * Math.PI / 4, far = (reach() - 6.0) * ring / rings;
@@ -151,11 +210,12 @@ public final class StrongholdStructure extends Structure {
 
     private record Spot(ServerLevel level, StructureSet set, long chunk) {}
 
-    /** Where strongholds will stand, worked out once: how far each reaches, or 0 for none. */
-    private static final Map<Spot, Integer> SPOTS = new ConcurrentHashMap<>();
+    /** Where strongholds will stand, worked out once. */
+    private static final Map<Spot, Optional<StrongholdStructure>> SPOTS = new ConcurrentHashMap<>();
 
     public static void forget() {
         SPOTS.clear();
+        CAPITALS.clear();
     }
 
     /**
@@ -172,7 +232,7 @@ public final class StrongholdStructure extends Structure {
             for (int cx = Math.floorDiv(x - far, cell); cx <= Math.floorDiv(x + far, cell); cx++) for (int cz = Math.floorDiv(z - far, cell); cz <= Math.floorDiv(z + far, cell); cz++) {
                 var chunk = placement.getPotentialStructureChunk(level.getSeed(), cx * placement.spacing(), cz * placement.spacing());
                 if (Math.hypot(chunk.getBlockX(8) - x, chunk.getBlockZ(8) - z) > far) continue;
-                int reach = SPOTS.computeIfAbsent(new Spot(level, set, chunk.toLong()), ignored -> stands(level, set, placement, chunk));
+                int reach = stands(level, set, placement, chunk).map(StrongholdStructure::reach).orElse(0);
                 if (reach > 0 && Math.hypot(chunk.getBlockX(8) - x, chunk.getBlockZ(8) - z) < clear + reach) return true;
             }
         }
@@ -180,15 +240,15 @@ public final class StrongholdStructure extends Structure {
     }
 
     /**
-     * The nearest great fortress, or the nearest fort, among those of the map cells up to {@code cells} away. Like
-     * {@link #near}, it needs no chunk and may run in any thread.
+     * The nearest stronghold of a kind, that of {@code plan} if it is not null, among those of the map cells up to
+     * {@code cells} away. Like {@link #near}, it needs no chunk and may run in any thread.
      */
-    public static Optional<BlockPos> nearest(ServerLevel level, BlockPos from, boolean great, int cells) {
+    public static Optional<BlockPos> nearest(ServerLevel level, BlockPos from, Kind kind, @Nullable String plan, int cells) {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
         for (var set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
             if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)
-                    || set.structures().stream().noneMatch(entry -> entry.structure().value() instanceof StrongholdStructure stronghold && stronghold.great() == great)) continue;
+                    || set.structures().stream().noneMatch(entry -> entry.structure().value() instanceof StrongholdStructure stronghold && stronghold.kind() == kind)) continue;
             int cell = placement.spacing() * 16, cx = Math.floorDiv(from.getX(), cell), cz = Math.floorDiv(from.getZ(), cell);
             for (int ring = 0; ring <= cells; ring++) {
                 // Nothing of this ring or the ones after it can be nearer than what has been found.
@@ -198,7 +258,7 @@ public final class StrongholdStructure extends Structure {
                     var chunk = placement.getPotentialStructureChunk(level.getSeed(), (cx + dx) * placement.spacing(), (cz + dz) * placement.spacing());
                     int x = chunk.getBlockX(8), z = chunk.getBlockZ(8);
                     double far = Math.hypot(x - from.getX(), z - from.getZ());
-                    if (far >= least || SPOTS.computeIfAbsent(new Spot(level, set, chunk.toLong()), ignored -> stands(level, set, placement, chunk)) == 0) continue;
+                    if (far >= least || stands(level, set, placement, chunk).filter(found -> plan == null || found.plan.equals(plan)).isEmpty()) continue;
                     least = far;
                     best = new BlockPos(x, from.getY(), z);
                 }
@@ -207,16 +267,29 @@ public final class StrongholdStructure extends Structure {
         return Optional.ofNullable(best);
     }
 
-    private static int stands(ServerLevel level, StructureSet set, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
+    private static Optional<StrongholdStructure> stands(ServerLevel level, StructureSet set, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
+        return SPOTS.computeIfAbsent(new Spot(level, set, chunk.toLong()), ignored -> work(level, set, placement, chunk));
+    }
+
+    /** Chooses among the strongholds of a set exactly as the game does when it makes the chunk. */
+    private static Optional<StrongholdStructure> work(ServerLevel level, StructureSet set, RandomSpreadStructurePlacement placement, ChunkPos chunk) {
         var chunks = level.getChunkSource();
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()
-                || !placement.isStructureChunk(chunks.getGeneratorState(), chunk.x, chunk.z)) return 0;
-        for (var entry : set.structures()) {
+                || !placement.isStructureChunk(chunks.getGeneratorState(), chunk.x, chunk.z)) return Optional.empty();
+        var left = new ArrayList<>(set.structures());
+        var random = new WorldgenRandom(new LegacyRandomSource(0));
+        random.setLargeFeatureSeed(level.getSeed(), chunk.x, chunk.z);
+        int total = left.stream().mapToInt(StructureSet.StructureSelectionEntry::weight).sum();
+        while (!left.isEmpty()) {
+            int at = 0;
+            if (left.size() > 1) for (int pick = random.nextInt(total); (pick -= left.get(at).weight()) >= 0; at++);
+            var entry = left.remove(at);
+            total -= entry.weight();
             var structure = entry.structure().value();
             var context = new GenerationContext(level.registryAccess(), chunks.getGenerator(), chunks.getGenerator().getBiomeSource(), chunks.randomState(),
                     level.getStructureManager(), level.getSeed(), chunk, level, structure.biomes()::contains);
-            if (structure instanceof StrongholdStructure stronghold && structure.findValidGenerationPoint(context).isPresent()) return stronghold.reach();
+            if (structure instanceof StrongholdStructure stronghold && structure.findValidGenerationPoint(context).isPresent()) return Optional.of(stronghold);
         }
-        return 0;
+        return Optional.empty();
     }
 }

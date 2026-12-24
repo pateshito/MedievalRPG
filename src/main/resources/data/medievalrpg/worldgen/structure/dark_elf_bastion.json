@@ -1,0 +1,30 @@
+{
+  "type": "medievalrpg:stronghold",
+  "biomes": "#medievalrpg:has_structure/dark_elf_fort",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": [
+        {
+          "type": "medievalrpg:fallen_dark_elf",
+          "weight": 1,
+          "minCount": 1,
+          "maxCount": 2
+        }
+      ]
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "plan": "dark_elf_bastion",
+  "from_origin": 700,
+  "steepest": 24
+}

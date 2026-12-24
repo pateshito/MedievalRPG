@@ -1,5 +1,5 @@
 {
-  "parent": "medievalrpg:kill_captain",
+  "parent": "medievalrpg:kill_warlord",
   "criteria": {
     "inside": {
       "conditions": {

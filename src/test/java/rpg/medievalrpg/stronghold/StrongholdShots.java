@@ -28,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 final class StrongholdShots {
     private static final int[][] FORT = {{0, 16, 66, 0, 8, 0}, {46, 38, 46, 0, 6, 0}, {-46, 30, -46, 0, 6, 0}, {0, 4, 22, 0, 6, -8}, {12, 12, 12, -4, 4, -8}};
+    private static final int[][] BASTION = {{0, 26, 92, 0, 6, 0}, {62, 44, 62, 0, 4, 0}, {0, 7, 19, 0, 5, -20}};
     private static final int[][] FORTRESS = {{0, 40, 175, 0, 25, 0}, {120, 100, 120, 0, 20, 0}, {-110, 90, -120, 0, 20, 0}, {0, 4, 128, 0, 12, 100}, {10, 34, 88, 60, 3, 45},
             {-10, 34, 88, -60, 3, 45}, {-10, 34, -88, -60, 3, -45}, {10, 34, -88, 60, 3, -45}, {0, 3, 88, 0, 14, 40}, {86, 3, 0, 40, 10, 0}, {-86, 3, 0, -40, 10, 0},
             {30, 3, 62, 70, 6, 40}, {-30, 3, 62, -70, 6, 40}, {-62, 3, -30, -40, 6, -70}, {62, 3, -30, 40, 6, -70}, {0, 6, 36, 0, 40, 0}, {0, 100, 70, 0, 88, 0}};
@@ -81,8 +82,8 @@ final class StrongholdShots {
             LogUtils.getLogger().info("Shots of {} at {}", plan, piece.centre());
             since = 0;
         }
-        int[][] views = plan.startsWith("fortress") ? FORTRESS : FORT;
-        int first = plan.startsWith("fortress") ? 500 : 160, each = 40, step = (since - first) / each;
+        int[][] views = plan.startsWith("fortress") ? FORTRESS : plan.contains("_bastion") ? BASTION : FORT;
+        int first = plan.startsWith("fortress") ? 500 : 200, each = 30, step = (since - first) / each;
         if (since == 1) view(minecraft, views[0]);
         if (since < first) return;
         if (step >= views.length) {

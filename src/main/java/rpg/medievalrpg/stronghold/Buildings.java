@@ -191,6 +191,10 @@ final class Buildings {
 
     /** A hut on stilts. */
     void shack(int cx, int cz, int half, int y, Direction front, String loot) {
+        shack(cx, cz, half, y, front, loot, Faction.GOBLIN);
+    }
+
+    void shack(int cx, int cz, int half, int y, Direction front, String loot, Faction faction) {
         for (int x : new int[] {-half, half}) for (int z : new int[] {-half, half}) b.fill(cx + x, 0, cz + z, cx + x, y + 4, cz + z, Blueprint.of(Blocks.STRIPPED_SPRUCE_LOG));
         b.fill(cx - half - 1, y, cz - half - 1, cx + half + 1, y, cz + half + 1, b.mix(Blocks.OAK_PLANKS, Blocks.SPRUCE_PLANKS));
         b.walls(cx - half, y + 1, cz - half, cx + half, y + 4, cz + half, scrap);
@@ -203,7 +207,7 @@ final class Buildings {
         for (int k = 1; k <= y; k++) b.put(cx + front.getStepX() * half, k, cz + front.getStepZ() * half, Blocks.STRIPPED_SPRUCE_LOG);
         if (loot != null) b.barrel(cx - half + 1, y + 1, cz - half + 1, loot);
         b.put(cx + half - 1, y + 4, cz + half - 1, lantern(false, true));
-        b.post(cx, y + 1, cz, Faction.GOBLIN, b.noise(cx, 9, cz) < 0.5 ? Role.ARCHER : Role.SOLDIER, 10);
+        b.post(cx, y + 1, cz, faction, b.noise(cx, 9, cz) < 0.5 ? Role.ARCHER : Role.SOLDIER, 10);
     }
 
     /** Rubbish they think is worth a fortune. */
@@ -269,13 +273,17 @@ final class Buildings {
 
     /** A cave above the ground: boulders piled into a dome. */
     void den(int cx, int cz, int radius, int height, Direction mouth) {
+        den(cx, cz, radius, height, mouth, boulder, b.mix(Blocks.GRAVEL, Blocks.PACKED_MUD, Blocks.COBBLESTONE), bone);
+    }
+
+    void den(int cx, int cz, int radius, int height, Direction mouth, Brush rock, Brush soil, Brush tusks) {
         for (int x = -radius - 1; x <= radius + 1; x++) for (int z = -radius - 1; z <= radius + 1; z++) for (int y = 0; y <= height; y++) {
             double lump = b.noise(Math.floorDiv(cx + x, 3), Math.floorDiv(y, 3), Math.floorDiv(cz + z, 3)) * 0.16;
             double far = Math.sqrt((x * x + z * z) / (double) (radius * radius) + y * y / (double) (height * height)) + lump;
             if (far > 1.08) continue;
             double inner = Math.sqrt((x * x + z * z) / Math.pow(radius - 2.6, 2) + y * y / Math.pow(height - 2.6, 2));
-            if (y == 0) b.put(cx + x, 0, cz + z, inner < 1 ? b.mix(Blocks.GRAVEL, Blocks.PACKED_MUD, Blocks.COBBLESTONE) : boulder);
-            else b.put(cx + x, y, cz + z, inner < 1 ? Blueprint.AIR : boulder);
+            if (y == 0) b.put(cx + x, 0, cz + z, inner < 1 ? soil : rock);
+            else b.put(cx + x, y, cz + z, inner < 1 ? Blueprint.AIR : rock);
         }
         int wide = radius > 8 ? 2 : 1, tall = radius > 8 ? 6 : 4;
         for (int out = radius - 4; out <= radius + 2; out++) for (int k = -wide; k <= wide; k++) for (int y = 1; y <= tall - Math.abs(k) / 2; y++) {
@@ -284,7 +292,7 @@ final class Buildings {
         // Two tusks at the mouth.
         for (int side : new int[] {-1, 1}) {
             double x = cx + mouth.getStepX() * (radius + 1) + mouth.getClockWise().getStepX() * side * (wide + 1.5), z = cz + mouth.getStepZ() * (radius + 1) + mouth.getClockWise().getStepZ() * side * (wide + 1.5);
-            b.horn(x, 0, z, mouth.getStepX(), mouth.getStepZ(), tall + 3, 1, bone);
+            b.horn(x, 0, z, mouth.getStepX(), mouth.getStepZ(), tall + 3, 1, tusks);
         }
         b.put(cx, 1, cz, Blocks.CAMPFIRE);
         b.put(cx + mouth.getClockWise().getStepX() * 2, 1, cz + mouth.getClockWise().getStepZ() * 2, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3));

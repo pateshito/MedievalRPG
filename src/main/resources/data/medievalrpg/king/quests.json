@@ -43,7 +43,7 @@
                       { "type": "gather", "target": "minecraft:ender_pearl", "count": 16 } ],
       "items": [ { "item": "minecraft:diamond_block", "count": 2 } ] },
     { "id": "silent_mansion", "level": 4, "xp": 6000, "copper": 9000, "trust": 20,
-      "objectives": [ { "type": "kill", "target": "medievalrpg:warlord", "count": 1 },
+      "objectives": [ { "type": "kill", "target": "#medievalrpg:lords", "count": 1 },
                       { "type": "kill", "target": "#medievalrpg:stronghold_warriors", "count": 10 } ],
       "items": [ { "item": "minecraft:enchanted_golden_apple", "count": 1 } ] },
     { "id": "drowned_temple", "level": 4, "xp": 6000, "copper": 9000, "trust": 20,

@@ -1,5 +1,6 @@
 package rpg.medievalrpg.stronghold;
 
+import org.jetbrains.annotations.Nullable;
 import com.mojang.logging.LogUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -22,6 +23,7 @@ public final class Foes {
     public static final String CAPTAIN = "medievalrpg:captain", SHAMAN = "medievalrpg:shaman";
     /** The tags whose creatures live in strongholds. */
     private static final Set<String> TAGS = Set.of("medievalrpg:raiders", "medievalrpg:stronghold_warriors", "medievalrpg:war_beasts");
+    private static final String LORDS = "medievalrpg:lords";
     /** How many cells of the map are searched to every side for the nearest stronghold. */
     private static final int SEARCH = 3;
 
@@ -45,8 +47,14 @@ public final class Foes {
         return role(id) || TAGS.contains(id) || lord(id);
     }
 
+    /** The lord {@code target} asks for, or null if it asks for no lord or for any of them. */
+    private static @Nullable LordKind named(String target) {
+        for (var kind : LordKind.values()) if (target.equals(Medievalrpg.MODID + ":" + kind.id())) return kind;
+        return null;
+    }
+
     private static boolean lord(String id) {
-        return id.equals(Medievalrpg.MODID + ":warlord");
+        return id.equals(LORDS) || named(id) != null;
     }
 
     /** Tells the player where the nearest stronghold with what {@code target} asks for is, once it has been worked out. */
@@ -54,19 +62,22 @@ public final class Foes {
         var level = player.serverLevel();
         if (!inStrongholds(target) || level.dimension() != Level.OVERWORLD) return;
         var from = player.blockPosition();
-        boolean great = lord(target);
-        CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, great, SEARCH), Util.backgroundExecutor())
-                .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, great)), level.getServer())
+        var id = target.startsWith("#") ? target.substring(1) : target;
+        var lord = named(id);
+        var kind = lord(id) ? StrongholdStructure.Kind.BASTION : StrongholdStructure.Kind.FORT;
+        var plan = lord == null ? null : lord.faction().getSerializedName() + BastionPlan.SUFFIX;
+        CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, kind, plan, plan == null ? SEARCH : SEARCH * 2), Util.backgroundExecutor())
+                .thenAcceptAsync(found -> found.ifPresent(at -> tell(player, from, at, kind)), level.getServer())
                 .exceptionally(failure -> {
                     LogUtils.getLogger().warn("The nearest stronghold could not be worked out", failure);
                     return null;
                 });
     }
 
-    private static void tell(ServerPlayer player, BlockPos from, BlockPos at, boolean great) {
+    private static void tell(ServerPlayer player, BlockPos from, BlockPos at, StrongholdStructure.Kind kind) {
         if (player.hasDisconnected()) return;
         int far = (int) Math.round(Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ()) / 10) * 10;
-        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.rumour." + (great ? "fortress" : "fort"), far,
+        player.displayClientMessage(Component.translatable("stronghold.medievalrpg.rumour." + kind.name().toLowerCase(java.util.Locale.ROOT), far,
                 Component.translatable("stronghold.medievalrpg.way." + way(at.getX() - from.getX(), at.getZ() - from.getZ())),
                 at.getX(), at.getZ()).withStyle(ChatFormatting.GOLD), false);
     }

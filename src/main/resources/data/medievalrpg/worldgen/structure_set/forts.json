@@ -15,6 +15,22 @@
     {
       "structure": "medievalrpg:troll_fort",
       "weight": 1
+    },
+    {
+      "structure": "medievalrpg:undead_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:ratman_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lizardman_fort",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:demon_fort",
+      "weight": 1
     }
   ],
   "placement": {
@@ -23,8 +39,8 @@
     "separation": 16,
     "salt": 770151301,
     "exclusion_zone": {
-      "other_set": "medievalrpg:fortresses",
-      "chunk_count": 16
+      "other_set": "medievalrpg:bastions",
+      "chunk_count": 12
     }
   }
 }

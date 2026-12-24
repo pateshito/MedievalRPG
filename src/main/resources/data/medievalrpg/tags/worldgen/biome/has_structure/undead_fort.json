@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:dark_forest",
+    "minecraft:plains",
+    "minecraft:snowy_plains",
+    "minecraft:birch_forest",
+    "minecraft:old_growth_birch_forest",
+    "minecraft:swamp",
+    "minecraft:windswept_hills",
+    "minecraft:meadow",
+    "minecraft:old_growth_pine_taiga",
+    {
+      "id": "#c:is_swamp",
+      "required": false
+    }
+  ]
+}
