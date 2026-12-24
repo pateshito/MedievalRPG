@@ -712,23 +712,24 @@ public final class RobotTests {
         var gnome = gnome(helper, "rpg-mortar");
         var robot = robot(helper, gnome, RobotModule.MORTAR, RobotModule.SHOULDER_GUN);
         specialise(gnome, Specialty.ARTILLERY, 20);
-        var one = shaded(helper, 4, 8);
-        var two = shaded(helper, 5.5, 8.5);
+        // With health to spare: with luck in its favour the shoulder gun could kill one before its time.
+        var one = sturdy(helper, 4, 8);
+        var two = sturdy(helper, 5.5, 8.5);
         helper.runAfterDelay(60, () -> {
             for (var zombie : new LivingEntity[]{one, two}) {
                 check(zombie.isAlive(), "a zombie was gone too early: " + zombie.getRemovalReason() + ", " + zombie.getCombatTracker().getDeathMessage().getString());
             }
             check(one.getHealth() < one.getMaxHealth() || two.getHealth() < two.getMaxHealth(), "the shoulder gun did not shoot");
             robot.modules().setItem(RobotSlot.BACK.ordinal(), ItemStack.EMPTY);
-            one.setHealth(20);
-            two.setHealth(20);
+            one.setHealth(200);
+            two.setHealth(200);
             robot.addPressure(5000);
             lookAt(gnome, one.position());
             robot.hold(RobotSlot.RIGHT_ARM, true);
             robot.hold(RobotSlot.RIGHT_ARM, false);
         });
         helper.runAfterDelay(100, () -> {
-            check(one.getHealth() < 18 && two.getHealth() < 18, "the shell left them at " + one.getHealth() + " and " + two.getHealth()
+            check(one.getHealth() < 198 && two.getHealth() < 198, "the shell left them at " + one.getHealth() + " and " + two.getHealth()
                     + " removed " + one.getRemovalReason() + " " + two.getRemovalReason() + " age " + one.tickCount + " " + two.tickCount + " at " + helper.relativeVec(one.position()) + helper.relativeVec(two.position()) + " robot " + helper.relativeVec(robot.position())
                     + " pressure " + robot.pressure() + " riding " + (gnome.getVehicle() == robot) + " look " + gnome.getYRot() + "/" + gnome.getXRot());
             one.discard();
@@ -799,6 +800,14 @@ public final class RobotTests {
     private static LivingEntity shaded(GameTestHelper helper, double x, double z) {
         var zombie = zombie(helper, x, z);
         zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 1_000));
+        return zombie;
+    }
+
+    private static LivingEntity sturdy(GameTestHelper helper, double x, double z) {
+        var zombie = (net.minecraft.world.entity.monster.Zombie) shaded(helper, x, z);
+        zombie.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        zombie.setHealth(200);
+        zombie.setPersistenceRequired();
         return zombie;
     }
 

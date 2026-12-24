@@ -19,10 +19,12 @@ HIDE = (104, 116, 70)
 PREY = {'zombie': (92, 138, 74), 'skeleton': (216, 211, 190), 'spider': (142, 47, 58), 'creeper': (89, 192, 74),
         'enderman': (162, 82, 214), 'blaze': (240, 160, 48),
         'slime': (122, 203, 92), 'witch': (154, 90, 168), 'phantom': (106, 127, 208), 'guardian': (79, 184, 166),
-        'wither_skeleton': (104, 104, 122), 'troll': (196, 128, 96)}
+        'wither_skeleton': (104, 104, 122), 'troll': (196, 128, 96),
+        'lord': (190, 44, 52), 'wither': (104, 134, 190), 'dragon': (186, 60, 178)}
 MATERIAL = {'zombie': 'tough_hide', 'skeleton': 'dense_bone', 'spider': 'chitin', 'creeper': 'volatile_gland',
             'enderman': 'void_membrane', 'blaze': 'living_ember', 'slime': 'viscous_core', 'witch': 'cursed_lock',
-            'phantom': 'night_wing', 'guardian': 'prismatic_spine', 'wither_skeleton': 'withered_bone', 'troll': 'troll_sinew'}
+            'phantom': 'night_wing', 'guardian': 'prismatic_spine', 'wither_skeleton': 'withered_bone', 'troll': 'troll_sinew',
+            'lord': 'tyrant_seal', 'wither': 'star_shard', 'dragon': 'dragon_heart'}
 # The faces and signs on the breast of the armour: d, m and l are the three tones of the monster, x black, w white, r its other colour.
 SIGNS = {
     'zombie': ('.mmmmmm.', 'mmldmmmm', 'mmmmmdmm', 'mxxmmxxm', 'mxrmmrxm', 'mmmddmmm', 'mdxwxwdm', '.mddddm.'),
@@ -36,9 +38,13 @@ SIGNS = {
     'phantom': ('........', 'd......d', 'md....dm', 'mmdmmdmm', 'lmmrrmml', '.lmmmml.', '..l..l..', '...mm...'),
     'guardian': ('r..mm..r', '.rmmmmr.', '.mwwwwm.', 'mmwxrwmm', 'mmwxxwmm', '.mwwwwm.', '.rmmmmr.', 'r..mm..r'),
     'wither_skeleton': ('.dddddd.', 'dmmddmmd', 'dxxddxxd', 'dxwddwxd', 'dddxxddd', '.dmddmd.', '.xdxdxd.', '.dxdxdx.'),
-    'troll': ('.mmmmmm.', 'mdddddmm', 'mxrmmrxm', 'mmmddmmm', 'mmdmmdmm', 'wmxxxxmw', 'wwmmmmww', '.w.dd.w.')}
+    'troll': ('.mmmmmm.', 'mdddddmm', 'mxrmmrxm', 'mmmddmmm', 'mmdmmdmm', 'wmxxxxmw', 'wwmmmmww', '.w.dd.w.'),
+    'lord': ('r..rr..r', 'rr.rr.rr', 'rrrrrrrr', 'rwrxxrwr', '.mmmmmm.', 'mxxmmxxm', 'mmmddmmm', '.mxwwxm.'),
+    'wither': ('.dddddd.', 'dwwddwwd', 'dwxddxwd', 'dddxxddd', 'dxwxwxwd', '.dddddd.', 'l..ll..l', '.l.ll.l.'),
+    'dragon': ('d......d', 'dd....dd', '.dddddd.', 'dlrddrld', 'dddddddd', '.dxddxd.', '.dwxxwd.', '..dddd..')}
 SECOND = {'zombie': (200, 60, 50), 'skeleton': (200, 60, 50), 'spider': (240, 40, 40), 'creeper': (30, 60, 26), 'enderman': (240, 170, 255), 'blaze': (255, 214, 90),
-          'slime': (40, 90, 30), 'witch': (92, 170, 70), 'phantom': (150, 240, 120), 'guardian': (232, 122, 60), 'wither_skeleton': (240, 240, 240), 'troll': (240, 200, 60)}
+          'slime': (40, 90, 30), 'witch': (92, 170, 70), 'phantom': (150, 240, 120), 'guardian': (232, 122, 60), 'wither_skeleton': (240, 240, 240), 'troll': (240, 200, 60),
+          'lord': (244, 196, 72), 'wither': (190, 236, 255), 'dragon': (255, 170, 250)}
 PIECES = ('helmet', 'chestplate', 'leggings', 'boots')
 
 
@@ -206,13 +212,43 @@ def materials():
     sinew.set({(5, 11), (6, 12), (5, 12), (4, 10), (5, 10)}, 'strap', 3)
     sinew.set({(4, 11)}, 'strap', 4)
     made['troll_sinew'] = sinew
+
+    seal = Icon()
+    seal.relief(cells(*[''] * 1, '....xx....xx', '....xxx..xxx', '.....xxxxxx', '.....xxxxxx', '......xxxx'), 'strap', 3, 0.6)  # A ribbon and red wax with a crown pressed in it.
+    seal.relief(disc(7.5, 9.6, 4.9), 'lord', 3, 0.6)
+    seal.set({(5, 8), (5, 9), (5, 10), (5, 11), (6, 10), (6, 11), (7, 9), (8, 9), (7, 10), (8, 10), (7, 11), (8, 11), (7, 8), (8, 8), (9, 10), (9, 11), (10, 8), (10, 9), (10, 10), (10, 11)}, 'gold', 3)
+    seal.set({(5, 8), (7, 8), (10, 8)}, 'gold', 4)
+    seal.set({(6, 11), (8, 11), (10, 11)}, 'gold', 1)
+    made['tyrant_seal'] = seal
+
+    star = Icon()
+    for x in range(16):  # A star of four points, broken on one side.
+        for y in range(16):
+            dx, dy = abs(x - 7.5), abs(y - 7.5)
+            if (dx ** 0.62 + dy ** 0.62) > 7 ** 0.62 or x > 9 and y > 9 or x + y > 19:
+                continue
+            star.set([(x, y)], 'page' if dx + dy < 2.2 else 'wither', 4 if dx + dy < 4.4 else 3 if x + y < 15 else 2)
+    star.set({(11, 11), (12, 13), (13, 11), (10, 13)}, 'wither', 4)
+    star.set({(9, 9), (8, 10), (10, 8)}, 'dark', 1)
+    made['star_shard'] = star
+
+    heart = Icon()
+    beat = cells('', '..xxx...xxx', '.xxxxx.xxxxx', '.xxxxxxxxxxxx', '.xxxxxxxxxxxx', '.xxxxxxxxxxxx', '.xxxxxxxxxxxx', '..xxxxxxxxxx', '...xxxxxxxxx', '....xxxxxxx', '.....xxxxx', '......xxx', '.......x')
+    beat = {(x + 1, y + 1) for x, y in beat}
+    heart.relief(beat, 'dark', 2, 0.6)
+    heart.set({p for p in beat if (p[0] + p[1] // 2 * 2) % 4 == 0 and p[1] % 2}, 'dark', 1)  # Scales, and what burns between them.
+    heart.set({(7, 4), (8, 5), (7, 6), (8, 7), (9, 8), (8, 9), (8, 10), (5, 6), (6, 7), (11, 6), (10, 7), (4, 5), (12, 5), (7, 11)}, 'dragon', 4)
+    heart.set({(6, 6), (9, 7), (7, 9), (9, 10), (11, 7), (5, 5)}, 'dragon', 3)
+    heart.set({(8, 7)}, 'page', 4)
+    made['dragon_heart'] = heart
     return {name: icon.image() for name, icon in made.items()}
 
 
 # The look of what is inside each flask, five by three: x dark, l bright, r its other colour, w white.
 FACES = {'zombie': ('.....', 'x...x', '.xx..'), 'skeleton': ('x...x', 'x.x.x', '.xxx.'), 'spider': ('r.r.r', 'r...r', '.....'), 'creeper': ('x...x', '..x..', '.x.x.'),
          'enderman': ('.....', 'rl.lr', '.....'), 'blaze': ('.w.w.', '.....', '.www.'), 'slime': ('x...x', '.....', '..x..'), 'witch': ('.r.r.', '..x..', '.xx..'),
-         'phantom': ('r...r', '.r.r.', '.....'), 'guardian': ('.www.', 'wrxrw', '.www.'), 'wither_skeleton': ('w...w', '..x..', 'x.x.x'), 'troll': ('r...r', '..x..', 'w...w')}
+         'phantom': ('r...r', '.r.r.', '.....'), 'guardian': ('.www.', 'wrxrw', '.www.'), 'wither_skeleton': ('w...w', '..x..', 'x.x.x'), 'troll': ('r...r', '..x..', 'w...w'),
+         'lord': ('r.r.r', 'rrrrr', '.x.x.'), 'wither': ('w...w', '.wxw.', 'w.w.w'), 'dragon': ('x...x', 'rx.xr', '..x..')}
 
 
 def essence(prey):
@@ -499,6 +535,14 @@ def skin(prey, x, y, w, h, blotch):
         return m[4 if y % 2 == 0 and place in (1, 2) else 1 if y % 2 and place in (0, 3) else 3 if y % 2 == 0 else 2]
     if prey == 'wither_skeleton':  # Charred plates with a rim of ash.
         return (196, 198, 212) if y % 4 == 0 and x % 5 == 1 else m[3 if y % 4 == 0 else 0 if y % 4 == 3 else 1 if edge or spot < 0.4 else 2]
+    if prey == 'lord':  # Red cloth edged with gold, with a stud now and then.
+        return other[3 if x % 2 else 2] if last or y == 0 and h > 3 else other[4] if h > 3 and x == w // 2 and y % 3 == 1 else m[1 if edge else 3 if x % 3 else 2]
+    if prey == 'wither':  # Black bone with cold light in the cracks.
+        crack = (x * 3 + y * 5 + (y // 3) * 4) % 13
+        return other[4] if crack == 0 else m[3] if crack in (1, 12) else (30, 28, 38) if edge or spot < 0.4 else (46, 44, 58) if y else (66, 64, 82)
+    if prey == 'dragon':  # Black scales in rows, with a violet edge.
+        place = (x + (y // 2) * 2) % 4
+        return m[4] if last and x % 2 else m[2] if y % 2 and place in (0, 3) else (58, 50, 68) if y % 2 == 0 and place in (1, 2) else (34, 28, 42)
     # Slabs of a troll's hide, with a stripe of war paint.
     if y == h // 2 and h > 3:
         return R['red'][3 if x % 3 else 2]

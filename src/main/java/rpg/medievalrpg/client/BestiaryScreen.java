@@ -27,7 +27,7 @@ import java.util.List;
 /** The bestiary: how far the hunter has come, the mixes, and a page for each prey that fills in with the kills. */
 final class BestiaryScreen extends MedievalScreen {
     private static final String KEY = "hunter.medievalrpg.bestiary.";
-    private static final int WIDTH = 384, HEIGHT = 226, INDEX = 102, CELL = 25, COLUMNS = 4, GREEN = 0xFF2F6B2A, PURPLE = 0xFF7A3FA0;
+    private static final int WIDTH = 384, HEIGHT = 262, INDEX = 102, CELL = 25, COLUMNS = 4, GREEN = 0xFF2F6B2A, PURPLE = 0xFF7A3FA0;
     private static final int PICTURE_WIDTH = 74, PICTURE_HEIGHT = 84;
 
     /** The page left open: that of a prey, the mixes or, with neither, the one about the hunter. */
@@ -93,7 +93,7 @@ final class BestiaryScreen extends MedievalScreen {
             super(x, y, CELL, CELL, prey.title());
             this.prey = prey;
             kills = Hunter.state(minecraft.player).kills(prey);
-            setTooltip(Tooltip.create(prey.title().append("\n").append(Component.translatable(KEY + "kills", kills, next(kills)).withStyle(ChatFormatting.GRAY))));
+            setTooltip(Tooltip.create(prey.title().append("\n").append(Component.translatable(KEY + "kills", kills, next(prey, kills)).withStyle(ChatFormatting.GRAY))));
         }
 
         @Override
@@ -109,10 +109,10 @@ final class BestiaryScreen extends MedievalScreen {
             if (kills == 0) graphics.setColor(0, 0, 0, 0.7F);
             graphics.renderItem(new ItemStack(HunterItems.material(prey)), getX() + 4, getY() + 4);
             graphics.setColor(1, 1, 1, 1);
-            int full = CELL - 2, done = Math.min(full, full * kills / HunterState.MASTERED);
+            int full = CELL - 2, done = Math.min(full, full * kills / prey.mastered());
             graphics.fill(getX() + 1, getY() + CELL + 1, getX() + 1 + full, getY() + CELL + 3, 0xFFB39A70);
             graphics.fill(getX() + 1, getY() + CELL + 1, getX() + 1 + (kills > 0 ? Math.max(1, done) : 0), getY() + CELL + 3,
-                    kills >= HunterState.MASTERED ? GREEN : kills >= HunterState.STUDIED ? 0xFFC98A1E : MedievalGui.CRIMSON);
+                    kills >= prey.mastered() ? GREEN : kills >= prey.studied() ? 0xFFC98A1E : MedievalGui.CRIMSON);
         }
 
         @Override
@@ -122,9 +122,8 @@ final class BestiaryScreen extends MedievalScreen {
     }
 
     /** The kills that open the next part of a page. */
-    private static int next(int kills) {
-        return kills < HunterState.KNOWN ? HunterState.KNOWN : kills < HunterState.STUDIED ? HunterState.STUDIED
-                : kills < HunterState.UNDERSTOOD ? HunterState.UNDERSTOOD : HunterState.MASTERED;
+    private static int next(Prey prey, int kills) {
+        return kills < HunterState.KNOWN ? HunterState.KNOWN : kills < prey.studied() ? prey.studied() : kills < prey.understood() ? prey.understood() : prey.mastered();
     }
 
     private int x() {
@@ -212,8 +211,8 @@ final class BestiaryScreen extends MedievalScreen {
         write(graphics, Component.translatable(KEY + "mixes", state.mixes().size(), Mix.values().length).withStyle(ChatFormatting.BOLD), PURPLE);
         line += 2;
         for (var mix : Mix.values()) {
-            boolean found = state.mixes().contains(mix), pair = found || state.kills(mix.first()) >= HunterState.UNDERSTOOD
-                    || state.kills(mix.second()) >= HunterState.UNDERSTOOD;
+            boolean found = state.mixes().contains(mix), pair = found || state.kills(mix.first()) >= mix.first().understood()
+                    || state.kills(mix.second()) >= mix.second().understood();
             if (pair) {
                 graphics.renderItem(new ItemStack(HunterItems.essence(mix.first())), x(), line);
                 graphics.renderItem(new ItemStack(HunterItems.essence(mix.second())), x() + 16, line);
@@ -232,7 +231,7 @@ final class BestiaryScreen extends MedievalScreen {
     private static List<Component> tooltip(Mix mix, boolean found, boolean pair) {
         var essences = Component.translatable(KEY + "pair", mix.first().title(), mix.second().title()).withStyle(ChatFormatting.GRAY);
         if (!found) return pair ? List.of(essences, Component.translatable(KEY + "try").withStyle(ChatFormatting.GOLD))
-                : List.of(Component.translatable(KEY + "to_find", HunterState.UNDERSTOOD).withStyle(ChatFormatting.GRAY));
+                : List.of(Component.translatable(KEY + "to_find").withStyle(ChatFormatting.GRAY));
         return List.of(mix.title().withStyle(ChatFormatting.LIGHT_PURPLE), essences,
                 Component.translatable("hunter.medievalrpg.essence.weapon", mix.effect(true)).withStyle(ChatFormatting.GRAY),
                 Component.translatable("hunter.medievalrpg.essence.armor", mix.effect(false)).withStyle(ChatFormatting.GRAY));
@@ -257,8 +256,8 @@ final class BestiaryScreen extends MedievalScreen {
         int kills = state.kills(prey);
         picture(graphics, kills >= HunterState.KNOWN, mouseX, mouseY);
         write(graphics, prey.title().withStyle(ChatFormatting.BOLD), MedievalGui.CRIMSON);
-        write(graphics, kills >= HunterState.MASTERED ? Component.translatable(KEY + "mastered", kills) : Component.translatable(KEY + "kills", kills, next(kills)),
-                kills >= HunterState.MASTERED ? GREEN : MedievalGui.INK_SOFT);
+        write(graphics, kills >= prey.mastered() ? Component.translatable(KEY + "mastered", kills) : Component.translatable(KEY + "kills", kills, next(prey, kills)),
+                kills >= prey.mastered() ? GREEN : MedievalGui.INK_SOFT);
         line += 4;
         if (kills < HunterState.KNOWN) {
             write(graphics, Component.translatable(KEY + "unknown"), MedievalGui.INK_SOFT);
@@ -271,9 +270,9 @@ final class BestiaryScreen extends MedievalScreen {
         graphics.renderItem(new ItemStack(HunterItems.material(prey)), x(), line);
         graphics.drawString(font, HunterItems.material(prey).getDescription(), x() + 20, line + 4, MedievalGui.INK, false);
         line += 17;
-        if (kills < HunterState.STUDIED) {
+        if (kills < prey.studied()) {
             line += 4;
-            write(graphics, Component.translatable(KEY + "to_study", HunterState.STUDIED), MedievalGui.INK_SOFT);
+            write(graphics, Component.translatable(KEY + "to_study", prey.studied()), MedievalGui.INK_SOFT);
             return;
         }
         graphics.renderItem(new ItemStack(HunterItems.essence(prey)), x(), line);
@@ -282,8 +281,8 @@ final class BestiaryScreen extends MedievalScreen {
         write(graphics, Component.translatable("hunter.medievalrpg.essence.weapon", prey.effect(true)), MedievalGui.INK);
         write(graphics, Component.translatable("hunter.medievalrpg.essence.armor", prey.effect(false)), MedievalGui.INK);
         line += 4;
-        if (kills < HunterState.UNDERSTOOD) {
-            write(graphics, Component.translatable(KEY + "to_understand", HunterState.UNDERSTOOD), MedievalGui.INK_SOFT);
+        if (kills < prey.understood()) {
+            write(graphics, Component.translatable(KEY + "to_understand", prey.understood()), MedievalGui.INK_SOFT);
             return;
         }
         for (var mix : Mix.values()) {
@@ -295,9 +294,9 @@ final class BestiaryScreen extends MedievalScreen {
                     : Component.translatable(KEY + "mix_hint", other.title()), PURPLE);
             if (found && over(mouseX, mouseY, x(), from, right() - x(), line - from)) hovered = tooltip(mix, true, true);
         }
-        if (kills < HunterState.MASTERED) {
+        if (kills < prey.mastered()) {
             line += 4;
-            write(graphics, Component.translatable(KEY + "to_master", HunterState.MASTERED), MedievalGui.INK_SOFT);
+            write(graphics, Component.translatable(KEY + "to_master", prey.mastered()), MedievalGui.INK_SOFT);
         }
     }
 }

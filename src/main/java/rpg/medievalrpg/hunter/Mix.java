@@ -31,7 +31,13 @@ public enum Mix implements StringRepresentable {
     /** Heavy blows that heal, and death cheated twice as often. */
     COLOSSUS(Prey.TROLL, Prey.ZOMBIE),
     /** Heavy blows that shake the ground. */
-    AVALANCHE(Prey.TROLL, Prey.SLIME);
+    AVALANCHE(Prey.TROLL, Prey.SLIME),
+    /** Whoever falls to an execution frightens the rest. */
+    TERROR(Prey.LORD, Prey.WITHER_SKELETON),
+    /** The skulls leave fire behind. */
+    BLACK_STAR(Prey.WITHER, Prey.BLAZE),
+    /** The breath follows whoever fights from the air. */
+    STORM_WINGS(Prey.DRAGON, Prey.PHANTOM);
 
     public static final Codec<Mix> CODEC = StringRepresentable.fromEnum(Mix::values);
     private final Prey first;

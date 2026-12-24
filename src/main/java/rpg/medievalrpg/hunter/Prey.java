@@ -12,6 +12,7 @@ import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.EntityType;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.stronghold.Faction;
+import rpg.medievalrpg.stronghold.LordKind;
 import rpg.medievalrpg.stronghold.Strongholds;
 
 import java.util.List;
@@ -31,7 +32,11 @@ public enum Prey implements StringRepresentable {
     PHANTOM("night_wing", 3, 0x6A7FD0, EntityType.PHANTOM),
     GUARDIAN("prismatic_spine", 3, 0x4FB8A6, EntityType.GUARDIAN, EntityType.ELDER_GUARDIAN),
     WITHER_SKELETON("withered_bone", 3, 0x5A5A66, EntityType.WITHER_SKELETON),
-    TROLL("troll_sinew", 4, 0xA8765A, () -> Strongholds.type(Faction.TROLL));
+    TROLL("troll_sinew", 4, 0xA8765A, () -> Strongholds.type(Faction.TROLL)),
+    /** Any of the lords of the evil peoples, and their king. */
+    LORD("tyrant_seal", 5, 0xC8303A, true, () -> lords()),
+    WITHER("star_shard", 5, 0x6E8FC8, true, () -> List.of(EntityType.WITHER)),
+    DRAGON("dragon_heart", 6, 0xC040B8, true, () -> List.of(EntityType.ENDER_DRAGON));
 
     public static final Codec<Prey> CODEC = StringRepresentable.fromEnum(Prey::values);
     public static final StreamCodec<ByteBuf, Prey> STREAM_CODEC = ByteBufCodecs.idMapper(
@@ -39,6 +44,8 @@ public enum Prey implements StringRepresentable {
     private final String material;
     private final int cost;
     private final int color;
+    /** Bosses are few: each teaches as much as many of the others. */
+    private final boolean boss;
     /** Asked for when needed: the types of the mod are not there yet when this is loaded. */
     private final Supplier<List<EntityType<?>>> types;
 
@@ -50,14 +57,30 @@ public enum Prey implements StringRepresentable {
         this.material = material;
         this.cost = cost;
         this.color = color;
+        this.boss = false;
         this.types = () -> List.of(type.get());
+    }
+
+    Prey(String material, int cost, int color, boolean boss, Supplier<List<EntityType<?>>> types) {
+        this.material = material;
+        this.cost = cost;
+        this.color = color;
+        this.boss = boss;
+        this.types = types;
     }
 
     Prey(String material, int cost, int color, List<EntityType<?>> types) {
         this.material = material;
         this.cost = cost;
         this.color = color;
+        this.boss = false;
         this.types = () -> types;
+    }
+
+    private static List<EntityType<?>> lords() {
+        var all = new java.util.ArrayList<EntityType<?>>();
+        for (var kind : LordKind.values()) all.add(Strongholds.lord(kind));
+        return all;
     }
 
     /** The prey {@code type} counts as, or null if hunters make nothing out of it. */
@@ -84,6 +107,23 @@ public enum Prey implements StringRepresentable {
 
     public String material() {
         return material;
+    }
+
+    public boolean boss() {
+        return boss;
+    }
+
+    /** Kills that open its ability, its mixes, and mastery over it. */
+    public int studied() {
+        return boss ? 1 : HunterState.STUDIED;
+    }
+
+    public int understood() {
+        return boss ? 2 : HunterState.UNDERSTOOD;
+    }
+
+    public int mastered() {
+        return boss ? 3 : HunterState.MASTERED;
     }
 
     /** Points its essence takes up. */

@@ -145,8 +145,8 @@ public final class Hunter {
         var prey = Prey.of(monster.getType());
         int kills = after.kills(species);
         if (prey != null) {
-            String news = kills == HunterState.KNOWN ? "known" : kills == HunterState.STUDIED ? "studied" : kills == HunterState.UNDERSTOOD ? "understood"
-                    : kills == HunterState.MASTERED ? "mastered" : null;
+            String news = kills == prey.studied() ? "studied" : kills == prey.understood() ? "understood" : kills == prey.mastered() ? "mastered"
+                    : kills == HunterState.KNOWN ? "known" : null;
             if (news != null) {
                 player.sendSystemMessage(Component.translatable("hunter.medievalrpg.news." + news, prey.title()).withStyle(ChatFormatting.GOLD));
                 player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1, 1);
@@ -183,13 +183,20 @@ public final class Hunter {
 
     /**
      * Takes what is useful out of {@code monster}. Every tenth of its species gives {@code player} the essence for sure;
-     * the rest is for one alone, the {@code first} of those who have a knife.
+     * the rest is for one alone, the {@code first} of those who have a knife. A boss gives its essence to everybody.
      */
     private static void butcher(ServerPlayer player, LivingEntity monster, boolean first) {
         var prey = Prey.of(monster.getType());
         if (prey == null) return;
         var random = player.getRandom();
-        boolean sure = state(player).kills(prey) % HunterState.STUDIED == 0;
+        boolean sure = state(player).kills(prey) % prey.studied() == 0;
+        if (prey.boss()) {
+            // To hand: a dragon dies high above the ground, over a portal.
+            player.getInventory().placeItemBackInInventory(new ItemStack(HunterItems.essence(prey)));
+            if (first) player.getInventory().placeItemBackInInventory(new ItemStack(HunterItems.material(prey), 6 + random.nextInt(4)));
+            knife(player).hurtAndBreak(1, player.serverLevel(), player, item -> {});
+            return;
+        }
         boolean material = first && random.nextDouble() < MATERIAL_CHANCE, essence = sure || first && random.nextDouble() < ESSENCE_CHANCE;
         if (material) monster.spawnAtLocation(new ItemStack(HunterItems.material(prey), 1 + random.nextInt(2)));
         if (essence) monster.spawnAtLocation(new ItemStack(HunterItems.essence(prey)));

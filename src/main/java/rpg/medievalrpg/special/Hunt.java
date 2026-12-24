@@ -9,7 +9,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.hunter.Hunter;
-import rpg.medievalrpg.hunter.HunterState;
 import rpg.medievalrpg.hunter.Prey;
 import rpg.medievalrpg.player.skill.SkillCatalog;
 import rpg.medievalrpg.player.skill.SkillService;
@@ -64,7 +63,7 @@ final class Hunt {
         var kind = Prey.of(target.getType());
         if (kind == null || !Hunter.is(hunter)) return 0;
         int kills = Hunter.state(hunter).kills(kind);
-        return kills >= HunterState.MASTERED ? 0.15 : kills >= HunterState.UNDERSTOOD ? 0.1 : kills >= HunterState.STUDIED ? 0.05 : 0;
+        return kills >= kind.mastered() ? 0.15 : kills >= kind.understood() ? 0.1 : kills >= kind.studied() ? 0.05 : 0;
     }
 
     static double harder(ServerPlayer hunter, LivingEntity target) {

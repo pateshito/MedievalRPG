@@ -430,6 +430,53 @@ public final class HunterTests {
         end(helper, human, other);
     }
 
+    /** Bosses give their essence at once, and what they teach asks for fewer kills. */
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void bossEssencesWork(GameTestHelper helper) {
+        var human = player(helper, "rpg-kingslayer", "human");
+        level(human, 5);
+        human.setData(ModAttachments.HUNTER, new HunterState(Map.of(), HunterState.start(5), Set.of()));
+        human.getInventory().setItem(20, new ItemStack(HunterItems.KNIFE.get()));
+        for (var kind : rpg.medievalrpg.stronghold.LordKind.values()) check(Prey.of(rpg.medievalrpg.stronghold.Strongholds.lord(kind)) == Prey.LORD, kind + " is no prey");
+        check(Prey.of(EntityType.WITHER) == Prey.WITHER && Prey.of(EntityType.ENDER_DRAGON) == Prey.DRAGON, "no essences of the bosses");
+        var wither = monster(helper, EntityType.WITHER, 5, 5, MobSpawnType.MOB_SUMMONED);
+        ((net.minecraft.world.entity.Mob) wither).setNoAi(true);
+        kill(human, wither);
+        check(human.getInventory().countItem(HunterItems.essence(Prey.WITHER)) == 1 && human.getInventory().countItem(HunterItems.material(Prey.WITHER)) >= 6, "the wither left nothing");
+        check(Hunter.state(human).kills(Prey.WITHER) >= Prey.WITHER.studied(), "one is not enough to know it");
+        wither.discard();
+        helper.onEachTick(() -> {
+            if (human.isAlive() && !human.hasDisconnected()) human.doTick();
+        });
+        var target = monster(helper, EntityType.RAVAGER, 5, 5, MobSpawnType.NATURAL);
+        var near = monster(helper, EntityType.PILLAGER, 7, 5, MobSpawnType.NATURAL);
+        var lord = gear(HunterItems.SWORD.get(), Prey.LORD);
+        check(HunterPowers.harder(human, lord, target) == 1, "an unhurt enemy was executed");
+        target.setHealth(target.getMaxHealth() * 0.3F);
+        check(Math.abs(HunterPowers.harder(human, lord, target) - 1.35F) < 0.001, "no execution");
+        target.setHealth(target.getMaxHealth());
+        human.setItemInHand(InteractionHand.MAIN_HAND, gear(HunterItems.SWORD.get(), Prey.WITHER, Prey.DRAGON));
+        float before = near.getHealth();
+        hit(human, target);
+        check(near.getHealth() < before && near.hasEffect(MobEffects.WITHER), "the skull did not reach the other");
+        near.removeAllEffects();
+        target.removeAllEffects();
+        float left = target.getHealth();
+        helper.runAfterDelay(65, () -> {
+            check(target.getHealth() <= left - 4, "the breath did nothing: " + left + " to " + target.getHealth());
+            human.setItemSlot(EquipmentSlot.CHEST, gear(HunterItems.armor(EquipmentSlot.CHEST), Prey.DRAGON, Prey.WITHER));
+            near.setDeltaMovement(0, 0, 0);
+            HunterPowers.answer(human, target);
+            check(near.getDeltaMovement().horizontalDistance() > 0.2 || near.distanceTo(human) > 5, "no gust: " + near.getDeltaMovement() + " at " + near.distanceTo(human));
+            human.setHealth(human.getMaxHealth() * 0.4F);
+            human.invulnerableTime = 0;
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), near, new ItemStack(Items.ARROW), null);
+            check(!human.hurt(human.damageSources().arrow(arrow, near), 4), "the arrow hurt");
+            check(human.hurt(human.damageSources().mobAttack(near), 4), "the blow did not hurt");
+            end(helper, human);
+        });
+    }
+
     /** Everything a prey and a mix need: texts in both languages, models, textures and what the armour looks like. */
     @GameTest(template = PLATFORM)
     public static void everyPreyIsComplete(GameTestHelper helper) {

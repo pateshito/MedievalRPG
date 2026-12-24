@@ -53,12 +53,21 @@ public final class HunterPowers {
     private static final float SHARD_DAMAGE = 3, BLAST_DAMAGE = 4;
     private static final double MASTERY = 0.1, QUAKE = 3.5;
     private static final float SPINES = 2, RAY_DAMAGE = 4;
+    /** The essences of the bosses. */
+    static final int SKULL_INTERVAL = 100, BREATH_INTERVAL = 160, GUST_INTERVAL = 200;
+    private static final float EXECUTION = 0.35F, SKULL_DAMAGE = 6, BREATH_DAMAGE = 2;
+    private static final double SKULL_RADIUS = 3.5, BREATH_RADIUS = 2.5, GUST_RADIUS = 5;
+    private static final int BREATH_LASTS = 80;
+    /** A cloud of breath where a blow landed, or over {@code follows}. */
+    private record Breath(Vec3 at, @Nullable LivingEntity follows, long until) {}
+
+    private static final Map<ServerPlayer, List<Breath>> BREATHS = new WeakHashMap<>();
     /** Blows in a row that count, and ticks unhurt before the wounds of a troll begin to close. */
     private static final int STREAK = 5, REST = 100;
     /** The game time at which a human can cheat death again; kept with the player, also after dying. */
     private static final String CHEATED = "medievalrpg:cheat_death_ready";
 
-    private enum Timer { BLAST, STEP, DODGE, HEAVY, RAY }
+    private enum Timer { BLAST, STEP, DODGE, HEAVY, RAY, SKULL, BREATH, GUST }
 
     private static final Map<ServerPlayer, EnumMap<Timer, Long>> READY = new WeakHashMap<>();
     private static final Map<ServerPlayer, Integer> ASLEEP = new WeakHashMap<>();
@@ -106,7 +115,8 @@ public final class HunterPowers {
             }
             var weapon = striking ? null : weapon(hunter, source);
             if (weapon != null) event.setAmount(event.getAmount() * harder(hunter, weapon, target));
-            if (Hunter.is(hunter) && Prey.of(target.getType()) != null && Hunter.state(hunter).kills(Prey.of(target.getType())) >= HunterState.MASTERED) {
+            var known = Hunter.is(hunter) ? Prey.of(target.getType()) : null;
+            if (known != null && Hunter.state(hunter).kills(known) >= known.mastered()) {
                 event.setAmount((float) (event.getAmount() * (1 + MASTERY)));
             }
         }
@@ -123,6 +133,12 @@ public final class HunterPowers {
             event.setCanceled(true);
             return;
         }
+        if (armor.contains(Prey.WITHER) && source.is(DamageTypeTags.IS_PROJECTILE) && wearer.getHealth() < wearer.getMaxHealth() / 2) {
+            particles(wearer, ParticleTypes.SMOKE, wearer.position().add(0, 1, 0), 10, 0.4);
+            event.setCanceled(true);
+            return;
+        }
+        if (armor.contains(Prey.LORD)) event.setAmount(event.getAmount() * 0.85F);
         if (armor.contains(Prey.SKELETON) && source.is(DamageTypeTags.IS_PROJECTILE)) event.setAmount(event.getAmount() * 0.8F);
         if (armor.contains(Prey.CREEPER) && source.is(DamageTypeTags.IS_EXPLOSION)) event.setAmount(event.getAmount() * 0.6F);
         if (armor.contains(Prey.BLAZE) && source.is(DamageTypeTags.IS_FIRE)) event.setAmount(event.getAmount() * 0.5F);
@@ -155,6 +171,7 @@ public final class HunterPowers {
             var streak = STREAKS.get(hunter);
             if (streak != null && streak.target() == target.getId() && streak.until() >= now) more += 0.06F * Math.min(STREAK, streak.blows());
         }
+        if (essences.contains(Prey.LORD) && target.getHealth() < target.getMaxHealth() * 0.4F) more += EXECUTION;
         if (loadout.weaponMixes().contains(Mix.TAR) && target.isOnFire()) more += 0.25F;
         if (lands && loadout.weaponMixes().contains(Mix.DIVE)) {
             Long until = DIVING.remove(hunter);
@@ -222,6 +239,9 @@ public final class HunterPowers {
         var armor = loadout.armor();
         var mixes = loadout.armorMixes();
         if (armor.isEmpty()) return;
+        if (armor.contains(Prey.DRAGON) && ready(wearer, Timer.GUST, GUST_INTERVAL)) gust(wearer, mixes.contains(Mix.STORM_WINGS));
+        if (mixes.contains(Mix.BLACK_STAR)) attacker.igniteForSeconds(5);
+        if (mixes.contains(Mix.TERROR)) attacker.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1), wearer);
         if (mixes.contains(Mix.BURNING_VENOM)) venom(wearer, attacker, true);
         if (mixes.contains(Mix.BINDING_SHARDS)) bind(wearer, attacker, 40);
         if (mixes.contains(Mix.PLAGUE)) {
@@ -239,6 +259,44 @@ public final class HunterPowers {
             wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.SLIME_BLOCK_FALL, SoundSource.PLAYERS, 0.7F, 1);
             if (mixes.contains(Mix.TAR)) attacker.igniteForSeconds(4);
             if (mixes.contains(Mix.AVALANCHE)) bind(wearer, attacker, 30);
+        }
+    }
+
+    /** The wings of a dragon open: everybody around is thrown back, and with {@code lifts} its owner is taken up into the air. */
+    private static void gust(ServerPlayer wearer, boolean lifts) {
+        for (var other : enemies(wearer, wearer.position(), GUST_RADIUS, null)) shove(wearer.position(), other, 1.6);
+        particles(wearer, ParticleTypes.CLOUD, wearer.position().add(0, 0.6, 0), 40, 1);
+        wearer.level().playSound(null, wearer.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1, 1);
+        if (!lifts || wearer.isPassenger()) return;
+        wearer.setDeltaMovement(wearer.getDeltaMovement().x, 0.9, wearer.getDeltaMovement().z);
+        wearer.hurtMarked = true;
+        wearer.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60, 0, false, false, true));
+    }
+
+    /** A black skull bursts on {@code target}; with {@code burns} it sets fire to whoever it reaches. */
+    private static void skull(ServerPlayer hunter, LivingEntity target, boolean burns) {
+        var at = target.getBoundingBox().getCenter();
+        trail(hunter, ParticleTypes.SMOKE, hunter.getEyePosition().add(0, -0.3, 0), at);
+        for (var other : enemies(hunter, at, SKULL_RADIUS, null)) {
+            hurt(hunter, other, SKULL_DAMAGE);
+            other.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1), hunter);
+            if (burns) other.igniteForSeconds(5);
+        }
+        particles(hunter, ParticleTypes.EXPLOSION, at, 3, 0.6);
+        particles(hunter, ParticleTypes.SOUL_FIRE_FLAME, at, 24, 0.8);
+        hunter.level().playSound(null, target.blockPosition(), SoundEvents.WITHER_SHOOT, SoundSource.PLAYERS, 0.7F, 1.1F);
+    }
+
+    /** The clouds of breath, twice a second. */
+    private static void breaths(ServerPlayer hunter) {
+        var clouds = BREATHS.get(hunter);
+        if (clouds == null || clouds.isEmpty()) return;
+        long now = hunter.level().getGameTime();
+        clouds.removeIf(cloud -> cloud.until() <= now || cloud.until() - now > BREATH_LASTS);
+        for (var cloud : clouds) {
+            var at = cloud.follows() != null && cloud.follows().isAlive() && cloud.follows().level() == hunter.level() ? cloud.follows().position() : cloud.at();
+            hunter.serverLevel().sendParticles(ParticleTypes.DRAGON_BREATH, at.x, at.y + 0.2, at.z, 14, BREATH_RADIUS / 2, 0.1, BREATH_RADIUS / 2, 0.01);
+            if (hunter.tickCount % 10 == 0) for (var other : enemies(hunter, at, BREATH_RADIUS, null)) hurt(hunter, other, BREATH_DAMAGE);
         }
     }
 
@@ -280,6 +338,11 @@ public final class HunterPowers {
         if (essences.contains(Prey.GUARDIAN) && ready(hunter, Timer.RAY, RAY_INTERVAL)) {
             RAYS.computeIfAbsent(hunter, any -> new ArrayList<>()).add(new Ray(target, now + 20, mixes.contains(Mix.ABYSSAL_STORM)));
             hunter.level().playSound(null, target.blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.PLAYERS, 0.5F, 1.8F);
+        }
+        if (essences.contains(Prey.WITHER) && ready(hunter, Timer.SKULL, SKULL_INTERVAL)) skull(hunter, target, mixes.contains(Mix.BLACK_STAR));
+        if (essences.contains(Prey.DRAGON) && ready(hunter, Timer.BREATH, BREATH_INTERVAL)) {
+            BREATHS.computeIfAbsent(hunter, any -> new ArrayList<>()).add(new Breath(target.position(), mixes.contains(Mix.STORM_WINGS) ? target : null, now + BREATH_LASTS));
+            hunter.level().playSound(null, target.blockPosition(), SoundEvents.DRAGON_FIREBALL_EXPLODE, SoundSource.PLAYERS, 0.5F, 1.2F);
         }
         for (var essence : essences) {
             hunter.serverLevel().sendParticles(dust(essence), target.getX(), target.getY(0.6), target.getZ(), 4, 0.25, 0.3, 0.25, 0);
@@ -331,8 +394,17 @@ public final class HunterPowers {
     static void spread(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer hunter) || hunter instanceof FakePlayer || hunter == event.getEntity()) return;
         var weapon = event.getSource().getDirectEntity() instanceof AbstractArrow arrow ? arrow.getWeaponItem() : rpg.medievalrpg.special.Dance.striking(hunter);
-        if (weapon == null || !Hunter.loadout(hunter, weapon).weaponMixes().contains(Mix.PLAGUE)) return;
+        if (weapon == null) return;
         var dead = event.getEntity();
+        var mixes = Hunter.loadout(hunter, weapon).weaponMixes();
+        if (mixes.contains(Mix.TERROR)) {
+            for (var other : enemies(hunter, dead.position(), SPREAD * 2, dead)) {
+                other.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 1), hunter);
+                other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 1), hunter);
+            }
+            particles(hunter, ParticleTypes.SCULK_SOUL, dead.position().add(0, 1, 0), 16, 0.6);
+        }
+        if (!mixes.contains(Mix.PLAGUE)) return;
         // One blow may be enough, before the weapon has given it any.
         var ailments = new ArrayList<>(List.of(new MobEffectInstance(MobEffects.WITHER, 100, 0), new MobEffectInstance(MobEffects.WEAKNESS, 100, 0)));
         for (var effect : dead.getActiveEffects()) {
@@ -491,6 +563,7 @@ public final class HunterPowers {
     static void onTick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         rays(player);
+        breaths(player);
         if (player.tickCount % 20 != 0) return;
         var loadout = Hunter.loadout(player, player.getMainHandItem());
         if (loadout.armor().contains(Prey.GUARDIAN)) player.setAirSupply(player.getMaxAirSupply());
