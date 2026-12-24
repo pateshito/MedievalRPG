@@ -1,5 +1,23 @@
 # Historial de cambios
 
+## Monturas
+
+- **Cada raza tiene su montura,** y cualquiera puede montar cualquiera. Con la de tu raza todo sube más deprisa y su habilidad pega más.
+  - Humano, caballo de guerra: embiste. Elfo, ciervo: un salto enorme. Elfo oscuro, araña: trepa paredes y lanza telarañas.
+  - Enano, cabra: sube montañas y cabecea. Orco, lobo huargo: salta sobre el enemigo y le muerde. Goblin, jabalí: arrolla.
+  - Gigante, mamut: pisotea. No muerto, corcel espectral: galopa sobre el agua y se vuelve fantasma. Hombre rata, rata gigante: huele tesoros.
+  - Hombre lagarto, cocodrilo: rapidísimo en el agua. Demonio, bestia infernal: cruza la lava y escupe fuego. Trol, rinoceronte: derriba. Hombre bestia, ave corredora: la más rápida.
+  - **Gnomo, autito de vapor:** una máquina de dos plazas con turbo de vapor. Se fabrica con caldera, chatarra, engranajes, cobre, hierro y cuero, o se compra en sus aldeas. Se repara con chatarra.
+  - Y un ganso gigante que planea, sin raza propia.
+- **Se doman o se compran.** Viven sueltas en su zona, y cada aldea tiene un establo con la suya. En las capitales hay varias.
+- **U llama a la última que montaste,** esté donde esté. Con Mayús, o montado, abre tu establo, donde caben doce.
+- **R usa lo que solo ella sabe hacer** mientras la montas. Un hueco junto a la barra enseña cuánto le falta.
+- **Aprenden hasta el nivel 20:** en el 5 pelean a tu lado, en el 10 llevan a otra persona, en el 15 su habilidad es más fuerte y en el 20 descansan la mitad.
+- **Se crían:** los hijos heredan velocidad, vida, salto y pelaje, y pueden salir mejores que sus padres.
+- **Armaduras y sillas se pueden fabricar,** con una nueva de netherita.
+- **Nunca se pierden:** la que cae vuelve herida al establo y en cinco minutos puedes llamarla.
+- Tres logros y un capítulo del manual.
+
 ## Un poder para cada raza
 
 - **La tecla G ya sirve a todas las razas,** no solo a los bestiales. Cada una hace algo distinto:

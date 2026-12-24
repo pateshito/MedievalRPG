@@ -756,3 +756,12 @@ No probado: varios jugadores de verdad a la vez, los viajes largos con familiare
 `MEDIEVALRPG_DEVTOUR=powers ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía los trece (`MEDIEVALRPG_POWERS=orc,troll` elige cuáles).
 
 No probado: dos jugadores a la vez, ni la tecla en una partida larga.
+
+## Monturas
+
+`MountTests` comprueba que cada raza tenga la suya con todos sus archivos y biomas, la llamada desde lejos sin duplicarla, las heridas y la vuelta, la herencia de las crías, los niveles, el combate a pie, la habilidad de cada una, los puestos de las aldeas y el autito.
+
+- `MEDIEVALRPG_DEVTOUR=mounts ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía cada una con jinete, armadura y habilidad, el establo y el HUD (`MEDIEVALRPG_MOUNTS=stag,goose` elige cuáles).
+- `MEDIEVALRPG_DEVTOUR=stables` visita una aldea de cada raza y enseña su establo.
+
+No probado: dos personas en la misma montura en una partida real, ni el ritmo de subida de nivel jugando.

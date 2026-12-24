@@ -52,6 +52,8 @@ import java.util.UUID;
 public final class StableYards {
     private static final int TURN = 100, FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE, SURE = 200;
     private static final long DAY = 24_000;
+    /** Ticks until it looks again for room where there was none. */
+    private static final long AGAIN = 2_400;
 
     /** One stall: what it sells, where that stands, which way it looks and, once sold, when there will be another. */
     static final class Stall {
@@ -162,7 +164,7 @@ public final class StableYards {
         var yard = data.yards.computeIfAbsent(village.center.asLong(), key -> new Yard());
         long now = level.getGameTime();
         // Not in the middle of a feast or of a battle, for what is there then goes away.
-        if (yard.stalls.size() < wanted.size() && (yard.tried == Long.MIN_VALUE || now - yard.tried > DAY || now < yard.tried) && Festival.peaceful(level, village.center) && !Festival.today(level, village.center)) {
+        if (yard.stalls.size() < wanted.size() && (yard.tried == Long.MIN_VALUE || now - yard.tried > AGAIN || now < yard.tried) && Festival.peaceful(level, village.center) && !Festival.today(level, village.center)) {
             yard.tried = now;
             data.setDirty();
             var missing = new ArrayList<>(wanted);

@@ -201,7 +201,7 @@ final class MountModel extends EntityModel<Mount> {
             turn("wheel_front_" + side, (float) (gone * 16 / FRONT % Mth.TWO_PI), steer, 0);
             turn("wheel_hind_" + side, (float) (gone * 16 / HIND % Mth.TWO_PI), 0, 0);
         }
-        turn("steering", 0, 0, steer * 2.2F);
+        turn("steering", 0, 0, -steer * 2.2F);
         boolean lit = mount.isVehicle() || mount.rush() > 1;
         float shake = lit ? Mth.sin(age * 1.9F) * 0.12F : 0;
         turn("body", -0.1F * bump(show) + (airborne ? -0.06F : 0), 0, steer * 0.08F);

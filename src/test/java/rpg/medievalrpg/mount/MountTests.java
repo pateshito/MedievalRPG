@@ -232,6 +232,38 @@ public final class MountTests {
         });
     }
 
+    /** The car is put on the ground and driven at once by two, mended with scrap, and is no animal. */
+    @GameTest(template = PLATFORM, batch = "mount_car")
+    public static void theCarIsAMachine(GameTestHelper helper) {
+        var player = join(helper, "gnome", 2, 4);
+        var other = join(helper, "troll", 2, 2);
+        var stack = new ItemStack(Mounts.STEAM_CAR.get());
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+        var ground = helper.absolutePos(new BlockPos(5, 1, 4));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(ground).add(0, 0.5, 0), net.minecraft.core.Direction.UP, ground, false);
+        check(stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit)).consumesAction() && stack.isEmpty(), "it was not put down");
+        var car = only(helper);
+        check(car.kind() == MountKind.STEAM_CAR && car.owned(player) && car.isSaddled() && car.grade() == 1, "it is not a car ready to go");
+        check(player.startRiding(car) && car.getControllingPassenger() == player && other.startRiding(car) && car.getPassengers().size() == 2, "two do not fit");
+        car.hurt(helper.getLevel().damageSources().generic(), 10);
+        float before = car.getHealth();
+        other.stopRiding();
+        player.stopRiding();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(rpg.medievalrpg.robot.Robots.SCRAP.get(), 8));
+        car.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(car.getHealth() > before && player.getMainHandItem().getCount() == 7, "scrap does not mend it");
+        car.setHealth(car.getMaxHealth());
+        car.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(!car.isInLove() && !car.canMate(car), "it looks for a partner");
+        player.stopRiding();
+        var id = car.stabled;
+        Stable.act(player, MountPackets.RELEASE, id);
+        check(!player.getInventory().contains(new ItemStack(Items.SADDLE)), "a saddle out of nothing");
+        car.discard();
+        TestPlayers.leave(other);
+        end(helper, player);
+    }
+
     /** A village gets its stalls once, where there is room, and sells what stands in them. */
     @GameTest(template = PLATFORM, batch = "mount_stable", timeoutTicks = 200)
     public static void villagesSellThem(GameTestHelper helper) {

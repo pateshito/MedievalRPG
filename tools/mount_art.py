@@ -1,4 +1,4 @@
-"""The mounts of the races: model, coats, saddle, armour and the icon of what each one does.
+"""The mounts of the races and the steam car of the gnomes: model, coats, saddle, armour and the icon of what each one does.
 
 Each creature is boxes on named parts, painted texel by texel from their place in space, so that belly, stripes and spots go
 on from one box to the next. The model is written as data and the game builds its parts from it. From this file come:
@@ -373,6 +373,7 @@ STYLES = {
     'rhino': dict(cloth=(108, 112, 74), second=(176, 142, 90), trim=(82, 62, 46), leather=(98, 74, 52), metal=(128, 128, 126)),
     'runner_bird': dict(cloth=(200, 92, 44), second=(246, 214, 130), trim=(48, 128, 126), leather=(140, 90, 50), metal=(222, 180, 90),
                         weave='o...o... .o.o.o.o ..o...o. t.t.t.t.'),
+    'steam_car': dict(cloth=(44, 132, 138), second=(240, 196, 88), trim=(206, 128, 72), leather=(142, 86, 48), metal=(214, 152, 70), emblem='.o.o.o. .ooooo. ooo.ooo .ooooo. .o.o.o.'),
 }
 
 
@@ -414,6 +415,15 @@ def saddle_paint(p, style):
         return cloth(p, style)
     if tag == 'fur':
         return fur(p, style['cloth'], 1.5, 3, 0.1)
+    if tag == 'cushion':  # Padded, with a button in each hollow, or the emblem on the back of the seat.
+        emblem = p.opts.get('emblem') and p.stamp(style['emblem'], 2, 0 if p.h < 5 else 1, {'o': 1}, 'front')
+        i, j = p.l if not p.side else p.f, p.t if p.upright else p.f
+        if emblem:
+            return shade(style['second'], 3.2 + grit * 0.6)
+        if p.face == 'top' and i % 3 == 1 and j % 3 == 1:
+            return shade(style['second'], 3)
+        hollow = p.face == 'top' and (i % 3 == 1 or j % 3 == 1)
+        return shade(style['cloth'], 3 + p.light() * 0.7 + grit * 0.6 - (0.5 if hollow else 0) + (0.5 if p.face == 'top' and i % 3 == 2 and j % 3 == 2 else 0))
     if tag == 'leather':
         seam = p.w > 4 and p.h > 3 and (p.x in (1, p.w - 2) or p.y in (1, p.h - 2)) and 0 < p.x < p.w - 1 and 0 < p.y < p.h - 1
         return shade(style['leather'], 2.9 + p.light() + grit * 0.6 + (0.6 if seam and (p.x + p.y) % 2 else -0.3 if seam else 0))
@@ -465,7 +475,7 @@ MOTIFS = {
     'crocodile': '####### #.....# #.###.# #.#.#.# #.#...# #.#####', 'hellbeast': '#.....# ##...## .#####. .#.#.#. .#####. ..###..',
     'rhino': '...#... ..##... ..###.. .####.. .#####. #######', 'runner_bird': '#..#..# .#.#.#. ..###.. ...#... ...#... ...#...',
     'spectral_steed': '.#####. ####### #..#..# ###.### .#####. .#.#.#.', 'boar': '#.....# #.....# #.###.# .#####. ..#.#.. ..###..',
-    'goose': '..#.#.. .#####. ##...## .#.#.#. ##...## .#####. ..#.#..', 'giant_rat': '.#...#. ###.### .#####. .#.#.#. ..###.. ...#...',
+    'goose': '..#.#.. .#####. ##...## .#.#.#. ##...## .#####. ..#.#..', 'steam_car': '..#.#.. .#####. ##...## .#.#.#. ##...## .#####. ..#.#..', 'giant_rat': '.#...#. ###.### .#####. .#.#.#. ..###.. ...#...',
 }
 
 
@@ -1748,7 +1758,171 @@ def runner_bird_coat(p, v):
     return feathers(p, body, edge_, 3, 0.05)
 
 
-KINDS = ('war_horse', 'stag', 'spider', 'goat', 'dire_wolf', 'boar', 'mammoth', 'goose', 'spectral_steed', 'giant_rat', 'crocodile', 'hellbeast', 'rhino', 'runner_bird')
+# ---- steam car: the only one that is not alive. Scrap, copper and wood, as the robot of the gnomes.
+
+def steam_car():
+    m = Mount('steam_car')
+    m.part('body', None, (0, 12, 0), (-6, 5, -15, 12, 2, 31, 'frame'),
+           # The bonnet, with a grille for a mouth.
+           (-6, -2, -15, 12, 7, 9, 'paint'), (-5, -3, -14.6, 10, 1, 9, 'paint'), (-4, -1, -16, 8, 5, 1, 'grille'), (-5, -2, -17, 10, 1, 2, 'brass'), (-5, 4, -17, 10, 1, 2, 'brass'),
+           (6, 0, -14, 1, 2, 8, 'pipe_z'), (-6.4, -2.4, -10.5, 13, 8, 1, 'brass'),
+           # The tub, of staves, and the benches in it.
+           (-7, 4, -6, 14, 1, 18, 'wood'), (-7.5, -2.6, -6.5, 15, 7, 1, 'wood'), (-6, 2, -2, 12, 2, 7, 'wood'), (-6, -1, 5, 12, 5, 7, 'wood'),
+           # Behind, the boiler and the coal.
+           (-2.6, -7, 12.2, 10, 12, 5, 'boiler'), (-1.6, -8, 12.8, 8, 1, 4, 'boiler'), (-2.6, -5, 12.2, 10, 1, 5, 'brass', dict(inflate=0.35)), (-2.6, 1, 12.2, 10, 1, 5, 'brass', dict(inflate=0.35)),
+           (-7.6, -2, 12.2, 5, 7, 5, 'basket'), (-7.1, -3, 12.7, 4, 2, 4, 'coal'), (-6.2, -4, 13.4, 2, 2, 2, 'coal'),
+           (-9, 6.5, -11.5, 18, 1, 1, 'iron'), (-9, 5.5, 9.5, 18, 1, 1, 'iron'))
+    m.pair('side_%s', 'body', (-7, 0, 0), (-1, -1, -6, 1, 6, 18, 'wood'), (-1.5, -2, -6.4, 2, 1, 19, 'brass'), (-1.3, -1, -3, 1, 6, 1, 'iron'), (-1.3, -1, 2, 1, 6, 1, 'iron'),
+           (-4.4, 5, -5.4, 4, 1, 9, 'wood'))
+    m.part('patch', 'body', (-6, 1.4, -8.4), (-0.6, -2, -1.5, 1, 4, 3, 'scrap'), turn=(12, 0, 0))
+    m.part('patch_side', 'body', (8, 1.6, -0.4), (-0.5, -2, -2, 1, 4, 4, 'scrap'), turn=(-10, 0, 0))
+    m.pair('lamp_%s', 'body', (-4.4, -4.6, -13.6), (-2.5, -2.5, -2, 5, 5, 3, 'lamp'), (-1.5, -1.5, 1, 3, 3, 1, 'brass'), (-3, -3.4, -2.6, 6, 1, 4, 'paint'), (-0.5, 2, -0.5, 1, 2, 1, 'iron'), turn=(0, 0, -5))
+    for where, z, r, long_, wide in (('front', -11, 5, 4, 6), ('hind', 10, 6, 5, 4)):
+        # A wheel: eight pieces of rim and eight spokes, half of them in a part turned an eighth.
+        def spokes(end):
+            return ((-1.5, -r, -long_ / 2, 3, 2, long_, 'rim'), (-1.5, r - 2, -long_ / 2, 3, 2, long_, 'rim'), (-1.5, -long_ / 2, -r, 3, long_, 2, 'rim'), (-1.5, -long_ / 2, r - 2, 3, long_, 2, 'rim'),
+                    (-0.5, 2 - r, -0.5, 1, 2 * r - 4, 1, 'spoke'), (-0.5, -0.5, 2 - r, 1, 1, 2 * r - 4, 'spoke'), *end)
+        m.pair('wheel_%s_%%s' % where, None, (-10.5, 24 - r, z), *spokes(((-1.7, -1.5, -1.5, 3, 3, 3, 'hub'), (-2.5, -0.5, -0.5, 1, 1, 1, 'iron', dict(inflate=0.2)))))
+        m.pair('wheel_%s_%%s_x' % where, 'wheel_%s_%%s' % where, (0, 0, 0), *spokes(()), turn=(45, 0, 0))
+        centre = (-10.6, 12 - r, z)
+        for name, turn in (('', 0), ('_fore', 45), ('_aft', -45)):
+            m.pair('guard_%s_%%s%s' % (where, name), 'body', centre, (-2, -r - 1.6, -long_ / 2 - 0.5, wide, 1, long_ + 1, 'paint'), turn=(turn, 0, 0))
+    m.part('steering', 'body', (0, -5.6, -3.4), (-2.5, -2.5, -0.5, 5, 5, 1, 'wheel'), (-0.5, -0.5, -1, 1, 1, 2, 'brass'))
+    m.part('column', 'body', (0, -5.6, -3.6), (-0.5, -0.5, -3.6, 1, 1, 4, 'iron'), (-1, 0, -3.4, 2, 4, 1, 'iron'))
+    m.part('gauge', 'body', (4, -2.8, -5.8), (-1.5, -2.6, -0.5, 3, 3, 1, 'gauge'), turn=(-14, 0, 8))
+    m.part('hooter', 'body', (-7.4, -2, -5), (-0.5, -2, -1, 1, 2, 1, 'brass'), (-0.5, -2.6, -4, 1, 1, 4, 'brass'), (-1, -3.1, -5, 2, 2, 1, 'brass'), (-1, -3.1, 0, 2, 2, 2, 'red'), turn=(0, 10, 0))
+    m.part('chimney', 'body', (4.4, -7.6, 14.8), (-1.5, -7, -1.5, 3, 8, 3, 'pipe'), (-2, -1, -2, 4, 2, 4, 'brass'), turn=(-5, 0, 9))
+    m.part('chimney_top', 'chimney', (0, -6.6, 0), (-1.5, -5, -1.5, 3, 5, 3, 'pipe'), (-2, -0.6, -2, 4, 1, 4, 'brass'), (-2.5, -7, -2.5, 5, 2, 5, 'soot'), turn=(6, 0, -17))
+    m.part('valve', 'body', (0, -8, 14.8), (-1, -2, -1, 2, 2, 2, 'brass'), (-0.5, -3, -0.5, 1, 1, 1, 'iron'), (-2, -4, -0.5, 4, 1, 1, 'red'), (-0.5, -4, -2, 1, 1, 4, 'red'), turn=(0, 20, 0))
+    # Cushions and bags: always on it.
+    m.part('saddle_seat', 'body', (0, 0, 0), (-5.5, 1, -2, 11, 1, 6, 'cushion'), (-5.5, -2.4, 4, 11, 4, 1, 'cushion', dict(emblem=True)), (-6, -3, 3.8, 12, 1, 2, 'leather'))
+    m.part('saddle_seat_hind', 'body', (0, 0, 0), (-5.5, -2, 5.8, 11, 1, 6, 'cushion'), (-5.5, -7.4, 11.2, 11, 6, 1, 'cushion', dict(emblem=True)), (-6, -8, 10.9, 12, 1, 2, 'leather'))
+    m.part('saddle_bag_right', 'body', (-5.2, -1, 17.2), (-2, 0, 0, 5, 5, 2, 'leather'), (-2.3, -0.4, 0, 5, 2, 3, 'leather'), (0, 1, 2.6, 1, 2, 1, 'metal'))
+    m.part('saddle_bag_left', 'body', (8.4, 1, -1.6), (0, 0, -2.5, 2, 4, 6, 'leather'), (0, -0.4, -3, 3, 2, 7, 'leather'), (2.5, 1, 0, 1, 2, 1, 'metal'))
+    m.part('saddle_roll', 'body', (0, 0, 0), (-4.6, -9.6, 11.9, 6, 2, 2, 'roll'))
+    m.seat, m.second = (11, 1.5), (14, 8)
+    # Armour: bolted plates and a ram.
+    m.part('armor_bumper', 'body', (0, 0, 0), (-9, 5, -19, 18, 3, 2, 'plate'), (-4, 5.4, -17.2, 2, 2, 4, 'trim'), (2, 5.4, -17.2, 2, 2, 4, 'trim'), (-2.5, 4.4, -21, 5, 4, 3, 'trim'), (-1.5, 5, -23, 3, 3, 2, 'spike'), (-0.5, 6, -25, 1, 1, 2, 'spike'))
+    m.pair('armor_bumper_%s', 'armor_bumper', (-7, 6.5, -19), (-1, -1, -2, 2, 2, 2, 'spike'), (-0.5, -0.5, -5, 1, 1, 3, 'spike'), turn=(0, 14, 0))
+    m.part('armor_hood', 'body', (0, 0, 0), (-1.5, -4, -16.4, 3, 2, 10, 'trim'), (-5.6, -3.6, -9.6, 11, 2, 4, 'lames', dict(along='z', band=2)))
+    m.pair('armor_hood_%s', 'armor_hood', (-6, 0, 0), (-0.9, -2, -15.4, 1, 6, 5, 'plate', dict(cut=('slant_back', 2))))
+    m.pair('armor_visor_%s', 'lamp_%s', (0, 0, 0), (-3.5, -4.2, -3.2, 7, 1, 5, 'plate'), (-3.5, -3.4, -2.6, 1, 4, 3, 'plate'))
+    m.pair('armor_door_%s', 'side_%s', (-1, 0, 0), (-1.1, -3, -5.8, 1, 8, 8, 'plate', dict(motif=True)), (-1.4, -3.4, -6.2, 2, 1, 9, 'trim'))
+    m.names['armor_door_left'].boxes = [Box(0.1, -3, -5.8, 1, 5, 8, 'plate'), Box(-0.6, -3.4, -6.2, 2, 1, 9, 'trim')]
+    for where, r in (('front', 5), ('hind', 6)):
+        m.pair('armor_guard_%s_%%s' % where, 'guard_%s_%%s' % where, (0, 0, 0), (-2.4, -r - 2.1, -2, 3, 1, 4, 'plate'))
+        m.pair('armor_wheel_%s_%%s' % where, 'wheel_%s_%%s' % where, (-1.5, 0, 0), (-0.8, -2.5, -2.5, 1, 5, 5, 'plate', dict(cut=('round', 1), cut_top=('round', 1), inflate=0)), (-1.8, -1, -1, 1, 2, 2, 'trim'), (-3.4, -0.5, -0.5, 2, 1, 1, 'spike'))
+        m.pair('armor_spike_%s_%%s' % where, 'armor_guard_%s_%%s' % where, (-1, -r - 2, 0), (-1, -1, -1, 2, 2, 2, 'spike'), (-0.5, -4, -0.5, 1, 3, 1, 'spike'), turn=(0, 0, -20))
+    m.part('armor_boiler', 'body', (0, 0, 0), (-3.2, -4, 12.6, 11, 4, 5, 'lames', dict(band=4)), (-0.1, 1.8, 16.4, 6, 3, 1, 'plate'))
+    return m
+
+
+COPPER, BRASS, IRON_, SCRAP, PLANK, SOOT = (198, 118, 72), (204, 154, 64), (92, 88, 92), (150, 146, 142), (134, 90, 52), (58, 54, 58)
+
+
+def riveted(p, base, bare, worn=0.3, rivets=True):
+    """A plate: light above and to the left, bolts at its corners and the paint gone in places."""
+    w, h = p.w, p.h
+    level = 2.9 + p.light() * 0.8 + (dice(p.lx, p.ly, p.lz, 90) - 0.5) * 0.5 + (cloud(p.X / 3, p.Y / 3, p.Z / 3, 91) - 0.5) * 0.7
+    rim = min(w, h) > 2 and (p.x in (0, w - 1) or p.y in (0, h - 1))
+    if min(w, h) > 2:
+        level += 0.45 if p.y == 0 or p.x == 0 else -0.6 if p.y == h - 1 or p.x == w - 1 else 0
+    if rivets and min(w, h) >= 5 and (p.x in (1, w - 2) or w > 10 and p.x == w // 2):
+        if p.y in (1, h - 2):
+            return shade(bare, 4)
+        if p.y in (2, h - 1):
+            level -= 0.9
+    gone = cloud(p.X / 2.2, p.Y / 2.2, p.Z / 2.2, 92) * 0.75 + (0.2 if rim else 0) + (dice(p.lx, p.ly, p.lz, 93) - 0.5) * 0.3
+    return shade(bare if gone > 1 - worn else base, level)
+
+
+def round_(p, base, along='y'):
+    """A pipe: lighter in the middle, with a joint every five pixels."""
+    if p.face in ('top', 'bottom') and along == 'y' or p.face in ('front', 'back') and along == 'z':
+        return shade(base, 2.2 if p.face != 'top' else 2.8)
+    across, n, down = (p.x, p.w, p.y) if along == 'y' else (p.y, p.h, p.x) if p.side else (p.x, p.w, p.y)
+    joint = 0.6 if down % 5 == 0 else -0.6 if down % 5 == 4 else 0
+    return shade(base, 1.9 + 1.4 * math.sin(math.pi * (across + 0.6) / (n + 0.2)) + joint + (dice(p.lx, p.ly, p.lz, 94) - 0.5) * 0.5)
+
+
+def steam_fire(p):
+    """What is lit: the lamps, the mouth and the door of the boiler. The colour, or None."""
+    if p.tag == 'lamp' and p.face == 'front' and 0 < p.l < 4 and 0 < p.t < 4:
+        return None if (p.l, p.t) in ((2, 2), (2, 3)) else (255, 246, 206) if (p.l, p.t) == (1, 1) else (255, 220, 128)
+    if p.tag == 'grille' and p.face == 'front' and 0 < p.t < 4 and p.l in (1, 3, 4, 6):
+        return ((255, 196, 84), (255, 154, 48), (232, 98, 28))[2 - min(2, int(p.t - 1 + dice(p.l, p.t, 3, 95) * 0.9))]
+    if p.tag == 'boiler' and p.face == 'back' and p.box.size[1] == 12 and p.stamp('.xx. x..x xxxx', 3, 7, {'x': 1, '.': 0}, 'back') == 1:
+        return (255, 158, 54) if p.t < 9 else (240, 108, 32)
+    return None
+
+
+def steam_car_glow(p):
+    return steam_fire(p)
+
+
+def steam_car_coat(p, v):
+    # Red over copper, bottle green over iron and navy over brass.
+    paint, bare, pipe, boiler = (((178, 58, 44), COPPER, COPPER, (190, 108, 66)), ((40, 104, 72), SCRAP, (176, 112, 66), (168, 160, 150)), ((50, 72, 128), BRASS, BRASS, (86, 94, 116)))[v]
+    lit = steam_fire(p)
+    if lit:
+        return lit
+    grit = (dice(p.lx, p.ly, p.lz, 96) - 0.5) * 0.6
+    if p.tag == 'paint':
+        if p.part == 'body' and p.face == 'top' and p.box.size[1] == 1 and p.m < 1 and v:
+            return shade(bare, 3 + grit)  # A stripe along the bonnet.
+        return riveted(p, paint, bare, 0.27 if v != 2 else 0.2, not p.part.startswith('guard'))
+    if p.tag == 'scrap':
+        return riveted(p, SCRAP if v != 1 else COPPER, (124, 72, 42), 0.36)
+    if p.tag == 'boiler':
+        door = p.face == 'back' and p.box.size[1] == 12 and 2 <= p.l <= 7 and 5 <= p.t <= 10
+        return shade(IRON_, 2.6 + grit + (0.8 if p.t == 5 or p.l == 2 else -0.5)) if door else riveted(p, boiler, (112, 170, 146) if v == 0 else (124, 72, 42), 0.24)
+    if p.tag in ('brass', 'hub'):
+        return shade(BRASS, 2.9 + p.light() + grit + (0.7 if p.upright and p.box.size[1] == 1 and (p.f + p.l) % 4 == 1 else 0))
+    if p.tag in ('iron', 'frame'):
+        return riveted(p, IRON_ if p.tag == 'iron' else mix(IRON_, PLANK, 0.25), (124, 72, 42), 0.25, p.tag == 'frame')
+    if p.tag == 'soot':
+        return shade((26, 24, 28), 2) if p.face == 'top' and p.m < 1.6 and 0 < p.f < 4 else shade(SOOT, 2.9 + p.light() + grit)
+    if p.tag in ('pipe', 'pipe_z'):
+        return round_(p, pipe, 'z' if p.tag == 'pipe_z' else 'y')
+    if p.tag == 'red':
+        return shade((186, 48, 40), 3 + p.light() + grit)
+    if p.tag == 'coal':
+        return shade((60, 56, 64), 1.4 + dice(p.lx, p.ly, p.lz, 97) * 2.6)
+    if p.tag in ('wood', 'basket'):
+        along = (p.lz if p.side else p.lx) if p.upright else p.lx
+        board = math.floor(along) // 3
+        level = 2.75 + p.light() * 0.8 + (dice(board, p.box.at[2], p.side, 98) - 0.5) * 0.9 + grit - (0.8 if math.floor(along) % 3 == 2 else 0)
+        if p.tag == 'basket' and p.upright and p.t in (0, 4):
+            return shade(IRON_, 3.1 + grit)
+        return shade(PLANK if v != 2 else (112, 70, 46), level)
+    if p.tag == 'rim':  # Wood inside, a tyre of iron outside.
+        outer = {'top': p.ly < 0, 'bottom': p.ly > 0, 'front': p.lz < 0, 'back': p.lz > 0}.get(p.face, False)
+        far = max(abs(p.ly), abs(p.lz)) > (4 if p.box.size[1] + p.box.size[2] == 6 else 5)
+        if outer and max(abs(p.ly), abs(p.lz)) > 3.5 and (p.box.size[1] == 2) == (p.face in ('top', 'bottom')) or p.side and far:
+            return shade((78, 74, 80), 2.8 + grit + (0.6 if p.side and p.x == 0 else 0) - (0.7 if not p.side and p.l == 1 else 0))
+        return shade(mix(PLANK, paint, 0.55), 3 + grit)
+    if p.tag == 'spoke':
+        return shade(mix(PLANK, (230, 190, 130), 0.25), 3 + grit)
+    if p.tag == 'wheel':
+        far = max(abs(p.lx), abs(p.ly))
+        if p.face in ('front', 'back'):
+            if abs(p.lx) > 1.6 and abs(p.ly) > 1.6:
+                return shade((98, 58, 36), 2.6)
+            if far < 1.6 and abs(p.lx) > 0.6 and abs(p.ly) > 0.6:
+                return None
+        return shade((112, 66, 40), 3 + grit + (0.4 if p.y == 0 else 0)) if far > 1.6 else shade(BRASS, 2.8 + grit)
+    if p.tag in ('lamp', 'gauge'):
+        if p.tag == 'gauge' and p.face == 'back' and (p.l, p.t) == (1, 1):
+            return (226, 232, 208)
+        if p.tag == 'lamp' and p.face == 'front' and 0 < p.l < 4 and 0 < p.t < 4:
+            return (52, 34, 28)
+        return shade(BRASS, 2.9 + p.light() + grit)
+    if p.tag == 'grille':
+        return shade(SOOT, 2.6 + grit + (0.8 if p.t == 0 else 0)) if p.face != 'front' or p.t in (0, 4) or p.l not in (1, 3, 4, 6) else shade((40, 20, 14), 2)
+    raise KeyError(p.tag)
+
+
+KINDS = ('war_horse', 'stag', 'spider', 'goat', 'dire_wolf', 'boar', 'mammoth', 'goose', 'spectral_steed', 'giant_rat', 'crocodile', 'hellbeast', 'rhino', 'runner_bird', 'steam_car')
 
 
 # =====================================================================================================================
@@ -1946,15 +2120,18 @@ def icons():
     import power_icons, skill_icons
     power_icons.STUD, skill_icons.tile = brush.ramp((176, 184, 200)), power_icons.tile
     made = {kind: skill_icons.compose(color, 'power', layers) for kind, (color, layers) in pictures().items()}
+    made['steam_car'] = car_icon()
     assert set(made) == set(KINDS)
     for kind, image in made.items():
         image.save('%s/textures/gui/mount/%s.png' % (ASSETS, kind))
     made['netherite_mount_armor'] = armor_item()
     made['netherite_mount_armor'].save(ASSETS + '/textures/item/netherite_mount_armor.png')
     os.makedirs(PREVIEWS, exist_ok=True)
-    page = Image.new('RGB', (8 * 140 + 8, 2 * 146 + 8), (222, 202, 160))
+    made['steam_car item'] = car_item()
+    made['steam_car item'].save(ASSETS + '/textures/item/steam_car.png')
+    page = Image.new('RGB', (9 * 140 + 8, 2 * 146 + 8), (222, 202, 160))
     for i, (kind, image) in enumerate(made.items()):
-        x, y, big = 8 + i % 8 * 140, 8 + i // 8 * 146, image.resize((112, 112), Image.NEAREST)
+        x, y, big = 8 + i % 9 * 140, 8 + i // 9 * 146, image.resize((112, 112), Image.NEAREST)
         page.paste(big, (x, y), big)
         page.paste(image, (x + 114, y), image)
         ImageDraw.Draw(page).text((x, y + 116), kind, (50, 34, 24))
@@ -1996,6 +2173,135 @@ def armor_item():
     art.set([(5, 12), (6, 11), (13, 12), (14, 11), (5, 5)], 'n', 1)
     art.set([(3, 4), (6, 9), (13, 10)], 'g', 4)
     return art.image()
+
+
+# ---- the steam car: the icon of its key, twice as fine as the others, and the item
+
+CAR = {'r': brush.ramp((190, 66, 48)), 'c': brush.ramp((206, 124, 76)), 'g': brush.ramp((222, 168, 66)), 'w': brush.ramp((142, 96, 56)), 'k': brush.ramp((86, 82, 90)),
+       't': brush.ramp((44, 142, 146)), 'y': brush.ramp((255, 214, 110)), 's': brush.ramp((224, 226, 226)), 'f': brush.ramp((248, 138, 44))}
+
+
+def drawn(rows, size):
+    """An icon from its letters: each a material of the car, in capitals its light."""
+    art, zones, lights = brush.Icon(), {}, []
+    art.tones, art.size = CAR, size
+    for y, row in enumerate(rows.split()):
+        assert len(row) == size, (y, row, len(row))
+        for x, c in enumerate(row):
+            if c not in '.x':
+                zones.setdefault(c.lower(), set()).add((x, y))
+                if c.isupper():
+                    lights.append(((x, y), c.lower()))
+            elif c == 'x':
+                art.cells[x, y] = (26, 20, 24), None
+    for name, points in zones.items():
+        art.relief(points, name, 2, 0.6)
+    for at, name in lights:
+        art.set([at], name, 4)
+    return art
+
+
+def car_item():
+    return drawn('''
+        ................
+        .kkk............
+        ..c.............
+        ..cc............
+        .gCg............
+        .cCc.t......k...
+        .cCctt...k..gy..
+        .gggtt..kk.gyY..
+        .cCcwwww.rrrgg..
+        .cCcwWwwRRrrrrf.
+        rrrrwwwwRrrrrkf.
+        rkkkrwwwrrkkkrf.
+        kkgkkkkkkkkgkkg.
+        kgGgk....kgGgk..
+        kkgkk....kkgkk..
+        .kkk......kkk...''', 16).image()
+
+
+def car_icon():
+    """Racing to the right in a cloud of steam."""
+    import power_icons
+    out = power_icons.tile((54, 168, 176), 'power').resize((32, 32), Image.NEAREST)
+    puffs = drawn(CAR_PUFFS, 32)
+    for art in (puffs, drawn(CAR_SIDE, 32)):
+        for (x, y), (color, dark) in art.cells.items():
+            for a, b in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if dark and (a, b) not in art.cells and 2 <= a < 30 and 2 <= b < 30:
+                    out.putpixel((a, b), tuple(dark) + (255,))
+        for at, (color, _) in art.cells.items():
+            out.putpixel(at, tuple(color) + (255,))
+    return out
+
+
+CAR_PUFFS = '''
+    ................................
+    ................................
+    ................................
+    ................................
+    ......ssss......................
+    ....ssSSsss.....................
+    ...ssSSssssss...................
+    ...sSssssssss...................
+    ....sssssss.....................
+    ......ss........................
+    ................................
+    ................................
+    ................................
+    ..yyyy..........................
+    ................................
+    ................................
+    ..yyy...........................
+    ................................
+    ................................
+    ..yyyy..........................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................'''
+CAR_SIDE = '''
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    ................................
+    .........kkkkk..................
+    ..........ccc...................
+    ..........cCc...................
+    .........ccCc...................
+    .........gggg...................
+    ........gCccg...tt..............
+    ........cCccc...tT....k.ggg.....
+    ........cCccc...tt...kk.gyYy....
+    ........ggggg.tttt..k.k.gyyy....
+    ........cCcccttttt.k....ggg.....
+    ........cCcccwwwwwwwRRRRRRrr....
+    ........cCcccwWwwwwwRrrrrrrrg...
+    ......rrrrrrcwWwwwwwrrrrrrrfk...
+    .....rrRRRrrrwwwwwwwrrrRRRrrf...
+    ....rrkkkkkrrwwwwwwwrrkkkkrrfg..
+    ....rkkwwwkkrwwwwwwwrkkwwkkrkg..
+    ....kkwwgwwkkkkkkkkkkkwggwkkkg..
+    ....kkwgGgwkkkkkkkkkkkwgGwkk....
+    ....kkwwgwwkk........kkwwkk.....
+    .....kkwwwkk..........kkkk......
+    ......kkkkk.....................
+    ................................
+    ................................
+    ................................'''
 
 
 # =====================================================================================================================
@@ -2252,7 +2558,7 @@ def report(mount):
     where = mount.matrices()
     tops = lambda names: min((bounds_of(mount, where, n)[1][0] for n in names if n in mount.names), default=24)
     feet = [round(max(placed(where[p.name], tuple(o + s * k for o, s, k in zip(b.at, b.size, c)))[1] for b in p.boxes for c in ((0, 1, 0), (1, 1, 0), (0, 1, 1), (1, 1, 1))), 2)
-            for p in mount.parts if p.name.startswith('leg') and p.boxes]
+            for p in mount.parts if p.name.startswith(('leg', 'wheel')) and p.boxes]
     box = bounds(mount, where)
     print('%-15s %s boxes %d+%d  seat %s second %s  head top %.1f  whole x %.1f..%.1f z %.1f..%.1f  lowest foot %s  same plane %d' % (
         mount.kind, mount.size, sum(len(p.boxes) for p in mount.parts if mount.owner(p.name) == 'coat'), sum(len(p.boxes) for p in mount.parts if mount.owner(p.name) != 'coat'),

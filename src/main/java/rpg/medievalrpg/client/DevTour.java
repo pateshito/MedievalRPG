@@ -654,10 +654,13 @@ final class DevTour {
         command(5, "time set noon", "weather clear", "gamemode creative");
         camera(1, CameraType.FIRST_PERSON, true);
         var found = new java.util.ArrayList<rpg.medievalrpg.village.Settlement>();
+        // MEDIEVALRPG_STABLES=gnome builds a village of that race and looks only at it.
+        var wanted = System.getenv("MEDIEVALRPG_STABLES");
+        if (wanted != null) command(300, "rpg settlements build medievalrpg:" + wanted);
         there(10, player -> {
             var races = new java.util.HashSet<ResourceLocation>();
             rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all().stream().sorted(java.util.Comparator.comparingDouble(village -> village.center.distSqr(player.blockPosition())))
-                    .filter(village -> village.great() || races.add(village.race)).forEach(found::add);
+                    .filter(village -> wanted == null || village.race.getPath().equals(wanted)).filter(village -> village.great() || races.add(village.race)).forEach(found::add);
             log("{} villages with stables", found.size());
         });
         for (int k = 0; k < 6; k++) {

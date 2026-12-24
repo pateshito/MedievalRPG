@@ -35,7 +35,7 @@ public enum MountKind {
     RHINO("troll", 1.9F, 2.0F, seats(34.4, 2, 32, 11), 75, 0.22, 0.5, 11, 240, 2_000, 0x7C766C, 0x4A463E, Items.SUGAR_CANE, SoundEvents.RAVAGER_AMBIENT, SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_STUNNED, 1.2F),
     RUNNER_BIRD("beastfolk", 1.1F, 1.8F, seats(33, 0, 29, 7.4), 32, 0.33, 0.85, 5, 260, 1_400, 0x3A5A8A, 0xE0A030, Items.CARROT, SoundEvents.PARROT_AMBIENT, SoundEvents.PARROT_HURT, SoundEvents.PARROT_HURT, 0.55F),
     /** Not an animal: it is made of scrap or bought, carries two from the first day and is mended instead of fed. */
-    STEAM_CAR("gnome", 1.5F, 1.4F, seats(14, 0, 14, 9), 42, 0.27, 0.55, 7, 260, 1_300, 0xB4623A, 0xD8B04A, Items.AIR, SoundEvents.FURNACE_FIRE_CRACKLE, SoundEvents.IRON_GOLEM_HURT, SoundEvents.FIRE_EXTINGUISH, 1F);
+    STEAM_CAR("gnome", 1.5F, 1.4F, seats(11, 1.5, 14, 8), 42, 0.27, 0.55, 7, 260, 1_300, 0xB4623A, 0xD8B04A, Items.AIR, SoundEvents.FURNACE_FIRE_CRACKLE, SoundEvents.IRON_GOLEM_HURT, SoundEvents.FIRE_EXTINGUISH, 1F);
 
     @Nullable private final String race;
     final float wide, high;

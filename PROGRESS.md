@@ -293,6 +293,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando la fuerza de los familiares y lo que consiguen en casa.
 - [ ] Probarla con varios jugadores a la vez.
 
+### Monturas
+
+- [x] Una por raza con su habilidad, más el ganso: domar, comprar, llamar, criar, niveles, armadura y heridas. GameTests `MountTests`.
+- [x] Autito de vapor de los gnomos, fabricado o comprado.
+- [ ] Ajustar jugando velocidades, precios y el ritmo de los niveles.
+- [ ] Probarlas con varios jugadores a la vez.
+
 ### Clases especiales
 
 - [x] Ocho clases limitadas a algunas razas, con mecánica propia, 20 habilidades y una definitiva cada una. GameTests `SpecialTests`.

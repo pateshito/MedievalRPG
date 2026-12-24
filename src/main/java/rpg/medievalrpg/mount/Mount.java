@@ -92,7 +92,7 @@ public final class Mount extends AbstractHorse {
     private double rolled, rolledBefore;
     private float steer, steerBefore;
     /** Where the smoke of the car comes out. */
-    private static final Vec3 CHIMNEY = new Vec3(0, 2, -1);
+    private static final Vec3 CHIMNEY = new Vec3(0.33, 2.1, -0.95);
 
     public Mount(EntityType<? extends Mount> type, Level level) {
         super(type, level);
@@ -433,6 +433,13 @@ public final class Mount extends AbstractHorse {
     @Override
     public void equipSaddle(ItemStack saddle, @Nullable net.minecraft.sounds.SoundSource source) {
         if (!kind().made()) super.equipSaddle(saddle, source);
+    }
+
+    /** Short drivers sit on something, or they would see nothing but the bonnet. */
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity one, EntityDimensions size, float scale) {
+        var seat = super.getPassengerAttachmentPoint(one, size, scale);
+        return kind().made() ? seat.add(0, Mth.clamp(0.88 - one.getEyeHeight() * 0.63, 0, 0.45), 0) : seat;
     }
 
     /** How far its wheels have gone, in blocks. */
