@@ -15,7 +15,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, 'src/main/resources/assets/medievalrpg')
 SIZE = 256
-HEIGHT = 128
+HEIGHT = 160
 METAL, TRIM, CLOTH, LEATHER, GEM, BONE = range(6)  # The colours of a palette. The cloth is the one the player dyed.
 
 LOOKS = {}
@@ -513,6 +513,158 @@ box('head', -.6, -9.2, -5.9, 1.2, 1.2, .8, 'gem')
 ornament('royal', 'chest')
 box('body', -5, -1.2, -3.2, 10, 2.2, 6.4, 'fur')
 
+# The lords, one for each evil people (stronghold/LordKind.java), and the dark king: nobody should take them for anybody else.
+
+def horn(slot_bone, at, side_turn, segments, role='horn', back=0):
+    """A horn that bends: each segment is (length, thickness, how much it turns more)."""
+    x, y, z = at
+    turn = side_turn
+    for length, thick, more in segments:
+        pair(slot_bone, -thick / 2, -length, -thick / 2, thick, length + .4, thick, role, at=(x, y, z), turn=(back, 0, turn))
+        x += math.sin(math.radians(turn)) * length
+        y -= math.cos(math.radians(turn)) * length
+        z += math.sin(math.radians(back)) * -length
+        turn += more
+
+
+def spikes(bone, *each, role='horn'):
+    """Spikes of a limb: (x, y, z, length, lean outwards, lean forwards)."""
+    for x, y, z, length, out, fore in each:
+        box(bone, -.6, -length, -.6, 1.2, length + .4, 1.2, role, at=(x, y, z), turn=(fore, 0, out))
+
+
+ornament('warlord', 'head')
+horn('head', (-4.6, -6.6, 0), -78, [(3, 2.2, 38), (3, 1.7, 34), (2.4, 1.1, 0)])
+pair('head', -.6, -2.6, -.6, 1.2, 3, 1.2, 'horn', at=(-2.6, -.6, -5.3), turn=(8, 0, -8))
+box('head', -1.4, -9.4, -5.6, 2.8, 2.8, 1.2, 'horn')
+ornament('warlord', 'chest')
+box('body', -4.9, -.9, -3, 9.8, 2.2, 6, 'fur')
+box('arm', -3.6, -2.7, -3, 5.2, 2.8, 6, 'plate')
+spikes('arm', (-2.8, -1.8, -1.7, 3.6, -38, 12), (-3.2, -1.6, 1.4, 3.2, -52, -14), (-1.2, -2.4, 0, 3, -14, 0))
+box('body', -1.7, 8.2, -3.9, 3.4, 3.2, 1.4, 'horn')
+ornament('warlord', 'legs')
+box('shin', -.7, -1.2, -.7, 1.4, 2, 1.4, 'horn', at=(-.2, 5.8, -3), turn=(62, 0, 0))
+
+ornament('bomb_king', 'head')
+box('head', -2.1, -13, -2.1, 4.2, 4.2, 4.2, 'plate')
+box('head', -.8, -14, -.8, 1.6, 1.2, 1.6, 'trim')
+box('head', -.35, -2.4, -.35, .7, 2.6, .7, 'leather', at=(0, -13.6, 0), turn=(0, 0, 24))
+box('head', -.7, -3.4, -.7, 1.4, 1.4, 1.4, 'gem', at=(0, -13.6, 0), turn=(0, 0, 24))
+pair('head', -1.5, -1.5, 0, 3, 3, 1.2, 'gem', at=(-2.1, -7.4, -5.9), turn=(-14, 0, 0))
+ornament('bomb_king', 'chest')
+for i, x in enumerate((-3.2, -.9, 1.4)):
+    box('body', x, 2.2 + i * 2, -4.5, 2.2, 2.2, 2, 'plate')
+    box('body', x + .7, 1.5 + i * 2, -3.9, .8, .8, .8, 'gem')
+box('body', -3.4, .8, 2.7, 3, 8, 2.6, 'plate')
+box('body', .4, .8, 2.7, 3, 8, 2.6, 'plate')
+box('arm', -3.3, -2.5, -2.8, 4.9, 2.2, 5.6, 'trim')
+ornament('bomb_king', 'legs')
+box('leg', -3.2, 3, -1.2, 1.2, 3, 2.4, 'plate')
+
+ornament('night_matron', 'head')
+for x, y, turn, long in ((-2.6, -9.6, -52, 3.4), (-4.7, -11.6, -14, 3.4), (-5.3, -14.4, 24, 3)):
+    pair('head', -.7, -long, -.6, 1.4, long + .5, 1.2, 'trim', at=(x, y, -1), turn=(0, 0, turn))
+box('head', -1.1, -1.1, -.6, 2.2, 2.2, 1.2, 'gem', at=(0, -9.8, -4.6), turn=(0, 0, 45))
+ornament('night_matron', 'chest')
+spikes('arm', (-2, -1.6, -1.8, 4.6, -30, 24), (-2.6, -1.4, 0, 5.4, -44, 0), (-2, -1.6, 1.8, 4.6, -30, -24), role='trim')
+pair('body', -.6, -9, -.3, 5, 10, .7, 'wing', at=(-1.8, 5.6, 2.9), turn=(14, 18, -42))
+box('body', -1, -1, -.6, 2, 2, 1, 'gem', at=(0, 3, -3.4), turn=(0, 0, 45))
+ornament('night_matron', 'feet')
+box('foot', -.5, -3, -.4, 1, 3.2, .9, 'trim', at=(-2.3, 9.6, 0), turn=(0, 0, -28))
+
+ornament('mountain_eater', 'head')
+for x, y, z, w, h, d, lean in ((0, -8, -2.6, 3.6, 3, 3, 10), (-1, -8, .4, 4, 4, 3, -8), (.8, -7.6, 3, 3.4, 3, 3, -26)):
+    box('head', -w / 2, -h, -d / 2, w, h + .6, d, 'plate', at=(x, y, z), turn=(-lean, 0, lean))
+pair('head', -1, -2, -1, 2, 3.4, 2, 'horn', at=(-3, -.4, -5.2), turn=(10, 0, -14))
+ornament('mountain_eater', 'chest')
+box('arm', -4.4, -4.2, -3.4, 6, 4.6, 6.8, 'plate')
+box('arm', -1.4, -2.8, -1.4, 2.8, 3, 2.8, 'plate', at=(-2.6, -3.6, .8), turn=(8, 24, -22))
+box('body', -3, 1.4, -4.2, 6, 5, 1.8, 'plate')
+box('body', -3.8, .4, 2.6, 7.6, 7, 2.6, 'plate')
+ornament('mountain_eater', 'legs')
+box('shin', -2.9, 5.2, -3.6, 4.6, 3, 1.6, 'plate')
+ornament('mountain_eater', 'feet')
+box('foot', -2.9, 9, -5, 4.8, 3.1, 3, 'plate')
+
+ornament('lich', 'head')
+for x, tall in ((-4.1, 3.4), (-2.2, 4.6), (0, 6.4), (2.2, 4.6), (4.1, 3.4)):
+    box('head', x - .6, -8 - tall, -5.5, 1.2, tall + 1.4, 1.1, 'horn')
+for x in (-3.4, 3.4):
+    box('head', x - .6, -11.4, 3.8, 1.2, 4, 1.1, 'horn')
+box('head', -.8, -9, -6, 1.6, 1.8, .9, 'gem')
+ornament('lich', 'chest')
+for i, y in enumerate((1.4, 3.6, 5.8, 8)):
+    pair('body', -4.7 + i * .2, y, -3.6, 3.6 - i * .2, 1.1, 1.2, 'horn')
+box('body', -.6, .6, -3.7, 1.2, 9.4, 1, 'horn')
+box('arm', -3.5, -3.6, -2.2, 4, 3.8, 4.2, 'horn')
+box('arm', -3.9, -2.4, -1.5, .6, 1.1, 1.1, 'gem')
+box('arm', -3.9, -2.4, .4, .6, 1.1, 1.1, 'gem')
+ornament('lich', 'legs')
+box('leg', -3, .2, -2.7, 1, 5.6, 5.2, 'cloth')
+
+ornament('plague_king', 'head')
+box('head', -2, -10, -6.4, 4, 2.6, 5.4, 'horn')
+box('head', -1.3, -8.8, -8.4, 2.6, 1.6, 2.4, 'horn')
+pair('head', -1.7, -9.3, -6.7, .9, .9, .5, 'gem')
+pair('head', -.9, -2.6, -.3, 1.8, 3, .7, 'fur', at=(-2.4, -9, -1.8), turn=(-10, 0, -30))
+pair('head', -.45, 0, -.45, .9, 2.6, .9, 'trim', at=(-5, -2.8, -1), turn=(0, 0, 8))
+ornament('plague_king', 'chest')
+box('body', -4.9, -1, -3.1, 9.8, 2.8, 6.2, 'fur')
+for x, y in ((-3.4, 7.4), (-1, 8), (1.4, 7.2)):
+    box('body', x, y, -4.2, 1.7, 2.6, 1.5, 'gem')
+    box('body', x + .35, y - .8, -3.9, 1, .9, .9, 'leather')
+box('arm', -3.4, -2.4, -2.8, 5, 3, 5.6, 'fur')
+spikes('arm', (-2.6, -1.6, 0, 3, -48, 0))
+ornament('plague_king', 'legs')
+box('leg', -2.9, 1, -2.8, 4.6, 4.6, 1, 'fur')
+
+ornament('tide_lord', 'head')
+for z, tall in ((-4, 3), (-1.8, 4.6), (.6, 5.4), (3, 4)):
+    box('head', -.5, -7.6 - tall, z, 1, tall, 2.2, 'wing')
+pair('head', -.4, -3.6, 0, .8, 5, 4, 'wing', at=(-4.9, -4.2, -.6), turn=(0, -34, -8))
+box('head', -.9, -8.2, -5.8, 1.8, 1.8, .9, 'gem')
+ornament('tide_lord', 'chest')
+box('arm', -3.8, -3, -3, 5.4, 2.4, 6, 'scale')
+box('arm', -4.2, -1.2, -2.6, 2.4, 2.6, 5.2, 'scale')
+spikes('arm', (-2.4, -2.6, 1.8, 3.2, -26, -26), (-2.4, -2.6, -1.8, 3.2, -26, 26))
+box('body', -.6, -.6, 2.6, 1.2, 9.6, 3, 'wing')
+box('body', -1.3, 2, -3.9, 2.6, 2.6, 1.2, 'gem')
+ornament('tide_lord', 'legs')
+box('leg', -3.2, 0, -2.7, 1.2, 5.4, 5.2, 'scale')
+ornament('tide_lord', 'feet')
+box('foot', -3, 6.6, -.6, .9, 4, 3.4, 'wing')
+
+ornament('archdemon', 'head')
+horn('head', (-4.2, -7.4, -.6), -46, [(3.4, 2.4, -26), (3.2, 2, 50), (3, 1.5, 44), (2.4, 1, 0)], back=8)
+box('head', -.8, -10.6, -5.7, 1.6, 3.4, 1.1, 'gem')
+ornament('archdemon', 'chest')
+box('body', -1.6, -1.6, -.7, 3.2, 3.2, 1.4, 'gem', at=(0, 4, -3.5), turn=(0, 0, 45))
+box('arm', -3.8, -2.9, -3, 5.4, 3, 6, 'plate')
+spikes('arm', (-3, -2, -1.8, 4, -34, 16), (-3, -2, 1.8, 4, -34, -16), role='gem')
+pair('body', -.5, -12, -.4, 7, 13, .8, 'wing', at=(-1.6, 6, 2.9), turn=(12, 26, -48))
+ornament('archdemon', 'legs')
+spikes('shin', (-.2, 6.6, -2.7, 2.8, 0, 32))
+ornament('archdemon', 'feet')
+box('foot', -2.2, 9, -5, 1, 1.4, 1.8, 'gem')
+box('foot', .4, 9, -5, 1, 1.4, 1.8, 'gem')
+
+ornament('dark_king', 'head')
+for x, tall in ((-4.6, 4.4), (-2.4, 3), (0, 6), (2.4, 3), (4.6, 4.4)):
+    box('head', x - .8, -8.2 - tall, -5.8, 1.6, tall + 1, 1.2, 'trim')
+for x in (-4.6, 0, 4.6):
+    box('head', x - .8, -11.6, 4.4, 1.6, 4.2, 1.2, 'trim')
+pair('head', -5.7, -11, -.8, 1.2, 3.8, 1.6, 'trim')
+box('head', -1, -10, -6.4, 2, 2.2, .9, 'gem')
+ornament('dark_king', 'chest')
+box('body', -5.2, -1.6, -3.4, 10.4, 3, 6.8, 'fur')
+box('arm', -3.8, -2.9, -3, 5.4, 3.2, 6, 'plate')
+spikes('arm', (-2.8, -2, -1.8, 4, -34, 12), (-3.2, -1.8, 0, 5, -48, 0), (-2.8, -2, 1.8, 4, -34, -12), role='trim')
+box('body', -1.4, -1.4, -.7, 2.8, 2.8, 1.2, 'gem', at=(0, 4.2, -3.4), turn=(0, 0, 45))
+box('body', -4.6, 1, 2.8, 9.2, 13.5, .9, 'cloth')
+ornament('dark_king', 'legs')
+box('leg', -3.1, 0, -2.8, 1.1, 5.8, 5.4, 'cloth')
+spikes('shin', (-.2, 6.4, -2.7, 2.4, 0, 28), role='trim')
+
 # The colours: metal, trim, leather and gem. The cloth is dyed by the player and the bone is always bone.
 PALETTES = {
     'plain': ('9A9CA4', '6E7078', '6A4A32', '9FC0D8'),
@@ -526,11 +678,22 @@ PALETTES = {
     'scrap': ('A8683C', 'D0A048', '5C4030', '7ADCC8'),
     'bone': ('8A5236', 'E6DEC2', '5E3A26', 'C8442E'),
     'royal': ('E0B040', 'FFE9A0', '6A1E4A', 'C8243C'),
+    'warlord': ('3E3A40', 'B02A1E', '4A2C1E', 'E04A22'),
+    'bomb_king': ('B8742C', 'E8B840', '5A3A22', 'F05A1E'),
+    'night_matron': ('2E2644', 'B9A8E6', '1E1830', 'C050F0'),
+    'mountain_eater': ('7E8078', '5E7A40', '5A4A34', 'C8B060'),
+    'lich': ('34424A', '6FB8A8', '26303A', '58F0C8'),
+    'plague_king': ('5E5A34', '8E7A3C', '4A3626', 'A8D428'),
+    'tide_lord': ('1E6E74', 'E0B858', '2A4A4A', '40D0F0'),
+    'archdemon': ('4A1A1E', '8A2A1E', '2A1214', 'FF8A20'),
+    'dark_king': ('26222C', 'C89A3C', '3A1420', 'E02038'),
 }
 KINDS = {
     'minecraft:leather': 'leather', 'minecraft:chainmail': 'chain', 'minecraft:iron': 'iron', 'minecraft:gold': 'gold', 'minecraft:diamond': 'diamond',
     'minecraft:netherite': 'netherite', 'minecraft:turtle': 'turtle', 'medievalrpg:scrap': 'scrap', 'medievalrpg:hunter': 'bone', 'medievalrpg:royal': 'royal',
 }
+LORDS = ('warlord', 'bomb_king', 'night_matron', 'mountain_eater', 'lich', 'plague_king', 'tide_lord', 'archdemon', 'dark_king')
+KINDS.update({'medievalrpg:' + lord: lord for lord in LORDS})
 
 # Paint ------------------------------------------------------------------------------------------------------------------
 
@@ -578,6 +741,46 @@ def worked(kind, x, y, w, h, rng):
         if inside and w > 4 and h > 3 and (x - w // 2) % 4 == 0 and y % 3 == 1:
             return .95, TRIM
         return tone + .04, METAL
+    if kind == 'warlord':  # Beaten black iron, with notches, and red where it was painted.
+        if h > 4 and inside and (x + y * 2) % 13 == 0:
+            return .85, METAL
+        return (.55, TRIM) if h > 4 and y == h // 2 and x % 4 != 3 else (tone + rng.uniform(-.1, .07), METAL)
+    if kind == 'bomb_king':  # Riveted brass, sooty at the bottom.
+        if inside and x % 3 == 1 and y in (1, h - 2):
+            return .95, TRIM
+        return tone + .04 - (.2 * y / h if rng.random() < .5 else 0), METAL
+    if kind == 'night_matron':  # Dark silk steel with thin lines of moonlight.
+        if inside and (x + y) % 6 == 0:
+            return .8, TRIM
+        return tone + (.12 if (x - y) % 5 == 0 else 0), METAL
+    if kind == 'mountain_eater':  # Slabs of stone with moss in the seams.
+        seam = y % 4 == 3 or (x + (y // 4) * 3) % 6 == 0
+        if seam:
+            return .5 + rng.uniform(-.1, .1), TRIM
+        return tone + rng.uniform(-.13, .13), METAL
+    if kind == 'lich':  # Tarnished plates, with runes that glow.
+        if inside and w > 3 and h > 3 and x % 4 == 2 and (y * 3 + x) % 5 < 2:
+            return .8, GEM
+        return tone - .04 + rng.uniform(-.07, .07), METAL
+    if kind == 'plague_king':  # Patches sewn over patches, and mould.
+        patch = zlib.crc32(b'%d %d' % (x // 3, y // 3)) % 6
+        if x % 3 == 0 and y % 3 != 1:
+            return .3, LEATHER
+        return (.6, GEM) if patch == 5 and rng.random() < .6 else (tone + (-.12, .06, 0, .1, -.05, 0)[patch] + rng.uniform(-.06, .06), TRIM if patch == 1 else METAL)
+    if kind == 'tide_lord':  # Scales of a fish, gold at the rim.
+        row, cell = y // 2, (x + (y // 2) % 2 * 2) % 4
+        if y == h - 1 and w > 3:
+            return .8, TRIM
+        return (.3 if y % 2 and cell == 0 else .78 if y % 2 == 0 and cell == 1 else tone), METAL
+    if kind == 'archdemon':  # Crust that cools over the fire.
+        crack = zlib.crc32(b'%d %d' % ((x * 2 + y) // 5, (y * 2 - x) // 5)) % 7
+        if inside and (x * 2 + y) % 5 == 0 and crack < 4:
+            return .55 + .25 * y / h, GEM
+        return tone + rng.uniform(-.09, .05), METAL
+    if kind == 'dark_king':  # Black steel chased with gold.
+        if inside and w > 4 and h > 4 and (x in (1, w - 2) or y in (1, h - 2)):
+            return .75, TRIM
+        return tone + (.14 if (x + 2 * y) % 9 == 0 else 0), METAL
     if kind == 'iron' and inside and w > 4 and h > 3 and x in (1, w - 2) and y in (1, h - 2):
         return .95, METAL
     return tone, METAL

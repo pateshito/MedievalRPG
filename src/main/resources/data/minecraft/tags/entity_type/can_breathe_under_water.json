@@ -1,1 +1,9 @@
-{"values": ["medievalrpg:steam_robot"]}
+{
+  "values": [
+    "medievalrpg:steam_robot",
+    "medievalrpg:lizardman_hunter",
+    "medievalrpg:tide_lord",
+    "medievalrpg:risen_soldier",
+    "medievalrpg:lich"
+  ]
+}

@@ -102,7 +102,7 @@ TAB = [
     ("pick_lock", "root", f"{MOD}:lockpick", TASK, GRANTED),
     ("enter_fort", "root", "minecraft:iron_axe", TASK, inside("orc_fort", "goblin_fort", "dark_elf_fort", "troll_fort")),
     ("kill_captain", "enter_fort", "minecraft:netherite_axe", GOAL,
-     killed("rebel_orc", "goblin_raider", "fallen_dark_elf", "war_troll", nbt='{Role:"CAPTAIN"}')),
+     killed("rebel_orc", "goblin_raider", "fallen_dark_elf", "war_troll", "risen_soldier", "ratman_raider", "lizardman_hunter", "demon_legionary", nbt='{Role:"CAPTAIN"}')),
     ("enter_fortress", "kill_captain", "minecraft:polished_blackstone_bricks", GOAL, inside("dark_fortress")),
     ("kill_warlord", "enter_fortress", "minecraft:wither_skeleton_skull", CHALLENGE, killed("warlord")),
     # Only for gnomes.

@@ -64,7 +64,7 @@ final class DevTour {
     private static final boolean ENABLED = System.getenv("MEDIEVALRPG_DEVTOUR") != null;
     private static final double X = 6015.5, Y = 220, Z = 6015.5;
     private static final List<Step> STEPS = new ArrayList<>();
-    private static int ticks, next, due;
+    private static int ticks, next, due, waited;
     private static LivingEntity target;
 
     private record Step(int pause, Runnable action) {}
@@ -74,7 +74,13 @@ final class DevTour {
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
-        if (!ENABLED || game.player == null || game.getSingleplayerServer() == null) return;
+        if (!ENABLED) return;
+        if (game.player == null || game.getSingleplayerServer() == null) {
+            if (++waited % 200 == 0) log("still waits before {}", game.screen);
+            // A world without a character asks for one before it lets anybody in.
+            if (waited % 40 == 0 && game.screen instanceof CharacterCreationScreen sheet) sheet.submit();
+            return;
+        }
         game.options.pauseOnLostFocus = false;
         game.getToasts().clear();
         if (game.screen instanceof PauseScreen) game.setScreen(null);
@@ -420,6 +426,7 @@ final class DevTour {
         }
         if (all || only.contains("looks")) looks(game);
         if (all || only.contains("wardrobe")) wardrobe(game);
+        if (all || only.contains("lords")) lords(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }
@@ -581,6 +588,51 @@ final class DevTour {
             shot("manual_" + chapter.name().toLowerCase(java.util.Locale.ROOT));
         }
         then(5, () -> game.setScreen(null));
+    }
+
+    /** The lords of the evil peoples, two by two, their soldiers and a moment of each fight. */
+    private static void lords(Minecraft game) {
+        var kinds = rpg.medievalrpg.stronghold.LordKind.values();
+        there(10, player -> become(player, "human", "knight", 30));
+        then(2, () -> game.setScreen(null));
+        camera(1, CameraType.FIRST_PERSON, true);
+        boolean only = System.getenv("MEDIEVALRPG_DEVTOUR").equals("lords fight");
+        for (int k = 0; k < kinds.length && !only; k += 2) {
+            int first = k;
+            there(22, player -> {
+                clear(player);
+                player.getInventory().clearContent();
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 2);
+                for (int i = first; i < Math.min(first + 2, kinds.length); i++) mob(player, rpg.medievalrpg.stronghold.Strongholds.lord(kinds[i]), X + (i == first ? 1.4 : -1.4), Z + 4.6);
+            });
+            shot("lords_" + k / 2);
+        }
+        there(22, player -> {
+            clear(player);
+            var factions = rpg.medievalrpg.stronghold.Faction.values();
+            for (int i = 0; i < 4; i++) {
+                var faction = factions[factions.length - 4 + i];
+                mob(player, rpg.medievalrpg.stronghold.Strongholds.type(faction), X + 3.6 - i * 2.4, Z + 5);
+                var captain = (rpg.medievalrpg.stronghold.Renegade) mob(player, rpg.medievalrpg.stronghold.Strongholds.type(faction), X + 4.8 - i * 2.4, Z + 6.4);
+                captain.takeUp(rpg.medievalrpg.stronghold.Faction.Role.CAPTAIN);
+            }
+        });
+        shot("soldiers");
+        for (var kind : kinds) {
+            there(26, player -> {
+                clear(player);
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                player.teleportTo(player.serverLevel(), X, Y + 9, Z - 5, 0, 42);
+                var golem = mob(player, EntityType.HUSK, X + 1, Z + 1);
+                golem.setInvulnerable(true);
+                var lord = (rpg.medievalrpg.stronghold.Lord) mob(player, rpg.medievalrpg.stronghold.Strongholds.lord(kind), X, Z + 8);
+                lord.setNoAi(false);
+                lord.station(lord.blockPosition(), 25);
+                lord.rehearse(golem);
+            });
+            shot("fight_" + kind.id());
+        }
+        there(5, player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
     }
 
     /** What is worn and held: the regalia, the weapons of the bosses and every new item in a frame. */

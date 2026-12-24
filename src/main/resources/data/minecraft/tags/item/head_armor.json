@@ -1,6 +1,15 @@
 {
   "values": [
     "medievalrpg:scrap_helmet",
-    "medievalrpg:hunter_helmet"
+    "medievalrpg:hunter_helmet",
+    "medievalrpg:warlord_helmet",
+    "medievalrpg:bomb_king_helmet",
+    "medievalrpg:night_matron_helmet",
+    "medievalrpg:mountain_eater_helmet",
+    "medievalrpg:lich_helmet",
+    "medievalrpg:plague_king_helmet",
+    "medievalrpg:tide_lord_helmet",
+    "medievalrpg:archdemon_helmet",
+    "medievalrpg:dark_king_helmet"
   ]
 }

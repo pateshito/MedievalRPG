@@ -287,7 +287,7 @@ public final class CharacterCreationScreen extends MedievalScreen {
         return Component.translatable("character." + id.getNamespace() + "." + category + "." + id.getPath());
     }
 
-    private void submit() {
+    void submit() {
         if (!submitted) {
             submitted = true;
             connection.reply(new CharacterPackets.Create(races.get(raceIndex), classes.get(classIndex), look, side, start));

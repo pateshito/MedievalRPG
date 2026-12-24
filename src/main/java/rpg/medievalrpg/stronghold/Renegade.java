@@ -64,7 +64,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.stronghold.Faction.Role;
 
 /**
- * An orc, goblin, dark elf or troll that serves a stronghold. The type tells the faction and the role what it does there.
+ * One of the evil peoples that serves a stronghold. The type tells the faction and the role what it does there.
  * Those the stronghold was built with keep to their post and never leave the world on their own; the ones that come later,
  * by the spawn list of the structure, are soldiers, archers and shamans only, so a dead captain is not replaced.
  */
@@ -74,6 +74,8 @@ public class Renegade extends Monster implements RangedAttackMob {
     private final Faction faction;
     private Goal fighting;
     private int blessing;
+    /** How long those a lord called have left, or 0 for the rest. */
+    private int passing;
 
     public Renegade(EntityType<? extends Renegade> type, Level level, Faction faction) {
         super(type, level);
@@ -113,7 +115,7 @@ public class Renegade extends Monster implements RangedAttackMob {
     public void takeUp(Role role) {
         entityData.set(ROLE, (byte) role.ordinal());
         train(role);
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(faction.weapon(role, random)));
+        setItemSlot(EquipmentSlot.MAINHAND, role == Role.CAPTAIN ? BossWeapon.captain(faction).bare() : new ItemStack(faction.weapon(role, random)));
         for (var slot : EquipmentSlot.values()) setDropChance(slot, 0);
         setHealth(getMaxHealth());
     }
@@ -158,9 +160,24 @@ public class Renegade extends Monster implements RangedAttackMob {
         setPersistenceRequired();
     }
 
-    /** Captains and lords have a name of their own. */
+    /** Whether a lord called them, for a while. */
+    boolean passing() {
+        return passing > 0;
+    }
+
+    void pass(int ticks) {
+        passing = ticks;
+        xpReward = 0;
+    }
+
+    @Override
+    protected boolean shouldDropLoot() {
+        return passing == 0 && super.shouldDropLoot();
+    }
+
+    /** Captains have a name of their own; lords have a title too. */
     void nameAfter(RandomSource random) {
-        setCustomName(Component.translatable("entity.medievalrpg." + (role() == Role.WARLORD ? "warlord" : "captain") + ".named", faction.name(random)));
+        setCustomName(Component.translatable("entity.medievalrpg.captain.named", faction.name(random)));
     }
 
     @Override
@@ -180,7 +197,13 @@ public class Renegade extends Monster implements RangedAttackMob {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (passing > 0 && --passing == 0) {
+            ((ServerLevel) level()).sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY(0.5), getZ(), 20, 0.4, 0.8, 0.4, 0.02);
+            discard();
+            return;
+        }
         if (faction == Faction.TROLL && tickCount % 40 == 0 && getHealth() < getMaxHealth() && !isOnFire()) heal(1);
+        if (faction == Faction.LIZARDMAN && tickCount % 20 == 0 && isInWaterOrRain()) heal(1);
         if (role() == Role.SHAMAN && --blessing <= 0 && getTarget() != null) bless();
     }
 
@@ -242,6 +265,34 @@ public class Renegade extends Monster implements RangedAttackMob {
                 }
                 playSound(SoundEvents.EVOKER_CAST_SPELL, 1, 1);
             }
+            case UNDEAD -> {
+                // It takes the life of whoever they look at, and keeps it.
+                if (!hasLineOfSight(target) || !target.hurt(level.damageSources().indirectMagic(this, this), 4)) return;
+                target.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), this);
+                heal(4);
+                trail(level, ParticleTypes.SOUL, getEyePosition(), target.getEyePosition());
+                playSound(SoundEvents.SOUL_ESCAPE.value(), 2, 0.8F);
+            }
+            case LIZARDMAN -> {
+                // A gust of water that pushes back.
+                if (!hasLineOfSight(target) || !target.hurt(level.damageSources().indirectMagic(this, this), 5)) return;
+                target.knockback(1.1, getX() - target.getX(), getZ() - target.getZ());
+                target.hurtMarked = true;
+                trail(level, ParticleTypes.SPLASH, getEyePosition(), target.getEyePosition());
+                playSound(SoundEvents.BREEZE_SHOOT, 1, 0.8F);
+            }
+            case DEMON -> {
+                for (int k = -1; k <= 1; k++) {
+                    var way = target.getEyePosition().subtract(getEyePosition()).normalize().yRot(k * 0.16F);
+                    var bolt = new SmallFireball(level, this, way) {
+                        @Override
+                        protected void onHitBlock(BlockHitResult hit) {}
+                    };
+                    bolt.setPos(getX(), getEyeY() - 0.2, getZ());
+                    level.addFreshEntity(bolt);
+                }
+                playSound(SoundEvents.BLAZE_SHOOT, 1, 0.6F);
+            }
             default -> {
                 var flask = new ThrownPotion(level, this);
                 var brew = target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) ? target.hasEffect(MobEffects.POISON) ? Potions.HARMING : Potions.POISON : Potions.SLOWNESS;
@@ -254,8 +305,16 @@ public class Renegade extends Monster implements RangedAttackMob {
         }
     }
 
+    static void trail(ServerLevel level, net.minecraft.core.particles.ParticleOptions what, Vec3 from, Vec3 to) {
+        int steps = (int) (from.distanceTo(to) * 3);
+        for (int k = 1; k < steps; k++) {
+            var at = from.lerp(to, k / (double) steps);
+            level.sendParticles(what, at.x, at.y, at.z, 1, 0.05, 0.05, 0.05, 0);
+        }
+    }
+
     /** The top of the floor under {@code x, y, z}, or null if there is none above {@code low}. */
-    private static Double ground(ServerLevel level, double x, double y, double z, double low) {
+    static @Nullable Double ground(ServerLevel level, double x, double y, double z, double low) {
         for (var pos = BlockPos.containing(x, y, z); pos.getY() >= low; pos = pos.below()) {
             var shape = level.getBlockState(pos.below()).getCollisionShape(level, pos.below());
             if (!shape.isEmpty() && level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) return pos.getY() - 1 + shape.max(net.minecraft.core.Direction.Axis.Y);
@@ -266,8 +325,13 @@ public class Renegade extends Monster implements RangedAttackMob {
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         boolean hit = super.doHurtTarget(target);
-        if (hit && target instanceof LivingEntity victim && faction == Faction.DARK_ELF && random.nextInt(3) == 0) {
-            victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), this);
+        if (hit && target instanceof LivingEntity victim && random.nextInt(3) == 0) {
+            switch (faction) {
+                case DARK_ELF, RATMAN -> victim.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0), this);
+                case UNDEAD -> victim.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0), this);
+                case DEMON -> victim.igniteForSeconds(3);
+                default -> {}
+            }
         }
         return hit;
     }
@@ -319,6 +383,7 @@ public class Renegade extends Monster implements RangedAttackMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Role", role().name());
+        if (passing > 0) tag.putInt("Passing", passing);
         if (hasRestriction()) {
             tag.putLong("Post", getRestrictCenter().asLong());
             tag.putInt("Reach", (int) getRestrictRadius());
@@ -336,6 +401,7 @@ public class Renegade extends Monster implements RangedAttackMob {
         setHealth(Math.min(health, getMaxHealth()));
         // An egg or a command may ask for a role without giving them its weapon.
         if (getMainHandItem().isEmpty()) setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(faction.weapon(role, random)));
+        if (tag.contains("Passing")) pass(tag.getInt("Passing"));
         if (tag.contains("Post")) restrictTo(BlockPos.of(tag.getLong("Post")), tag.getInt("Reach"));
     }
 
@@ -346,6 +412,10 @@ public class Renegade extends Monster implements RangedAttackMob {
             case GOBLIN -> SoundEvents.PIGLIN_AMBIENT;
             case DARK_ELF -> SoundEvents.VINDICATOR_AMBIENT;
             case TROLL -> SoundEvents.RAVAGER_AMBIENT;
+            case UNDEAD -> SoundEvents.ZOMBIE_VILLAGER_AMBIENT;
+            case RATMAN -> SoundEvents.SILVERFISH_AMBIENT;
+            case LIZARDMAN -> SoundEvents.HOGLIN_AMBIENT;
+            case DEMON -> SoundEvents.WITHER_SKELETON_AMBIENT;
         };
     }
 
@@ -356,6 +426,10 @@ public class Renegade extends Monster implements RangedAttackMob {
             case GOBLIN -> SoundEvents.PIGLIN_HURT;
             case DARK_ELF -> SoundEvents.VINDICATOR_HURT;
             case TROLL -> SoundEvents.RAVAGER_HURT;
+            case UNDEAD -> SoundEvents.ZOMBIE_VILLAGER_HURT;
+            case RATMAN -> SoundEvents.SILVERFISH_HURT;
+            case LIZARDMAN -> SoundEvents.HOGLIN_HURT;
+            case DEMON -> SoundEvents.WITHER_SKELETON_HURT;
         };
     }
 
@@ -366,6 +440,10 @@ public class Renegade extends Monster implements RangedAttackMob {
             case GOBLIN -> SoundEvents.PIGLIN_DEATH;
             case DARK_ELF -> SoundEvents.VINDICATOR_DEATH;
             case TROLL -> SoundEvents.RAVAGER_DEATH;
+            case UNDEAD -> SoundEvents.ZOMBIE_VILLAGER_DEATH;
+            case RATMAN -> SoundEvents.SILVERFISH_DEATH;
+            case LIZARDMAN -> SoundEvents.HOGLIN_DEATH;
+            case DEMON -> SoundEvents.WITHER_SKELETON_DEATH;
         };
     }
 
@@ -376,6 +454,10 @@ public class Renegade extends Monster implements RangedAttackMob {
             case GOBLIN -> 1.5F;
             case DARK_ELF -> female() ? 1.3F : 1.05F;
             case TROLL -> 0.75F;
+            case UNDEAD -> 0.7F;
+            case RATMAN -> 0.8F;
+            case LIZARDMAN -> 1.35F;
+            case DEMON -> 0.6F;
         };
         return pitch * (role().leads() ? 0.85F : 1) + (random.nextFloat() - 0.5F) * 0.15F;
     }

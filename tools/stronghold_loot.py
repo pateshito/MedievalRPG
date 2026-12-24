@@ -44,10 +44,13 @@ def potion(name):
 
 
 def named(key, colour, **enchantments):
-    """A weapon with a name, a story and its own enchantments."""
+    """A weapon with a name, a story and its own enchantments. Those of the lords, in gold, tell their power too."""
+    lore = [{"translate": f"item.medievalrpg.{key}.lore", "color": "gray", "italic": True}]
+    if colour == "gold":
+        lore.append({"translate": f"item.medievalrpg.{key}.power", "color": "gold", "italic": False})
     return [{"function": "minecraft:set_enchantments", "enchantments": {"minecraft:" + k: v for k, v in enchantments.items()}},
             {"function": "minecraft:set_name", "target": "item_name", "name": {"translate": f"item.medievalrpg.{key}", "color": colour}},
-            {"function": "minecraft:set_lore", "mode": "append", "lore": [{"translate": f"item.medievalrpg.{key}.lore", "color": "gray", "italic": True}]},
+            {"function": "minecraft:set_lore", "mode": "append", "lore": lore},
             {"function": "minecraft:set_components", "components": {"minecraft:rarity": "epic"}}]
 
 
@@ -105,6 +108,10 @@ TREASURES = {
     "goblin": [item("ender_pearl", 8, 3, 8), item("diamond_pickaxe", 7, 1, 1, enchanted(18, 32)), item("emerald", 8, 5, 14), item("name_tag", 5, 1, 2), item("saddle", 4)],
     "dark_elf": [item("diamond_sword", 8, 1, 1, enchanted(18, 32)), item("bow", 7, 1, 1, enchanted(20, 35)), item("echo_shard", 5, 1, 3), item("book", 9, 1, 1, enchanted(25, 39))],
     "troll": [item("heavy_core", 1), item("breeze_rod", 5, 1, 3), item("diamond_leggings", 6, 1, 1, enchanted(15, 28)), item("diamond_helmet", 6, 1, 1, enchanted(15, 28)), item("raw_gold_block", 6, 1, 3)],
+    "undead": [item("netherite_sword", 3, 1, 1, enchanted(10, 20)), item("soul_lantern", 6, 2, 5), item("wither_skeleton_skull", 4), item("book", 9, 1, 1, enchanted(25, 39))],
+    "ratman": [item("ender_chest", 4), item("diamond_boots", 7, 1, 1, enchanted(18, 32)), item("fermented_spider_eye", 7, 3, 8), item("raw_iron_block", 6, 1, 3)],
+    "lizardman": [item("trident", 6, 1, 1, enchanted(18, 32)), item("nautilus_shell", 6, 1, 4), item("heart_of_the_sea", 2), item("diamond_chestplate", 6, 1, 1, enchanted(15, 28))],
+    "demon": [item("blaze_rod", 8, 3, 8), item("magma_cream", 7, 3, 9), item("diamond_sword", 7, 1, 1, enchanted(20, 35)), item("netherite_upgrade_smithing_template", 2)],
 }
 for people, own in TREASURES.items():
     CHESTS[people + "_treasure"] = [
@@ -119,12 +126,31 @@ TROOPS = {
     "goblin_raider": [item("gold_nugget", 10, 1, 5, looting()), item("gunpowder", 6, 1, 2, looting()), item("rotten_flesh", 6, 1, 2, looting()), item("emerald", 1)],
     "fallen_dark_elf": [item("arrow", 10, 2, 6, looting()), item("amethyst_shard", 7, 1, 3, looting()), item("spider_eye", 6, 1, 2, looting()), item("ender_pearl", 2)],
     "war_troll": [item("bone", 10, 2, 5, looting()), item("raw_gold", 5, 1, 3, looting()), item("leather", 8, 1, 4, looting()), item("raw_iron", 7, 1, 4, looting())],
+    "risen_soldier": [item("bone", 10, 1, 4, looting()), item("rotten_flesh", 8, 1, 3, looting()), item("soul_sand", 5, 1, 2, looting()), item("iron_nugget", 7, 2, 6, looting())],
+    "ratman_raider": [item("string", 10, 1, 4, looting()), item("rotten_flesh", 6, 1, 2, looting()), item("copper_ingot", 7, 1, 4, looting()), item("fermented_spider_eye", 4)],
+    "lizardman_hunter": [item("cod", 9, 1, 3, looting()), item("turtle_scute", 2), item("prismarine_shard", 8, 1, 4, looting()), item("leather", 7, 1, 2, looting())],
+    "demon_legionary": [item("blaze_powder", 8, 1, 3, looting()), item("magma_cream", 6, 1, 2, looting()), item("gold_nugget", 9, 2, 7, looting()), item("quartz", 7, 1, 4, looting())],
 }
 CAPTAINS = {
     "orc": item("netherite_axe", 1, 1, 1, *named("gutsplitter", "red", sharpness=5, unbreaking=3, efficiency=3)),
     "goblin": item("diamond_sword", 1, 1, 1, *named("filcher", "yellow", looting=4, sharpness=4, unbreaking=3)),
     "dark_elf": item("netherite_sword", 1, 1, 1, *named("nightfang", "light_purple", sharpness=5, sweeping_edge=3, fire_aspect=1, unbreaking=3)),
     "troll": item("mace", 1, 1, 1, *named("bonecrusher", "green", density=4, wind_burst=1, unbreaking=3)),
+    "undead": item("netherite_sword", 1, 1, 1, *named("gravebrand", "aqua", smite=5, sweeping_edge=3, unbreaking=3)),
+    "ratman": item("diamond_sword", 1, 1, 1, *named("gnawer", "yellow", sharpness=5, looting=2, unbreaking=3)),
+    "lizardman": item("netherite_axe", 1, 1, 1, *named("jawbone", "green", sharpness=5, efficiency=3, unbreaking=3)),
+    "demon": item("netherite_sword", 1, 1, 1, *named("cinderbrand", "red", sharpness=4, fire_aspect=2, unbreaking=3)),
+}
+# The lords always leave their weapon and two pieces of their armour.
+LORDS = {
+    "warlord": item("netherite_axe", 1, 1, 1, *named("worldrender", "gold", sharpness=7, unbreaking=5, looting=3, mending=1)),
+    "bomb_king": item("mace", 1, 1, 1, *named("shortfuse", "gold", density=5, wind_burst=2, unbreaking=5, mending=1)),
+    "night_matron": item("netherite_sword", 1, 1, 1, *named("eclipse", "gold", sharpness=7, sweeping_edge=4, unbreaking=5, mending=1)),
+    "mountain_eater": item("mace", 1, 1, 1, *named("avalanche", "gold", density=6, breach=3, unbreaking=5, mending=1)),
+    "lich": item("netherite_axe", 1, 1, 1, *named("reaper", "gold", sharpness=6, looting=4, unbreaking=5, mending=1)),
+    "plague_king": item("netherite_sword", 1, 1, 1, *named("plaguefang", "gold", sharpness=6, looting=4, unbreaking=5, mending=1)),
+    "tide_lord": item("netherite_sword", 1, 1, 1, *named("stormtide", "gold", sharpness=7, knockback=2, unbreaking=5, mending=1)),
+    "archdemon": item("netherite_sword", 1, 1, 1, *named("emberfall", "gold", sharpness=7, fire_aspect=3, unbreaking=5, mending=1)),
 }
 
 
@@ -143,10 +169,10 @@ for name, weapon in CAPTAINS.items():
     write("entities/captain/" + name, "entity", [
         pool(1, 1, item("diamond", 1, 2, 5, looting())), pool(1, 1, item(SILVER, 1, 4, 9, looting(0, 2))), pool(1, 1, item(GOLD), conditions=[PLAYER, chance(0.5, 0.1)]),
         pool(1, 1, weapon, conditions=[PLAYER, chance(0.5, 0.1)]), pool(2, 2, item("golden_apple", 4), item("experience_bottle", 6, 5, 12), item("book", 5, 1, 1, enchanted(25, 39)), item("netherite_scrap", 3))])
-write("entities/warlord", "entity", [
-    pool(1, 1, item("netherite_axe", 1, 1, 1, *named("worldrender", "gold", sharpness=7, unbreaking=5, looting=3, mending=1))),
-    pool(1, 1, item("netherite_ingot", 1, 2, 4)), pool(1, 1, item("diamond", 1, 8, 16)), pool(1, 1, item(GOLD, 1, 4, 8)), pool(1, 1, item("totem_of_undying")),
-    pool(1, 1, item("enchanted_golden_apple")), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1, 1, 2)), pool(1, 1, item("nether_star", 1), nothing(2)),
-    pool(2, 2, item("netherite_helmet", 1, 1, 1, enchanted(25, 39)), item("netherite_chestplate", 1, 1, 1, enchanted(25, 39)), item("netherite_leggings", 1, 1, 1, enchanted(25, 39)),
-         item("netherite_boots", 1, 1, 1, enchanted(25, 39)))])
-print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and a warlord")
+for name, weapon in LORDS.items():
+    pieces = [item(f"medievalrpg:{name}_{piece}", 1) for piece in ("helmet", "chestplate", "leggings", "boots")]
+    write("entities/" + name, "entity", [
+        pool(1, 1, weapon), pool(1, 1, *pieces[:2]), pool(1, 1, *pieces[2:]), pool(1, 1, item("netherite_ingot", 1, 1, 3)), pool(1, 1, item("diamond", 1, 6, 12)),
+        pool(1, 1, item(GOLD, 1, 3, 6)), pool(1, 1, item("totem_of_undying", 1), item("enchanted_golden_apple", 1), item("medievalrpg:scroll_of_rebirth", 1)),
+        pool(1, 1, item("nether_star", 1), nothing(3))])
+print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and", len(LORDS), "lords")

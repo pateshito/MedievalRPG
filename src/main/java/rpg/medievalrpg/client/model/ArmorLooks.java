@@ -139,8 +139,9 @@ public final class ArmorLooks {
         return shown.isEmpty() ? real : shown;
     }
 
+    /** How the look called {@code key} is worn by {@code archetype}, or null if it has none. */
     @Nullable
-    static Worn worn(String archetype, EquipmentSlot slot, String key) {
+    public static Worn worn(String archetype, EquipmentSlot slot, String key) {
         load();
         String job = looks.containsKey(archetype) ? archetype : "warrior";
         String name = job + " " + slot.getName() + " " + key;
@@ -336,7 +337,7 @@ public final class ArmorLooks {
         int[] t = box.texels();
         float gx = (x1 - x0 - t[0]) / 2, gy = (to[1] - from[1] - t[1]) / 2, gz = (to[2] - from[2] - t[2]) / 2;
         return new ModelPart.Cube(box.u(), box.v(), x0 + gx + offset[0], from[1] + gy + offset[1], from[2] + gz + offset[2], t[0], t[1], t[2], gx, gy, gz,
-                left, 256, 128, EnumSet.allOf(Direction.class));
+                left, 256, 160, EnumSet.allOf(Direction.class));
     }
 
     /**

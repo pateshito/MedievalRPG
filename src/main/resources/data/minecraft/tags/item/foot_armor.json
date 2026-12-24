@@ -1,6 +1,15 @@
 {
   "values": [
     "medievalrpg:scrap_boots",
-    "medievalrpg:hunter_boots"
+    "medievalrpg:hunter_boots",
+    "medievalrpg:warlord_boots",
+    "medievalrpg:bomb_king_boots",
+    "medievalrpg:night_matron_boots",
+    "medievalrpg:mountain_eater_boots",
+    "medievalrpg:lich_boots",
+    "medievalrpg:plague_king_boots",
+    "medievalrpg:tide_lord_boots",
+    "medievalrpg:archdemon_boots",
+    "medievalrpg:dark_king_boots"
   ]
 }

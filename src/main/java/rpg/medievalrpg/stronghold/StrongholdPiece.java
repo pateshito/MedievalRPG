@@ -157,6 +157,10 @@ public final class StrongholdPiece extends StructurePiece {
             case ORC -> sew(layers, patterns, BannerPatterns.GRADIENT_UP, DyeColor.BLACK, BannerPatterns.CROSS, DyeColor.BLACK, BannerPatterns.SKULL, DyeColor.WHITE);
             case GOBLIN -> sew(layers, patterns, BannerPatterns.TRIANGLES_BOTTOM, DyeColor.BROWN, BannerPatterns.STRIPE_DOWNLEFT, DyeColor.GREEN, BannerPatterns.CREEPER, DyeColor.BLACK);
             case DARK_ELF -> sew(layers, patterns, BannerPatterns.GRADIENT, DyeColor.BLACK, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.MAGENTA, BannerPatterns.CIRCLE_MIDDLE, DyeColor.BLACK);
+            case UNDEAD -> sew(layers, patterns, BannerPatterns.GRADIENT_UP, DyeColor.GRAY, BannerPatterns.STRIPE_CENTER, DyeColor.CYAN, BannerPatterns.SKULL, DyeColor.WHITE);
+            case RATMAN -> sew(layers, patterns, BannerPatterns.TRIANGLES_TOP, DyeColor.BROWN, BannerPatterns.STRAIGHT_CROSS, DyeColor.LIME, BannerPatterns.CREEPER, DyeColor.BROWN);
+            case LIZARDMAN -> sew(layers, patterns, BannerPatterns.GRADIENT_UP, DyeColor.CYAN, BannerPatterns.STRIPE_SMALL, DyeColor.GREEN, BannerPatterns.RHOMBUS_MIDDLE, DyeColor.YELLOW);
+            case DEMON -> sew(layers, patterns, BannerPatterns.GRADIENT_UP, DyeColor.RED, BannerPatterns.TRIANGLES_BOTTOM, DyeColor.ORANGE, BannerPatterns.CROSS, DyeColor.BLACK);
             case TROLL -> sew(layers, patterns, BannerPatterns.STRIPE_BOTTOM, DyeColor.BROWN, BannerPatterns.TRIANGLE_BOTTOM, DyeColor.GRAY, BannerPatterns.SKULL, DyeColor.LIGHT_GRAY);
         }
         var cloth = new ItemStack(Items.WHITE_BANNER);
@@ -178,7 +182,7 @@ public final class StrongholdPiece extends StructurePiece {
 
     private void garrison(WorldGenLevel level, Blueprint.Post post, BlockPos at) {
         boolean lord = post.role() == Faction.Role.WARLORD;
-        Renegade guard = lord ? Strongholds.WARLORD.get().create(level.getLevel()) : Strongholds.type(post.faction()).create(level.getLevel());
+        Renegade guard = lord ? Strongholds.lord(LordKind.of(post.faction())).create(level.getLevel()) : Strongholds.type(post.faction()).create(level.getLevel());
         if (guard == null) return;
         guard.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         guard.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);

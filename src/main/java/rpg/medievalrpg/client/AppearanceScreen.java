@@ -399,7 +399,7 @@ public final class AppearanceScreen extends MedievalScreen {
         else if (pointed > 0) {
             String key = looks.get(pointed - 1);
             boolean unlocked = shown.unlocked().contains(key);
-            String told = unlocked ? "use" : RegaliaItems.items().contains(Wardrobe.stack(key).getItem()) ? "locked.royal" : slot.weapon() ? "locked.weapon" : "locked";
+            String told = unlocked ? "use" : RegaliaItems.items().contains(Wardrobe.stack(key).getItem()) ? "locked.royal" : rpg.medievalrpg.stronghold.LordArmor.items().contains(Wardrobe.stack(key).getItem()) ? "locked.lord" : slot.weapon() ? "locked.weapon" : "locked";
             graphics.renderComponentTooltip(font, List.of(Wardrobe.stack(key).getHoverName(), Component.translatable(KEY + told)
                     .withStyle(unlocked ? net.minecraft.ChatFormatting.GRAY : net.minecraft.ChatFormatting.RED)), mouseX, mouseY);
         }

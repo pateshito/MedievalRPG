@@ -25,7 +25,7 @@ import rpg.medievalrpg.player.progression.XpRewards;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.stronghold.Faction;
 import rpg.medievalrpg.stronghold.Renegade;
-import rpg.medievalrpg.stronghold.Warlord;
+import rpg.medievalrpg.stronghold.Lord;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -162,7 +162,7 @@ public final class Hunter {
 
     /** What a boss teaches on top of its species. */
     private static int bonus(LivingEntity monster) {
-        if (monster instanceof Warlord || monster instanceof WitherBoss || monster instanceof EnderDragon) return WARLORD_XP;
+        if (monster instanceof Lord || monster instanceof WitherBoss || monster instanceof EnderDragon) return WARLORD_XP;
         if (monster instanceof Warden) return WARDEN_XP;
         return monster instanceof ElderGuardian || monster instanceof Renegade renegade && renegade.role() == Faction.Role.CAPTAIN ? CAPTAIN_XP : 0;
     }
