@@ -3,18 +3,18 @@
 ## Especies bestiales
 
 - **Los bestiales son ahora de once especies:** zorro, lobo, gato, tigre, león, pantera, oso, jabalí, conejo, mapache y rana. Se elige al crear el personaje, en la pestaña Cuerpo. Cada una tiene su hocico, sus orejas, su cola, el dibujo de su pelaje y sus colores.
-- **Cada especie es un poco mejor en algo y ninguna es peor en nada:**
-  - Zorro: los enemigos lo ven desde menos lejos.
-  - Lobo: 10 % más de daño con otro jugador o una criatura suya cerca.
-  - Gato: cae de 4 bloques más de altura sin hacerse daño.
-  - Tigre: 15 % más de daño en el primer golpe a un enemigo ileso.
-  - León: 15 % más de daño con menos del 40 % de vida.
-  - Pantera: 10 % más rápida en la oscuridad.
-  - Oso: empuja más.
-  - Jabalí: 15 % más de daño al golpear corriendo.
-  - Conejo: salta por encima de las vallas.
-  - Mapache: una de cada tres ganzúas que se iban a romper aguanta.
-  - Rana: aguanta el doble bajo el agua y nada un 20 % más rápido.
+- **Cada especie es mejor en algo y ninguna es peor en nada:**
+  - Zorro: los enemigos lo ven desde la mitad de lejos, y casi nada si va agachado. Agachado se mueve el doble de rápido.
+  - Lobo: ve brillar a través de las paredes a quien ha herido. 20 % más de daño con otro jugador o una criatura suya cerca.
+  - Gato: los creepers huyen de él y no lo atacan. Cae de 8 bloques más de altura sin hacerse daño.
+  - Tigre: 35 % más de daño en el primer golpe a un enemigo ileso.
+  - León: al bajar del 40 % de vida ruge, aparta y debilita a los enemigos de alrededor (cada 30 segundos como mucho). Mientras siga así, 25 % más de daño.
+  - Pantera: en la oscuridad ve con claridad y corre un 20 % más.
+  - Oso: sus golpes lanzan lejos y dejan lento. A él lo empujan la mitad.
+  - Jabalí: golpear corriendo es una embestida, con un 35 % más de daño y el enemigo despedido.
+  - Conejo: salta dos bloques.
+  - Mapache: uno de cada tres enemigos que mata suelta algo más. La mitad de las ganzúas que se iban a romper aguanta.
+  - Rana: lanza la lengua con la tecla G. Trae enemigos, animales y objetos desde 12 bloques; si pesan demasiado, la lleva a ella.
 - **Las ranas no tienen pelo.** En su lugar eligen el dibujo de la piel (seis), su color y un rasgo de la cabeza: cresta, cuernecillos, verrugas, saco en la garganta o branquias. Tienen los ojos encima de la cabeza, de tres formas.
 - En las aldeas bestiales viven todas las especies mezcladas, también en las que ya existían. Los niños salen de la especie de su padre o de su madre.
 - Los personajes bestiales que ya existían siguen siendo zorros, con el mismo aspecto.

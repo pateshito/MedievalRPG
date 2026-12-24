@@ -108,6 +108,7 @@ public final class Medievalrpg {
         modBus.addListener(TradePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.BreedPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.SkillPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.RoyalPackets::register);
         modBus.addListener(FamilySnapshot::register);
@@ -217,6 +218,10 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onIncomingDamage);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onPlayerTick);
         gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onVisibility);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onDamaged);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onJoin);
+        gameBus.addListener(rpg.medievalrpg.player.character.BreedGifts::onTarget);
+        gameBus.addListener(EventPriority.LOW, rpg.medievalrpg.player.character.BreedGifts::onDrops);
         gameBus.addListener(vitals::onPlayerTick);
         gameBus.addListener(skills::onPlayerTick);
         gameBus.addListener(skills::onIncomingDamage);

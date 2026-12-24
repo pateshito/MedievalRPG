@@ -370,6 +370,24 @@ final class DevTour {
         }
     }
 
+    /** A frog catching a husk, seen from its eyes. */
+    private static void tongue(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(45, player -> {
+            clear(player);
+            become(player, "beastfolk", "warrior", 30, CharacterAppearance.DEFAULT.withBreed(Breed.FROG));
+            player.teleportTo(player.serverLevel(), X, Y, Z, 25, 5);
+            show(player);
+            var husk = EntityType.HUSK.create(player.serverLevel());
+            var at = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, 25).scale(7));
+            husk.moveTo(at.x, Y, at.z, 180, 0);
+            husk.setNoAi(true);
+            player.serverLevel().addFreshEntity(husk);
+        });
+        there(3, player -> rpg.medievalrpg.player.character.FrogTongue.use(player));
+        shot("tongue");
+    }
+
     /** Every class in iron from the front and from behind, every armour on a few classes, every race, and the window. */
     private static void looks(Minecraft game) {
         String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
@@ -513,6 +531,7 @@ final class DevTour {
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
         if (all || only.contains("breeds")) breeds(game);
+        if (all || only.contains("tongue")) tongue(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
     }

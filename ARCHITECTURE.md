@@ -466,7 +466,9 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 **Vecinos.** `NpcIdentity.breed(uuid)` da la especie: la guardada o, si no hay, una sacada del UUID. `spawnChild` guarda la de uno de los padres.
 
-**Ventajas.** `BreedGifts` da los atributos en `ProgressionService.restore` y aplica el resto en los eventos de daño, visibilidad y tick. Ninguna especie debe perder nada frente a otra.
+**Ventajas.** `BreedGifts` da los atributos en `ProgressionService.restore` y aplica el resto en los eventos de daño, visibilidad, objetivo, botín y tick. Cada modificador lleva la especie en su nombre, porque dos especies pueden mejorar lo mismo. Toda ventaja debe verse o sentirse (partículas, sonido, empujón) y ninguna especie debe perder nada frente a otra. El mapache no repite lo que el enemigo llevaba en las manos ni lo que no se apila, para que no sirva para duplicar.
+
+`FrogTongue` es la lengua de las ranas. El cliente solo pide usarla (`BreedPackets.Use`); el servidor busca qué hay delante, lo hiere y tira de ello, y manda `BreedPackets.Tongue` a quien esté cerca. `TongueClient` tiene la tecla y la dibuja. No alcanza a los vecinos tranquilos.
 
 ## Lugar de inicio
 

@@ -43,9 +43,10 @@ public enum Breed implements StringRepresentable {
         return Component.translatable("breed.medievalrpg." + getSerializedName());
     }
 
-    /** What this species is a little better at. */
+    /** What this species is better at. */
     public Component gift() {
-        return Component.translatable("breed.medievalrpg." + getSerializedName() + ".gift");
+        String key = "breed.medievalrpg." + getSerializedName() + ".gift";
+        return this == FROG ? Component.translatable(key, Component.keybind("key.medievalrpg.tongue")) : Component.translatable(key);
     }
 
     @Override
