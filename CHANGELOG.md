@@ -6,7 +6,7 @@
   - Humano, estandarte: lo clavas 12 segundos y los tuyos ganan fuerza, resistencia, velocidad y vida a su alrededor.
   - Elfo, flechas de luz: siete flechas que buscan solas a los enemigos.
   - Elfo oscuro, salto de sombra: saltas a la espalda del enemigo que miras o hasta 20 bloques, y tu sombra engaña a los demás. Con G otra vez vuelves a ella.
-  - Enano, golpe de la montaña: abre un túnel de 3×3 y 4 de fondo en la roca, y aturde a los enemigos. No rompe nada construido ni la roca de las aldeas.
+  - Enano, golpe de la montaña: abre un túnel de 3×3 y 4 de fondo en la roca, y aturde a los enemigos. Solo rompe roca y menas, nunca madera, ladrillos ni nada de las aldeas, y gasta el pico que lleves como si picaras tú.
   - Orco, hacha del clan: gira, atraviesa a todos y vuelve arrastrándolos hacia ti.
   - Goblin, barril bomba: G lo lanza y G otra vez lo hace estallar. Si estás cerca sales volando, sin daño.
   - Gigante, agarrar y lanzar: levantas a un enemigo y lo tiras contra los demás.

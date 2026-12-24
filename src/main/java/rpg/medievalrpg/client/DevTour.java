@@ -552,7 +552,7 @@ final class DevTour {
             });
             there(8, player -> {
                 player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(12)).stream()
-                        .filter(husk -> Math.abs(husk.getX() - X) < 0.5).findFirst().ifPresent(husk -> player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getEyePosition()));
+                        .min(java.util.Comparator.comparingDouble(husk -> husk.distanceToSqr(player))).ifPresent(husk -> player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, husk.getEyePosition()));
                 log("power of {}: {}", race, rpg.medievalrpg.player.character.BreedPowers.use(player));
             });
             // From one side, not to have the player in front of it.

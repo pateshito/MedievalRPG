@@ -25,6 +25,9 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraft.world.entity.npc.Villager;
+import net.neoforged.neoforge.common.Tags;
+import rpg.medievalrpg.king.King;
 import rpg.medievalrpg.networking.BreedPackets;
 import rpg.medievalrpg.party.Parties;
 import rpg.medievalrpg.player.progression.ProgressionService;
@@ -52,7 +55,10 @@ public final class BreedPowers {
     private static final int CHARGE_LASTS = 14, POUNCE_LASTS = 25;
     /** On an enemy that has already been robbed. */
     private static final String ROBBED = "medievalrpg:robbed";
-    private static final Map<UUID, Long> READY = new HashMap<>();
+    /** Until when somebody rests, and how long the whole of it is. */
+    private record Rest(long until, int whole) {}
+
+    private static final Map<UUID, Rest> READY = new HashMap<>();
 
     /** A tiger in the air towards its prey, or a boar on its way, with those it has already run over. */
     private record Rush(long since, LivingEntity prey, Set<Integer> hit) {}
@@ -81,19 +87,48 @@ public final class BreedPowers {
             return leapt;
         }
         int rest = power == null ? rest(breed) : power.rest;
-        long now = player.level().getGameTime(), left = READY.getOrDefault(player.getUUID(), 0L) - now;
-        // Another world may have an earlier time.
-        if (left > 0 && left <= rest) {
+        int left = left(player);
+        if (left > 0) {
             player.displayClientMessage(Component.translatable("breed.medievalrpg.resting", (left + 19) / 20), true);
-            rested(player, (int) left, rest);
+            rested(player, left, READY.get(player.getUUID()).whole);
             return false;
         }
         boolean done = power == null ? act(player, breed) : RacePowers.use(player, power);
         if (done) {
-            READY.put(player.getUUID(), now + rest);
+            READY.put(player.getUUID(), new Rest(player.level().getGameTime() + rest, rest));
             rested(player, rest, rest);
         }
         return done;
+    }
+
+    private static int left(ServerPlayer player) {
+        var rest = READY.get(player.getUUID());
+        if (rest == null) return 0;
+        long left = rest.until - player.level().getGameTime();
+        // Somebody may have set the time of the world back.
+        return left > rest.whole ? 0 : (int) Math.max(0, left);
+    }
+
+    /** Whoever comes back goes on resting. */
+    public static void onLogin(ServerPlayer player) {
+        int left = left(player);
+        if (left > 0) rested(player, left, READY.get(player.getUUID()).whole);
+        else READY.remove(player.getUUID());
+    }
+
+    static void onLogout(ServerPlayer player) {
+        RUSHES.remove(player.getUUID());
+        if (left(player) == 0) READY.remove(player.getUUID());
+    }
+
+    static void onStopped() {
+        READY.clear();
+        RUSHES.clear();
+    }
+
+    /** Whether {@code one} is too much for anybody to move, hold, change or mislead: kings, lords and the great monsters. */
+    static boolean firm(LivingEntity one) {
+        return one instanceof Lord || one instanceof Villager villager && King.is(villager) || one.getType().is(Tags.EntityTypes.BOSSES);
     }
 
     /** Tells the player's own screen how long they must rest. */
@@ -138,7 +173,7 @@ public final class BreedPowers {
 
     /** The fox is gone: whoever was after it loses it. */
     private static boolean vanish(ServerPlayer fox) {
-        for (var mob : fox.level().getEntitiesOfClass(Mob.class, fox.getBoundingBox().inflate(24), mob -> mob.getTarget() == fox && !(mob instanceof Lord))) {
+        for (var mob : fox.level().getEntitiesOfClass(Mob.class, fox.getBoundingBox().inflate(24), mob -> mob.getTarget() == fox && !firm(mob))) {
             mob.setTarget(null);
             mob.setLastHurtByMob(null);
             mob.getNavigation().stop();
@@ -171,7 +206,7 @@ public final class BreedPowers {
 
     /** Leaps at whoever it looks at, up to where its claws reach. */
     private static boolean pounce(ServerPlayer tiger) {
-        var prey = SkillService.lookTarget(tiger, POUNCE_REACH);
+        var prey = aimed(tiger, POUNCE_REACH);
         if (prey == null || tiger.isPassenger() || calm(tiger, prey)) return false;
         var way = prey.position().subtract(tiger.position());
         double flat = way.horizontalDistance();
@@ -254,7 +289,7 @@ public final class BreedPowers {
         }
         var loot = new ArrayList<ItemStack>();
         // The soldiers and their lords hold on to their weapons.
-        if (!(mob instanceof Renegade || mob instanceof Lord) && !mob.getMainHandItem().isEmpty()) {
+        if (!(mob instanceof Renegade || firm(mob)) && !mob.getMainHandItem().isEmpty()) {
             loot.add(mob.getMainHandItem().copy());
             mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         } else if (!(mob instanceof Lord)) {
@@ -329,6 +364,11 @@ public final class BreedPowers {
     /** Whether {@code target} is minding its own business, or somebody of a village. */
     static boolean calm(ServerPlayer player, LivingEntity target) {
         return !(target instanceof net.minecraft.world.entity.player.Player) && (!SkillService.enemy(player, target) || target instanceof NeutralMob && ((Mob) target).getTarget() == null);
+    }
+
+    /** The enemy {@code player} looks at, whoever of their own may be standing between; or null. */
+    static LivingEntity aimed(ServerPlayer player, double range) {
+        return SkillService.lookTarget(player, range, one -> !calm(player, one));
     }
 
     static List<LivingEntity> enemies(ServerPlayer player, double radius) {

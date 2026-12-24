@@ -485,7 +485,8 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 - `Props` pone bloques y objetos de adorno (`Display`); los que deje un cierre brusco no se cargan.
 - `Rats` usa `Minion` con la clase `RAT`, que `SpecialRenderers` dibuja con su modelo.
 - El servidor manda `BreedPackets.Rest` con la espera y `PowerHud` la pinta. Los iconos salen de `tools/power_icons.py`.
-- Los señores (`Lord`) y lo que lleve la etiqueta de jefe ni se agarran ni se encogen.
+- `BreedPowers.firm` dice a quién no se puede agarrar, encoger, empujar ni despistar: los reyes, los señores (`Lord`) y lo que lleve la etiqueta de jefe.
+- La espera guarda su duración y sigue al salir y volver a entrar o al cambiar de raza. Un gigante no puede coger a quien ya tiene otro (`HELD`) y solo el último rayo devuelve el tamaño (`SHRUNK`).
 
 ## La familia de un jugador
 

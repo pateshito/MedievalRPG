@@ -751,7 +751,7 @@ No probado: varios jugadores de verdad a la vez, los viajes largos con familiare
 
 ## Poderes de las razas
 
-`RacePowerTests` usa el poder de cada raza contra zombis del desierto: efecto, daño, segunda pulsación, espera y que no quede nada detrás. También que no vayan a por aldeanos ni a por señores.
+`RacePowerTests` usa el poder de cada raza contra zombis del desierto: efecto, daño, segunda pulsación, espera y que no quede nada detrás. También que no vayan a por aldeanos, señores ni el rey, que salir y volver no quite la espera, y dos gigantes o dos gnomos con el mismo enemigo.
 
 `MEDIEVALRPG_DEVTOUR=powers ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía los trece (`MEDIEVALRPG_POWERS=orc,troll` elige cuáles).
 

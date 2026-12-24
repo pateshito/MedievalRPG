@@ -88,6 +88,6 @@ public final class RabbitLeap {
 
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         LEAPING.remove(event.getEntity().getUUID());
-        if (event.getEntity() instanceof ServerPlayer player) BreedPowers.forget(player);
+        if (event.getEntity() instanceof ServerPlayer player) BreedPowers.onLogout(player);
     }
 }

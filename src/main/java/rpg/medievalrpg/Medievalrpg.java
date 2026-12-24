@@ -273,6 +273,7 @@ public final class Medievalrpg {
                 rpg.medievalrpg.king.RoyalQuests.synchronize(player);
                 rpg.medievalrpg.networking.MapPackets.synchronize(player);
                 rpg.medievalrpg.networking.CharacterOnboarding.onLogin(player);
+                rpg.medievalrpg.player.character.BreedPowers.onLogin(player);
                 rpg.medievalrpg.manual.Manual.onLogin(player);
                 rpg.medievalrpg.player.Milestones.onLogin(player);
             }

@@ -20,6 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -52,7 +53,6 @@ import rpg.medievalrpg.player.skill.SkillService;
 import rpg.medievalrpg.special.Fixture;
 import rpg.medievalrpg.special.Later;
 import rpg.medievalrpg.special.Rats;
-import rpg.medievalrpg.stronghold.Lord;
 import rpg.medievalrpg.village.Settlements;
 
 import java.util.ArrayList;
@@ -64,9 +64,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import static rpg.medievalrpg.player.character.BreedPowers.aimed;
 import static rpg.medievalrpg.player.character.BreedPowers.allies;
 import static rpg.medievalrpg.player.character.BreedPowers.calm;
 import static rpg.medievalrpg.player.character.BreedPowers.enemies;
+import static rpg.medievalrpg.player.character.BreedPowers.firm;
 import static rpg.medievalrpg.player.character.BreedPowers.push;
 import static rpg.medievalrpg.player.character.BreedPowers.strike;
 
@@ -85,6 +87,10 @@ public final class RacePowers {
     private static final Map<UUID, Long> SOFT = new HashMap<>();
     /** The trolls that are a rock now. */
     private static final Set<UUID> STONE = new HashSet<>();
+    /** Those a giant has in the hand. */
+    private static final Set<UUID> HELD = new HashSet<>();
+    /** Those who are small, each with the ray that did it last: only that one ends it. */
+    private static final Map<UUID, Object> SHRUNK = new HashMap<>();
 
     private RacePowers() {}
 
@@ -173,7 +179,7 @@ public final class RacePowers {
     private static boolean arrows(ServerPlayer elf) {
         var level = elf.serverLevel();
         var prey = new ArrayList<>(enemies(elf, ARROW_REACH).stream().filter(elf::hasLineOfSight).sorted(Comparator.comparingDouble(elf::distanceToSqr)).toList());
-        var looked = SkillService.lookTarget(elf, ARROW_REACH);
+        var looked = aimed(elf, ARROW_REACH);
         if (looked != null && !calm(elf, looked)) {
             prey.remove(looked);
             prey.addFirst(looked);
@@ -236,7 +242,7 @@ public final class RacePowers {
         if (elf.isPassenger()) return false;
         var level = elf.serverLevel();
         var from = elf.position();
-        var enemy = SkillService.lookTarget(elf, SHADOW_REACH);
+        var enemy = aimed(elf, SHADOW_REACH);
         var to = enemy == null ? null : beside(elf, enemy);
         if (to == null) to = landing(elf, SHADOW_REACH);
         if (to == null || to.distanceTo(from) < 3) {
@@ -244,7 +250,7 @@ public final class RacePowers {
             return false;
         }
         // Whoever was after them goes for the shadow they left.
-        var fooled = level.getEntitiesOfClass(Mob.class, elf.getBoundingBox().inflate(24), mob -> mob.getTarget() == elf && !(mob instanceof Lord));
+        var fooled = level.getEntitiesOfClass(Mob.class, elf.getBoundingBox().inflate(24), mob -> mob.getTarget() == elf && !firm(mob));
         step(elf, to);
         int[] age = {0};
         Later.add(() -> {
@@ -386,12 +392,16 @@ public final class RacePowers {
             var tool = tool(dwarf, state);
             if (tool == null || CommonHooks.fireBlockBreak(level, dwarf.gameMode.getGameModeForPlayer(), dwarf, pos, state).isCanceled()) continue;
             level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
-            if (!dwarf.isCreative()) Block.dropResources(state, level, pos, null, dwarf, tool);
+            if (!dwarf.isCreative()) {
+                Block.dropResources(state, level, pos, null, dwarf, tool);
+                // As if each had been mined with it.
+                if (tool == dwarf.getMainHandItem()) tool.hurtAndBreak(1, dwarf, EquipmentSlot.MAINHAND);
+            }
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 6, 0.3, 0.3, 0.3, 0.05);
         }
     }
 
-    /** What the mountain itself is made of: nothing anybody builds with is broken. */
+    /** What the mountain itself is made of: bricks, planks and whatever else has been worked are left alone. */
     private static boolean rock(BlockState state) {
         return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.BASE_STONE_NETHER) || state.is(Tags.Blocks.ORES) || state.is(Blocks.CALCITE) || state.is(Blocks.DRIPSTONE_BLOCK);
     }
@@ -445,7 +455,7 @@ public final class RacePowers {
                 if (!hit.add(enemy.getId())) continue;
                 strike(orc, enemy, back[0] ? 5 : 7);
                 show(orc, ParticleTypes.SWEEP_ATTACK, enemy.getBoundingBox().getCenter(), 1, 0, SoundEvents.PLAYER_ATTACK_CRIT, 0.7F);
-                if (back[0] && !(enemy instanceof Lord)) {
+                if (back[0] && !firm(enemy)) {
                     var home = orc.position().subtract(enemy.position());
                     fling(enemy, home.multiply(1, 0, 1).scale(0.16), 0.3);
                 }
@@ -508,7 +518,7 @@ public final class RacePowers {
         for (var enemy : around(goblin, at, BLAST)) {
             double far = Math.sqrt(enemy.getBoundingBox().distanceToSqr(at)) / BLAST;
             strike(goblin, enemy, (float) (11 - 5 * far));
-            if (!(enemy instanceof Lord)) fling(enemy, away(at, enemy.position()).scale(0.9 - 0.4 * far), 0.65 - 0.25 * far);
+            if (!firm(enemy)) fling(enemy, away(at, enemy.position()).scale(0.9 - 0.4 * far), 0.65 - 0.25 * far);
         }
         if (goblin.isAlive() && goblin.getBoundingBox().distanceToSqr(at) < BLAST * BLAST) {
             push(goblin, away(at, goblin.position()).scale(0.9), 1.05);
@@ -520,11 +530,13 @@ public final class RacePowers {
 
     private static boolean grab(ServerPlayer giant) {
         var level = giant.serverLevel();
-        if (!(SkillService.lookTarget(giant, GRAB_REACH) instanceof Mob mob) || calm(giant, mob)) return nobody(giant);
-        if (mob instanceof Lord || mob.getType().is(Tags.EntityTypes.BOSSES) || mob.getBbHeight() > 4 || mob.getBbWidth() > 3) {
+        if (!(aimed(giant, GRAB_REACH) instanceof Mob mob) || calm(giant, mob)) return nobody(giant);
+        if (firm(mob) || mob.getBbHeight() > 4 || mob.getBbWidth() > 3) {
             tell(giant, "too_big");
             return false;
         }
+        // Another giant has it.
+        if (!HELD.add(mob.getUUID())) return nobody(giant);
         mob.stopRiding();
         mob.ejectPassengers();
         giant.swing(InteractionHand.MAIN_HAND, true);
@@ -535,14 +547,13 @@ public final class RacePowers {
         AGAIN.put(giant.getUUID(), let);
         Later.add(() -> {
             boolean gone = giant.isRemoved() || !giant.isAlive() || giant.level() != level || mob.level() != level;
+            // It is always where there is room for it, so it can be let go at any moment.
             if (gone || !mob.isAlive()) {
                 AGAIN.remove(giant.getUUID(), let);
+                HELD.remove(mob.getUUID());
                 return false;
             }
-            var up = giant.position().add(0, giant.getBbHeight() * 0.8, 0);
-            var there = up.add(Vec3.directionFromRotation(0, giant.getYRot()).scale(giant.getBbWidth() * 0.5 + mob.getBbWidth() * 0.5 + 0.2));
-            // Against a wall it is held over the head.
-            if (!level.noCollision(mob, mob.getBoundingBox().move(there.subtract(mob.position())))) there = up;
+            var there = hand(giant, mob);
             mob.setPos(there);
             mob.setDeltaMovement(Vec3.ZERO);
             mob.fallDistance = 0;
@@ -551,14 +562,24 @@ public final class RacePowers {
             if (age[0] % 10 == 0) level.sendParticles(ParticleTypes.CRIT, there.x, there.y + 0.3, there.z, 4, 0.3, 0.3, 0.3, 0.1);
             if (!now[0] && ++age[0] < HOLD) return true;
             AGAIN.remove(giant.getUUID(), let);
+            HELD.remove(mob.getUUID());
             hurl(giant, level, mob);
             return false;
         });
         return true;
     }
 
+    /** Where {@code giant} holds {@code mob}: before them, as high as there is room, or over the head; and if there is none, where it is. */
+    private static Vec3 hand(ServerPlayer giant, Mob mob) {
+        var ahead = giant.position().add(Vec3.directionFromRotation(0, giant.getYRot()).scale(giant.getBbWidth() * 0.5 + mob.getBbWidth() * 0.5 + 0.2));
+        double high = giant.getBbHeight();
+        for (var there : List.of(ahead.add(0, high * 0.8, 0), ahead.add(0, high * 0.4, 0), ahead.add(0, 0.05, 0), giant.position().add(0, high * 0.8, 0), giant.position().add(0, 0.05, 0))) {
+            if (giant.level().noCollision(mob, mob.getBoundingBox().move(there.subtract(mob.position())))) return there;
+        }
+        return mob.position();
+    }
+
     private static void hurl(ServerPlayer giant, ServerLevel level, Mob mob) {
-        if (!level.noCollision(mob)) mob.setPos(giant.position());
         var look = giant.getLookAngle();
         fling(mob, look.scale(1.9), look.y * 1.9 + 0.3);
         giant.swing(InteractionHand.MAIN_HAND, true);
@@ -592,9 +613,9 @@ public final class RacePowers {
 
     private static boolean shrink(ServerPlayer gnome) {
         var level = gnome.serverLevel();
-        var target = SkillService.lookTarget(gnome, RAY_REACH);
+        var target = aimed(gnome, RAY_REACH);
         if (target == null || calm(gnome, target)) return nobody(gnome);
-        if (target instanceof Lord || target.getType().is(Tags.EntityTypes.BOSSES)) {
+        if (firm(target)) {
             tell(gnome, "too_big");
             return false;
         }
@@ -609,14 +630,16 @@ public final class RacePowers {
         show(gnome, ParticleTypes.ELECTRIC_SPARK, from, 6, 0.1, SoundEvents.BEACON_POWER_SELECT, 1.8F);
         var small = new ArrayList<LivingEntity>(around(gnome, to, 3));
         if (!small.contains(target)) small.add(target);
-        small.removeIf(one -> one instanceof Lord || one.getType().is(Tags.EntityTypes.BOSSES));
+        small.removeIf(BreedPowers::firm);
+        var ray = new Object();
         for (var one : small) {
+            SHRUNK.put(one.getUUID(), ray);
             resize(one, true);
             show(gnome, ParticleTypes.POOF, one.getBoundingBox().getCenter(), 16, 0.4, SoundEvents.PUFFER_FISH_BLOW_OUT, 1.6F);
         }
         Later.in(SMALL_LASTS, () -> {
             for (var one : small) {
-                if (!one.isAlive() || one.isRemoved()) continue;
+                if (!SHRUNK.remove(one.getUUID(), ray) || !one.isAlive() || one.isRemoved()) continue;
                 resize(one, false);
                 level.sendParticles(ParticleTypes.POOF, one.getX(), one.getY(0.5), one.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
             }
@@ -646,7 +669,8 @@ public final class RacePowers {
         var level = undead.serverLevel();
         var held = enemies(undead, GRAVE_RADIUS).stream().sorted(Comparator.comparingDouble(undead::distanceToSqr)).limit(10).toList();
         if (held.isEmpty()) return nobody(undead);
-        var bones = new HashMap<LivingEntity, List<Display>>();
+        record Grave(Vec3 at, List<Display> fingers) {}
+        var bones = new HashMap<LivingEntity, Grave>();
         for (var one : held) {
             var fingers = new ArrayList<Display>();
             double wide = one.getBbWidth() / 2 + 0.25;
@@ -657,7 +681,7 @@ public final class RacePowers {
                 body.setYRot((float) Math.toDegrees(angle));
                 fingers.add(body);
             }
-            bones.put(one, fingers);
+            bones.put(one, new Grave(one.position(), fingers));
             show(undead, ParticleTypes.SCULK_SOUL, one.position(), 12, 0.4, null, 1);
         }
         show(undead, ParticleTypes.SOUL, undead.position().add(0, 0.2, 0), 30, 2.5, SoundEvents.EVOKER_PREPARE_ATTACK, 0.7F);
@@ -667,14 +691,15 @@ public final class RacePowers {
             boolean over = age[0] > GRAVE_LASTS || undead.isRemoved() || !undead.isAlive() || undead.level() != level;
             bones.entrySet().removeIf(entry -> {
                 var one = entry.getKey();
-                boolean free = over || !one.isAlive() || one.level() != level;
+                // Whoever has got away from the hands, or the undead from it, is free.
+                boolean free = over || !one.isAlive() || one.level() != level || one.position().distanceTo(entry.getValue().at) > 3 || one.distanceTo(undead) > GRAVE_RADIUS * 2;
                 if (free) {
-                    entry.getValue().forEach(Display::discard);
+                    entry.getValue().fingers.forEach(Display::discard);
                     level.sendParticles(ParticleTypes.POOF, one.getX(), one.getY(), one.getZ(), 6, 0.3, 0.1, 0.3, 0.01);
                     return true;
                 }
-                if (age[0] <= 6) for (var bone : entry.getValue()) bone.setPos(bone.position().add(0, 0.2, 0));
-                if (one instanceof Lord) one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1), undead);
+                if (age[0] <= 6) for (var bone : entry.getValue().fingers) bone.setPos(bone.position().add(0, 0.2, 0));
+                if (firm(one)) one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 1), undead);
                 else {
                     one.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20, 9, false, false), undead);
                     one.setDeltaMovement(0, Math.min(0, one.getDeltaMovement().y), 0);
@@ -682,7 +707,7 @@ public final class RacePowers {
                 if (age[0] % 20 == 10) {
                     strike(undead, one, 2.5F);
                     // The blow does not free it.
-                    if (!(one instanceof Lord)) one.setDeltaMovement(Vec3.ZERO);
+                    if (!firm(one)) one.setDeltaMovement(Vec3.ZERO);
                     undead.heal(1);
                     var from = one.getBoundingBox().getCenter();
                     var to = undead.getBoundingBox().getCenter();
@@ -743,7 +768,7 @@ public final class RacePowers {
                 // As with every other power, it does nothing else to players nor to who is calm.
                 if (!SkillService.enemy(lizard, one) || calm(lizard, one)) continue;
                 if (hit.add(one.getId())) strike(lizard, one, 6);
-                if (!(one instanceof Lord)) fling(one, way.scale(0.95), 0.12);
+                if (!firm(one)) fling(one, way.scale(0.95), 0.12);
             }
             return true;
         });
@@ -796,7 +821,7 @@ public final class RacePowers {
         for (var enemy : enemies(demon, METEOR)) {
             strike(demon, enemy, 10);
             enemy.igniteForSeconds(5);
-            if (!(enemy instanceof Lord)) fling(enemy, away(at, enemy.position()).scale(0.7), 0.5);
+            if (!firm(enemy)) fling(enemy, away(at, enemy.position()).scale(0.7), 0.5);
         }
         ring(level, ParticleTypes.FLAME, at.add(0, 0.2, 0), 2, 30);
         ring(level, ParticleTypes.FLAME, at.add(0, 0.2, 0), METEOR, 60);
@@ -827,7 +852,7 @@ public final class RacePowers {
                 troll.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 9, false, false, false));
                 rock.get(0).setPos(troll.position().add(0, high * 0.5, 0));
                 rock.get(1).setPos(troll.position().add(0, high * 1.45, 0));
-                if (age[0] % 10 == 1) for (var enemy : enemies(troll, 12)) if (enemy instanceof Mob mob && !(mob instanceof Lord)) mob.setTarget(troll);
+                if (age[0] % 10 == 1) for (var enemy : enemies(troll, 12)) if (enemy instanceof Mob mob && !firm(mob)) mob.setTarget(troll);
                 return true;
             }
             AGAIN.remove(troll.getUUID(), burst);
@@ -838,7 +863,7 @@ public final class RacePowers {
             troll.heal(8);
             for (var enemy : enemies(troll, SHARDS)) {
                 strike(troll, enemy, 10);
-                if (!(enemy instanceof Lord)) fling(enemy, away(troll.position(), enemy.position()).scale(1.1), 0.45);
+                if (!firm(enemy)) fling(enemy, away(troll.position(), enemy.position()).scale(1.1), 0.45);
             }
             show(troll, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.STONE.defaultBlockState()), troll.position().add(0, 1.2, 0), 220, 2.4, SoundEvents.DEEPSLATE_BREAK, 0.5F);
             show(troll, ParticleTypes.EXPLOSION, troll.position().add(0, 1, 0), 2, 2, SoundEvents.GENERIC_EXPLODE.value(), 0.8F);
@@ -857,17 +882,25 @@ public final class RacePowers {
 
     public static void onFall(LivingFallEvent event) {
         if (SOFT.isEmpty() || !(event.getEntity() instanceof ServerPlayer player)) return;
-        var until = SOFT.remove(player.getUUID());
-        if (until != null && player.level().getGameTime() <= until) event.setCanceled(true);
+        var until = SOFT.get(player.getUUID());
+        if (until == null) return;
+        boolean late = player.level().getGameTime() > until;
+        // A step down that would not have hurt anyway is not the fall it is meant for.
+        if (!late && event.getDistance() <= 3) return;
+        SOFT.remove(player.getUUID());
+        if (!late) event.setCanceled(true);
     }
 
     public static void onStopped(ServerStoppedEvent event) {
         AGAIN.clear();
         SOFT.clear();
         STONE.clear();
+        HELD.clear();
+        SHRUNK.clear();
+        BreedPowers.onStopped();
     }
 
-    private static void soften(ServerPlayer player, int ticks) {
+    static void soften(ServerPlayer player, int ticks) {
         player.resetFallDistance();
         SOFT.put(player.getUUID(), player.level().getGameTime() + ticks);
     }

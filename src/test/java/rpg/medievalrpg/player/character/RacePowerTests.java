@@ -8,6 +8,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -16,13 +17,16 @@ import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.gametest.TestPlayers;
+import rpg.medievalrpg.king.King;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.special.Minion;
 import rpg.medievalrpg.stronghold.LordKind;
@@ -64,8 +68,92 @@ public final class RacePowerTests {
             check(!BreedPowers.use(player), race + " had its way with a lord");
         }
         lord.discard();
+        // Nor is the king, not even in a duel; and he does not lose sight of whom he fights.
+        var king = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(7, 2, 4)), MobSpawnType.COMMAND);
+        king.setNoAi(true);
+        King.mark(king);
+        king.setTarget(player);
+        look(player, king);
+        for (var race : List.of("giant", "gnome")) {
+            become(player, race);
+            check(!BreedPowers.use(player), race + " had its way with the king");
+        }
+        check(king.getTarget() == player && BreedPowers.firm(king), "the king forgot the duel");
+        king.discard();
         TestPlayers.leave(player);
         helper.succeed();
+    }
+
+    @GameTest(template = PLATFORM, batch = "power_rest")
+    public static void restIsNotSkipped(GameTestHelper helper) {
+        var player = join(helper, "human", 2, 4);
+        var husk = husk(helper, 5, 4);
+        check(BreedPowers.use(player), "no standard");
+        RabbitLeap.onLogout(new PlayerEvent.PlayerLoggedOutEvent(player));
+        BreedPowers.onLogin(player);
+        check(!BreedPowers.use(player), "leaving and coming back is a rest");
+        become(player, "orc");
+        check(!BreedPowers.use(player), "another race is a rest");
+        BreedPowers.forget(player);
+        look(player, husk);
+        check(BreedPowers.use(player), "it rests for ever");
+        // A step down does not use up what is meant for the great fall.
+        RacePowers.soften(player, 100);
+        float health = player.getHealth();
+        player.causeFallDamage(1, 1, player.damageSources().fall());
+        check(!player.causeFallDamage(30, 1, player.damageSources().fall()) && player.getHealth() == health, "a step used it up");
+        helper.runAfterDelay(RacePowers.BANNER_LASTS / 4, () -> {
+            // The standard and the axe go with whoever put them there.
+            TestPlayers.leave(player);
+            husk.discard();
+            helper.runAfterDelay(3, () -> {
+                check(props(helper) == 0, "what they made stays");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = "power_two_giants", timeoutTicks = 200)
+    public static void oneGiantAtATime(GameTestHelper helper) {
+        var player = join(helper, "giant", 1, 4);
+        var other = join(helper, "giant", 7, 4);
+        var husk = husk(helper, 4, 4);
+        // As low as a giant is high.
+        int roof = (int) Math.ceil(player.getBbHeight());
+        for (int x = 0; x < 9; x++) for (int z = 2; z < 7; z++) helper.setBlock(x, 2 + roof, z, Blocks.STONE);
+        look(player, husk);
+        look(other, husk);
+        check(BreedPowers.use(player) && !BreedPowers.use(other), "two have it");
+        for (int tick = 2; tick < 20; tick += 3) helper.runAfterDelay(tick, () -> check(helper.getLevel().noCollision(husk), "it is in the roof"));
+        helper.runAfterDelay(20, () -> {
+            check(husk.distanceTo(player) < 4, "it is not held");
+            check(BreedPowers.use(player), "it cannot be thrown");
+        });
+        // It leaves the hand the moment after.
+        helper.runAfterDelay(23, () -> {
+            look(other, husk);
+            check(BreedPowers.use(other), "nobody may have it again");
+            end(helper, player, other, husk);
+        });
+    }
+
+    @GameTest(template = PLATFORM, batch = "power_two_gnomes", timeoutTicks = 500)
+    public static void theLastRayCounts(GameTestHelper helper) {
+        var player = join(helper, "gnome", 1, 4);
+        var other = join(helper, "gnome", 1, 6);
+        var husk = husk(helper, 6, 4);
+        double high = husk.getBbHeight();
+        look(player, husk);
+        check(BreedPowers.use(player), "no ray");
+        helper.runAfterDelay(100, () -> {
+            look(other, husk);
+            check(BreedPowers.use(other), "no second ray");
+        });
+        helper.runAfterDelay(RacePowers.SMALL_LASTS + 10, () -> check(husk.getBbHeight() < high * 0.4, "the first ray ended the second"));
+        helper.runAfterDelay(RacePowers.SMALL_LASTS + 110, () -> {
+            check(Math.abs(husk.getBbHeight() - high) < 0.01, "small for ever");
+            end(helper, player, other, husk);
+        });
     }
 
     @GameTest(template = PLATFORM, batch = "power_human", timeoutTicks = 400)
@@ -138,6 +226,15 @@ public final class RacePowerTests {
         var found = helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper));
         check(found.stream().anyMatch(item -> item.getItem().is(Items.RAW_IRON)), "the ore was lost");
         found.forEach(Entity::discard);
+        // Their own pickaxe wears out as if they had mined with it.
+        var pick = new ItemStack(Items.IRON_PICKAXE);
+        player.setItemInHand(InteractionHand.MAIN_HAND, pick);
+        helper.setBlock(3, 3, 4, Blocks.STONE);
+        helper.setBlock(4, 3, 4, Blocks.STONE);
+        BreedPowers.forget(player);
+        check(BreedPowers.use(player) && pick.getDamageValue() == 2, "the pickaxe wore " + pick.getDamageValue());
+        helper.getLevel().getEntitiesOfClass(ItemEntity.class, area(helper)).forEach(Entity::discard);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         // Nothing to break and somebody to hit.
         BreedPowers.forget(player);
         var husk = husk(helper, 3, 4);
@@ -185,7 +282,11 @@ public final class RacePowerTests {
         var husk = husk(helper, 4, 4);
         var other = husk(helper, 7, 4);
         look(player, husk);
+        // Somebody of theirs is in the way, and that does not matter.
+        var friend = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(2, 2, 4)), MobSpawnType.COMMAND);
         check(BreedPowers.use(player), "it cannot be picked up");
+        check(friend.getHealth() == friend.getMaxHealth(), "a friend was hurt");
+        friend.discard();
         helper.runAfterDelay(6, () -> {
             check(husk.getY() > player.getY() + 0.8, "it is on the ground");
             look(player, other);
@@ -224,8 +325,10 @@ public final class RacePowerTests {
         helper.runAfterDelay(70, () -> {
             check(hurt(husk) && husk.position().distanceTo(from) < 0.5, "it is not held: " + husk.position().distanceTo(from));
             check(player.getHealth() > 7, "its life goes nowhere: " + player.getHealth());
+            // Away from the hands it is free.
+            husk.setPos(husk.position().add(0, 6, 0));
         });
-        helper.runAfterDelay(RacePowers.GRAVE_LASTS + 5, () -> {
+        helper.runAfterDelay(73, () -> {
             check(props(helper) == 0, "the bones stay");
             end(helper, player, husk);
         });
