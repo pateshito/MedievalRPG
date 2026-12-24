@@ -23,8 +23,8 @@ import java.util.function.Consumer;
 /** The map of the war: the client asks for it with its key and the server answers with whose each village is. */
 public final class WarPackets {
     private static final int LIMIT = 512;
-    /** What a {@link Place} is: of the Legion, a capital, or with an army on its way. */
-    public static final int LEGION = 1, CAPITAL = 2, ATTACKED = 4;
+    /** What a {@link Place} is: of the Legion, a capital, with an army on its way, or feasting today. */
+    public static final int LEGION = 1, CAPITAL = 2, ATTACKED = 4, FEASTS = 8;
     private static Consumer<Chart> handler = ignored -> {};
 
     private WarPackets() {}
@@ -47,7 +47,7 @@ public final class WarPackets {
         for (var village : Settlements.get(level).all()) {
             if (places.size() == LIMIT) break;
             int state = (village.side() == Side.EVIL || Conquest.held(level, village) ? LEGION : 0) | (village.great() ? CAPITAL : 0)
-                    | (campaign != null && campaign.village().equals(village.center) ? ATTACKED : 0);
+                    | (campaign != null && campaign.village().equals(village.center) ? ATTACKED : 0) | (rpg.medievalrpg.npc.Festival.today(level, village.center) ? FEASTS : 0);
             places.add(new Place(VillageWelcome.name(level, village.nameKey()), village.great() || village.legacy() ? "" : village.race.getPath(), village.center, state));
         }
         return new Chart(places, campaign == null ? -1 : (int) Math.max(0, campaign.arrives() - level.getGameTime()) / 20);

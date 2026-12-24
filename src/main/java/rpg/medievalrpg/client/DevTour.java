@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -448,6 +449,114 @@ final class DevTour {
         there(10, player -> player.setNoGravity(false));
     }
 
+    /** The feast of the nearest village: its square, a stall, the board, the goods and the three games. */
+    private static void festival(Minecraft game) {
+        var stall = new BlockPos[1];
+        command(5, "time set 3000", "weather clear", "gamemode survival");
+        there(20, player -> {
+            become(player, "human", "warrior", 20);
+            player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE, 100_000, 9));
+        });
+        then(5, () -> game.setScreen(null));
+        there(200, player -> feasting(player).ifPresent(village -> player.teleportTo(village.spawn().getX() + 0.5, village.spawn().getY(), village.spawn().getZ() + 0.5)));
+        there(200, player -> feasting(player).ifPresent(village -> rpg.medievalrpg.npc.Festival.begin(player.serverLevel(), village, 12_000)));
+        there(20, player -> feasting(player).ifPresent(village -> {
+            player.setNoGravity(true);
+            player.teleportTo(village.center.getX() - 15, village.center.getY() + 11, village.center.getZ() - 15);
+            stall[0] = counter(player.serverLevel(), village.center);
+            log("the feast of {} at {}, stall at {}", village.race, village.center, stall[0]);
+        }));
+        look(40, -45, 32);
+        shot("festival_square");
+        there(5, player -> feasting(player).ifPresent(village -> player.teleportTo(village.center.getX() + 0.5, village.center.getY() + 17, village.center.getZ() + 0.5)));
+        look(20, 180, 90);
+        shot("festival_above");
+        there(20, player -> {
+            player.setNoGravity(false);
+            if (stall[0] == null) return;
+            var front = player.serverLevel().getBlockState(stall[0]).getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING);
+            var at = stall[0].relative(front, 4);
+            player.teleportTo(player.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, front.getOpposite().toYRot(), 5);
+        });
+        shot("festival_stall");
+        for (int what : new int[]{-2, rpg.medievalrpg.networking.FestivalPackets.GOODS, 0, 1, 2}) {
+            there(what == 0 ? 60 : what == 2 ? 130 : 20, player -> {
+                if (stall[0] == null) return;
+                var state = player.serverLevel().getBlockState(stall[0]);
+                if (what == -2) state.useWithoutItem(player.serverLevel(), player, new net.minecraft.world.phys.BlockHitResult(stall[0].getCenter(), Direction.UP, stall[0], false));
+                else rpg.medievalrpg.npc.FestivalGoods.choose(player, stall[0], what);
+            });
+            if (what >= 0) there(what == 1 ? 10 : 25, player -> feasting(player).ifPresent(village -> player.teleportTo(player.serverLevel(), village.spawn().getX() + 0.5, village.spawn().getY(), village.spawn().getZ() + 0.5, 180, what == 0 ? -20 : 0)));
+            shot("festival_" + (what == -2 ? "board" : what < 0 ? "goods" : "game_" + what));
+            then(3, () -> {
+                if (game.screen != null) game.player.closeContainer();
+                game.setScreen(null);
+            });
+            if (what < 0) continue;
+            // The next game waits for this one to end: the feast begins again.
+            there(10, player -> feasting(player).ifPresent(village -> {
+                rpg.medievalrpg.npc.Festival.end(player.serverLevel(), village.center);
+                rpg.medievalrpg.npc.Festival.begin(player.serverLevel(), village, 12_000);
+            }));
+            there(10, player -> feasting(player).ifPresent(village -> {
+                stall[0] = counter(player.serverLevel(), village.center);
+                if (stall[0] != null) player.teleportTo(stall[0].getX() + 0.5, stall[0].getY() + 1, stall[0].getZ() + 0.5);
+            }));
+        }
+        there(20, player -> feasting(player).ifPresent(village -> rpg.medievalrpg.npc.Festival.end(player.serverLevel(), village.center)));
+    }
+
+    /** The square of the nearest village of each race on its feast day, from above. */
+    private static void feasts(Minecraft game) {
+        command(5, "time set 3000", "weather clear", "gamemode spectator");
+        then(5, () -> game.setScreen(null));
+        var found = new java.util.ArrayList<rpg.medievalrpg.village.Settlement>();
+        there(10, player -> {
+            var races = new java.util.HashSet<net.minecraft.resources.ResourceLocation>();
+            rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all().stream().filter(village -> rpg.medievalrpg.npc.Festival.peaceful(player.serverLevel(), village.center))
+                    .sorted(java.util.Comparator.comparingDouble(village -> village.center.distSqr(player.blockPosition()))).filter(village -> races.add(village.race)).forEach(found::add);
+            log("{} villages to dress", found.size());
+        });
+        for (int k = 0; k < 8; k++) {
+            int number = k;
+            there(5, player -> {
+                if (number >= found.size()) return;
+                var at = found.get(number).center;
+                player.teleportTo(player.serverLevel(), at.getX() + 0.5, at.getY() + 19, at.getZ() + 14.5, 180, 58);
+            });
+            there(90, player -> {
+                if (number < found.size()) rpg.medievalrpg.npc.Festival.begin(player.serverLevel(), found.get(number), 12_000);
+            });
+            there(20, player -> {
+                if (number >= found.size()) return;
+                log("feast number {}: {}", number, found.get(number).race);
+                counter(player.serverLevel(), found.get(number).center);
+            });
+            shot("feast_" + k);
+            there(2, player -> {
+                if (number < found.size()) rpg.medievalrpg.npc.Festival.end(player.serverLevel(), found.get(number).center);
+            });
+        }
+    }
+
+    /** One of the counters of the feast, having told where they all are. */
+    @org.jetbrains.annotations.Nullable
+    private static BlockPos counter(net.minecraft.server.level.ServerLevel level, BlockPos center) {
+        BlockPos first = null;
+        for (var pos : BlockPos.betweenClosed(center.offset(-18, -4, -18), center.offset(18, 6, 18))) {
+            var state = level.getBlockState(pos);
+            if (!net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath().equals("festival_stall")) continue;
+            if (first == null) first = pos.immutable();
+            log("counter at {} looking {}", pos.subtract(center), state.getValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING));
+        }
+        return first;
+    }
+
+    private static java.util.Optional<rpg.medievalrpg.village.Settlement> feasting(net.minecraft.server.level.ServerPlayer player) {
+        return rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all().stream().filter(village -> !village.great() && rpg.medievalrpg.npc.Festival.peaceful(player.serverLevel(), village.center))
+                .min(java.util.Comparator.comparingDouble(village -> village.center.distSqr(player.blockPosition())));
+    }
+
     private static void party(Minecraft game) {
         then(20, () -> {
             var you = new rpg.medievalrpg.networking.PartyPackets.Member(game.player.getUUID(), "Lidia", 0, 30, 34, 12);
@@ -615,6 +724,8 @@ final class DevTour {
         if (all || only.contains("tongue")) tongue(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("war")) war(game);
+        if (all || only.contains("festival")) festival(game);
+        if (only.contains("feasts")) feasts(game);
         if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));

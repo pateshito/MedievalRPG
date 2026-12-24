@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "medievalrpg:block/festival_stall"
+    },
+    "facing=east": {
+      "model": "medievalrpg:block/festival_stall",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "medievalrpg:block/festival_stall",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "medievalrpg:block/festival_stall",
+      "y": 270
+    }
+  }
+}

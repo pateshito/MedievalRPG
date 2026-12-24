@@ -18,6 +18,7 @@ public final class NpcLifeSettings {
     public static final ModConfigSpec.IntValue DARK_KING_DAYS;
     public static final ModConfigSpec.IntValue CONQUEST_DAYS;
     public static final ModConfigSpec.IntValue WAR_DAYS;
+    public static final ModConfigSpec.IntValue FESTIVAL_DAYS;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -38,6 +39,7 @@ public final class NpcLifeSettings {
         DARK_KING_DAYS = builder.comment("Days until the king of the dark capital is back on his throne after being killed.").defineInRange("darkKingDays", 7, 1, 365);
         CONQUEST_DAYS = builder.comment("Days a village taken by the Legion stays in ruins before its people return.").defineInRange("conquestDays", 5, 1, 365);
         WAR_DAYS = builder.comment("Days, more or less, between two armies that march by themselves against a village. 0 for none.").defineInRange("warDays", 3, 0, 365);
+        FESTIVAL_DAYS = builder.comment("Days between two feasts of the same village; each has its own day. 0 for none.").defineInRange("festivalDays", 12, 0, 365);
         builder.pop();
         SPEC = builder.build();
     }

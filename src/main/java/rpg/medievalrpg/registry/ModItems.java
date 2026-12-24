@@ -118,6 +118,14 @@ public final class ModItems {
         return MANUAL.get();
     }
 
+    public static Item repairKit() {
+        return REPAIR_KIT.get();
+    }
+
+    public static Item rebirthScroll() {
+        return REBIRTH_SCROLL.get();
+    }
+
     public static CoinPouchItem coinPouch() {
         return COIN_POUCH.get();
     }

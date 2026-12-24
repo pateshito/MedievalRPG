@@ -98,6 +98,7 @@ TAB = [
     ("guild_rank_b", "join_guild", "minecraft:shield", GOAL, GRANTED),
     ("enter_guild_hall", "join_guild", "minecraft:lantern", TASK, inside(*(f"guild_{guild}" for guild in ("adventurers", "merchants", "smiths", "mages")))),
     ("beat_founder", "enter_guild_hall", f"{MOD}:guild_seal", CHALLENGE, GRANTED),
+    ("festival", "root", f"{MOD}:festival_token", TASK, GRANTED),
     ("royal_pass", "guild_rank_b", "minecraft:paper", GOAL, GRANTED),
     ("kings_duel", "royal_pass", "minecraft:golden_sword", CHALLENGE, GRANTED),
     ("ultimate_skill", "kings_duel", "minecraft:nether_star", CHALLENGE, GRANTED),

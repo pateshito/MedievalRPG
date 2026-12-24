@@ -117,6 +117,7 @@ final class WarScreen extends MedievalScreen {
                 graphics.renderOutline(px - ring, py - ring, ring * 2 + 1, ring * 2 + 1, 0xFFE03020);
             }
             shield(graphics, px, py, place);
+            if (place.is(WarPackets.FEASTS)) pennant(graphics, px + (place.is(WarPackets.CAPITAL) ? 8 : 6), py);
             if (Math.abs(mouseX - px) <= 6 && Math.abs(mouseY - py) <= 7) pointed = place;
         }
         if (here()) {
@@ -130,6 +131,12 @@ final class WarScreen extends MedievalScreen {
         if (chart.places().isEmpty()) MedievalGui.paragraph(graphics, font, Component.translatable(KEY + "empty"), mapX + mapWidth / 2, mapY + mapHeight / 2 - 10, mapWidth - 24, MedievalGui.INK_SOFT);
         list(graphics);
         if (pointed != null) graphics.renderComponentTooltip(font, about(pointed), mouseX, mouseY);
+    }
+
+    /** A little flag of two colours beside the village that feasts today. */
+    private static void pennant(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x, y - 9, x + 1, y + 4, EDGE);
+        for (int k = 0; k < 4; k++) graphics.fill(x + 1, y - 9 + k, x + 8 - k, y - 1 - k, k % 2 == 0 ? GOLD : 0xFFD04838);
     }
 
     /** A shield with the colour of who holds the place; a capital wears a crown over it. */
@@ -198,6 +205,7 @@ final class WarScreen extends MedievalScreen {
         lines.add(Component.literal(place.name()));
         lines.add(Component.translatable(KEY + (place.is(WarPackets.LEGION) ? "of_legion" : "of_crown")).withStyle(place.is(WarPackets.LEGION) ? net.minecraft.ChatFormatting.RED : net.minecraft.ChatFormatting.BLUE));
         if (!place.race().isEmpty()) lines.add(Component.translatable("character.medievalrpg.races." + place.race()).withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (place.is(WarPackets.FEASTS)) lines.add(Component.translatable("festival.medievalrpg.map").withStyle(net.minecraft.ChatFormatting.GOLD));
         lines.add(where(place).copy().withStyle(net.minecraft.ChatFormatting.GRAY));
         lines.add(Component.literal(place.pos().getX() + ", " + place.pos().getZ()).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         return lines;
