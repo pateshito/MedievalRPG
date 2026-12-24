@@ -282,6 +282,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Fiestas de las aldeas con tres juegos, puestos y un plato por raza. GameTests `FestivalTests`.
 - [x] Música propia en los momentos clave y sonidos de habilidades, jefes y guerra. GameTests `SoundTests`.
 - [x] Tecla G para todas las especies y esencias de los jefes para el cazador.
+- [x] Un poder propio para cada raza en la tecla G, con su hueco e icono.
 - [ ] Escuchar la música y los efectos y ajustar volúmenes.
 - [ ] Ajustar jugando la frecuencia de la guerra, los premios de las fiestas y la fuerza de los fundadores.
 

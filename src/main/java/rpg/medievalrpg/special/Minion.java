@@ -46,12 +46,13 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * A creature that fights for a player: an enemy raised from the dead, the beast of a beast master or one of its spirits.
+ * A creature that fights for a player: an enemy raised from the dead, the beast of a beast master, one of its spirits
+ * or one of the rats of a ratman.
  * It looks like the creature in its form, which only the client makes. It is never saved: the risen go with their master
  * and the beast lives in {@link Bond}.
  */
 public final class Minion extends PathfinderMob implements OwnableEntity {
-    public enum Kind { RISEN, BEAST, SPIRIT }
+    public enum Kind { RISEN, BEAST, SPIRIT, RAT }
 
     private static final Map<ServerPlayer, List<Minion>> ALL = new WeakHashMap<>();
     private static final double SIGHT = 12, STRAY = 24;
@@ -358,7 +359,7 @@ public final class Minion extends PathfinderMob implements OwnableEntity {
     }
 
     private SoundEvent voice() {
-        return species != null ? species.voice.get() : kind() == Kind.RISEN ? SoundEvents.SKELETON_AMBIENT : SoundEvents.WOLF_GROWL;
+        return species != null ? species.voice.get() : kind() == Kind.RAT ? SoundEvents.SILVERFISH_AMBIENT : kind() == Kind.RISEN ? SoundEvents.SKELETON_AMBIENT : SoundEvents.WOLF_GROWL;
     }
 
     @Override
@@ -373,12 +374,12 @@ public final class Minion extends PathfinderMob implements OwnableEntity {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return kind() == Kind.RISEN ? SoundEvents.SKELETON_HURT : SoundEvents.WOLF_HURT;
+        return kind() == Kind.RAT ? SoundEvents.SILVERFISH_HURT : kind() == Kind.RISEN ? SoundEvents.SKELETON_HURT : SoundEvents.WOLF_HURT;
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return kind() == Kind.RISEN ? SoundEvents.SKELETON_DEATH : SoundEvents.WOLF_DEATH;
+        return kind() == Kind.RAT ? SoundEvents.SILVERFISH_DEATH : kind() == Kind.RISEN ? SoundEvents.SKELETON_DEATH : SoundEvents.WOLF_DEATH;
     }
 
     @Override

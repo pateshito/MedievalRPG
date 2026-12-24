@@ -25,8 +25,11 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import rpg.medievalrpg.networking.BreedPackets;
 import rpg.medievalrpg.party.Parties;
+import rpg.medievalrpg.player.progression.ProgressionService;
 import rpg.medievalrpg.player.skill.SkillService;
+import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.stronghold.Lord;
 import rpg.medievalrpg.stronghold.Renegade;
 
@@ -39,7 +42,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * What each species does with its key. The tongue of the frogs is in {@link FrogTongue} and the leap of the rabbits in
+ * The key of the powers, and what each species of the beastfolk does with it; the other races are in {@link RacePowers}. The tongue of the frogs is in {@link FrogTongue} and the leap of the rabbits in
  * {@link RabbitLeap}; the rest are here.
  */
 public final class BreedPowers {
@@ -60,17 +63,46 @@ public final class BreedPowers {
 
     /** Uses what the species of {@code player} has; false if it has nothing, must rest or there was nobody to use it on. */
     public static boolean use(ServerPlayer player) {
+        var identity = player.getData(ModAttachments.PLAYER_PROFILE).character().orElse(null);
+        if (identity == null || !player.isAlive() || player.isSpectator()) return false;
+        // What is going on already comes before anything new.
+        if (RacePowers.again(player)) return true;
         var breed = BreedGifts.of(player);
-        if (breed == null || !player.isAlive() || player.isSpectator()) return false;
-        if (breed == Breed.FROG) return FrogTongue.use(player) != null;
-        if (breed == Breed.RABBIT) return RabbitLeap.use(player);
+        var power = breed == null ? RacePower.of(identity.race()) : null;
+        if (breed == null && power == null) return false;
+        if (breed == Breed.FROG) {
+            boolean out = FrogTongue.use(player) != null;
+            if (out) rested(player, FrogTongue.COOLDOWN, FrogTongue.COOLDOWN);
+            return out;
+        }
+        if (breed == Breed.RABBIT) {
+            boolean leapt = RabbitLeap.use(player);
+            if (leapt) rested(player, RabbitLeap.COOLDOWN, RabbitLeap.COOLDOWN);
+            return leapt;
+        }
+        int rest = power == null ? rest(breed) : power.rest;
         long now = player.level().getGameTime(), left = READY.getOrDefault(player.getUUID(), 0L) - now;
         // Another world may have an earlier time.
-        if (left > 0 && left <= rest(breed)) {
+        if (left > 0 && left <= rest) {
             player.displayClientMessage(Component.translatable("breed.medievalrpg.resting", (left + 19) / 20), true);
+            rested(player, (int) left, rest);
             return false;
         }
-        boolean done = switch (breed) {
+        boolean done = power == null ? act(player, breed) : RacePowers.use(player, power);
+        if (done) {
+            READY.put(player.getUUID(), now + rest);
+            rested(player, rest, rest);
+        }
+        return done;
+    }
+
+    /** Tells the player's own screen how long they must rest. */
+    private static void rested(ServerPlayer player, int left, int rest) {
+        BreedPackets.rest(player, left, rest);
+    }
+
+    private static boolean act(ServerPlayer player, Breed breed) {
+        return switch (breed) {
             case FOX -> vanish(player);
             case WOLF -> howl(player);
             case CAT -> purr(player);
@@ -82,8 +114,11 @@ public final class BreedPowers {
             case RACCOON -> steal(player);
             default -> false;
         };
-        if (done) READY.put(player.getUUID(), now + rest(breed));
-        return done;
+    }
+
+    /** How much more than at first the powers of {@code player} do: what they learn makes them stronger too. */
+    static float strength(ServerPlayer player) {
+        return 1 + 0.02F * Math.max(0, ProgressionService.level(player) - 1);
     }
 
     static int rest(Breed breed) {
@@ -272,41 +307,42 @@ public final class BreedPowers {
         }
     }
 
-    static void forget(ServerPlayer player) {
+    /** As if they had never used it. */
+    public static void forget(ServerPlayer player) {
         READY.remove(player.getUUID());
         RUSHES.remove(player.getUUID());
     }
 
-    private static void strike(ServerPlayer player, LivingEntity enemy, float damage) {
+    static void strike(ServerPlayer player, LivingEntity enemy, float damage) {
         enemy.invulnerableTime = 0;
-        enemy.hurt(player.damageSources().playerAttack(player), damage);
+        enemy.hurt(player.damageSources().playerAttack(player), damage * strength(player));
         // The blow that follows must not wait.
         enemy.invulnerableTime = 0;
     }
 
-    private static void push(ServerPlayer player, Vec3 way, double up) {
+    static void push(ServerPlayer player, Vec3 way, double up) {
         player.setDeltaMovement(way.x, up, way.z);
         player.hasImpulse = true;
         player.hurtMarked = true;
     }
 
     /** Whether {@code target} is minding its own business, or somebody of a village. */
-    private static boolean calm(ServerPlayer player, LivingEntity target) {
+    static boolean calm(ServerPlayer player, LivingEntity target) {
         return !(target instanceof net.minecraft.world.entity.player.Player) && (!SkillService.enemy(player, target) || target instanceof NeutralMob && ((Mob) target).getTarget() == null);
     }
 
-    private static List<LivingEntity> enemies(ServerPlayer player, double radius) {
+    static List<LivingEntity> enemies(ServerPlayer player, double radius) {
         return SkillService.enemiesAround(player, radius).stream().filter(enemy -> !calm(player, enemy)).toList();
     }
 
     /** The player, those of its side and its own creatures. */
-    private static List<LivingEntity> allies(ServerPlayer player, double radius) {
+    static List<LivingEntity> allies(ServerPlayer player, double radius) {
         return player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), each -> each == player || each.isAlive()
                 && (each instanceof ServerPlayer other ? !other.isSpectator() && (Sides.of(other) == Sides.of(player) || Parties.together(player, other))
-                : each instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID())));
+                : each instanceof OwnableEntity pet && player.getUUID().equals(pet.getOwnerUUID()) || rpg.medievalrpg.npc.Kinfolk.is(each) && rpg.medievalrpg.npc.Families.related(player, each)));
     }
 
-    private static void show(ServerPlayer player, ParticleOptions particle, Vec3 at, int count, double spread, SoundEvent sound, float pitch) {
+    static void show(ServerPlayer player, ParticleOptions particle, Vec3 at, int count, double spread, SoundEvent sound, float pitch) {
         player.serverLevel().sendParticles(particle, at.x, at.y, at.z, count, spread, spread / 2, spread, 0.03);
         if (sound != null) player.level().playSound(null, at.x, at.y, at.z, sound, SoundSource.PLAYERS, 1, pitch);
     }

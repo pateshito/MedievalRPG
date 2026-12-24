@@ -748,3 +748,11 @@ No probado: las sedes de los mercaderes y de los magos en el mundo (solo en el d
 `MEDIEVALRPG_DEVTOUR=mixed` enseña hijos de siete parejas de razas distintas; `family`, una boda, los hijos, el árbol y un combate de noche.
 
 No probado: varios jugadores de verdad a la vez, los viajes largos con familiares por otras dimensiones ni la dificultad en una partida seguida.
+
+## Poderes de las razas
+
+`RacePowerTests` usa el poder de cada raza contra zombis del desierto: efecto, daño, segunda pulsación, espera y que no quede nada detrás. También que no vayan a por aldeanos ni a por señores.
+
+`MEDIEVALRPG_DEVTOUR=powers ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía los trece (`MEDIEVALRPG_POWERS=orc,troll` elige cuáles).
+
+No probado: dos jugadores a la vez, ni la tecla en una partida larga.

@@ -3,6 +3,7 @@
   textures/entity/special/rune_*.png     circles of light, grey: the game gives them their colour
   textures/entity/special/totem_*.png    same boxes as totem() in client/SpecialRenderers.java
   textures/entity/special/trap_*.png     same boxes as trap() there
+  textures/entity/special/rat.png        same boxes as rat() there
   textures/item/plague_flask.png and its model
 
 Run from the project root: python3 tools/special_art.py
@@ -167,6 +168,29 @@ def trap(name):
     return out
 
 
+# ---- the rats of the ratmen
+
+def rat():
+    out, rnd = Image.new('RGBA', (48, 24)), dice('rat')
+    fur, skin = brush.ramp((104, 88, 78)), brush.ramp((214, 146, 142))
+
+    def coat(face, x, y, w, h):
+        if face == 'bottom': return fur[4]
+        return fur[1 if face == 'top' and x in (w // 2 - 1, w // 2) else 3 if rnd.random() < .3 else 2]
+
+    def head(face, x, y, w, h):
+        if face in ('left', 'right') and (x, y) == (1, 1): return (226, 40, 40)
+        return coat(face, x, y, w, h)
+    box(out, 0, 0, 4, 4, 7, coat)
+    box(out, 0, 11, 3, 3, 2, coat)
+    box(out, 22, 0, 3, 3, 3, head)
+    box(out, 22, 6, 2, 2, 2, lambda face, x, y, w, h: skin[3] if face == 'front' and y == 0 else (240, 236, 220) if face == 'front' else fur[3])
+    box(out, 34, 0, 2, 2, 1, lambda face, x, y, w, h: skin[2] if face == 'front' and y else fur[1])
+    box(out, 10, 11, 1, 1, 8, lambda face, x, y, w, h: skin[3 if (x + y) % 3 else 1])
+    box(out, 0, 16, 1, 2, 2, lambda face, x, y, w, h: skin[2] if y == h - 1 else fur[1])
+    return out
+
+
 # ---- the flask
 
 def flask():
@@ -185,6 +209,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     made = {**{f'rune_{name}': rune(name) for name in SIGNS}, **{f'totem_{name}': totem(name) for name in PAINTS}, **{f'trap_{name}': trap(name) for name in ('snare', 'fire', 'spikes')}}
     for name, image in made.items(): image.save(f'{OUT}{name}.png')
+    rat().save(OUT + 'rat.png')
     flask().save(ASSETS + 'textures/item/plague_flask.png')
     with open(ASSETS + 'models/item/plague_flask.json', 'w') as file:
         json.dump({'parent': 'minecraft:item/generated', 'textures': {'layer0': 'medievalrpg:item/plague_flask'}}, file, indent=2)

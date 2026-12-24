@@ -6,9 +6,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** What the special classes leave going on for a moment: waves, thrown enemies, blows in a row. Nothing of it is saved. */
-final class Later {
-    interface Task {
+/** What the special classes and the powers of the races leave going on for a moment: waves, thrown enemies, blows in a row. Nothing of it is saved. */
+public final class Later {
+    public interface Task {
         /** One more tick of it; false once it is over. */
         boolean tick();
     }
@@ -18,11 +18,11 @@ final class Later {
 
     private Later() {}
 
-    static void add(Task task) {
+    public static void add(Task task) {
         NEW.add(task);
     }
 
-    static void in(int ticks, Runnable what) {
+    public static void in(int ticks, Runnable what) {
         int[] left = {ticks};
         add(() -> {
             if (--left[0] > 0) return true;

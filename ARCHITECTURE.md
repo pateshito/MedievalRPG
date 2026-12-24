@@ -476,6 +476,17 @@ La ropa de estas clases está en `SPECIALS` y `special_outfits` de `tools/race_m
 
 `BreedPowers` es lo que hacen las otras nueve especies con la misma tecla. Cada una tiene su espera, que se lleva en memoria.
 
+## Poderes de las razas
+
+`BreedPowers.use` es la entrada de la tecla G para todos: primero lo que ya está en marcha (`RacePowers.again`), luego la espera y por último el poder de la especie o el de la raza. `RacePower` enumera las trece razas con su espera y `RacePowers` hace el trabajo; las razas de un paquete de datos no tienen poder.
+
+- Lo que dura es una tarea de `special/Later`, que se vacía al parar el servidor. Cada tarea comprueba en cada tick que el jugador siga vivo y en el mismo mundo, y recoge lo suyo.
+- `AGAIN` guarda qué hace la segunda pulsación (volver a la sombra, estallar, lanzar, caer, romper la piedra). `SOFT` perdona la siguiente caída y `STONE` son los troles convertidos en piedra.
+- `Props` pone bloques y objetos de adorno (`Display`); los que deje un cierre brusco no se cargan.
+- `Rats` usa `Minion` con la clase `RAT`, que `SpecialRenderers` dibuja con su modelo.
+- El servidor manda `BreedPackets.Rest` con la espera y `PowerHud` la pinta. Los iconos salen de `tools/power_icons.py`.
+- Los señores (`Lord`) y lo que lleve la etiqueta de jefe ni se agarran ni se encogen.
+
 ## La familia de un jugador
 
 - `family/Genes` guarda qué raza tiene cada parte del cuerpo, cuál podría haber salido (`hidden`), el aspecto de cada raza que lleva dentro (`Strain`) y los dones. `Genes.child` es la única regla de herencia; la usan las familias de los jugadores y las de las aldeas. `client/model/MixedModels` monta el cuerpo con piezas de varias razas y las texturas apiladas.

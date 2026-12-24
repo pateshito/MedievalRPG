@@ -44,7 +44,7 @@ import java.util.WeakHashMap;
 
 /** What the special classes put in the world. tools/special_art.py paints the textures with these boxes. */
 final class SpecialRenderers {
-    private static final ModelLayerLocation TOTEM = layer("totem"), TRAP = layer("trap");
+    private static final ModelLayerLocation TOTEM = layer("totem"), TRAP = layer("trap"), RAT = layer("rat");
 
     private SpecialRenderers() {}
 
@@ -61,6 +61,7 @@ final class SpecialRenderers {
         static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(TOTEM, SpecialRenderers::totem);
             event.registerLayerDefinition(TRAP, SpecialRenderers::trap);
+            event.registerLayerDefinition(RAT, SpecialRenderers::rat);
         }
 
     }
@@ -106,6 +107,18 @@ final class SpecialRenderers {
         return LayerDefinition.create(mesh, 64, 32);
     }
 
+    /** Head to the north, as every creature. */
+    private static LayerDefinition rat() {
+        var mesh = new MeshDefinition();
+        var root = mesh.getRoot();
+        root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-2, 18.5F, -2, 4, 4, 7).texOffs(0, 11).addBox(-1.5F, 19, -4, 3, 3, 2), PartPose.ZERO);
+        root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(22, 0).addBox(-1.5F, -1.5F, -3, 3, 3, 3).texOffs(22, 6).addBox(-1, -0.2F, -5, 2, 1.6F, 2)
+                .texOffs(34, 0).addBox(-2.6F, -3, -1, 2, 2, 0.5F).texOffs(34, 0).mirror().addBox(0.6F, -3, -1, 2, 2, 0.5F), PartPose.offset(0, 20.2F, -4));
+        root.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(10, 11).addBox(-0.5F, -0.5F, 0, 1, 1, 8), PartPose.offset(0, 21, 5));
+        for (int i = 0; i < 4; i++) root.addOrReplaceChild("leg" + i, CubeListBuilder.create().texOffs(0, 16).addBox(-0.5F, 0, -1, 1, 2, 2), PartPose.offset(i % 2 == 0 ? -1.6F : 1.6F, 22, i < 2 ? -1 : 4));
+        return LayerDefinition.create(mesh, 48, 24);
+    }
+
     // ---- creatures
 
     /** Draws a minion as the creature in its form: a puppet that only this client has, moved like the minion. */
@@ -113,10 +126,32 @@ final class SpecialRenderers {
         private record Doll(CompoundTag form, @Nullable LivingEntity body, int[] ticked) {}
 
         private final Map<Minion, Doll> dolls = new WeakHashMap<>();
+        private final ModelPart rat;
 
         Puppet(EntityRendererProvider.Context context) {
             super(context);
             shadowRadius = 0.45F;
+            rat = context.bakeLayer(RAT);
+        }
+
+        /** Its legs go two and two, and its tail from side to side. */
+        private void scurry(Minion minion, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            float way = minion.walkAnimation.position(partial), speed = Math.min(1, minion.walkAnimation.speed(partial));
+            for (int i = 0; i < 4; i++) rat.getChild("leg" + i).xRot = Mth.cos(way * 1.8F + (i == 0 || i == 3 ? 0 : Mth.PI)) * 1.1F * speed;
+            float age = minion.tickCount + partial;
+            rat.getChild("tail").yRot = Mth.sin(age * 0.35F + minion.getId()) * 0.45F;
+            rat.getChild("tail").xRot = 0.15F;
+            rat.getChild("head").yRot = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partial, minion.yHeadRotO, minion.yHeadRot) - Mth.rotLerp(partial, minion.yBodyRotO, minion.yBodyRot)), -45, 45) * Mth.DEG_TO_RAD;
+            rat.getChild("head").xRot = minion.getAttackAnim(partial) * -0.6F;
+            pose.pushPose();
+            float scale = minion.getScale();
+            pose.scale(scale, scale, scale);
+            pose.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(partial, minion.yBodyRotO, minion.yBodyRot)));
+            if (minion.deathTime > 0) pose.mulPose(Axis.ZP.rotationDegrees(Math.min(1, (minion.deathTime + partial) / 12) * 90));
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.5F, 0);
+            rat.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(id("textures/entity/special/rat.png"))), light, OverlayTexture.pack(0, OverlayTexture.v(minion.hurtTime > 0 || minion.deathTime > 0)));
+            pose.popPose();
         }
 
         @Nullable
@@ -145,6 +180,11 @@ final class SpecialRenderers {
 
         @Override
         public void render(Minion minion, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            if (minion.kind() == Minion.Kind.RAT) {
+                scurry(minion, partial, pose, buffers, light);
+                super.render(minion, yaw, partial, pose, buffers, light);
+                return;
+            }
             var body = doll(minion);
             if (body != null) {
                 follow(minion, body, dolls.get(minion).ticked());
