@@ -47,8 +47,7 @@ public final class DragonTests {
         var player = join(helper, 1, 4);
         player.setShiftKeyDown(true);
         var dragon = dragon(helper, DragonKind.FIRE, player);
-        var villager = EntityType.VILLAGER.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(1, 2, 2)), MobSpawnType.COMMAND);
-        villager.setNoAi(true);
+        var villager = neighbour(helper, 1, 2);
         helper.runAfterDelay(30, () -> {
             check(dragon.state() == Dragon.State.SLEEP, "it woke up with somebody on tiptoe");
             check(dragon.hasCustomName() && Lairs.of(dragon) != null && Lairs.of(dragon).home.equals(dragon.home()), "it has no lair");
@@ -92,12 +91,13 @@ public final class DragonTests {
         var player = join(helper, 1, 4);
         var dragon = dragon(helper, DragonKind.FIRE, player);
         var all = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
-        for (var type : java.util.List.of(EntityType.COW, EntityType.HUSK, EntityType.VILLAGER, EntityType.WOLF, EntityType.IRON_GOLEM)) {
+        for (var type : java.util.List.of(EntityType.COW, EntityType.HUSK, EntityType.WOLF, EntityType.IRON_GOLEM)) {
             var one = type.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(1 + all.size(), 2, 1)), MobSpawnType.COMMAND);
             one.setNoAi(true);
             all.add(one);
         }
-        ((net.minecraft.world.entity.animal.Wolf) all.get(3)).tame(player);
+        ((net.minecraft.world.entity.animal.Wolf) all.get(2)).tame(player);
+        all.add(neighbour(helper, 1, 2));
         helper.runAfterDelay(15, () -> {
             check(dragon.state() == Dragon.State.SLEEP && all.stream().allMatch(net.minecraft.world.entity.LivingEntity::isAlive), "it kills in its sleep");
             dragon.wake(player);
@@ -111,6 +111,31 @@ public final class DragonTests {
         });
     }
 
+    /** After a farewell it sleeps on, though whoever it talked to is still by its side; when they have gone and come back they wake it. */
+    @GameTest(template = PLATFORM, batch = "dragon_farewell", timeoutTicks = 300)
+    public static void aFarewellLetsItSleep(GameTestHelper helper) {
+        var player = join(helper, 1, 4);
+        var dragon = dragon(helper, DragonKind.STORM, player);
+        helper.runAfterDelay(3, () -> {
+            player.setShiftKeyDown(false);
+            dragon.wake(player);
+            DragonTalk.pick(player, DragonTalk.answers(player) - 1);
+            check(dragon.state() == Dragon.State.SLEEP, "it does not go to sleep");
+            helper.runAfterDelay(60, () -> {
+                check(dragon.state() == Dragon.State.SLEEP, "it wakes up again at once: " + dragon.state());
+                TestPlayers.moveTo(helper, player, 40, 2, 4);
+                helper.runAfterDelay(25, () -> {
+                    TestPlayers.moveTo(helper, player, 1, 2, 4);
+                    helper.runAfterDelay(25, () -> {
+                        check(dragon.state() == Dragon.State.AWAKE, "nobody wakes it any more: " + dragon.state());
+                        end(player, dragon);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** Over a village the neighbours die too. */
     @GameTest(template = PLATFORM, batch = "dragon_village_deaths", timeoutTicks = 600)
     public static void neighboursDieInRaids(GameTestHelper helper) {
@@ -120,8 +145,7 @@ public final class DragonTests {
         var center = helper.absolutePos(new BlockPos(4, 2, 4));
         var alone = TestSettlement.alone(level);
         TestSettlement.add(level, center, "human", 9);
-        var villager = EntityType.VILLAGER.spawn(level, helper.absolutePos(new BlockPos(1, 2, 2)), MobSpawnType.COMMAND);
-        villager.setNoAi(true);
+        var villager = neighbour(helper, 1, 2);
         dragon.raid = new Raids.Flight(level, Settlements.get(level).at(center).orElseThrow(), 1);
         dragon.rehearse(Dragon.State.GROUND, Dragon.Move.GUST, villager);
         helper.onEachTick(() -> {
@@ -429,6 +453,15 @@ public final class DragonTests {
         check(dragon != null, "there is no " + kind);
         player.setShiftKeyDown(true);
         return dragon;
+    }
+
+    /** One of the mod's people: a plain villager is not let into the world. */
+    private static net.minecraft.world.entity.npc.Villager neighbour(GameTestHelper helper, int x, int z) {
+        var pos = helper.absolutePos(new BlockPos(x, 2, z));
+        check(Medievalrpg.villagers().spawn(helper.getLevel(), pos, false), "there is no neighbour");
+        var one = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class, new AABB(pos).inflate(1)).getFirst();
+        one.setNoAi(true);
+        return one;
     }
 
     private static AABB area(GameTestHelper helper) {

@@ -98,7 +98,7 @@ En tu manual aparece una frase que nadie ha escrito, y una cronista te busca en 
 
 ## Dragones
 
-Cuatro clases, enormes, viven en cráteres repartidos por el mundo; en las aldeas te dicen dónde duerme el más cercano. Entra agachado para no despertarlo. Puedes hablar con él, pagarle un tributo, robarle, engañarlo o pelear. A veces uno ataca una aldea cercana, y se avisa a todos. Con un huevo y paciencia tendrás uno propio que vuela.
+Cuatro clases, enormes, viven en cráteres repartidos por el mundo; en las aldeas te dicen dónde duerme el más cercano. Entra agachado para no despertarlo: al despertar mata a todo lo que tiene cerca, menos a los jugadores. Puedes hablar con él, pagarle un tributo, robarle, engañarlo o pelear. A veces uno ataca una aldea cercana, y se avisa a todos; los vecinos pueden morir. Con un huevo y paciencia tendrás uno propio que vuela.
 
 `/rpg dragons show [fire|ice|venom|storm]` (operadores) trae a tu lado un dragón que repite todas sus animaciones sin hacer daño; sin clase, se turnan las cuatro, y `/rpg dragons show stop` lo quita. `/rpg dragons list` enseña las guaridas conocidas y `/rpg dragons raid [segundos]` manda al dragón más cercano contra la aldea más próxima. `/locate structure medievalrpg:lair_fire` (o `ice`, `venom`, `storm`) busca una guarida.
 

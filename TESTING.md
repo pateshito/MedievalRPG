@@ -795,7 +795,7 @@ No probado: varios jugadores en la misma aldea, ni varios días jugados por una 
 
 ## Dragones
 
-`DragonTests` comprueba el combate en tierra y aire, que nunca mate a un vecino, el derribo, la muerte con su botín, la conversación entera, el robo, la mentira, un ataque a una aldea con su reparación, el huevo y la cría, y el equipo con escamas. `LairTests` dibuja 96 guaridas y mira que haya sitio para volar, una entrada a pie y cofres que se abran.
+`DragonTests` comprueba el combate en tierra y aire, que al despertar mate a todo menos al jugador y le siga hablando, que en un ataque a una aldea mueran vecinos, el derribo, la muerte con su botín, la conversación entera, el robo, la mentira, un ataque a una aldea con su reparación, el huevo y la cría, y el equipo con escamas. `LairTests` dibuja 96 guaridas y mira que haya sitio para volar, una entrada a pie y cofres que se abran.
 
 - `MEDIEVALRPG_DEVTOUR=dragons ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` los fotografía dormidos, atacando, volando, hablando y montados (`MEDIEVALRPG_MOUNTS=fire` elige uno).
 - `MEDIEVALRPG_DEVTOUR=flights` fotografía a uno andando, muriendo y volando, por instantes.
