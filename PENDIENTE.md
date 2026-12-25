@@ -2,8 +2,7 @@
 
 Puesto al día el 25 de diciembre de 2026, con el mar terminado. Sirve para retomar el trabajo sin tener que recordar nada más. Al terminar un punto, márcalo aquí.
 
-- **`main`**: al día hasta el mar (barcos, puertos, piratas e islas del tesoro). Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
-- **Rama `aldea`**: la aldea propia del jugador, terminada y sin mezclar todavía.
+- **`main`**: al día hasta la aldea propia del jugador. Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
 
 Reglas del proyecto: nada se pierde para siempre, las mejoras no traen desventajas y se tienen que notar, nada depende de una parcela fija de una aldea, los lugares tienen que ser bonitos, lo que da miedo tiene que darlo de verdad, las animaciones nunca son estáticas y el manual solo informa, sin premios.
 
@@ -25,8 +24,7 @@ Está construida; queda jugarla.
 - **Crecer:** campamento, aldea, pueblo y ciudad. Cada rango pide vecinos y edificios, amplía el territorio y abre cosas nuevas. Unos 40 vecinos como mucho.
 - **Construir:** tú, a tu gusto, y el mod reconoce cada edificio. Si contratas a un constructor, levanta una casa donde le señales, con el estilo de la raza que elijas y materiales del almacén.
 
-**Hecho en la rama `aldea`**, con sus pruebas, fotos, manual, logros y documentos. Falta:
-- [ ] Subirla y mezclarla en `main`, cuando tú lo digas.
+**Hecho y en `main`**, con sus pruebas, fotos, manual, logros y documentos. Falta:
 - [ ] Jugarla unos días para ajustar lo que se gana, lo que cuesta y cada cuánto atacan.
 - [ ] Probarla con varios jugadores: ayudantes, y dos aldeas en el mismo mundo.
 
