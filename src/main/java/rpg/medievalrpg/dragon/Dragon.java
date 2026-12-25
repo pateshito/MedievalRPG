@@ -87,7 +87,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public static final float SIZE = 1.9F;
     static final double HEALTH = 340, DAMAGE = 12;
     /** How near it wakes, how far from its lair it fights and from how far it can be hurt in earnest. */
-    static final int HEARS = 11, LEASH = 50, FAR = 56;
+    static final int HEARS = 11, TALKS = 24, LEASH = 50, FAR = 56;
     private static final int BORED = 240, DAZED = 70, FELLED = 110;
     /** How far its wrath reaches when it is woken, how far up and down, and how much it hurts. */
     static final int WRATH = 32;
@@ -115,6 +115,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Nullable private LivingEntity foe;
     /** Who it speaks to, and who has angered it for good. */
     @Nullable private UUID listener;
+    /** Those who were by its side when it fell asleep: their steps do not wake it until they have gone away. */
+    private final java.util.Set<UUID> familiar = new java.util.HashSet<>();
     @Nullable Raids.Flight raid;
     /** If it only acts for whoever looks at it. */
     @Nullable DragonShow show;
@@ -396,8 +398,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (tickCount % 90 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_AMBIENT, getSoundSource(), 0.5F, 0.5F);
         if (tickCount % 38 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2, 0.5F);
         if (tickCount % 10 != 0) return;
+        familiar.removeIf(one -> !(level.getPlayerByUUID(one) instanceof Player player) || !player.isAlive() || player.distanceToSqr(this) > TALKS * TALKS);
         // Whoever goes on tiptoe does not wake it.
-        for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(HEARS), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible())) {
+        for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(HEARS), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible() && !familiar.contains(player.getUUID()))) {
             wake(player);
             return;
         }
@@ -445,7 +448,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     private void listen(ServerLevel level) {
         var player = listener == null ? null : level.getPlayerByUUID(listener);
-        if (player != null && player.distanceToSqr(this) < 24 * 24) {
+        if (player != null && player.distanceToSqr(this) < TALKS * TALKS) {
             face(player.position(), 3);
             getLookControl().setLookAt(player, 10, 30);
         } else if (timer > 100) sleep();
@@ -462,6 +465,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     void sleep() {
         begin(Move.NONE);
         become(State.SLEEP);
+        familiar.clear();
+        for (var player : level().players()) if (player.distanceToSqr(this) < TALKS * TALKS) familiar.add(player.getUUID());
         foe = null;
         setTarget(null);
         listener = null;
