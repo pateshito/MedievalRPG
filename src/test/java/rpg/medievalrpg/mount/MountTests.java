@@ -54,7 +54,7 @@ public final class MountTests {
                     "textures/entity/mount/" + kind.id() + "_saddle.png", "textures/entity/mount/" + kind.id() + "_armor.png", "textures/gui/mount/" + kind.id() + ".png"}) {
                 check(MountTests.class.getResource("/assets/medievalrpg/" + path) != null, "there is no " + path);
             }
-            if (kind.made()) continue;
+            if (kind.made() || kind.dragon()) continue;
             var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME, id("mounts/" + kind.id()));
             check(helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTag(tag).filter(all -> all.size() > 0).isPresent(), kind + " lives nowhere");
         }

@@ -140,6 +140,8 @@ La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capit
 | `conquestDays` | 5 | Días que sigue en ruinas una aldea tomada por la Legión. |
 | `warDays` | 3 | Días, más o menos, entre dos ejércitos que marchan solos contra una aldea. 0 = ninguno. |
 | `festivalDays` | 12 | Días entre dos fiestas de la misma aldea. 0 = ninguna. |
+| `dragonDays` | 7 | Días, más o menos, entre dos aldeas atacadas por un dragón cuya guarida ya ha visto alguien. 0 = ninguno. |
+| `dragonReturnDays` | 20 | Días hasta que otro dragón ocupa la guarida de uno muerto. |
 | `family.childDays` | 20 | Días que tarda en crecer un hijo de un jugador. |
 | `family.familySize` | 24 | Miembros que puede tener como mucho la familia de un jugador, sin contar a los jugadores. |
 

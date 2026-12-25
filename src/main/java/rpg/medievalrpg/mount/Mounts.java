@@ -48,7 +48,7 @@ public final class Mounts {
         for (var kind : MountKind.values()) {
             var type = ENTITIES.<EntityType<Mount>>register(kind.id(), () -> {
                 var builder = EntityType.Builder.<Mount>of(Mount::new, MobCategory.CREATURE).sized(kind.wide, kind.high).eyeHeight(kind.high * 0.9F).passengerAttachments(kind.seats).clientTrackingRange(10);
-                return (kind == MountKind.HELLBEAST ? builder.fireImmune() : builder).build(kind.id());
+                return (kind == MountKind.HELLBEAST || kind == MountKind.FIRE_DRAGON ? builder.fireImmune() : builder).build(kind.id());
             });
             TYPES.put(kind, type);
             ALL.add(ITEMS.registerItem(kind.id() + "_spawn_egg", properties -> new DeferredSpawnEggItem(type, kind.back, kind.spots, properties)));

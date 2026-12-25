@@ -500,6 +500,23 @@ El paquete `mount` tiene un solo tipo de entidad, `Mount` (extiende `AbstractHor
 - En el cliente, `MountModel` lee los cuerpos de `assets/medievalrpg/mounts/<tipo>.json` y anima las partes por su nombre. Una parte que empieza por `saddle` o `armor` solo se dibuja en su capa.
 - Modelos, texturas e iconos salen de `tools/mount_art.py`; biomas, botín, huevos y recetas, de `tools/mount_data.py`. Los asientos de `MountKind` son los del JSON, en píxeles.
 
+## Dragones
+
+El paquete `dragon`:
+
+- `Dragon` es el salvaje: una entidad por cada `DragonKind`, con cuatro `DragonPart` para golpearle la cabeza, el cuello y la cola. `State` es la postura y `Move` el golpe; ambos se sincronizan y `client/DragonPose` los anima. En el aire y en picado no choca con nada.
+- `Lairs` (datos `medievalrpg_dragons`) es el dueño de la verdad: qué dragón vive en cada guarida, su nombre, su salud y lo que recuerda de cada jugador. La guarida se registra cuando el dragón aparece por primera vez, porque al generar el mundo no se pueden tocar esos datos. Un cuerpo que `Lairs` no reconoce se descarta.
+- `DragonTalk` lleva la conversación en el servidor. El cliente solo recibe textos y manda el número de la respuesta (`networking/DragonPackets`).
+- `Raids` planea los ataques y mueve al dragón que los hace, que no se guarda con el mundo. Si sale de la zona que se mueve, vuelve a casa. `Scorch` (datos `medievalrpg_scorch`) recuerda cada bloque quemado y lo repara; lo que alguien haya cambiado después se respeta.
+- `DragonEggBlock` cuenta los segundos en los que el huevo está a gusto. Lo que nace es una montura (`Mount.hatch`): `MountKind.dragon()` separa lo propio de los dragones, como volar, crecer despacio y no criar.
+- `DragonGear` guarda el elemento de un arma o peto en el componente `dragon_element`.
+- Las guaridas son una clase más de `StrongholdStructure` (`Kind.LAIR`), dibujadas por `LairPlans`. Su suelo no usa bloques donde crezcan árboles, para que el cráter no se cierre.
+- El salvaje y el montado comparten `DragonPose`, pero no el modelo: los salvajes usan `wild_<clase>` y el campo `wild`. Sus patas se calculan al revés, del suelo a la cadera (`legs()`): cada garra tiene su sitio y las articulaciones se doblan para llegar. `Dragon.paces` cuenta los pasos según lo que avanza o gira. Las alas (`sails()`) tienen tres tramos y una vela detrás de cada uno. Los ángulos del ala plegada salen de `old_folded()` en `tools/dragon_art.py` y se copian a mano en las constantes `OLD_*`, `MID_*` y `END_*`.
+- `DragonShow` es la exhibición de `/rpg dragons show`: un guion de actos que usa los mismos golpes que el combate. Ese dragón no odia a nadie, no se le puede herir y `Lairs` no lo conoce.
+- `client/DragonSpikes` dibuja las púas solo en el cliente; el daño lo decide `Dragon` en el servidor.
+- `mixin/SteadyRegistryMixin` marca como estables los registros de este mod, para que Minecraft no avise de ajustes experimentales. Los de otros mods no se tocan.
+- Modelos y texturas salen de `tools/dragon_art.py`; los rugidos, de `tools/sounds.py`; botín, biomas y estructuras, de `tools/dragon_data.py`.
+
 ## Historia principal
 
 - `story/StoryStep` son los pasos, en orden, con lo que piden (`Goal`). `StoryState` es por dónde va cada jugador; se guarda en el adjunto `STORY`, que también llega a su cliente. `Story` es la única que lo cambia: `settle` pasa de largo lo que ya está hecho y `finish` atiende lo que se ha escuchado.

@@ -79,6 +79,8 @@ public final class Moods {
         var pos = player.blockPosition();
         if (King.fighting(player)) return Mood.KING;
         for (var lord : level.getEntitiesOfClass(Lord.class, player.getBoundingBox().inflate(48), lord -> lord.fights(player))) return lord.kind() == LordKind.DARK_KING ? Mood.KING : Mood.BOSS;
+        for (var dragon : level.getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(56), dragon -> dragon.fights(player))) return Mood.DRAGON;
+        if (rpg.medievalrpg.dragon.Raids.around(player)) return Mood.DRAGON;
         if (Margin.in(level)) return Mood.MARGIN;
         if (level.dimension() == Level.OVERWORLD && (Siege.around(player) || War.around(player))) return Mood.WAR;
         if (deep(level, pos)) return Mood.DUNGEON;

@@ -55,7 +55,7 @@ final class MountModel extends EntityModel<Mount> {
     MountModel(MountKind kind, ModelPart root) {
         this.kind = kind;
         this.root = root;
-        for (var name : names(kind)) {
+        for (var name : names(kind.id())) {
             var part = root;
             for (var step : name.split("/")) part = part.getChild(step);
             var own = name.substring(name.lastIndexOf('/') + 1);
@@ -65,9 +65,9 @@ final class MountModel extends EntityModel<Mount> {
         }
     }
 
-    private static JsonObject read(MountKind kind) {
-        try (var stream = MountModel.class.getResourceAsStream("/assets/medievalrpg/mounts/" + kind.id() + ".json")) {
-            if (stream == null) throw new IllegalStateException("No body for the mount " + kind.id());
+    private static JsonObject read(String kind) {
+        try (var stream = MountModel.class.getResourceAsStream("/assets/medievalrpg/mounts/" + kind + ".json")) {
+            if (stream == null) throw new IllegalStateException("No body for the mount " + kind);
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException problem) {
             throw new UncheckedIOException(problem);
@@ -75,7 +75,7 @@ final class MountModel extends EntityModel<Mount> {
     }
 
     /** The way to each part from the root. */
-    private static List<String> names(MountKind kind) {
+    static List<String> names(String kind) {
         var ways = new HashMap<String, String>();
         var all = new ArrayList<String>();
         for (var element : read(kind).getAsJsonArray("parts")) {
@@ -89,7 +89,7 @@ final class MountModel extends EntityModel<Mount> {
         return all;
     }
 
-    static LayerDefinition layer(MountKind kind) {
+    static LayerDefinition layer(String kind) {
         var body = read(kind);
         var mesh = new MeshDefinition();
         var made = new HashMap<String, PartDefinition>();
@@ -161,6 +161,25 @@ final class MountModel extends EntityModel<Mount> {
         float gallop = Mth.clamp((much - 0.75F) * 4, 0, 1);
         if (kind.made()) {
             drive(mount, age);
+            return;
+        }
+        if (kind.dragon()) {
+            var pose = new DragonPose(root, parts);
+            pose.step = step;
+            pose.much = Math.min(1, much);
+            pose.age = age;
+            pose.yaw = yaw * Mth.DEG_TO_RAD;
+            pose.pitch = Mth.clamp(pitch, -35, 45) * Mth.DEG_TO_RAD + (eat > 0 ? eat : 0);
+            pose.open = wings;
+            pose.flies = airborne;
+            pose.lean = mount.lean(partial);
+            pose.breath = show > 0 ? Math.min(1, show * 3) : 0;
+            pose.apply();
+            if (young) {
+                // All head, while it is small.
+                var head = part("head");
+                if (head != null) head.xScale = head.yScale = head.zScale = 1.5F - 0.5F * mount.grown() / 100;
+            }
             return;
         }
         boolean bird = part("leg_right") != null, spider = part("leg_0") != null;

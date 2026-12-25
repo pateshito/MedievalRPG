@@ -302,6 +302,51 @@ def honk(k):
     return s
 
 
+# ---- the wild dragons
+
+def dragon_roar(k):
+    """From the bottom of a cave: it opens, tears and dies away."""
+    s = Sound(4.2, 70 + k)
+    base = (62, 54)[k]
+    maw = ((330, 1, 0.3), (720, 0.9, 0.25), (1500, 0.55, 0.3), (2900, 0.3, 0.45))
+    s.throat(0, 3.6, base * 1.5, base * 0.7, 1.0, maw, 0.22, 0.35, 21 + 4 * k, 0.6)
+    s.throat(0.1, 3.3, base * 2.35, base * 1.2, 0.5, ((900, 1, 0.2), (2100, 0.8, 0.3)), 0.3, 0.5, 33, 0.7)  # The shriek within.
+    s.tone(0, 3.4, base * 0.75, base * 0.5, 0.55, 0.15, 0.5, ((1, 1), (2.02, 0.5), (3.1, 0.25)), wobble=(0.05, 9), rough=0.12)
+    return s.noise(0.08, 3.1, 700, 220, 0.5, 0.25, 0.8, 0.5, flutter=23)
+
+
+def dragon_growl(k):
+    s = Sound(1.9, 74 + k)
+    base = (48, 42)[k]
+    s.throat(0, 1.7, base, base * 0.86, 0.9, ((210, 1, 0.35), (520, 0.8, 0.3), (1300, 0.3, 0.4)), 0.25, 0.4, 13 + 2 * k)
+    return s.noise(0.05, 1.6, 300, 170, 0.4, 0.3, 0.8, 0.6, flutter=13 + 2 * k)
+
+
+def dragon_inhale(k):
+    s = Sound(1.2, 78)
+    return s.noise(0, 1.1, 260, 1900, 0.7, 0.9, 0.05, 0.35, 1.6).throat(0.1, 1.0, 44, 96, 0.4, ((400, 1, 0.3), (1200, 0.6, 0.3)), 0.7, 0.1, 17)
+
+
+def dragon_breath(k):
+    s = Sound(2.9, 79)
+    s.boom(0, 0.8, 80, 0.8).noise(0, 2.8, 520, 380, 0.9, 0.05, 0.25, 0.9, flutter=11).noise(0, 2.7, 2600, 1700, 0.35, 0.08, 0.3, 0.6, flutter=17)
+    return s.throat(0, 2.7, 58, 50, 0.6, ((300, 1, 0.3), (800, 0.7, 0.3)), 0.06, 0.2, 24)
+
+
+def dragon_scream(k):
+    s = Sound(1.9, 80)
+    s.throat(0, 1.7, 150, 330, 0.7, ((1100, 1, 0.2), (2300, 0.9, 0.25), (3600, 0.5, 0.3)), 0.3, 0.1, 38, 1.4)
+    return s.noise(0, 1.8, 500, 3600, 0.6, 1.0, 0.05, 0.25, 1.5).tone(0, 1.7, 70, 130, 0.4, 0.4, 0.1, ((1, 1), (2, 0.5)), rough=0.1)
+
+
+def dragon_slam(k):
+    s = Sound(2.2, 81)
+    s.boom(0, 1.1, 78, 1.6).boom(0.05, 0.7, 52, 1.9)
+    for n in range(26):  # What it breaks.
+        s.noise(0.06 + s.rng.random() ** 1.6 * 1.3, 0.09, 500 + s.rng.random() * 1700, 240, 0.4, 0.001, 18, 0.8)
+    return s.noise(0, 1.6, 900, 130, 0.7, 0.004, 2.4, 0.8)
+
+
 # name: (what makes it, how many different ones, echo)
 SOUNDS = {
     'skill/strike': (strike, 3, 0), 'skill/cleave': (cleave, 2, 0), 'skill/arrow': (arrow, 2, 0), 'skill/arcane': (arcane, 2, 1), 'skill/frost': (frost, 2, 1), 'skill/venom': (venom, 2, 0),
@@ -310,6 +355,7 @@ SOUNDS = {
     'skill/ultimate_might': (ultimate_might, 1, 1), 'skill/ultimate_arrow': (ultimate_arrow, 1, 1), 'skill/ultimate_arcane': (ultimate_arcane, 1, 1), 'skill/ultimate_holy': (ultimate_holy, 1, 1),
     'skill/ultimate_shadow': (ultimate_shadow, 1, 1), 'skill/ultimate_wild': (ultimate_wild, 1, 1),
     'boss/roar': (roar, 3, 1), 'boss/wail': (wail, 2, 1), 'festival/pop': (pop, 3, 0), 'festival/gate': (gate, 1, 0), 'mount/honk': (honk, 3, 0),
+    'dragon/roar': (dragon_roar, 2, 1), 'dragon/growl': (dragon_growl, 2, 1), 'dragon/inhale': (dragon_inhale, 1, 1), 'dragon/breath': (dragon_breath, 1, 0), 'dragon/scream': (dragon_scream, 1, 1), 'dragon/slam': (dragon_slam, 1, 1),
 }
 ECHO = 'aecho=0.9:0.75:43|71|113|167:0.3|0.23|0.16|0.1,'
 

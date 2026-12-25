@@ -300,6 +300,15 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando velocidades, precios y el ritmo de los niveles.
 - [ ] Probarlas con varios jugadores a la vez.
 
+### Dragones
+
+- [x] Cuatro clases con guarida, combate en tierra y aire, conversación, memoria y tributos. GameTests `DragonTests` y `LairTests`.
+- [x] Modelo salvaje propio, mucho mayor, con patas y alas articuladas, embestida, púas y rugidos.
+- [x] Ataques a aldeas que se reparan solas.
+- [x] Huevo, cría y dragón propio que vuela; equipo con escamas.
+- [ ] Ajustar jugando la fuerza, el botín y cada cuánto atacan.
+- [ ] Probarlos con varios jugadores a la vez.
+
 ### Historia principal
 
 - [x] Seis capítulos con tutorial, cronista que guía, libro y marcador que se pueden ocultar, versión para la Legión. GameTests `StoryTests`.

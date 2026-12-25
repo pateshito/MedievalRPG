@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.dragon.DragonKind;
 import rpg.medievalrpg.player.character.BreedPowers;
 import rpg.medievalrpg.player.character.Props;
 import rpg.medievalrpg.special.Later;
@@ -188,6 +189,7 @@ public final class MountGifts {
                 BreedPowers.show(player, ParticleTypes.SOUL, mount.position().add(0, 1, 0), 40, 0.7, SoundEvents.SOUL_ESCAPE.value(), 0.8F);
                 yield true;
             }
+            case FIRE_DRAGON, ICE_DRAGON, VENOM_DRAGON, STORM_DRAGON -> breathe(player, mount, mount.kind().element(), power);
             case GIANT_RAT -> smell(player, mount, (int) (18 + 8 * power));
             case CROCODILE -> {
                 var prey = BreedPowers.aimed(player, 6);
@@ -233,6 +235,33 @@ public final class MountGifts {
                 yield true;
             }
         };
+    }
+
+    /** Two seconds of the breath of its element wherever the rider looks, in the air as on the ground. */
+    private static boolean breathe(ServerPlayer player, Mount mount, DragonKind element, float power) {
+        int[] left = {40};
+        double range = 15;
+        Later.add(() -> {
+            if (!mount.isAlive() || !mount.hasPassenger(player) || !player.isAlive()) return false;
+            var look = player.getLookAngle();
+            var mouth = mount.position().add(0, 2, 0).add(ahead(mount).scale(2.2));
+            // Towards what the rider looks at, and not beside it.
+            var way = player.getEyePosition().add(look.scale(range)).subtract(mouth).normalize();
+            if (left[0] % 2 == 0) element.breathe(player.serverLevel(), mouth, way, range, 1);
+            if (left[0] % 8 == 0) {
+                for (var enemy : BreedPowers.enemies(player, range + 5)) {
+                    var to = enemy.getBoundingBox().getCenter().subtract(mouth);
+                    if (to.length() > range + enemy.getBbWidth() / 2 || to.normalize().dot(way) < 0.86 && to.length() > 3 || !player.hasLineOfSight(enemy)) continue;
+                    BreedPowers.strike(player, enemy, 5 * power);
+                    element.mark(enemy, player, BreedPowers.firm(enemy) ? 0.5F : 1);
+                }
+                BreedPowers.show(player, element.spark(), mouth, 4, 0.2, element.sound, element.pitch);
+            }
+            if (left[0] % 8 == 0) mount.show();
+            return --left[0] > 0;
+        });
+        mount.playSound(SoundEvents.ENDER_DRAGON_GROWL, 1, 1.6F);
+        return true;
     }
 
     private static boolean nobody(ServerPlayer player) {
@@ -349,7 +378,7 @@ public final class MountGifts {
             meet(rider, mount, new HashSet<>(), 3 * power(rider, mount), 0.6, 0.25, 0);
         }
         if (mount.tickCount % 20 != 0) return;
-        if (kind == MountKind.HELLBEAST) calmly(rider, MobEffects.FIRE_RESISTANCE, 60);
+        if (kind == MountKind.HELLBEAST || kind == MountKind.FIRE_DRAGON) calmly(rider, MobEffects.FIRE_RESISTANCE, 60);
         if (kind == MountKind.CROCODILE && mount.isInWater()) calmly(rider, MobEffects.WATER_BREATHING, 60);
         // Below ten seconds it flickers.
         if (kind == MountKind.GIANT_RAT) calmly(rider, MobEffects.NIGHT_VISION, 260);

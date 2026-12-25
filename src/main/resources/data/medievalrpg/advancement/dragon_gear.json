@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:enter_lair",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:storm_dragon_scale"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.dragon_gear.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.dragon_gear.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

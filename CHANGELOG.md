@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## Dragones
+
+- **Cuatro clases de dragón:** fuego en tierras secas, hielo en la nieve, veneno en pantanos y selvas, y tormenta en las montañas. Cada uno tiene nombre propio y tres colores posibles.
+- **Guaridas en el mundo:** un cráter de roca abierto al cielo, con su tesoro, cuatro cofres y restos de quien llegó antes. Al llegar a una aldea, los vecinos te dicen dónde está la más cercana.
+- **Enormes y temibles.** Los salvajes tienen modelo propio: unos 38 bloques de punta a punta con las alas abiertas, cuernos, costillas a la vista y ojos que brillan. Pisan de verdad, con rodillas y garras que se clavan, y sus alas baten por tramos.
+- **Ataques que imponen:** acechan agachados, embisten al galope (si chocan contra la roca quedan aturdidos), rugen y tiembla la pantalla, y del suelo brotan púas de fuego, hielo, hueso o rayo. El temblor respeta el ajuste de efectos de distorsión de Minecraft.
+- **Hablan y se acuerdan de ti.** Puedes hacerles encargos, resolver un acertijo al día, pagarles un tributo, engañarlos para que se vayan o desafiarlos. Agachado no los despiertas, pero si tocas su oro sí.
+- **Pelean en tierra y en el aire,** en tres fases. Avisan antes de cada golpe, la cabeza es su punto débil y con flechas o hechizos los derribas. Con más jugadores aguantan más. A los veinte días otro dragón ocupa la guarida, y sabe quién mató al anterior.
+- **Atacan aldeas** de vez en cuando, con tres minutos de aviso. No muere nadie y los tejados quemados se arreglan solos en un par de días. Un tributo da diez días de paz.
+- **Cría el tuyo.** El huevo se gana venciendo a uno o con su confianza. Necesita calor, frío, humedad o cielo según la clase. La cría te sigue, crece con comida y tiempo, y de mayor es una montura que vuela de verdad y usa su aliento.
+- **Escamas:** en un yunque, cuatro dan su elemento a un arma o a un peto.
+- Ya no sale el aviso de «ajustes experimentales» por culpa de este mod al abrir un mundo.
+- Música y rugidos propios, siete logros y un capítulo del manual. Para probarlos: `/rpg dragons show` (uno repite todas sus animaciones sin hacer daño a nadie), `/rpg dragons list` y `/rpg dragons raid [segundos]`.
+
 ## La historia principal: La quinta fundadora
 
 - **Una historia de seis capítulos que también enseña el mod.** Empieza sola con una frase que aparece en tu manual. Los primeros pasos enseñan a hablar, comerciar, hacer encargos, subir atributos, entrar en un gremio, usar habilidades y reparar; los que ya sepas se pueden saltar.

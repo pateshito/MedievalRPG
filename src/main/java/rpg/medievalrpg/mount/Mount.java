@@ -74,6 +74,12 @@ public final class Mount extends AbstractHorse {
     private static final EntityDataAccessor<Long> READY = SynchedEntityData.defineId(Mount.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> REST = SynchedEntityData.defineId(Mount.class, EntityDataSerializers.INT);
 
+    /** How grown a dragon is, in hundredths: they grow little by little. */
+    private static final EntityDataAccessor<Integer> GROWN = SynchedEntityData.defineId(Mount.class, EntityDataSerializers.INT);
+    /** Ticks a dragon takes to grow up, how much each meal saves it and how long until it is hungry again. */
+    public static final int CHILDHOOD = 96_000;
+    static final int MEAL = 3_600, HUNGRY = 1_200;
+
     /** Speed, health and leap, as parts of what is usual in its kind. */
     final double[] talents = {1, 1, 1};
     private int xp;
@@ -91,6 +97,10 @@ public final class Mount extends AbstractHorse {
     private float wings, wingsBefore, climbing, climbingBefore;
     private double rolled, rolledBefore;
     private float steer, steerBefore;
+    /** Of a dragon: whether it flies, on the side of whoever rides it; when it is hungry again; whether a young one waits. */
+    private boolean flying, waits;
+    private long hungry;
+    private float lean, leanBefore;
     /** Where the smoke of the car comes out. */
     private static final Vec3 CHIMNEY = new Vec3(0.33, 2.1, -0.95);
 
@@ -121,6 +131,7 @@ public final class Mount extends AbstractHorse {
         builder.define(GHOST, false);
         builder.define(READY, 0L);
         builder.define(REST, 0);
+        builder.define(GROWN, 100);
     }
 
     @Override
@@ -272,6 +283,10 @@ public final class Mount extends AbstractHorse {
         for (int i = 0; i < talents.length; i++) tag.putDouble("Talent" + i, talents[i]);
         if (stabled != null) tag.putUUID("Stabled", stabled);
         tag.putInt("Body", body);
+        if (kind().dragon()) {
+            tag.putBoolean("Waits", waits);
+            tag.putLong("Hungry", hungry);
+        }
     }
 
     @Override
@@ -284,6 +299,9 @@ public final class Mount extends AbstractHorse {
         entityData.set(LEVEL, Math.clamp(tag.getInt("MountLevel"), 1, TOP));
         stabled = tag.hasUUID("Stabled") ? tag.getUUID("Stabled") : null;
         body = tag.getInt("Body");
+        waits = tag.getBoolean("Waits");
+        hungry = tag.getLong("Hungry");
+        ripen();
     }
 
     // ---- whose it is
@@ -337,11 +355,21 @@ public final class Mount extends AbstractHorse {
         if (getHealth() < getMaxHealth()) {
             heal(6 + getMaxHealth() * 0.08F);
             ate = true;
-        } else if (isTamed() && getAge() == 0 && !isInLove() && !kind().made()) {
+        } else if (isTamed() && getAge() == 0 && !isInLove() && !kind().made() && !kind().dragon()) {
             if (!level().isClientSide) setInLove(player);
             ate = true;
         }
-        if (isBaby()) {
+        if (isBaby() && kind().dragon()) {
+            // A dragon grows as fast as it can digest.
+            if (level().getGameTime() >= hungry) {
+                if (!level().isClientSide) {
+                    ageUp(MEAL / 20);
+                    hungry = level().getGameTime() + HUNGRY;
+                    ripen();
+                }
+                ate = true;
+            } else if (!ate && !level().isClientSide) player.displayClientMessage(Component.translatable("mount.medievalrpg.dragon.full", getDisplayName(), grown()), true);
+        } else if (isBaby()) {
             if (!level().isClientSide) ageUp(60);
             ate = true;
         }
@@ -372,6 +400,16 @@ public final class Mount extends AbstractHorse {
         if (isFood(stack) && !(isTamed() && player.isSecondaryUseActive())) {
             var fed = fedFood(player, stack);
             if (fed.consumesAction()) return fed;
+        }
+        if (isBaby() && kind().dragon() && owned(player) && hand == InteractionHand.MAIN_HAND && !stack.is(net.minecraft.world.item.Items.LEAD) && !stack.is(net.minecraft.world.item.Items.NAME_TAG)) {
+            if (!client) {
+                waits = !waits;
+                if (waits) restrictTo(blockPosition(), 6);
+                else clearRestriction();
+                player.displayClientMessage(Component.translatable(waits ? "mount.medievalrpg.dragon.waits" : "mount.medievalrpg.dragon.follows", getDisplayName(), grown()), true);
+                playAmbientSound();
+            }
+            return InteractionResult.sidedSuccess(client);
         }
         if (isBaby()) return InteractionResult.PASS;
         // One that nobody owns belongs to whoever gets in.
@@ -405,6 +443,8 @@ public final class Mount extends AbstractHorse {
         setDeltaMovement(Vec3.ZERO);
         stopRush();
         setGhost(false);
+        // Whoever gets off up there does not fall to their death.
+        if (kind().dragon() && !onGround() && one instanceof ServerPlayer player && player.isAlive()) player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 300, 0, true, false, true));
     }
 
     @Override
@@ -415,6 +455,92 @@ public final class Mount extends AbstractHorse {
     @Override
     public boolean isBodyArmorItem(ItemStack stack) {
         return stack.getItem() instanceof AnimalArmorItem armor && armor.getBodyType() == AnimalArmorItem.BodyType.EQUESTRIAN;
+    }
+
+    // ---- a dragon
+
+    /** From 0 to 100, how grown it is. */
+    public int grown() {
+        return entityData.get(GROWN);
+    }
+
+    private void ripen() {
+        if (kind().dragon() && !level().isClientSide) entityData.set(GROWN, isBaby() ? Math.clamp(100 + getAge() * 100L / CHILDHOOD, 0, 99) : 100);
+    }
+
+    /** Just out of the egg of {@code owner}, who has room for it. */
+    public static boolean hatch(ServerLevel world, ServerPlayer owner, MountKind kind, Vec3 at) {
+        var young = kind.type().create(world);
+        if (young == null || Stable.full(owner)) return false;
+        young.finalizeSpawn(world, world.getCurrentDifficultyAt(BlockPos.containing(at)), MobSpawnType.BREEDING, null);
+        young.setAge(-CHILDHOOD);
+        young.ripen();
+        young.moveTo(at.x, at.y, at.z, world.random.nextFloat() * 360, 0);
+        if (!Stable.take(owner, young)) return false;
+        young.setOwnerUUID(owner.getUUID());
+        young.setTamed(true);
+        young.setBred(true);
+        world.addFreshEntity(young);
+        Stable.keep(young);
+        owner.displayClientMessage(Component.translatable("mount.medievalrpg.dragon.born", kind.title()).withStyle(net.minecraft.ChatFormatting.GOLD), false);
+        rpg.medievalrpg.player.Milestones.grant(owner, "dragon_raised");
+        return true;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        if (GROWN.equals(data)) refreshDimensions();
+        super.onSyncedDataUpdated(data);
+    }
+
+    @Override
+    public float getAgeScale() {
+        return kind().dragon() ? isBaby() ? 0.22F + 0.68F * grown() / 100 : 1 : super.getAgeScale();
+    }
+
+    /** They rise with the key of jumping, but do not leap. */
+    @Override
+    public boolean canJump() {
+        return !kind().dragon() && super.canJump();
+    }
+
+    /** The server only sees that it does not fall, and would throw out whoever rides it. */
+    @Override
+    protected double getDefaultGravity() {
+        return kind().dragon() && isVehicle() && !level().isClientSide ? 0 : super.getDefaultGravity();
+    }
+
+    /** How much it points up, from -1 to 1. */
+    public float lean(float partial) {
+        return Mth.lerp(partial, leanBefore, lean);
+    }
+
+    /** Where the rider looks and as fast as it can; up with the key of jumping, and still with none. */
+    private void fly(LivingEntity rider, Vec3 way) {
+        boolean up = ((rpg.medievalrpg.mixin.JumpingAccess) rider).medievalrpg$jumping();
+        if (onGround() && !up) {
+            flying = false;
+            return;
+        }
+        var look = rider.getLookAngle();
+        double fast = getAttributeValue(Attributes.MOVEMENT_SPEED) * 2.9;
+        // Down it gathers speed, up it loses some.
+        var goal = way.z > 0 ? look.scale(fast * (1 - look.y * 0.35)) : way.z < 0 ? Vec3.directionFromRotation(0, getYRot()).scale(-0.3 * fast) : Vec3.ZERO;
+        if (way.x != 0) goal = goal.add(new Vec3(Math.signum(way.x) * 0.4 * fast, 0, 0).yRot(-getYRot() * Mth.DEG_TO_RAD));
+        goal = goal.add(0, up ? 0.42 : way.z == 0 ? Math.sin(tickCount * 0.2) * 0.02 : 0, 0);
+        setDeltaMovement(getDeltaMovement().lerp(goal, way.z > 0 ? 0.1 : 0.16));
+        resetFallDistance();
+        move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+        calculateEntityAnimation(false);
+    }
+
+    /** A young one goes after its owner wherever they go. */
+    private void follow(ServerPlayer owner) {
+        double far = distanceToSqr(owner);
+        if (isLeashed() || waits || far > 48 * 48) return;
+        clearRestriction();
+        if (far > 20 * 20 && owner.onGround() && !owner.isSpectator()) teleportTo(owner.getX(), owner.getY(), owner.getZ());
+        else if (far > 5 * 5) getNavigation().moveTo(owner, 1.6);
     }
 
     // ---- a machine
@@ -471,7 +597,7 @@ public final class Mount extends AbstractHorse {
 
     @Override
     public boolean canMate(Animal other) {
-        return !kind().made() && other != this && other.getType() == getType() && canParent() && ((Mount) other).canParent();
+        return !kind().made() && !kind().dragon() && other != this && other.getType() == getType() && canParent() && ((Mount) other).canParent();
     }
 
     /** Each talent is between those of its parents or a little better, and the coat that of one of them, or now and then any. */
@@ -542,6 +668,12 @@ public final class Mount extends AbstractHorse {
         if (kind() == MountKind.CROCODILE && isInWater()) {
             swim(rider, way);
             return;
+        }
+        if (kind().dragon()) {
+            if (!flying && !isInWater()) flying = fallDistance > 2 || ((rpg.medievalrpg.mixin.JumpingAccess) rider).medievalrpg$jumping();
+            else if (isInWater() && ((rpg.medievalrpg.mixin.JumpingAccess) rider).medievalrpg$jumping()) flying = true;
+            if (flying) fly(rider, way);
+            if (flying) return;
         }
         super.travel(way);
         floatUp();
@@ -628,10 +760,16 @@ public final class Mount extends AbstractHorse {
         if (level().isClientSide) {
             if (showing > 0) showing--;
             wingsBefore = wings;
-            boolean open = !onGround() && !isInWater() || showing > 0 || rush() > 1 && kind() == MountKind.RUNNER_BIRD;
+            boolean open = !onGround() && !isInWater() && (!kind().dragon() || !isBaby()) || showing > 0 && !kind().dragon() || rush() > 1 && kind() == MountKind.RUNNER_BIRD;
             wings = Mth.lerp(0.25F, wings, open ? 1 : 0);
             climbingBefore = climbing;
             climbing = Mth.lerp(0.2F, climbing, onClimbable() && !onGround() ? 1 : 0);
+            if (kind().dragon()) {
+                var gone = position().subtract(xo, yo, zo);
+                leanBefore = lean;
+                lean = Mth.lerp(0.15F, lean, onGround() || gone.horizontalDistance() < 0.08 ? 0 : (float) (gone.y / Math.max(0.1, gone.length())));
+                if (!onGround() && isVehicle() && tickCount % 14 == 0) level().playLocalSound(getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, getSoundSource(), 0.6F, 1.2F, false);
+            }
             if (kind().made()) roll();
             dust();
             return;
@@ -642,6 +780,7 @@ public final class Mount extends AbstractHorse {
         if (getControllingPassenger() instanceof ServerPlayer rider) ridden(rider);
         else before = position();
         if (tickCount % 10 == 0 && !isVehicle()) alone();
+        if (tickCount % 100 == 0) ripen();
         if (tickCount % 40 == 0 && level().getGameTime() - getLastHurtByMobTimestamp() > 0 && isTamed() && getHealth() < getMaxHealth() && tickCount - getLastHurtByMobTimestamp() > 200) heal(1);
         if (stabled != null && tickCount % 200 == 0) Stable.keep(this);
     }
@@ -665,6 +804,10 @@ public final class Mount extends AbstractHorse {
         if (owner == null || owner.level() != level()) {
             setTarget(null);
             coming = 0;
+            return;
+        }
+        if (isBaby() && kind().dragon()) {
+            follow(owner);
             return;
         }
         if (coming > 0) {
@@ -713,7 +856,7 @@ public final class Mount extends AbstractHorse {
 
     @Override
     public boolean fireImmune() {
-        return kind() == MountKind.HELLBEAST || super.fireImmune();
+        return kind() == MountKind.HELLBEAST || kind() == MountKind.FIRE_DRAGON || super.fireImmune();
     }
 
     @Override

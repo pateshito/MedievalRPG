@@ -1127,6 +1127,14 @@
       }
     ]
   },
+  "music.dragon": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/dragon",
+        "stream": true
+      }
+    ]
+  },
   "music.king": {
     "sounds": [
       {
@@ -1175,18 +1183,18 @@
       }
     ]
   },
-  "music.margin": {
-    "sounds": [
-      {
-        "name": "medievalrpg:music/margin",
-        "stream": true
-      }
-    ]
-  },
   "music.festival_dark": {
     "sounds": [
       {
         "name": "medievalrpg:music/festival_dark",
+        "stream": true
+      }
+    ]
+  },
+  "music.margin": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/margin",
         "stream": true
       }
     ]
@@ -1525,6 +1533,60 @@
       },
       {
         "name": "medievalrpg:mount/honk2"
+      }
+    ]
+  },
+  "dragon.roar": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/roar0"
+      },
+      {
+        "name": "medievalrpg:dragon/roar1"
+      }
+    ]
+  },
+  "dragon.growl": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/growl0"
+      },
+      {
+        "name": "medievalrpg:dragon/growl1"
+      }
+    ]
+  },
+  "dragon.inhale": {
+    "subtitle": "subtitles.medievalrpg.dragon.inhale",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/inhale"
+      }
+    ]
+  },
+  "dragon.breath": {
+    "subtitle": "subtitles.medievalrpg.dragon.breath",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/breath"
+      }
+    ]
+  },
+  "dragon.scream": {
+    "subtitle": "subtitles.medievalrpg.dragon.scream",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/scream"
+      }
+    ]
+  },
+  "dragon.slam": {
+    "subtitle": "subtitles.medievalrpg.dragon.slam",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/slam"
       }
     ]
   }

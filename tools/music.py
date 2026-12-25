@@ -145,6 +145,32 @@ def boss():
     return p
 
 
+def dragon():
+    """E phrygian, wings and fire: low brass that climbs, a choir that shouts and a melody that soars over it all."""
+    p = Piece(140, seed=11)
+    p.voice('low', BASS, 120).voice('strings', STRINGS, 94, 44).voice('trem', TREMOLO, 84, 86).voice('bone', TROMBONE, 110, 78).voice('horn', HORN, 112, 50).voice('choir', CHOIR, 104, 64, 100).voice('trumpet', TRUMPET, 90, 82).voice('taiko', TAIKO, 124).voice('timpani', TIMPANI, 116)
+    one, two, three = 'Em Em F Em Em G F Em', 'Am F C G Am F Bsus4 B', 'Em F G F Am G F Em'
+    wings = {('taiko', 'E2'): 'X--X--X-X--X--x-', ('taiko', 'B1'): '------x-------xx', ('timpani', 'E2'): 'x-------x-----x-'}
+    kit = {KICK: 'x--x--x-x--x----', SNARE: '----x-------x-oo', CLOSED: 'o-oo-oo-o-oo-oo-'}
+    bar = 0
+    for part, names in enumerate((one, three, two, three, two)):
+        p.figure('strings', bar, names, '0! 0 1 0 0 2! 0 1', 0.5, 3, 80 + 4 * part).figure('low', bar, names, '0! - - 0! - - 0! -', 0.5, 1, 104)
+        p.drums(bar, 8, wings, force=(70, 84, 82, 92, 96)[part])
+        if part:
+            p.drums(bar, 8, kit, force=70 + 4 * part)
+        p.drums(bar, 1, {CRASH: 'x---------------'}, force=84)
+        p.drums(bar + 7, 1, {('taiko', 'E2'): 'x-x-x-xxxxxxxxxx', SNARE: '--------x-xxxxxx'}, force=90)
+        bar += 8
+    roar = 'E2/1.5 F2/.5 G2/2 | E2/4 | F2/1.5 G2/.5 A2/2 | E2/4 | E2/1.5 G2/.5 B2/2 | G2/4 | F2/2 A2/2 | E2/4'
+    soar = 'E4/3 B4/1 | A4/2 F4/2 | G4/1.5 A4/.5 B4/2 | C5/2 A4/2 | E5/3 D5/1 | B4/2 G4/2 | A4/1 G4/1 F4/2 | E4/4'
+    glide = 'C5/2 E5/2 | F5/3 E5/1 | E5/2 D5/1 C5/1 | D5/3 B4/1 | C5/2 E5/2 | A5/3 G5/1 | F#5/2 E5/2 | D#5/4'
+    p.line('bone', 0, roar, 108).line('bone', 8, roar, 100, 12).chords('trem', 0, one, octave=4, force=66)
+    p.line('horn', 8, soar, 104).chords('choir', 16, two, octave=4, force=88).line('trumpet', 16, glide, 84).line('horn', 16, glide, 92, -12)
+    p.line('bone', 24, roar, 112, 12).chords('choir', 24, three, octave=4, force=92).line('horn', 24, soar, 108).line('trumpet', 24, soar, 82, 12)
+    p.line('trumpet', 32, glide, 96).line('horn', 32, glide, 104, -12).chords('choir', 32, two, octave=4, force=96).chords('trem', 32, two, octave=5, force=70)
+    return p
+
+
 def king():
     """G minor in three: an organ, a choir and the drums of a coronation, for whoever raises a sword against a crown."""
     p = Piece(138, 3, seed=5)
@@ -352,7 +378,7 @@ CALLS = {
                                     [({TAMBOURINE: 'x-x-x-x-x-x-xxxx', KICK: 'x-----x---x-----'}, 1)]),
     'festival/prize': lambda: call(160, [('bell', CELESTA, 120), ('trumpet', TRUMPET, 92), ('harp', HARP, 116)], [('bell', 'G5/.25 B5/.25 D6/.25 G6/1.5', 110, 0), ('trumpet', 'D5/.25 D5/.25 D5/.25 G5!/1.25', 92, 0), ('harp', 'G3/.25 B3/.25 D4/.25 G4+B4+D5+G5/1.5', 104, 0)]),
 }
-MUSIC = {'music/' + piece.__name__: piece for piece in (boss, king, war, crown, legion, dungeon, festival, festival_dark, margin)}
+MUSIC = {'music/' + piece.__name__: piece for piece in (boss, dragon, king, war, crown, legion, dungeon, festival, festival_dark, margin)}
 
 
 def soundfont():

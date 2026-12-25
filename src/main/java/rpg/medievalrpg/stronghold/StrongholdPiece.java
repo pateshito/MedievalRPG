@@ -106,6 +106,14 @@ public final class StrongholdPiece extends StructurePiece {
             var at = centre.offset(flag.at());
             if (box.isInside(at) && level.getBlockEntity(at) instanceof BannerBlockEntity banner) emblazon(level, banner, flag.faction());
         }
+        for (var nest : plan.nests) {
+            var at = centre.offset(nest.at());
+            var dragon = box.isInside(at) ? rpg.medievalrpg.dragon.Dragons.wild(nest.kind()).create(level.getLevel()) : null;
+            if (dragon == null) continue;
+            dragon.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+            dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
+            level.addFreshEntityWithPassengers(dragon);
+        }
         for (var post : plan.posts) {
             var at = centre.offset(post.at());
             if (box.isInside(at)) garrison(level, post, at);

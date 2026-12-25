@@ -653,6 +653,170 @@ final class DevTour {
         });
     }
 
+    /** The world where a dragon does all it can: somebody to look at it, and pictures along the way. */
+    private static void show(Minecraft game) {
+        there(20, player -> {
+            become(player, "human", "warrior", 30);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.teleportTo(player.serverLevel(), 0.5, -60, 32.5, 180, -4);
+            var source = player.server.createCommandSourceStack().withPosition(new net.minecraft.world.phys.Vec3(0.5, -60, 0.5));
+            for (var command : new String[]{"gamerule logAdminCommands false", "difficulty peaceful", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamerule mobGriefing false", "gamerule doFireTick false",
+                    "gamerule spawnRadius 0", "time set 5500", "weather clear", "setworldspawn 0 -60 32 180", "rpg dragons show"}) player.server.getCommands().performPrefixedCommand(source, command);
+        });
+        for (int k = 0; k < 44; k++) {
+            then(40, () -> {});
+            shot("show_" + (k < 10 ? "0" : "") + k);
+        }
+    }
+
+    /** How a wild one walks and beats its wings, seen from its side a few instants apart. */
+    private static void dragonMoves(Minecraft game) {
+        var only = System.getenv("MEDIEVALRPG_MOUNTS");
+        var kind = only == null ? rpg.medievalrpg.dragon.DragonKind.FIRE : rpg.medievalrpg.dragon.DragonKind.valueOf(only.toUpperCase(java.util.Locale.ROOT));
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(8, player -> {
+            player.stopRiding();
+            clear(player);
+            for (var left : player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(120))) left.discard();
+            player.setNoGravity(true);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.teleportTo(player.serverLevel(), X - 3, Y + 1.5, Z + 15, 180, -4);
+            rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X + 9, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(90);
+        });
+        there(12, player -> {
+            dragon(player).rehearse(rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.NONE, player);
+            dragon(player).getNavigation().moveTo(X - 14, Y, Z, 1.1);
+        });
+        for (int k = 0; k < 6; k++) {
+            then(5, () -> {});
+            shot("moves_walk_" + k);
+        }
+        there(20, player -> dragon(player).rehearse(rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.NONE, player));
+        there(14, player -> dragon(player).kill());
+        shot("moves_dying");
+        then(38, () -> {});
+        shot("moves_dead");
+        there(50, player -> rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X - 6, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(90));
+        there(30, player -> {
+            player.teleportTo(player.serverLevel(), X - 12, Y + 14, Z + 24, 200, 0);
+            dragon(player).rehearse(rpg.medievalrpg.dragon.Dragon.State.RISE, rpg.medievalrpg.dragon.Dragon.Move.NONE, player);
+        });
+        for (int k = 0; k < 6; k++) {
+            then(4, () -> {});
+            shot("moves_fly_" + k);
+        }
+        there(1, DevTour::clear);
+    }
+
+    /** The wild dragons asleep, fighting and in the air, what they say, and a young one that grows. */
+    private static void dragons(Minecraft game) {
+        var only = System.getenv("MEDIEVALRPG_MOUNTS");
+        camera(1, CameraType.FIRST_PERSON, true);
+        command(1, "gamerule sendCommandFeedback false");
+        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
+            if (only != null && !only.contains(kind.getSerializedName())) continue;
+            var state = rpg.medievalrpg.dragon.Dragon.State.values();
+            there(10, player -> {
+                player.stopRiding();
+                clear(player);
+                for (var left : player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(120))) left.discard();
+                become(player, "human", "warrior", 30);
+                player.setNoGravity(true);
+                player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                player.teleportTo(player.serverLevel(), X - 19, Y + 4, Z + 13, -124, 3);
+                rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(80);
+                var husk = EntityType.HUSK.create(player.serverLevel());
+                husk.setNoAi(true);
+                husk.moveTo(X - 13, Y, Z - 2, 0, 0);
+                player.serverLevel().addFreshEntity(husk);
+            });
+            then(30, () -> {});
+            shot("wild_" + kind.id() + "_sleep");
+            Object[][] poses = {{"breath", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.BREATH, 34}, {"gust", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.GUST, 14}, {"slam", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.GUST, 30},
+                    {"roar", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.ROAR, 26}, {"bite", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.BITE, 10}, {"stalk", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.NONE, 12},
+                    {"stunned", rpg.medievalrpg.dragon.Dragon.State.STUNNED, rpg.medievalrpg.dragon.Dragon.Move.NONE, 20}, {"air", rpg.medievalrpg.dragon.Dragon.State.RISE, rpg.medievalrpg.dragon.Dragon.Move.NONE, 40}, {"dive", rpg.medievalrpg.dragon.Dragon.State.DIVE, rpg.medievalrpg.dragon.Dragon.Move.NONE, 34},
+                    {"charge", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.CHARGE, 31}};
+            for (var pose : poses) {
+                there(4, player -> dragon(player).rehearse((rpg.medievalrpg.dragon.Dragon.State) pose[1], (rpg.medievalrpg.dragon.Dragon.Move) pose[2],
+                        player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, player.getBoundingBox().inflate(60)).getFirst()));
+                then((int) pose[3], () -> {
+                    game.player.setYRot(-124);
+                    game.player.setXRot(pose[0].equals("air") ? -26 : pose[0].equals("dive") ? -10 : 3);
+                });
+                shot("wild_" + kind.id() + "_" + pose[0]);
+            }
+            there(30, player -> dragon(player).kill());
+            shot("wild_" + kind.id() + "_dying");
+            then(34, () -> {});
+            shot("wild_" + kind.id() + "_dead");
+            camera(1, CameraType.FIRST_PERSON, false);
+            there(6, player -> {
+                clear(player);
+                player.setNoGravity(false);
+                player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                player.setShiftKeyDown(true);
+                player.teleportTo(player.serverLevel(), X - 11, Y, Z + 11, -135, -6);
+                rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(40);
+            });
+            there(8, player -> dragon(player).interact(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            then(70, () -> {});
+            shot("wild_" + kind.id() + "_talk");
+            then(2, () -> {
+                if (game.screen != null) game.screen.onClose();
+            });
+            camera(1, CameraType.FIRST_PERSON, true);
+        }
+        // Grown, with somebody on its back: up, onwards and breathing in flight.
+        var ridden = only == null ? rpg.medievalrpg.dragon.DragonKind.ICE : rpg.medievalrpg.dragon.DragonKind.valueOf(only.toUpperCase(java.util.Locale.ROOT));
+        there(4, player -> {
+            clear(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z, 45, -10);
+            player.setShiftKeyDown(false);
+            var mount = ridden.mount().type().spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND);
+            mount.setAge(0);
+            mount.tameWithName(player);
+            mount.equipSaddle(new ItemStack(net.minecraft.world.item.Items.SADDLE), null);
+            mount.moveTo(X, Y, Z, 45, 0);
+            player.startRiding(mount, true);
+        });
+        camera(2, CameraType.THIRD_PERSON_BACK, true);
+        then(6, () -> game.options.keyJump.setDown(true));
+        then(30, () -> {
+            game.options.keyJump.setDown(false);
+            game.options.keyUp.setDown(true);
+        });
+        look(1, 45, 0);
+        then(14, () -> log("flying at {} with {}", game.player.position(), game.player.getRootVehicle().getDeltaMovement()));
+        shot("dragon_flight");
+        there(1, player -> log("breath in flight: {}", rpg.medievalrpg.mount.MountGifts.use(player)));
+        camera(6, CameraType.THIRD_PERSON_FRONT, true);
+        shot("dragon_flight_breath");
+        then(1, () -> game.options.keyUp.setDown(false));
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(8, player -> {
+            player.stopRiding();
+            clear(player);
+            rpg.medievalrpg.mount.Stable.forget(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z + 3.4, 180, 24);
+            int k = 0;
+            for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
+                rpg.medievalrpg.mount.Mount.hatch(player.serverLevel(), player, kind.mount(), new net.minecraft.world.phys.Vec3(X - 3.5 + 2 * k, Y, Z));
+                player.serverLevel().setBlockAndUpdate(BlockPos.containing(X - 3.5 + 2 * k++, Y, Z - 2), rpg.medievalrpg.dragon.Dragons.egg(kind).defaultBlockState());
+            }
+        });
+        then(6, () -> {});
+        shot("dragon_young");
+        there(2, player -> {
+            clear(player);
+            rpg.medievalrpg.mount.Stable.forget(player);
+            player.setNoGravity(false);
+        });
+    }
+
+    private static rpg.medievalrpg.dragon.Dragon dragon(ServerPlayer player) {
+        return player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(60)).getFirst();
+    }
+
     /** What the villages of the world sell. */
     private static void stables(Minecraft game) {
         command(5, "time set noon", "weather clear", "gamemode creative");
@@ -1070,6 +1234,10 @@ final class DevTour {
     }
 
     private static void plan(Minecraft game) {
+        if (System.getenv("MEDIEVALRPG_DEVTOUR").equals("show")) {
+            show(game);
+            return;
+        }
         command(60, "gamemode creative", "time set noon", "weather clear", "gamerule doMobSpawning false", "gamerule doDaylightCycle false",
                 "effect give @s minecraft:resistance infinite 4 true", "tp @s " + X + " " + (Y + 1) + " " + Z + " 0 0");
         command(10, "fill 6000 219 6000 6030 219 6030 minecraft:smooth_stone", "fill 6000 220 6000 6030 230 6030 minecraft:air",
@@ -1094,6 +1262,8 @@ final class DevTour {
         if (all || only.contains("powers")) powers(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("mounts")) mounts(game);
+        if (only.contains("dragons")) dragons(game);
+        if (only.contains("flights")) dragonMoves(game);
         if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

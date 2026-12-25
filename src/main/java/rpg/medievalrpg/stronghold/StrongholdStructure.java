@@ -76,7 +76,7 @@ public final class StrongholdStructure extends Structure {
         PIECES.register(bus);
     }
 
-    public enum Kind {FORT, BASTION, CAPITAL, HALL}
+    public enum Kind {FORT, BASTION, CAPITAL, HALL, LAIR}
 
     /** The key of its name: that of the people of a fort or a bastion, or that of the dark capital. */
     public String plan() {
@@ -84,7 +84,7 @@ public final class StrongholdStructure extends Structure {
     }
 
     public Kind kind() {
-        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.startsWith(GuildHalls.PLAN) ? Kind.HALL : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
+        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.startsWith(GuildHalls.PLAN) ? Kind.HALL : plan.startsWith(LairPlans.PREFIX) ? Kind.LAIR : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
     }
 
     /** The guild of a hall, or null for a stronghold. */
@@ -104,6 +104,7 @@ public final class StrongholdStructure extends Structure {
             case BASTION -> BastionPlan.PAD + BastionPlan.SLOPE;
             case CAPITAL -> FortressPlan.PAD + FortressPlan.SLOPE;
             case HALL -> HallPlans.PAD + HallPlans.SLOPE;
+            case LAIR -> LairPlans.PAD + LairPlans.SLOPE;
         };
     }
 
@@ -121,7 +122,7 @@ public final class StrongholdStructure extends Structure {
         int reach = reach();
         long seed = Blueprint.facing(context.random().nextLong(), gate(context, x, y, z));
         return Optional.of(new GenerationStub(centre, pieces -> pieces.addPiece(new StrongholdPiece(new StrongholdPlans.Key(plan, seed), centre,
-                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : kind() == Kind.BASTION ? 80 : 50), z + reach)))));
+                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : kind() == Kind.BASTION ? 80 : kind() == Kind.LAIR ? 70 : 50), z + reach)))));
     }
 
     /** The height of the ground a stronghold in the middle of a chunk would have, or {@link Integer#MIN_VALUE} if it cannot stand there. */
@@ -195,7 +196,7 @@ public final class StrongholdStructure extends Structure {
         }
         java.util.Arrays.sort(heights);
         int spare = count / 10;
-        if (heights[count - 1 - spare] - heights[spare] > steepest || heights[count - 1] > sea + 110) return Integer.MIN_VALUE;
+        if (heights[count - 1 - spare] - heights[spare] > steepest || heights[count - 1] > sea + (kind() == Kind.LAIR ? 170 : 110)) return Integer.MIN_VALUE;
         return heights[count / 2];
     }
 

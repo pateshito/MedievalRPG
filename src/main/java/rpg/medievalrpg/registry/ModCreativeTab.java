@@ -36,6 +36,7 @@ public final class ModCreativeTab {
                 Robots.items().forEach(output::accept);
                 Gadgets.items().forEach(output::accept);
                 rpg.medievalrpg.mount.Mounts.items().forEach(output::accept);
+                rpg.medievalrpg.dragon.Dragons.items().forEach(output::accept);
                 rpg.medievalrpg.stronghold.GuildHalls.items().forEach(output::accept);
                 rpg.medievalrpg.story.StoryThings.items().forEach(output::accept);
                 rpg.medievalrpg.family.FamilyItems.items().forEach(output::accept);

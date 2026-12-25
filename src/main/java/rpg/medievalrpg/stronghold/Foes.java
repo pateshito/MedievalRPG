@@ -124,6 +124,11 @@ public final class Foes {
         if (player.serverLevel().dimension() == Level.OVERWORLD) point(player, StrongholdStructure.Kind.HALL, guild.plan(), HALL_SEARCH);
     }
 
+    /** Tells the player what the neighbours say of the nearest dragon. */
+    public static void pointToLair(ServerPlayer player) {
+        if (player.serverLevel().dimension() == Level.OVERWORLD) point(player, StrongholdStructure.Kind.LAIR, null, SEARCH + 1);
+    }
+
     /** Works out, away from the thread of the server, where the hall of {@code guild} nearest to {@code player} is. */
     public static void hall(ServerPlayer player, GuildHalls.Guild guild, java.util.function.Consumer<java.util.Optional<BlockPos>> then) {
         locate(player, StrongholdStructure.Kind.HALL, guild.plan(), HALL_SEARCH, then);

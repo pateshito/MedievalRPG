@@ -34,7 +34,7 @@
     "FearlessGuardMixin",
     "RobotEyesMixin",
     "StaleUnloadMixin",
-    "ServerAccessor"
+    "ServerAccessor", "JumpingAccess", "SteadyRegistryMixin"
   ],
   "client": [
     "ToastComponentMixin",

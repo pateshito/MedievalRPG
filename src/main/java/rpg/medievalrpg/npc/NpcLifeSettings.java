@@ -19,6 +19,8 @@ public final class NpcLifeSettings {
     public static final ModConfigSpec.IntValue CONQUEST_DAYS;
     public static final ModConfigSpec.IntValue WAR_DAYS;
     public static final ModConfigSpec.IntValue FESTIVAL_DAYS;
+    public static final ModConfigSpec.IntValue DRAGON_DAYS;
+    public static final ModConfigSpec.IntValue DRAGON_RETURN_DAYS;
 
     public static final ModConfigSpec.IntValue CHILD_DAYS;
     public static final ModConfigSpec.IntValue FAMILY_SIZE;
@@ -43,6 +45,8 @@ public final class NpcLifeSettings {
         CONQUEST_DAYS = builder.comment("Days a village taken by the Legion stays in ruins before its people return.").defineInRange("conquestDays", 5, 1, 365);
         WAR_DAYS = builder.comment("Days, more or less, between two armies that march by themselves against a village. 0 for none.").defineInRange("warDays", 3, 0, 365);
         FESTIVAL_DAYS = builder.comment("Days between two feasts of the same village; each has its own day. 0 for none.").defineInRange("festivalDays", 12, 0, 365);
+        DRAGON_DAYS = builder.comment("Days, more or less, between two villages attacked by a dragon whose lair somebody has seen. 0 for none.").defineInRange("dragonDays", 7, 0, 365);
+        DRAGON_RETURN_DAYS = builder.comment("Days until another dragon moves into the lair of one that was slain.").defineInRange("dragonReturnDays", 20, 1, 365);
         builder.pop();
         builder.push("family");
         CHILD_DAYS = builder.comment("Days a child of a player takes to grow up.").defineInRange("childDays", 20, 1, 365);
