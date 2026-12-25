@@ -2,8 +2,7 @@
 
 Puesto al día el 25 de diciembre de 2026, con el mar terminado. Sirve para retomar el trabajo sin tener que recordar nada más. Al terminar un punto, márcalo aquí.
 
-- **`main`**: al día hasta los dragones (PR 18). Monturas, historia principal, poderes con G y familia también están dentro.
-- **`mar`**: rama local con el mar terminado: barcos, puertos, piratas e islas del tesoro. No está subida a GitHub: antes hay que enseñar fotos y preguntar. Lo que hace está en [CHANGELOG.md](CHANGELOG.md).
+- **`main`**: al día hasta el mar (barcos, puertos, piratas e islas del tesoro). Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
 - **Lo siguiente**: la aldea propia del jugador, empezando por sus preguntas.
 
 Reglas del proyecto: nada se pierde para siempre, las mejoras no traen desventajas y se tienen que notar, nada depende de una parcela fija de una aldea, los lugares tienen que ser bonitos, lo que da miedo tiene que darlo de verdad, las animaciones nunca son estáticas y el manual solo informa, sin premios.
@@ -34,7 +33,7 @@ Es la única idea tuya grande que no está empezada.
 
 ## Tus ideas anteriores: cómo está cada una
 
-Todas estas ya están hechas; el mar, en la rama `mar`, y las demás en `main`. Lo que queda es sobre todo jugarlas y ajustar los números. Esa columna es lo que hay que hacer con cada una.
+Todas estas ya están hechas y en `main`. Lo que queda es sobre todo jugarlas y ajustar los números. Esa columna es lo que hay que hacer con cada una.
 
 | Tu idea | Qué queda por hacer |
 |---|---|
