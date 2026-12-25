@@ -81,12 +81,13 @@ public final class Moods {
         for (var lord : level.getEntitiesOfClass(Lord.class, player.getBoundingBox().inflate(48), lord -> lord.fights(player))) return lord.kind() == LordKind.DARK_KING ? Mood.KING : Mood.BOSS;
         for (var dragon : level.getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(56), dragon -> dragon.fights(player))) return Mood.DRAGON;
         if (rpg.medievalrpg.dragon.Raids.around(player)) return Mood.DRAGON;
+        if (rpg.medievalrpg.sea.Pirates.around(player)) return Mood.CORSAIRS;
         if (Margin.in(level)) return Mood.MARGIN;
         if (level.dimension() == Level.OVERWORLD && (Siege.around(player) || War.around(player))) return Mood.WAR;
         if (deep(level, pos)) return Mood.DUNGEON;
         if (level.dimension() != Level.OVERWORLD) return Mood.NONE;
         var village = Settlements.get(level).containing(pos).orElse(null);
-        if (village == null) return Mood.NONE;
+        if (village == null) return rpg.medievalrpg.sea.Ships.sailing(player) ? Mood.SEA : Mood.NONE;
         boolean dark = village.side() == Side.EVIL;
         if (Festival.on(level, village.center)) return dark ? Mood.FESTIVAL_DARK : Mood.FESTIVAL;
         return !village.great() ? Mood.NONE : dark ? Mood.LEGION : Mood.CROWN;

@@ -1,0 +1,15 @@
+{
+  "type": "medievalrpg:stronghold",
+  "biomes": "#medievalrpg:has_structure/isle",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "plan": "isle_skull",
+  "from_origin": 350,
+  "steepest": 16
+}

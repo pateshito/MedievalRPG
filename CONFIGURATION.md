@@ -142,6 +142,7 @@ La sección `[king]` del mismo archivo ajusta el camino hasta el rey de la capit
 | `festivalDays` | 12 | Días entre dos fiestas de la misma aldea. 0 = ninguna. |
 | `dragonDays` | 7 | Días, más o menos, entre dos aldeas atacadas por un dragón cuya guarida ya ha visto alguien. 0 = ninguno. |
 | `dragonReturnDays` | 20 | Días hasta que otro dragón ocupa la guarida de uno muerto. |
+| `pirateMinutes` | 14 | Minutos navegando por océano profundo, más o menos, entre dos barcos pirata. De noche cuentan doble. 0 = ninguno. |
 | `family.childDays` | 20 | Días que tarda en crecer un hijo de un jugador. |
 | `family.familySize` | 24 | Miembros que puede tener como mucho la familia de un jugador, sin contar a los jugadores. |
 

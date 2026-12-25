@@ -309,6 +309,15 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando la fuerza, el botín y cada cuánto atacan.
 - [ ] Probarlos con varios jugadores a la vez.
 
+### El mar
+
+- [x] Tres barcos que se manejan y se caminan, con cañones, bodega y mejoras. GameTests `SeaTests`.
+- [x] Puertos con astillero y muelles en las aldeas de la costa. GameTests `HarbourTests`.
+- [x] Piratas que persiguen, abordan y se rinden sin su capitán. GameTests `PirateTests`.
+- [x] Cuatro islas del tesoro, mapas y botellas. GameTests `IsleTests` y `TreasureTests`.
+- [ ] Ajustar jugando precios, fuerza de los piratas y cada cuánto salen.
+- [ ] Probarlo con varios jugadores en el mismo barco.
+
 ### Historia principal
 
 - [x] Seis capítulos con tutorial, cronista que guía, libro y marcador que se pueden ocultar, versión para la Legión. GameTests `StoryTests`.

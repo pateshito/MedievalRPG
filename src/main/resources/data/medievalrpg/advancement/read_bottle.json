@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:enter_harbour",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:message_bottle"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.read_bottle.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.read_bottle.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -517,6 +517,21 @@ El paquete `dragon`:
 - `mixin/SteadyRegistryMixin` marca como estables los registros de este mod, para que Minecraft no avise de ajustes experimentales. Los de otros mods no se tocan.
 - Modelos y texturas salen de `tools/dragon_art.py`; los rugidos, de `tools/sounds.py`; botín, biomas y estructuras, de `tools/dragon_data.py`.
 
+## El mar
+
+El paquete `sea`:
+
+- `Fleet` (datos `medievalrpg_ships`) es el dueño de la verdad: cada `Hull` tiene mejoras, salud, nombre y bodega. `Ship` es solo el cuerpo en el mundo; uno que `Fleet` no reconoce, o de una vez anterior, se descarta.
+- `ShipShape` es la forma sólida de un barco en sus propias medidas (proa hacia +z), sacada de los planos de `stronghold/ShipPlans`. `Ships` la usa para choques, para llevar a quien va a bordo y para las flechas. Los mixins `DeckCollisionMixin`, `DeckEdgeMixin`, `RiggingMixin` y `DeckLegsMixin` hacen que la cubierta se note firme.
+- `Footing` es el mapa de por dónde se anda en cada cubierta: el buscador de caminos de Minecraft no ve los bloques de un barco.
+- `Pirates` decide cuándo salen; `Pirates.Crew` lleva el barco (perseguir, ponerse al costado, engancharse, irse) y `Pirate` es cada tripulante. Mientras son de un barco no se guardan con el mundo. En tierra (`Pirate.settle`) sí, y recuerdan qué sitio guardan.
+- `Shipyard` y `networking/SeaPackets` son el astillero. `SeaFolk` es la gente del puerto.
+- `Isles` (datos `medievalrpg_isles`) recuerda a qué islas lleva ya un mapa y cuáles están saqueadas, dibuja los mapas, suelta las botellas y despierta a quien guarda cada tesoro.
+- Puertos e islas son clases de `StrongholdStructure` (`Kind.HARBOUR`, `Kind.ISLE`), dibujadas por `HarbourPlans` e `IslePlans`. Un puerto busca costa cerca de su sitio (`coast`); una isla pide mar hondo alrededor (`deep`) y solo se coloca lo dibujado, hasta el fondo. Los muelles de las aldeas los pone `Docks`, también en mundos ya creados.
+- En la calavera, las piedras de las que Minecraft hace brotar manantiales no van seguidas: si no, le sale agua por un lado.
+- En el cliente, `ShipModel` dibuja el casco con su propia luz y sombras, y `SeaClient` el panel, la cámara y las sogas. `SeaFolkRenderers` viste a piratas y marineros.
+- Modelos y texturas salen de `tools/sea_art.py`; el botín, de `tools/stronghold_loot.py`; la música, de `tools/music.py`.
+
 ## Historia principal
 
 - `story/StoryStep` son los pasos, en orden, con lo que piden (`Goal`). `StoryState` es por dónde va cada jugador; se guarda en el adjunto `STORY`, que también llega a su cliente. `Story` es la única que lo cambia: `settle` pasa de largo lo que ya está hecho y `finish` atiende lo que se ha escuchado.

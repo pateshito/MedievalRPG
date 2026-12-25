@@ -48,6 +48,15 @@ final class Blueprint {
 
     record Flag(BlockPos at, Faction faction) {}
 
+    /** Somebody of the sea who lives here: whether they build ships, and which way the water is. */
+    record Sailor(BlockPos at, boolean builds, Direction sea) {}
+
+    /** One of the pirates who keeps a treasure. */
+    record Corsair(BlockPos at, boolean captain, boolean cursed) {}
+
+    /** The ground of what is built half in the water: so far to each side, to the back and to the front. Beyond it there is only what is drawn. */
+    record Land(int half, int back, int front) {}
+
     /** What lies on a column of the slope around the walls: the ground's top block, if it changes, and what stands on it. */
     record Ground(BlockState skin, List<BlockState> above) {}
 
@@ -63,6 +72,10 @@ final class Blueprint {
     final List<Nest> nests = new ArrayList<>();
     final List<Flag> flags = new ArrayList<>();
     final List<House> houses = new ArrayList<>();
+    final List<Sailor> sailors = new ArrayList<>();
+    final List<Corsair> corsairs = new ArrayList<>();
+    /** Null for what stands on dry land. */
+    @org.jetbrains.annotations.Nullable Land land;
     final Long2ObjectOpenHashMap<Ground> grounds = new Long2ObjectOpenHashMap<>();
     private final Rotation turn;
     private final long seed;
@@ -110,6 +123,15 @@ final class Blueprint {
 
     private int turnZ(int x, int z) {
         return -x * TURN_Z[turn.ordinal()] + z * TURN_X[turn.ordinal()];
+    }
+
+    /** Where a column of the finished drawing was before it was turned. */
+    int drawnX(int x, int z) {
+        return x * TURN_X[turn.ordinal()] - z * TURN_Z[turn.ordinal()];
+    }
+
+    int drawnZ(int x, int z) {
+        return x * TURN_Z[turn.ordinal()] + z * TURN_X[turn.ordinal()];
     }
 
     private static int section(int x, int y, int z) {
@@ -237,6 +259,10 @@ final class Blueprint {
         BlockPos a = at(from.getX(), 0, from.getZ()), b = at(to.getX(), 0, to.getZ());
         houses.add(new House(role, faction, at(door.getX(), door.getY(), door.getZ()), turn.rotate(front), at(station.getX(), station.getY(), station.getZ()),
                 beds.stream().map(bed -> at(bed.getX(), bed.getY(), bed.getZ())).toList(), BlockPos.min(a, b), BlockPos.max(a, b)));
+    }
+
+    void sailor(int x, int y, int z, boolean builds) {
+        sailors.add(new Sailor(at(x, y, z), builds, turn.rotate(Direction.SOUTH)));
     }
 
     void nest(int x, int y, int z, rpg.medievalrpg.dragon.DragonKind kind) {

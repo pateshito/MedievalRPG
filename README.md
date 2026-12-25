@@ -102,6 +102,12 @@ Cuatro clases, enormes, viven en cráteres repartidos por el mundo; en las aldea
 
 `/rpg dragons show [fire|ice|venom|storm]` (operadores) trae a tu lado un dragón que repite todas sus animaciones sin hacer daño; sin clase, se turnan las cuatro, y `/rpg dragons show stop` lo quita. `/rpg dragons list` enseña las guaridas conocidas y `/rpg dragons raid [segundos]` manda al dragón más cercano contra la aldea más próxima. `/locate structure medievalrpg:lair_fire` (o `ice`, `venom`, `storm`) busca una guarida.
 
+## El mar
+
+En la costa hay puertos con un astillero donde comprar un barco, mejorarlo y repararlo; en las aldeas te dicen dónde está el más cercano. Clic derecho en el timón para llevarlo: adelante y atrás mueven las velas, los lados giran y el clic izquierdo dispara el costado al que miras. En el océano profundo hay piratas. Sus capitanes, y las botellas que flotan, llevan mapas de cuatro clases de islas del tesoro.
+
+`/rpg ships give <sloop|caravel|galleon> [best]` (operadores) pone un barco en el agua más cercana, `/rpg ships pirates [cursed]` llama a unos piratas contra el barco en el que estás y `/rpg ships clear` quita los tuyos. `/locate structure medievalrpg:harbour` busca un puerto, y `isle_palms`, `isle_skull`, `isle_reef` o `isle_fire`, una isla.
+
 ## Tu familia
 
 - **Hogar familiar** (tres tablones, cinco ladrillos y carbón): ponlo en tu casa, donde la hayas construido. Úsalo para ver el árbol, tener hijos, adoptar y dar órdenes.

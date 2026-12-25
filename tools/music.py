@@ -1,5 +1,5 @@
 """Composes the mod's own music and plays it with an orchestra: the fights with lords and with the king, the war, the two
-capitals, the halls under the guilds and the feasts of the villages, besides the short calls that announce something.
+capitals, the halls under the guilds, the sea and those who rob on it, and the feasts of the villages, besides the short calls that announce something.
 
 Every piece is written here as notes, turned into MIDI, played by fluidsynth with a General MIDI soundfont and saved as
 src/main/resources/assets/medievalrpg/sounds/music/*.ogg. Each is played twice in a row and only the second time is kept, so
@@ -321,6 +321,58 @@ def festival_dark():
     return p
 
 
+def sea():
+    """D dorian, long swells in six: a concertina that breathes with the waves, a whistle, a fiddle, and the horns when land is far."""
+    p = Piece(196, 6, seed=31, gain=-1)
+    p.voice('box', ACCORDION, 72, 84, 60).voice('harp', HARP, 100, 44, 80).voice('whistle', RECORDER, 98, 54, 90).voice('fiddle', FIDDLE, 84, 78, 80).voice('low', CELLO, 104, 64, 60).voice('strings', SLOW_STRINGS, 86, 64, 100).voice('horn', HORN, 98, 48, 100).voice('taiko', TAIKO, 88, 64, 60)
+    a, b = 'Dm C Dm G Dm C Am Dm', 'F C G Dm F C Am7 Dm'
+    tune = 'D4/2 A4/1 A4/2 B4/1 | C5/2 B4/1 G4/3 | A4/2 F4/1 D4/2 F4/1 | G4/3 B4/3 | A4/2 D5/1 D5/2 C5/1 | B4/2 G4/1 E4/3 | C4/2 E4/1 G4/2 E4/1 | D4/6'
+    turn = 'F5/3 C5/2 D5/1 | E5/2 D5/1 C5/3 | B4/2 C5/1 D5/2 G4/1 | A4/6 | F5/3 A5/2 G5/1 | E5/2 C5/1 G4/3 | A4/2 C5/1 B4/2 G4/1 | A4/3 D4/3'
+    under = 'F4/3 F4/3 | E4/3 E4/3 | D4/3 A3/3 | D4/3 G4/3 | F4/3 A4/3 | G4/3 C4/3 | E4/3 C4/3 | D4/6'
+    p.figure('harp', 0, 'Dm Dm C Dm', '0! 2 3 4 3 2', 1, 3, 66, legato=1.6).chords('box', 2, 'C Dm', octave=4, force=50)
+    bar = 4
+    for part, (names, song) in enumerate(((a, tune), (a, tune), (b, turn), (a, tune), (b, turn))):
+        p.figure('harp', bar, names, '0! 2 3 4 3 2', 1, 3, 70 + 3 * part, legato=1.6).figure('low', bar, names, '0! - - 2 - -', 1, 2, 78 + 3 * part, legato=2.6)
+        if part:
+            p.chords('box', bar, names, octave=4, force=46 + 4 * part).drums(bar, 8, {('taiko', 'D2'): 'x--o--', TAMBOURINE: '---o-o'}, 1, 60 + 5 * part)
+        p.line('fiddle' if part == 1 else 'whistle', bar, song, 86 + 2 * part)
+        if part >= 2:
+            p.chords('strings', bar, names, octave=3, force=60 + 5 * part)
+        if part >= 3:
+            p.line('fiddle', bar, song, 82, 0 if part == 3 else -12).line('horn', bar, under if part == 3 else song, 80 if part == 3 else 88, 0 if part == 3 else -12)
+        bar += 8
+    p.figure('harp', bar, 'Dm C Dm Dm', '0! 2 3 4 3 2', 1, 3, 64, legato=1.6).chords('strings', bar, 'Dm C Dm Dm', octave=3, force=58)
+    return p
+
+
+def corsairs():
+    """D minor, a gallop in six with the wind behind: low strings that chase, brass from the other deck, and a fiddle that laughs at both."""
+    p = Piece(420, 6, seed=37)
+    p.voice('low', BASS, 122).voice('strings', STRINGS, 100, 44).voice('cello', CELLO, 112, 78).voice('bone', TROMBONE, 108, 82).voice('horn', HORN, 112, 50).voice('trumpet', TRUMPET, 92, 80).voice('fiddle', FIDDLE, 92, 58).voice('choir', CHOIR, 98, 64, 90).voice('taiko', TAIKO, 124, 64, 40).voice('timpani', TIMPANI, 116)
+    a, b, c = 'Dm Dm Bb A Dm Gm A Dm', 'F C Gm Dm Bb F Edim A', 'Gm Gm Dm Dm Eb Eb A A7'
+    chase = 'D3/2 E3/1 F3/2 G3/1 | A3/3 D3/3 | Bb3/2 A3/1 G3/2 F3/1 | E3/3 C#3/3 | D3/2 F3/1 A3/2 D4/1 | Bb3/2 A3/1 G3/3 | A3/1 G3/1 F3/1 E3/2 C#3/1 | D3/6'
+    song = 'A4/4 F4/1 A4/1 | C5/3 G4/3 | Bb4/2 A4/1 G4/2 Bb4/1 | A4/4 D4/2 | D5/4 C5/1 Bb4/1 | A4/3 C5/3 | Bb4/2 G4/1 E4/2 G4/1 | A4/3 C#5/3'
+    laugh = 'D5/1 E5/1 F5/1 E5/1 D5/1 C#5/1 | D5/1 A4/1 F4/1 D4/3 | D5/1 C5/1 Bb4/1 F5/1 D5/1 Bb4/1 | C#5/1 E5/1 A5/1 E5/3 | F5/1 E5/1 D5/1 A5/1 F5/1 D5/1 | G5/1 F5/1 E5/1 D5/1 Bb4/1 G4/1 | A4/1 C#5/1 E5/1 G5/1 E5/1 C#5/1 | D5/6'
+    storm = 'G2/3 Bb2/3 | D3/6 | F2/3 A2/3 | D3/6 | Eb3/3 G2/3 | Bb2/6 | A2/3 C#3/3 | E3/6'
+    drums = {('taiko', 'D2'): 'X-xx-x', ('timpani', 'D2'): 'x-----'}
+    kit = {KICK: 'x--x-x', SNARE: '---X-o', CLOSED: 'x-ox-o'}
+    bar = 0
+    for part, names in enumerate((a, a, b, a, c, b, a)):
+        p.figure('strings', bar, names, '0! 0 2 3 2 0', 1, 3, 76 + 3 * part).figure('low', bar, names, '0! - 0 0 - 0', 1, 1, 102)
+        p.drums(bar, 8, drums, 1, 78 + 3 * part)
+        if part and part != 4:
+            p.drums(bar, 8, kit, 1, 72 + 3 * part)
+        p.drums(bar, 1, {CRASH: 'x-----'}, 1, 86).drums(bar + 7, 1, {('taiko', 'D2'): 'xoxxxxxxXxXx', SNARE: '------xxxxxx'}, 0.5, 88)
+        bar += 8
+    p.line('cello', 0, chase, 108).line('cello', 8, chase, 104).line('horn', 8, chase, 96, 12)
+    p.line('horn', 16, song, 106).chords('choir', 16, b, octave=4, force=72)
+    p.line('fiddle', 24, laugh, 100).line('cello', 24, chase, 100)
+    p.line('bone', 32, storm, 112, 12).chords('choir', 32, c, octave=4, force=96)
+    p.line('trumpet', 40, song, 92).line('horn', 40, song, 104, -12).chords('choir', 40, b, octave=4, force=88)
+    p.line('fiddle', 48, laugh, 100).line('trumpet', 48, chase, 86, 12).line('bone', 48, chase, 108).chords('choir', 48, a, octave=4, force=88)
+    return p
+
+
 def margin():
     """A minor waltz on a white page: a music box that somebody winds up again, a cello that remembers, and a tune of five
     notes, E D G E A, that is only finished the last time."""
@@ -378,7 +430,7 @@ CALLS = {
                                     [({TAMBOURINE: 'x-x-x-x-x-x-xxxx', KICK: 'x-----x---x-----'}, 1)]),
     'festival/prize': lambda: call(160, [('bell', CELESTA, 120), ('trumpet', TRUMPET, 92), ('harp', HARP, 116)], [('bell', 'G5/.25 B5/.25 D6/.25 G6/1.5', 110, 0), ('trumpet', 'D5/.25 D5/.25 D5/.25 G5!/1.25', 92, 0), ('harp', 'G3/.25 B3/.25 D4/.25 G4+B4+D5+G5/1.5', 104, 0)]),
 }
-MUSIC = {'music/' + piece.__name__: piece for piece in (boss, dragon, king, war, crown, legion, dungeon, festival, festival_dark, margin)}
+MUSIC = {'music/' + piece.__name__: piece for piece in (boss, dragon, king, war, crown, legion, dungeon, festival, festival_dark, margin, sea, corsairs)}
 
 
 def soundfont():

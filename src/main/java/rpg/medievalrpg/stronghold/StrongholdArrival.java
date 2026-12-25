@@ -45,11 +45,11 @@ public final class StrongholdArrival {
 
     private static void announce(ServerPlayer player, StrongholdStructure stronghold) {
         boolean great = stronghold.kind() == StrongholdStructure.Kind.CAPITAL, bastion = stronghold.kind() == StrongholdStructure.Kind.BASTION;
-        if (stronghold.kind() == StrongholdStructure.Kind.HALL) {
+        if (stronghold.kind() == StrongholdStructure.Kind.HALL || stronghold.kind() == StrongholdStructure.Kind.HARBOUR || stronghold.kind() == StrongholdStructure.Kind.ISLE) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(15, 60, 25));
             player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.GOLD)));
             player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
-            player.playNotifySound(SoundEvents.BELL_BLOCK, SoundSource.AMBIENT, 1, 0.8F);
+            player.playNotifySound(stronghold.kind() == StrongholdStructure.Kind.ISLE ? SoundEvents.RAID_HORN.value() : SoundEvents.BELL_BLOCK, SoundSource.AMBIENT, 1, stronghold.kind() == StrongholdStructure.Kind.ISLE ? 0.5F : 0.8F);
             return;
         }
         if (stronghold.kind() == StrongholdStructure.Kind.LAIR) {

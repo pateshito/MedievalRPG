@@ -22,7 +22,7 @@
     "ReplacedGenerationMixin",
     "VillageSetsMixin",
     "VillageGenerationMixin",
-    "FlyingTicksAccess",
+    "FlyingTicksAccess", "ProjectileAccess",
     "ItemStackWearMixin",
     "SunHelmetMixin",
     "WolfArmorMixin",
@@ -34,7 +34,7 @@
     "FearlessGuardMixin",
     "RobotEyesMixin",
     "StaleUnloadMixin",
-    "ServerAccessor", "JumpingAccess", "SteadyRegistryMixin"
+    "ServerAccessor", "JumpingAccess", "SteadyRegistryMixin", "DeckCollisionMixin", "DeckEdgeMixin", "RiggingMixin", "DeckLegsMixin"
   ],
   "client": [
     "ToastComponentMixin",

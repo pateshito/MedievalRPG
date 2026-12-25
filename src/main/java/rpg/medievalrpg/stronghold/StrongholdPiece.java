@@ -6,6 +6,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.MobSpawnType;
@@ -85,10 +86,14 @@ public final class StrongholdPiece extends StructurePiece {
         var plan = StrongholdPlans.get(key);
         var pos = new BlockPos.MutableBlockPos();
         for (int x = box.minX(); x <= box.maxX(); x++) for (int z = box.minZ(); z <= box.maxZ(); z++) {
+            if (plan.land != null) {
+                shore(level, plan, centre, pos, x, z);
+                continue;
+            }
             int dx = x - centre.getX(), dz = z - centre.getZ();
             double edge = Blueprint.octagon(dx, dz) - plan.pad;
-            if (edge <= 0) column(level, plan, pos, x, z, dx, dz);
-            else if (edge <= plan.slope) slope(level, plan, pos, x, z, dx, dz, edge);
+            if (edge <= 0) column(level, plan, centre, pos, x, z, dx, dz);
+            else if (edge <= plan.slope) slope(level, plan, centre, pos, x, z, dx, dz, edge);
         }
         for (var chest : plan.chests) {
             var at = centre.offset(chest.at());
@@ -118,11 +123,56 @@ public final class StrongholdPiece extends StructurePiece {
             var at = centre.offset(post.at());
             if (box.isInside(at)) garrison(level, post, at);
         }
+        for (var sailor : plan.sailors) {
+            var at = centre.offset(sailor.at());
+            if (box.isInside(at)) rpg.medievalrpg.sea.SeaFolk.settle(level, at, sailor.builds(), sailor.sea());
+        }
+        for (var corsair : plan.corsairs) {
+            var at = centre.offset(corsair.at());
+            if (box.isInside(at)) rpg.medievalrpg.sea.Pirate.settle(level, at, corsair.captain(), corsair.cursed());
+        }
+    }
+
+    /** The height of what is on top, which a world that is already made keeps by another name. */
+    private static int surface(WorldGenLevel level, int x, int z) {
+        return level.getHeight(level instanceof ServerLevel ? Heightmap.Types.WORLD_SURFACE : Heightmap.Types.WORLD_SURFACE_WG, x, z);
+    }
+
+    /** A column of what stands half on land and half in the water. */
+    static void shore(WorldGenLevel level, Blueprint plan, BlockPos centre, BlockPos.MutableBlockPos pos, int x, int z) {
+        int dx = x - centre.getX(), dz = z - centre.getZ(), across = Math.abs(plan.drawnX(dx, dz)) - plan.land.half(), ahead = plan.drawnZ(dx, dz);
+        if (across <= 0 && ahead >= -plan.land.back() && ahead <= plan.land.front()) {
+            column(level, plan, centre, pos, x, z, dx, dz);
+            return;
+        }
+        if (water(level, plan, centre, pos, x, z, dx, dz)) return;
+        double edge = Math.hypot(Math.max(0, across), Math.max(0, -ahead - plan.land.back()));
+        if (ahead <= plan.land.front() && edge <= plan.slope) slope(level, plan, centre, pos, x, z, dx, dz, edge);
+    }
+
+    /** A column of what goes out over the water: only what is drawn, with its piles and its rocks down to the bottom. Returns whether there was anything. */
+    private static boolean water(WorldGenLevel level, Blueprint plan, BlockPos centre, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz) {
+        int lowest = plan.bottom;
+        while (lowest <= plan.top && plan.turned(dx, lowest, dz) == null) lowest++;
+        if (lowest > plan.top) return false;
+        for (int y = Math.max(plan.top, surface(level, x, z) - centre.getY()); y >= lowest; y--) {
+            pos.set(x, centre.getY() + y, z);
+            var state = plan.turned(dx, y, dz);
+            if (state != null) set(level, pos, state);
+            else if (y >= 0) set(level, pos, Blocks.AIR.defaultBlockState());
+        }
+        var foot = plan.turned(dx, lowest, dz);
+        if (lowest >= 0 || !foot.getFluidState().isEmpty() || foot.is(Blocks.LADDER)) return true;
+        for (int y = lowest - 1; y > -FOUNDATIONS && centre.getY() + y > level.getMinBuildHeight() + 5; y--) {
+            if (!hollow(level.getBlockState(pos.set(x, centre.getY() + y, z)))) break;
+            set(level, pos, foot);
+        }
+        return true;
     }
 
     /** A column of the levelled ground: what is drawn, air over it and foundations under it. */
-    private void column(WorldGenLevel level, Blueprint plan, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz) {
-        int high = Math.max(plan.top, level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - centre.getY());
+    private static void column(WorldGenLevel level, Blueprint plan, BlockPos centre, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz) {
+        int high = Math.max(plan.top, surface(level, x, z) - centre.getY());
         for (int y = Math.min(high, level.getMaxBuildHeight() - 1 - centre.getY()); y >= 0; y--) {
             pos.set(x, centre.getY() + y, z);
             var state = y <= plan.top ? plan.turned(dx, y, dz) : null;
@@ -144,8 +194,8 @@ public final class StrongholdPiece extends StructurePiece {
     }
 
     /** A column between the walls and the land, no steeper than one can climb. */
-    private void slope(WorldGenLevel level, Blueprint plan, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz, double edge) {
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+    private static void slope(WorldGenLevel level, Blueprint plan, BlockPos centre, BlockPos.MutableBlockPos pos, int x, int z, int dx, int dz, double edge) {
+        int y = surface(level, x, z);
         pos.set(x, y, z);
         while (hollow(level.getBlockState(pos)) && pos.getY() > level.getMinBuildHeight() + 5) pos.move(0, -1, 0);
         int land = pos.getY(), allowed = (int) edge;
@@ -155,7 +205,8 @@ public final class StrongholdPiece extends StructurePiece {
         if (hollow(under) || under.getBlock() instanceof net.minecraft.world.level.block.FallingBlock) under = Blocks.DIRT.defaultBlockState();
         if (height > land && skin.is(Blocks.DIRT)) skin = Blocks.GRASS_BLOCK.defaultBlockState();
         if (height != land) {
-            for (int high = Math.max(y, land); high > height; high--) set(level, pos.set(x, high, z), Blocks.AIR.defaultBlockState());
+            // What lies under the water by a quay is raised without drying it.
+            for (int high = Math.max(y, land); high > height && (plan.land == null || high >= centre.getY()); high--) set(level, pos.set(x, high, z), Blocks.AIR.defaultBlockState());
             for (int fill = Math.min(land, height - 3); fill < height; fill++) set(level, pos.set(x, fill, z), under);
             set(level, pos.set(x, height, z), skin);
         }

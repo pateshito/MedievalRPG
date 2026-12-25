@@ -100,6 +100,10 @@ CHESTS = {
                    item("diamond_boots", 5, 1, 1, enchanted(25, 39)), item("bow", 4, 1, 1, enchanted(30, 39)), item("book", 9, 1, 1, enchanted(30, 39))),
               pool(1, 1, item("enchanted_golden_apple", 3), item("totem_of_undying", 4), item("netherite_ingot", 3), item("medievalrpg:scroll_of_rebirth", 4), item("music_disc_pigstep", 2), nothing(4)),
               pool(1, 1, item(GOLD, 8, 1, 3), item(SILVER, 8, 6, 14))],
+    "harbour": [pool(4, 7, item("cod", 10, 3, 9), item("salmon", 9, 2, 7), item("string", 7, 2, 8), item("oak_planks", 9, 8, 24), item("lead", 4, 1, 2), item("dried_kelp", 6, 4, 12),
+                     item("medievalrpg:honey_mead", 5, 1, 2), item("medievalrpg:field_ration", 6, 1, 3), item("gunpowder", 5, 2, 8), item("nautilus_shell", 2)),
+                pool(0, 1, item("fishing_rod", 5, 1, 1, enchanted(10, 25)), item("compass", 5), item("map", 5), item("spyglass", 4), item("name_tag", 2)),
+                pool(1, 1, item(COPPER, 10, 8, 24), item(SILVER, 4, 1, 2))],
 }
 
 # What the captain of each people keeps by their seat.
@@ -231,4 +235,21 @@ write("siege/conquest", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(3, 5, ite
                                                                       item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3)), pool(1, 1, item("medievalrpg:war_banner", 1), nothing(1))])
 write("siege/free", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(2, 4, item("emerald", 10, 6, 16), item("diamond", 6, 2, 4), item("golden_apple", 4, 1, 2), item("medievalrpg:hearty_stew", 7, 2, 4),
                                                                   item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3))])
+# What the pirates have in their holds, more the larger the ship, and what they have on them.
+SPOILS = [item("medievalrpg:cutlass", 5, 1, 1, enchanted(8, 20)), item("gold_ingot", 9, 3, 8), item("emerald", 9, 3, 9), item(SILVER, 9, 3, 8), item("diamond", 4, 1, 3), item("golden_apple", 3), item("spyglass", 3), item("compass", 3), item("nautilus_shell", 4, 1, 2),
+          item("prismarine_crystals", 3, 3, 8), item("experience_bottle", 6, 3, 8), item("book", 5, 1, 1, enchanted(18, 34)), item("crossbow", 3, 1, 1, enchanted(15, 30))]
+STORES = [item("gunpowder", 8, 4, 12), item("cooked_cod", 8, 4, 10), item("spruce_planks", 9, 12, 32), item("arrow", 6, 8, 24), item("iron_ingot", 7, 3, 9), item("string", 5, 3, 9), item("black_wool", 4, 2, 6), item("bread", 7, 3, 8)]
+for name, goods, stores, gold in (("sloop", (4, 6), (3, 5), (1, 2)), ("caravel", (7, 10), (4, 6), (2, 4)), ("galleon", (12, 16), (6, 9), (5, 8))):
+    write("chests/sea/pirate_" + name, "chest", [pool(*goods, *SPOILS), pool(*stores, *STORES), pool(1, 1, item(GOLD, 1, *gold)), pool(1, 1, item("heart_of_the_sea", 1), nothing({"sloop": 9, "caravel": 5, "galleon": 2}[name])), pool(1, 1, item("medievalrpg:treasure_map", 2), nothing({"sloop": 5, "caravel": 2, "galleon": 1}[name]))])
+write("entities/pirate", "entity", [pool(1, 1, item("gunpowder", 5, 1, 2), item("bread", 4), item("arrow", 5, 2, 6), item("gold_nugget", 6, 2, 6), nothing(5)), pool(1, 1, item(COPPER, 1, 3, 9, looting(0, 3)), conditions=[PLAYER, chance(0.6, 0.1)]),
+                                    pool(1, 1, item("medievalrpg:cutlass", 1), conditions=[PLAYER, chance(0.06, 0.02)])])
+write("entities/pirate_captain", "entity", [pool(1, 1, item("diamond", 1, 2, 5, looting())), pool(1, 1, item(GOLD, 1, 1, 2)), pool(1, 1, item("medievalrpg:captain_sabre", 1), conditions=[PLAYER, chance(0.4, 0.08)]), pool(1, 1, item("medievalrpg:tricorne", 1), conditions=[PLAYER, chance(0.4, 0.08)]),
+                                            pool(1, 1, item("medievalrpg:treasure_map", 1), conditions=[PLAYER, chance(0.65, 0.1)]), pool(1, 1, item("golden_apple", 4), item("experience_bottle", 6, 5, 12), item("book", 5, 1, 1, enchanted(25, 39)))])
+# What they buried on their islands: always one of the things they were famous for.
+RELICS = [item("netherite_boots", 4, 1, 1, *named("boatswain_boots", "aqua", protection=5, depth_strider=3, feather_falling=6, unbreaking=5, mending=1)), item("trident", 4, 1, 1, *named("bad_blood", "aqua", impaling=7, loyalty=3, channeling=1, unbreaking=5, mending=1)),
+          item("netherite_helmet", 4, 1, 1, *named("diver_helmet", "aqua", protection=5, respiration=5, aqua_affinity=1, unbreaking=5, mending=1)), item("crossbow", 4, 1, 1, *named("last_word", "aqua", quick_charge=4, multishot=1, piercing=1, unbreaking=5, mending=1)),
+          item("medievalrpg:captain_sabre", 3, 1, 1, enchanted(30, 39)), item("medievalrpg:tricorne", 3)]
+write("chests/stronghold/isle/treasure", "chest", [pool(1, 1, *RELICS), pool(1, 1, item(GOLD, 1, 9, 15)), pool(1, 1, item("diamond", 1, 6, 12)), pool(1, 1, item("heart_of_the_sea", 1)), pool(7, 10, *SPOILS), pool(2, 3, item("gold_block", 5, 1, 3), item("emerald_block", 4, 1, 2), item("enchanted_golden_apple", 1), item("netherite_scrap", 3, 1, 3))])
+write("chests/stronghold/isle/hoard", "chest", [pool(5, 8, *SPOILS), pool(1, 1, item(GOLD, 1, 3, 6)), pool(1, 1, item("medievalrpg:treasure_map", 1), nothing(3)), pool(1, 2, item("gold_block", 5), item("diamond", 5, 2, 5), item("golden_apple", 5, 1, 2))])
+write("chests/stronghold/isle/camp", "chest", [pool(5, 8, *STORES), pool(2, 4, *SPOILS), pool(1, 1, item("cocoa_beans", 3, 3, 8), item("melon_slice", 5, 4, 9), item("honey_bottle", 3, 1, 3))])
 print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and", len(LORDS), "lords")

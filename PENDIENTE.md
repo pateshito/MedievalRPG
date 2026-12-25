@@ -1,0 +1,108 @@
+# Lo que falta por hacer
+
+Puesto al día el 25 de diciembre de 2026, con el mar terminado. Sirve para retomar el trabajo sin tener que recordar nada más. Al terminar un punto, márcalo aquí.
+
+- **`main`**: al día hasta el mar (barcos, puertos, piratas e islas del tesoro). Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
+- **Lo siguiente**: la aldea propia del jugador, empezando por sus preguntas.
+
+Reglas del proyecto: nada se pierde para siempre, las mejoras no traen desventajas y se tienen que notar, nada depende de una parcela fija de una aldea, los lugares tienen que ser bonitos, lo que da miedo tiene que darlo de verdad, las animaciones nunca son estáticas y el manual solo informa, sin premios.
+
+## Después: la aldea propia del jugador
+
+Es la única idea tuya grande que no está empezada.
+
+**Lo que pediste.** El jugador construye algo parecido a un ayuntamiento y con eso funda la aldea. Van llegando forasteros y se les puede pedir que se queden. El jugador construye las casas a su gusto y cubre lo que necesitan. Quien quiera la lleva como un juego de gestión en primera persona, y es opcional.
+
+**Límites que ya marcaste.** El hogar está donde el jugador construye, sin casas compradas ni parcelas fijas. Lo que se pierde se puede recuperar. Las ventajas se tienen que notar.
+
+**Preguntas que hay que hacerte antes de empezar:**
+- [ ] ¿Cómo se funda: un bloque especial, un edificio que el mod reconoce o un permiso del rey?
+- [ ] ¿Qué necesitan los vecinos: solo cama y comida, o también trabajo, seguridad y fiestas?
+- [ ] ¿Pueden atacarla el bando contrario, los dragones y los piratas? ¿Cómo se recupera?
+- [ ] ¿Qué gana el jugador: impuestos, tiendas propias, guardias, rango?
+- [ ] ¿Puede haber una por jugador o también compartida por un grupo?
+
+**Pasos propuestos.** Son una propuesta de Claude, no algo que hayas decidido:
+1. [ ] Fundar: el ayuntamiento, el nombre, el estandarte y el territorio, guardados en el mundo.
+2. [ ] Forasteros que llegan andando, con su raza y su oficio, y a los que se les pide que se queden.
+3. [ ] Reconocer las casas que construye el jugador: techo, puerta y cama, con el estilo que quiera.
+4. [ ] Necesidades y ánimo de los vecinos, y trabajos según los edificios.
+5. [ ] Una pantalla de gestión en el ayuntamiento, que no haga falta para disfrutar de la aldea.
+6. [ ] Unirla a lo que ya existe: guardias, guerra viva, festivales, establos, puerto y familia.
+7. [ ] Tests, fotos, manual y documentos.
+
+## Tus ideas anteriores: cómo está cada una
+
+Todas estas ya están hechas y en `main`. Lo que queda es sobre todo jugarlas y ajustar los números. Esa columna es lo que hay que hacer con cada una.
+
+| Tu idea | Qué queda por hacer |
+|---|---|
+| Subclases para los robots de los gnomos, que solo añadan cosas | Jugar y ajustar combustible, daño y precio de los módulos |
+| Forja de runas para los enanos | Verla en el cliente y ajustar los números |
+| Humanos cazadores de monstruos | Ajustar puntos, experiencia y probabilidad de los materiales |
+| Usar tu propia skin, y el armario de apariencias | Probarlo con varios jugadores y con armaduras de otros mods |
+| Dos bandos, capital malvada, razas malvadas y traición | Ajustar asedios, jefes y Rey Oscuro |
+| Que la capital y las aldeas enemigas te detecten y se enfaden | Ajustar jugando la sospecha y la fuerza de los guardias |
+| Clases especiales por raza | Ajustar la fuerza de cada una |
+| Más especies de hombres bestia, con ventajas que se noten | Nada pendiente. No añadir especies con cuernos sin preguntarte |
+| Guerra viva, casas de gremio, grupos, festivales y música | Ajustar frecuencia y premios, y mantener el estilo de música que te gustó |
+| Familia con genética que se hereda | Ajustar la fuerza de los familiares y lo que consiguen en casa |
+| Un poder con G para cada raza | Ajustar jugando |
+| Monturas por raza y el autito de los gnomos | Ajustar velocidades y precios. Confirmar contigo si se queda el ganso, que no es de ninguna raza |
+| Historia principal que sirve de tutorial | Que alguien la juegue entera y ajustar el ritmo y el jefe final |
+| Dragones enormes que dan miedo | Ajustar fuerza, botín y cada cuánto atacan |
+| El mar: barcos, puertos, piratas e islas del tesoro | Jugar una travesía entera, ajustar precios y piratas, y probar varios jugadores en un barco |
+
+### Pendiente común a todas
+- [ ] Una partida larga de verdad, desde crear el personaje, para ajustar la dificultad y los precios.
+- [ ] Una sesión con varios jugadores. Casi nada se ha probado así.
+
+### Arte y detalles que faltan
+- [ ] Iconos propios para las habilidades que todavía usan objetos de Minecraft.
+- [ ] Un edificio propio para la escuela.
+- [ ] Caravanas visibles, con carreta y animales, que entren y salgan andando.
+- [ ] Recetas y habilidades propias de cada oficio.
+- [ ] Decidir si los mapas de Xaero dejan de ser obligatorios.
+
+La lista completa, fase por fase, está en [PROGRESS.md](PROGRESS.md). Algunas casillas de allí pueden estar anticuadas porque ya se hicieron en ramas posteriores: compruébalas en el código antes de ponerte con una.
+
+### Ideas que descartaste
+No volver a proponerlas: séquito de soldados, caballero montado, señor feudal, bonos de versatilidad para los humanos, árbol de los elfos, furia de los orcos y comprar una casa en una aldea.
+
+## Cómo compilar y probar
+
+Compilar:
+
+```bash
+./gradlew compileTestJava
+```
+
+Solo los tests del mar:
+
+```bash
+./gradlew runGameTestApart -PtestOnly=sea
+```
+
+Las dos mitades de la batería completa. Había 326 tests antes del mar:
+
+```bash
+./gradlew runGameTestApart
+```
+
+```bash
+./gradlew runGameTestCommon
+```
+
+Fotos de los barcos, que quedan en `run-shots/screenshots/tour_sea_*.png`:
+
+```bash
+MEDIEVALRPG_DEVTOUR=sea ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0
+```
+
+Dibujo de los planos sin abrir el juego:
+
+```bash
+./gradlew strongholdPreview --args="build/stronghold-preview ship_sloop ship_caravel ship_galleon"
+```
+
+`villagesSellThem`, `theyComeAndGo` y `theSquareIsDressedAndLeftAsItWas` fallaron juntos alguna vez sin causa confirmada. Si vuelve a pasar, repite la batería antes de buscar un fallo nuevo.
