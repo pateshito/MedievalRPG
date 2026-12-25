@@ -226,7 +226,7 @@ public final class Isles extends SavedData {
 
     /** Something glitters on the water ahead of {@code player}. Null if there is no water there. */
     @Nullable
-    static ItemEntity drift(ServerPlayer player) {
+    public static ItemEntity drift(ServerPlayer player) {
         var level = player.serverLevel();
         var way = player.getRootVehicle() == player && Ships.under(player) == null ? player.getYRot() : Ships.under(player) != null ? Ships.under(player).getYRot() : player.getRootVehicle().getYRot();
         for (int k = 0; k < 8; k++) {

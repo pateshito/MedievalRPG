@@ -1321,8 +1321,9 @@ final class DevTour {
 
     /** A caravel at deep sea and the pirates that come for it: the chase, the hooks, the fight on deck and how it ends. */
     private static void corsairs(Minecraft game) {
+        boolean cursed = System.getenv("MEDIEVALRPG_DEVTOUR").contains("cursed");
         camera(1, CameraType.FIRST_PERSON, true);
-        command(2, "gamemode survival", "effect give @s minecraft:resistance infinite 4 true", "time set 12300");
+        command(2, "gamemode survival", "effect give @s minecraft:resistance infinite 4 true", "time set " + (cursed ? 15000 : 12300));
         var ships = new rpg.medievalrpg.sea.Ship[2];
         there(5, player -> {
             var found = player.serverLevel().findClosestBiome3d(biome -> biome.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN), new BlockPos(-2600, 60, 3400), 6400, 64, 64);
@@ -1338,7 +1339,7 @@ final class DevTour {
             player.teleportTo(player.serverLevel(), at.x, at.y, at.z, 0, 0);
         });
         there(20, player -> {
-            ships[1] = ships[0] == null ? null : rpg.medievalrpg.sea.Pirates.come(player.serverLevel(), ships[0], rpg.medievalrpg.sea.ShipKind.CARAVEL, false);
+            ships[1] = ships[0] == null ? null : rpg.medievalrpg.sea.Pirates.come(player.serverLevel(), ships[0], rpg.medievalrpg.sea.ShipKind.CARAVEL, cursed);
             log("pirates {}", ships[1] == null ? null : ships[1].position());
         });
         // Seen from a gull: whoever plays stays aboard, or there would be nobody to rob.
@@ -1385,9 +1386,60 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
                 gull[0].xRotO = gull[0].getXRot();
                 if (game.getCameraEntity() != gull[0]) game.setCameraEntity(gull[0]);
             });
-            shot("corsair_" + (k < 10 ? "0" : "") + k);
+            shot((cursed ? "cursed_" : "corsair_") + (k < 10 ? "0" : "") + k);
         }
         then(1, () -> game.setCameraEntity(game.player));
+    }
+
+    /** A map unfolded by hand, a bottle on the water, and what wakes with the treasure of the skull and that of the mountain. */
+    private static void hoards(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, false);
+        command(2, "gamemode survival", "effect give @s minecraft:resistance infinite 4 true", "time set 13500");
+        for (var plan : new String[]{"isle_skull", "isle_fire"}) {
+            var at = new BlockPos[1];
+            there(5, player -> {
+                clear(player);
+                player.getInventory().clearContent();
+                at[0] = rpg.medievalrpg.stronghold.StrongholdStructure.nearest(player.serverLevel(), new BlockPos(FAR_OUT, 63, FAR_OUT), rpg.medievalrpg.stronghold.StrongholdStructure.Kind.ISLE, plan, 12).orElse(null);
+                if (at[0] != null) player.teleportTo(player.serverLevel(), at[0].getX() + 0.5, 66, at[0].getZ() + 0.5, 0, 0);
+            });
+            then(1, () -> game.setScreen(null));
+            there(200, player -> {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, rpg.medievalrpg.sea.SeaThings.MAP.toStack());
+                player.getMainHandItem().use(player.level(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            });
+            there(60, player -> log("{}: in hand {} {}", plan, player.getMainHandItem(), player.getMainHandItem().get(net.minecraft.core.component.DataComponents.LORE)));
+            shot("hoard_" + plan + "_map");
+            there(5, player -> {
+                var level = player.serverLevel();
+                player.getInventory().clearContent();
+                for (var pos : BlockPos.betweenClosed(at[0].offset(-14, 0, -14), at[0].offset(14, 8, 14))) {
+                    if (!(level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity chest) || chest.getLootTable() == null || !chest.getLootTable().location().getPath().endsWith("isle/treasure")) continue;
+                    var front = pos.relative(chest.getBlockState().getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING), 2);
+                    player.teleportTo(level, front.getX() + 0.5, front.getY(), front.getZ() + 0.5, 0, 0);
+                    player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(pos));
+                    var result = player.gameMode.useItemOn(player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos.immutable(), false));
+                    log("{}: opened {} {} plundered {}", plan, pos.toShortString(), result, rpg.medievalrpg.sea.Isles.get(player.server).plundered(new BlockPos(at[0].getX(), 63, at[0].getZ())));
+                    return;
+                }
+                log("{}: no treasure left", plan);
+            });
+            then(8, () -> {});
+            shot("hoard_" + plan + "_chest");
+            then(5, () -> game.player.closeContainer());
+            there(5, player -> player.setYRot(player.getYRot() + 180));
+            command(1, "tp @s ~ ~ ~ ~180 0");
+            then(25, () -> {});
+            shot("hoard_" + plan + "_wakes");
+            there(5, player -> log("{}: pirates near {} health {}", plan, player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.Pirate.class, player.getBoundingBox().inflate(16)).size(), player.getHealth()));
+        }
+        there(5, player -> {
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            player.teleportTo(player.serverLevel(), player.getX(), 66, player.getZ() + 60, 0, 10);
+        });
+        there(60, player -> log("bottle {}", rpg.medievalrpg.sea.Isles.drift(player)));
+        then(40, () -> {});
+        shot("hoard_bottle");
     }
 
     /** Leaves a world ready to try the sea: at the first harbour, with a ship, money, maps and bottles. */
@@ -1604,6 +1656,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("corsair")) corsairs(game);
         if (only.contains("isles")) isles(game);
         if (only.contains("trial")) trial(game);
+        if (only.contains("hoards")) hoards(game);
         if (only.contains("yard")) yard(game);
         if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);
