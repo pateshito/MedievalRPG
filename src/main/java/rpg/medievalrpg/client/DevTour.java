@@ -653,6 +653,70 @@ final class DevTour {
         });
     }
 
+    /** The wild dragons asleep, fighting and in the air, what they say, and a young one that grows. */
+    private static void dragons(Minecraft game) {
+        var only = System.getenv("MEDIEVALRPG_MOUNTS");
+        camera(1, CameraType.FIRST_PERSON, true);
+        command(1, "gamerule sendCommandFeedback false");
+        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
+            if (only != null && !only.contains(kind.getSerializedName())) continue;
+            var state = rpg.medievalrpg.dragon.Dragon.State.values();
+            there(10, player -> {
+                player.stopRiding();
+                clear(player);
+                become(player, "human", "warrior", 30);
+                player.setNoGravity(true);
+                player.teleportTo(player.serverLevel(), X - 9, Y + 3, Z + 8, -130, 8);
+                rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(60);
+            });
+            then(12, () -> {});
+            shot("wild_" + kind.id() + "_sleep");
+            Object[][] poses = {{"breath", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.BREATH, 34}, {"roar", rpg.medievalrpg.dragon.Dragon.State.GROUND, rpg.medievalrpg.dragon.Dragon.Move.ROAR, 22},
+                    {"stunned", rpg.medievalrpg.dragon.Dragon.State.STUNNED, rpg.medievalrpg.dragon.Dragon.Move.NONE, 20}, {"air", rpg.medievalrpg.dragon.Dragon.State.RISE, rpg.medievalrpg.dragon.Dragon.Move.NONE, 40}};
+            for (var pose : poses) {
+                there(4, player -> dragon(player).rehearse((rpg.medievalrpg.dragon.Dragon.State) pose[1], (rpg.medievalrpg.dragon.Dragon.Move) pose[2], player));
+                there((int) pose[3], player -> {
+                    if (pose[0].equals("air")) player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, dragon(player).position().add(0, 2, 0));
+                });
+                shot("wild_" + kind.id() + "_" + pose[0]);
+            }
+            camera(1, CameraType.FIRST_PERSON, false);
+            there(6, player -> {
+                clear(player);
+                player.teleportTo(player.serverLevel(), X - 6, Y, Z + 7, -140, -4);
+                rpg.medievalrpg.dragon.Dragons.wild(kind).spawn(player.serverLevel(), BlockPos.containing(X, Y, Z), net.minecraft.world.entity.MobSpawnType.COMMAND).setYRot(40);
+            });
+            there(8, player -> dragon(player).interact(player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            then(70, () -> {});
+            shot("wild_" + kind.id() + "_talk");
+            then(2, () -> {
+                if (game.screen != null) game.screen.onClose();
+            });
+            camera(1, CameraType.FIRST_PERSON, true);
+        }
+        there(8, player -> {
+            clear(player);
+            rpg.medievalrpg.mount.Stable.forget(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z + 5, 180, 14);
+            int k = 0;
+            for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
+                rpg.medievalrpg.mount.Mount.hatch(player.serverLevel(), player, kind.mount(), new net.minecraft.world.phys.Vec3(X - 3.5 + 2 * k, Y, Z));
+                player.serverLevel().setBlockAndUpdate(BlockPos.containing(X - 3.5 + 2 * k++, Y, Z - 2), rpg.medievalrpg.dragon.Dragons.egg(kind).defaultBlockState());
+            }
+        });
+        then(6, () -> {});
+        shot("dragon_young");
+        there(2, player -> {
+            clear(player);
+            rpg.medievalrpg.mount.Stable.forget(player);
+            player.setNoGravity(false);
+        });
+    }
+
+    private static rpg.medievalrpg.dragon.Dragon dragon(ServerPlayer player) {
+        return player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.dragon.Dragon.class, player.getBoundingBox().inflate(60)).getFirst();
+    }
+
     /** What the villages of the world sell. */
     private static void stables(Minecraft game) {
         command(5, "time set noon", "weather clear", "gamemode creative");
@@ -1094,6 +1158,7 @@ final class DevTour {
         if (all || only.contains("powers")) powers(game);
         if (all || only.contains("leap")) leap(game);
         if (all || only.contains("mounts")) mounts(game);
+        if (only.contains("dragons")) dragons(game);
         if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

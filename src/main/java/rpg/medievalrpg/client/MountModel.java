@@ -75,7 +75,7 @@ final class MountModel extends EntityModel<Mount> {
     }
 
     /** The way to each part from the root. */
-    private static List<String> names(MountKind kind) {
+    static List<String> names(MountKind kind) {
         var ways = new HashMap<String, String>();
         var all = new ArrayList<String>();
         for (var element : read(kind).getAsJsonArray("parts")) {
@@ -161,6 +161,25 @@ final class MountModel extends EntityModel<Mount> {
         float gallop = Mth.clamp((much - 0.75F) * 4, 0, 1);
         if (kind.made()) {
             drive(mount, age);
+            return;
+        }
+        if (kind.dragon()) {
+            var pose = new DragonPose(root, parts);
+            pose.step = step;
+            pose.much = Math.min(1, much);
+            pose.age = age;
+            pose.yaw = yaw * Mth.DEG_TO_RAD;
+            pose.pitch = Mth.clamp(pitch, -35, 45) * Mth.DEG_TO_RAD + (eat > 0 ? eat : 0);
+            pose.open = wings;
+            pose.flies = airborne;
+            pose.lean = mount.lean(partial);
+            pose.breath = show > 0 ? Math.min(1, show * 3) : 0;
+            pose.apply();
+            if (young) {
+                // All head, while it is small.
+                var head = part("head");
+                if (head != null) head.xScale = head.yScale = head.zScale = 1.5F - 0.5F * mount.grown() / 100;
+            }
             return;
         }
         boolean bird = part("leg_right") != null, spider = part("leg_0") != null;

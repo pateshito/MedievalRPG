@@ -1,0 +1,26 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:lair_fire",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lair_ice",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lair_venom",
+      "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lair_storm",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 44,
+    "separation": 20,
+    "salt": 770151305
+  }
+}

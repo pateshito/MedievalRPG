@@ -128,7 +128,7 @@ public final class BreedPowers {
 
     /** Whether {@code one} is too much for anybody to move, hold, change or mislead: kings, lords and the great monsters. */
     public static boolean firm(LivingEntity one) {
-        return one instanceof Lord || one instanceof Villager villager && King.is(villager) || one.getType().is(Tags.EntityTypes.BOSSES);
+        return one instanceof Lord || one instanceof rpg.medievalrpg.dragon.Dragon || one instanceof Villager villager && King.is(villager) || one.getType().is(Tags.EntityTypes.BOSSES);
     }
 
     /** Tells the player's own screen how long they must rest. */

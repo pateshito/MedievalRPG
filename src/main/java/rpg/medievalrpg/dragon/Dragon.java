@@ -1,0 +1,1020 @@
+package rpg.medievalrpg.dragon;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.PartEntity;
+import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.sound.ModSounds;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A wild dragon. It sleeps on its hoard until somebody comes near without care or touches what is its own; then it talks,
+ * see {@link DragonTalk}, or fights: on the ground with its jaws, its tail, its wings and its breath, and now and then from
+ * the air, where it rains its element on marked places and then falls on its prey, which leaves it dazed for a while. What
+ * it remembers and what becomes of its lair is kept by {@link Lairs}. The same creature burns villages: {@link Raids}.
+ */
+public final class Dragon extends PathfinderMob implements Enemy {
+    public enum State {
+        SLEEP, AWAKE, GROUND, RISE, AIR, DIVE, STUNNED;
+
+        public boolean flies() {
+            return this == RISE || this == AIR || this == DIVE;
+        }
+    }
+
+    /** What it does with its body, how long it warns and how long it lasts after that, in ticks. */
+    public enum Move {
+        NONE(0, 0), BITE(11, 8), TAIL(14, 10), BREATH(18, 56), GUST(16, 12), ROAR(10, 34);
+
+        public final int warns, lasts;
+
+        Move(int warns, int lasts) {
+            this.warns = warns;
+            this.lasts = lasts;
+        }
+    }
+
+    private static final EntityDataAccessor<Integer> COAT = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
+    /** How much larger than the one that can be ridden it is. */
+    public static final float SIZE = 2.3F;
+    static final double HEALTH = 340, DAMAGE = 12;
+    /** How near it wakes, how far from its lair it fights and from how far it can be hurt in earnest. */
+    static final int HEARS = 11, LEASH = 42, FAR = 48;
+    private static final int BORED = 240, DAZED = 70, FELLED = 110;
+
+    private final DragonPart[] parts = {new DragonPart(this, 4.6, 3.6, 1.9F, 1.4F), new DragonPart(this, 2.9, 2.8, 1.7F, 1), new DragonPart(this, -3.3, 1.7, 1.8F, 1), new DragonPart(this, -5.6, 1.2, 1.4F, 0.8F)};
+    private final DragonKind kind;
+    private final ServerBossEvent bar;
+    @Nullable private BlockPos home;
+    /** Whether the world made it with its lair, and not somebody. */
+    private boolean native_;
+    /** Whether its lair already knows it is in the world. */
+    private boolean met;
+    private int phase = 1, crowd = 1, moving, cooldown = 30, aloft, volleys, idle, timer, turning;
+    /** What it has lost since it took off: enough brings it down. */
+    private float bled;
+    private Vec3 aim = Vec3.ZERO, landing = Vec3.ZERO;
+    @Nullable private LivingEntity foe;
+    /** Who it speaks to, and who has angered it for good. */
+    @Nullable private UUID listener;
+    @Nullable Raids.Flight raid;
+    private final List<Falling> falling = new ArrayList<>();
+    // On the client: how much of each posture it shows, and since when it does what it does.
+    private float wings, wingsBefore, sleep = -1, sleepBefore, daze, dazeBefore, lean, leanBefore;
+    private int since;
+
+    /** Something of its element about to fall on {@code at}, or already there and hurting for a while. */
+    private static final class Falling {
+        final Vec3 at;
+        final double radius;
+        int left, stays;
+
+        Falling(Vec3 at, double radius, int left) {
+            this.at = at;
+            this.radius = radius;
+            this.left = left;
+        }
+    }
+
+    public Dragon(EntityType<? extends Dragon> type, Level level, DragonKind kind) {
+        super(type, level);
+        this.kind = kind;
+        // Its parts have the numbers after its own: the client works them out from it.
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
+        bar = (ServerBossEvent) new ServerBossEvent(getType().getDescription(), switch (kind) {
+            case FIRE -> BossEvent.BossBarColor.RED;
+            case ICE -> BossEvent.BossBarColor.BLUE;
+            case VENOM -> BossEvent.BossBarColor.GREEN;
+            case STORM -> BossEvent.BossBarColor.YELLOW;
+        }, BossEvent.BossBarOverlay.NOTCHED_6).setDarkenScreen(true);
+        bar.setVisible(false);
+        xpReward = 700;
+        noCulling = true;
+        setPersistenceRequired();
+    }
+
+    static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.ATTACK_DAMAGE, DAMAGE).add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4).add(Attributes.MOVEMENT_SPEED, 0.27)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 2.1).add(Attributes.FOLLOW_RANGE, 48);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(COAT, 0);
+        builder.define(STATE, 0);
+        builder.define(MOVE, 0);
+    }
+
+    // ---- what it is like
+
+    public DragonKind kind() {
+        return kind;
+    }
+
+    public int coat() {
+        return Math.floorMod(entityData.get(COAT), rpg.medievalrpg.mount.Mount.COATS);
+    }
+
+    void setCoat(int coat) {
+        entityData.set(COAT, coat);
+    }
+
+    public State state() {
+        return State.values()[Math.floorMod(entityData.get(STATE), State.values().length)];
+    }
+
+    private void become(State state) {
+        entityData.set(STATE, state.ordinal());
+        timer = 0;
+        boolean flies = state.flies();
+        setNoGravity(flies);
+        noPhysics = flies;
+        if (state != State.GROUND) getNavigation().stop();
+        if (!level().isClientSide) bar.setVisible(state != State.SLEEP && state != State.AWAKE);
+    }
+
+    public Move move() {
+        return Move.values()[Math.floorMod(entityData.get(MOVE), Move.values().length)];
+    }
+
+    private void begin(Move move) {
+        entityData.set(MOVE, move.ordinal());
+        moving = 0;
+        if (move != Move.NONE) getNavigation().stop();
+    }
+
+    public int phase() {
+        return phase;
+    }
+
+    @Nullable
+    BlockPos home() {
+        return home;
+    }
+
+    boolean fromWorld() {
+        return native_;
+    }
+
+    /** Where it lives from now on. */
+    void settle(BlockPos home, boolean fromWorld) {
+        this.home = home;
+        native_ = fromWorld;
+    }
+
+    /** Whether it and {@code player} are at blows. */
+    public boolean fights(ServerPlayer player) {
+        return isAlive() && state() != State.SLEEP && state() != State.AWAKE && player.distanceToSqr(this) < 56 * 56;
+    }
+
+    private float strength() {
+        return (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * (phase == 3 ? 1.2F : 1);
+    }
+
+    private void harden() {
+        float part = getHealth() / getMaxHealth();
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH * (1 + 0.6 * (crowd - 1)));
+        setHealth(part * getMaxHealth());
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group) {
+        setCoat(level.getRandom().nextInt(rpg.medievalrpg.mount.Mount.COATS));
+        native_ = reason == MobSpawnType.STRUCTURE;
+        return super.finalizeSpawn(level, difficulty, reason, group);
+    }
+
+    // ---- its mind
+
+    /** Whether {@code victim} is somebody to fight. */
+    private boolean hates(LivingEntity victim) {
+        if (!victim.isAlive() || victim == this || victim.level() != level() || victim instanceof Dragon) return false;
+        if (victim instanceof Player player) return !player.isCreative() && !player.isSpectator() && level().getDifficulty() != Difficulty.PEACEFUL;
+        if (raid != null && victim instanceof Villager) return true;
+        return victim == getLastHurtByMob() || victim instanceof OwnableEntity pet && pet.getOwnerUUID() != null || victim instanceof Mob mob && mob.getTarget() == this;
+    }
+
+    private List<LivingEntity> foes(Vec3 at, double radius) {
+        return level().getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(radius + 2), each -> hates(each) && each.position().distanceTo(at) < radius + each.getBbWidth() / 2);
+    }
+
+    /** The middle of where it fights. */
+    private Vec3 middle() {
+        return raid != null ? Vec3.atBottomCenterOf(raid.village()) : home == null ? position() : Vec3.atBottomCenterOf(home);
+    }
+
+    private double leash() {
+        return raid != null ? raid.radius() + 24 : LEASH;
+    }
+
+    private void choose() {
+        var middle = middle();
+        double leash = leash();
+        foe = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(leash), each -> hates(each) && each.position().multiply(1, 0, 1).distanceTo(middle.multiply(1, 0, 1)) < leash).stream()
+                // In a village it goes for those who fight it before the neighbours.
+                .min(Comparator.comparingDouble(each -> each.distanceToSqr(this) * (each instanceof Player ? 1 : each instanceof Villager ? 12 : 3))).orElse(null);
+        setTarget(foe instanceof Villager ? null : foe);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        var level = (ServerLevel) level();
+        timer++;
+        if (tickCount % 10 == 0) {
+            bar.setProgress(getHealth() / getMaxHealth());
+            bar.setName(getDisplayName());
+        }
+        fall(level);
+        var state = state();
+        if (state == State.SLEEP) {
+            slumber(level);
+            return;
+        }
+        if (state == State.AWAKE) {
+            listen(level);
+            return;
+        }
+        if (tickCount % 10 == 0 || foe != null && !hates(foe)) choose();
+        if (tickCount % 40 == 0) count(level);
+        if (raid != null && !raid.tick(level, this)) return;
+        if (foe == null && raid == null) {
+            if (++idle > BORED) rest(level);
+        } else idle = 0;
+        if (raid == null && home != null && distanceToSqr(middle()) > (LEASH + 14) * (LEASH + 14)) {
+            rest(level);
+            return;
+        }
+        if (phase < 3 && getHealth() < getMaxHealth() * (3 - phase) / 3F && state == State.GROUND) {
+            phase++;
+            begin(Move.ROAR);
+            become(State.GROUND);
+            // From the first wound on it takes to the air sooner.
+            aloft = 40;
+            for (var player : bar.getPlayers()) player.displayClientMessage(Component.translatable("dragon.medievalrpg.phase_" + phase, getDisplayName()).withStyle(ChatFormatting.RED), true);
+        }
+        switch (state()) {
+            case GROUND -> ground(level);
+            case RISE, AIR, DIVE -> air(level);
+            case STUNNED -> {
+                if (timer % 6 == 0) level.sendParticles(ParticleTypes.CRIT, mouth().x, mouth().y + 1.2, mouth().z, 6, 0.8, 0.2, 0.8, 0.05);
+                if (timer >= turning) {
+                    become(State.GROUND);
+                    aloft = 260 - phase * 40;
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private void slumber(ServerLevel level) {
+        if (tickCount % 20 == 0 && getHealth() < getMaxHealth()) heal(getMaxHealth() / 40);
+        if (tickCount % 90 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_AMBIENT, getSoundSource(), 0.5F, 0.5F);
+        if (tickCount % 10 != 0) return;
+        // Whoever goes on tiptoe does not wake it.
+        for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(HEARS), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible())) {
+            wake(player);
+            return;
+        }
+    }
+
+    /** It opens its eyes and has something to say to {@code player}. */
+    void wake(ServerPlayer player) {
+        if (state() != State.SLEEP) return;
+        become(State.AWAKE);
+        listener = player.getUUID();
+        playSound(SoundEvents.ENDER_DRAGON_GROWL, 2, 0.8F);
+        // Those it hates get no words.
+        if (Lairs.furious(this, player)) anger(player);
+        else DragonTalk.greet(this, player);
+    }
+
+    private void listen(ServerLevel level) {
+        var player = listener == null ? null : level.getPlayerByUUID(listener);
+        if (player != null && player.distanceToSqr(this) < 24 * 24) {
+            face(player.position(), 3);
+            getLookControl().setLookAt(player, 10, 30);
+        } else if (timer > 100) sleep();
+        // Nobody says anything for a while.
+        if (timer > 1200) sleep();
+    }
+
+    /** It goes on listening. */
+    void attend(ServerPlayer player) {
+        listener = player.getUUID();
+        timer = 0;
+    }
+
+    void sleep() {
+        begin(Move.NONE);
+        become(State.SLEEP);
+        foe = null;
+        setTarget(null);
+        listener = null;
+        phase = 1;
+        crowd = 1;
+        falling.clear();
+        harden();
+    }
+
+    /** No more words. */
+    void anger(@Nullable LivingEntity by) {
+        var state = state();
+        if (state != State.SLEEP && state != State.AWAKE) return;
+        become(State.GROUND);
+        begin(Move.ROAR);
+        cooldown = 20;
+        aloft = 320;
+        idle = 0;
+        foe = by;
+        playSound(ModSounds.BOSS_APPEAR.get(), 3, 1);
+        if (by instanceof ServerPlayer player) DragonTalk.close(player);
+    }
+
+    /** With nobody left to fight it goes back to its hoard. */
+    private void rest(ServerLevel level) {
+        if (home != null && distanceToSqr(Vec3.atBottomCenterOf(home)) > 16) {
+            level.sendParticles(ParticleTypes.CLOUD, getX(), getY(0.5), getZ(), 80, 2.5, 1, 2.5, 0.05);
+            level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, getSoundSource(), 4, 0.8F);
+            moveTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5, getYRot(), 0);
+        }
+        setDeltaMovement(Vec3.ZERO);
+        sleep();
+    }
+
+    private void count(ServerLevel level) {
+        int now = Math.clamp(level.getPlayers(player -> !player.isCreative() && !player.isSpectator() && player.distanceToSqr(this) < 48 * 48).size(), 1, 8);
+        if (now <= crowd) return;
+        crowd = now;
+        harden();
+    }
+
+    // ---- on the ground
+
+    private Vec3 forward() {
+        return Vec3.directionFromRotation(0, getYRot());
+    }
+
+    Vec3 mouth() {
+        return position().add(forward().scale(5)).add(0, state() == State.STUNNED ? 1 : 3.6, 0);
+    }
+
+    private void face(Vec3 at, float most) {
+        var way = at.subtract(position());
+        if (way.horizontalDistanceSqr() < 0.5) return;
+        float yaw = Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-way.x, way.z)), most);
+        setYRot(yaw);
+        yBodyRot = yaw;
+    }
+
+    private void ground(ServerLevel level) {
+        if (move() != Move.NONE) {
+            act(level);
+            return;
+        }
+        if (--aloft <= 0 && (foe != null || raid != null)) {
+            rise(level);
+            return;
+        }
+        if (foe == null) return;
+        getLookControl().setLookAt(foe, 20, 40);
+        var way = foe.position().subtract(position());
+        double far = way.horizontalDistance(), front = far < 0.1 ? 1 : way.multiply(1, 0, 1).normalize().dot(forward());
+        if (cooldown > 0) cooldown--;
+        if (cooldown == 0) {
+            var next = far < 7.5 && front > 0.75 ? random.nextInt(4) == 0 ? Move.BREATH : Move.BITE
+                    : far < 9 && front < -0.1 ? Move.TAIL
+                    : far < 6 ? random.nextBoolean() ? Move.GUST : Move.TAIL
+                    : far < 19 && front > 0.6 && hasLineOfSight(foe) ? Move.BREATH : Move.NONE;
+            if (next != Move.NONE) {
+                aim = foe.getBoundingBox().getCenter();
+                begin(next);
+                playSound(next == Move.BREATH ? SoundEvents.ENDER_DRAGON_GROWL : SoundEvents.RAVAGER_AMBIENT, 2, next == Move.BREATH ? 1.3F : 0.6F);
+                return;
+            }
+        }
+        if (far > 6.5) {
+            if (tickCount % 10 == 0) getNavigation().moveTo(foe, 1.1 + phase * 0.08);
+            if (getNavigation().isDone()) face(foe.position(), 5);
+            // Whoever hides where it cannot walk to gets it from the air.
+            if (far > 19 && getNavigation().isDone()) aloft -= 3;
+        } else {
+            getNavigation().stop();
+            face(foe.position(), 4 + phase);
+        }
+    }
+
+    private void act(ServerLevel level) {
+        var move = move();
+        moving++;
+        if (moving < move.warns) {
+            if (move == Move.BITE || move == Move.BREATH) {
+                if (foe != null) {
+                    face(foe.position(), 4);
+                    aim = foe.getBoundingBox().getCenter();
+                }
+                if (move == Move.BREATH) level.sendParticles(kind.spark(), mouth().x, mouth().y, mouth().z, 3, 0.4, 0.3, 0.4, 0.02);
+            }
+            return;
+        }
+        int since = moving - move.warns;
+        switch (move) {
+            case BITE -> {
+                if (since == 0) {
+                    playSound(SoundEvents.EVOKER_FANGS_ATTACK, 2, 0.6F);
+                    for (var victim : foes(position().add(forward().scale(5)), 3.6)) wound(victim, strength() * 1.2F, 0.6, 0.25);
+                }
+            }
+            case TAIL -> {
+                if (since == 0) {
+                    playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.5F);
+                    var behind = position().subtract(forward().scale(4));
+                    for (int k = 0; k < 14; k++) {
+                        var at = position().add(Vec3.directionFromRotation(0, getYRot() + 60 + k * 18).scale(7.5));
+                        level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 0.6, at.z, 1, 0, 0, 0, 0);
+                        level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 2, 0.4, 0.1, 0.4, 0.02);
+                    }
+                    for (var victim : foes(behind, 7)) if (victim.position().subtract(position()).dot(forward()) < 2.5) wound(victim, strength(), 1.6, 0.55);
+                }
+            }
+            case GUST -> {
+                if (since == 0) {
+                    playSound(SoundEvents.ENDER_DRAGON_FLAP, 4, 0.7F);
+                    level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 120, 5, 0.4, 5, 0.12);
+                    for (var victim : foes(position(), 10)) wound(victim, strength() * 0.45F, 2.2, 0.75);
+                }
+            }
+            case BREATH -> {
+                if (foe != null) {
+                    // It follows its prey, but whoever runs around it is faster.
+                    aim = aim.lerp(foe.getBoundingBox().getCenter(), 0.07 + 0.015 * phase);
+                    face(aim, 2.2F + phase * 0.4F);
+                    getLookControl().setLookAt(aim.x, aim.y, aim.z, 20, 40);
+                }
+                if (since % 2 == 0) breathe(level, since);
+            }
+            case ROAR -> {
+                if (since == 0) {
+                    playSound(ModSounds.ROAR.get(), 5, 0.7F);
+                    for (var victim : foes(position(), 9)) wound(victim, 2, 1.7, 0.5);
+                }
+                if (since % 4 == 0) level.sendParticles(ParticleTypes.SONIC_BOOM, mouth().x, mouth().y, mouth().z, 1, 0, 0, 0, 0);
+            }
+            default -> {}
+        }
+        if (since >= move.lasts) {
+            begin(Move.NONE);
+            cooldown = Math.max(8, 34 - phase * 7) + random.nextInt(10);
+        }
+    }
+
+    /** Two ticks of its breath towards where it aims. */
+    private void breathe(ServerLevel level, int since) {
+        double range = 20;
+        var mouth = mouth();
+        var way = aim.subtract(mouth).normalize();
+        kind.breathe(level, mouth, way, range, 1.5);
+        if (since % 8 != 0) return;
+        level.playSound(null, mouth.x, mouth.y, mouth.z, kind.sound, getSoundSource(), 2.5F, kind.pitch);
+        for (var victim : foes(mouth.add(way.scale(range / 2)), range / 2 + 2)) {
+            var to = victim.getBoundingBox().getCenter().subtract(mouth);
+            if (to.length() > range || to.normalize().dot(way) < 0.9 && to.length() > 3.5 || !clear(mouth, victim)) continue;
+            scorch(victim, strength() * 0.42F);
+        }
+    }
+
+    private boolean clear(Vec3 from, LivingEntity victim) {
+        return level().clip(new net.minecraft.world.level.ClipContext(from, victim.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+    }
+
+    // ---- in the air
+
+    private void rise(ServerLevel level) {
+        begin(Move.NONE);
+        become(State.RISE);
+        bled = 0;
+        volleys = raid != null ? 3 : 2 + phase;
+        playSound(SoundEvents.ENDER_DRAGON_FLAP, 5, 0.6F);
+        level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 100, 4, 0.3, 4, 0.1);
+        for (var victim : foes(position(), 7)) wound(victim, 3, 1.5, 0.5);
+    }
+
+    /** It takes off for a village it is about to burn. */
+    void swoop(Vec3 from) {
+        moveTo(from.x, from.y, from.z, 0, 0);
+        become(State.AIR);
+        volleys = 3;
+        aloft = 0;
+    }
+
+    /** Away it goes, whatever it was doing. */
+    void depart(Vec3 way) {
+        if (!state().flies()) {
+            begin(Move.NONE);
+            become(State.AIR);
+        }
+        glide(position().add(way.scale(30)), 0.9, 0.08);
+    }
+
+    private void glide(Vec3 to, double fast, double keen) {
+        var way = to.subtract(position());
+        var goal = way.length() < 0.5 ? Vec3.ZERO : way.normalize().scale(Math.min(fast, way.length() * 0.25));
+        setDeltaMovement(getDeltaMovement().lerp(goal, keen));
+        if (goal.horizontalDistance() > 0.05) face(position().add(getDeltaMovement().multiply(1, 0, 1).scale(10)), 6);
+        if (tickCount % 13 == 0) playSound(SoundEvents.ENDER_DRAGON_FLAP, 3, 0.9F);
+    }
+
+    private void air(ServerLevel level) {
+        var middle = middle();
+        double high = middle.y + (raid != null ? 17 : 12);
+        switch (state()) {
+            case RISE -> {
+                glide(new Vec3(getX(), high, getZ()), 0.5, 0.15);
+                if (getY() > high - 1.5 || timer > 60) become(State.AIR);
+            }
+            case AIR -> {
+                double angle = tickCount * 0.034, round = raid != null ? Math.min(raid.radius(), 26) : 11;
+                glide(new Vec3(middle.x + Math.cos(angle) * round, high, middle.z + Math.sin(angle) * round), 0.62, 0.12);
+                if (foe != null) getLookControl().setLookAt(foe, 30, 60);
+                if (timer % 46 == 40) {
+                    if (volleys-- > 0) rain(level);
+                    else if (foe != null && !(foe instanceof Villager) || raid == null) dive(level);
+                    else volleys = 3;
+                }
+            }
+            case DIVE -> {
+                if (timer < 24) {
+                    glide(landing.add(0, high - middle.y, 0), 0.4, 0.2);
+                    ring(level, landing, 5.5);
+                    if (foe != null && timer < 12) landing = floor(level, foe.position());
+                    return;
+                }
+                var way = landing.subtract(position());
+                setDeltaMovement(way.length() < 2.4 ? way : way.normalize().scale(1.5));
+                if (way.length() > 2 && timer < 70) return;
+                moveTo(landing.x, landing.y, landing.z, getYRot(), 0);
+                setDeltaMovement(Vec3.ZERO);
+                crash(level, DAZED);
+                for (var victim : foes(position(), 6)) wound(victim, strength() * 1.3F, 1.7, 0.6);
+            }
+            default -> {}
+        }
+    }
+
+    private void dive(ServerLevel level) {
+        landing = floor(level, foe == null ? middle() : foe.position());
+        become(State.DIVE);
+        playSound(SoundEvents.ENDER_DRAGON_GROWL, 5, 1.1F);
+    }
+
+    /** The ground under the open sky at {@code at}, not far over nor under where it fights. */
+    private Vec3 floor(ServerLevel level, Vec3 at) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+        double base = middle().y;
+        return new Vec3(at.x, y > base + 9 || y < base - 12 ? raid != null ? y : base : y, at.z);
+    }
+
+    /** It hits the ground and stays there dazed for {@code ticks}: the moment to strike. */
+    private void crash(ServerLevel level, int ticks) {
+        begin(Move.NONE);
+        become(State.STUNNED);
+        turning = ticks;
+        var under = level.getBlockState(blockPosition().below());
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : under), getX(), getY() + 0.2, getZ(), 260, 4, 0.3, 4, 0.2);
+        kind.burst(level, position(), 4);
+        level.playSound(null, blockPosition(), SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 4, 0.6F);
+    }
+
+    /** Marks the places where its element is about to fall. */
+    private void rain(ServerLevel level) {
+        playSound(SoundEvents.ENDER_DRAGON_GROWL, 4, 1.5F);
+        if (raid != null) raid.burn(level, this);
+        var marked = 0;
+        for (var victim : foes(middle(), leash())) {
+            if (victim instanceof Villager || marked++ >= 5) continue;
+            falling.add(new Falling(floor(level, victim.position()), 2.7, 26));
+            // Whoever runs in a straight line meets the next one.
+            var ahead = victim.position().add(random.nextGaussian() * 4, 0, random.nextGaussian() * 4);
+            for (int k = 0; k < phase; k++) falling.add(new Falling(floor(level, ahead.add(random.nextGaussian() * 3, 0, random.nextGaussian() * 3)), 2.4, 30 + k * 7));
+        }
+    }
+
+    private void ring(ServerLevel level, Vec3 at, double radius) {
+        for (int k = 0; k < 14; k++) {
+            double angle = Math.PI * 2 * (k + tickCount * 0.13) / 14;
+            level.sendParticles(kind.spark(), at.x + Math.cos(angle) * radius, at.y + 0.2, at.z + Math.sin(angle) * radius, 1, 0.05, 0.02, 0.05, 0);
+        }
+    }
+
+    private void fall(ServerLevel level) {
+        for (var one : List.copyOf(falling)) {
+            if (one.stays > 0) {
+                // A pool of venom goes on for a while.
+                if (--one.stays == 0) falling.remove(one);
+                if (one.stays % 4 == 0) level.sendParticles(kind.spark(), one.at.x, one.at.y + 0.2, one.at.z, 10, one.radius / 2, 0.1, one.radius / 2, 0);
+                if (one.stays % 15 == 0) for (var victim : foes(one.at, one.radius)) scorch(victim, 2);
+                continue;
+            }
+            if (one.left % 2 == 0) ring(level, one.at, one.radius * Math.min(1, 0.3 + one.left / 26.0));
+            if (kind != DragonKind.STORM && one.left < 14) {
+                var from = one.at.add(0, one.left * 1.1, 0);
+                level.sendParticles(kind.spark(), from.x, from.y, from.z, 12, 0.35, 0.35, 0.35, 0.01);
+            }
+            if (--one.left > 0) continue;
+            kind.burst(level, one.at, one.radius);
+            if (kind == DragonKind.STORM) {
+                var bolt = EntityType.LIGHTNING_BOLT.create(level);
+                if (bolt != null) {
+                    bolt.moveTo(one.at);
+                    bolt.setVisualOnly(true);
+                    level.addFreshEntity(bolt);
+                }
+            } else level.playSound(null, one.at.x, one.at.y, one.at.z, kind == DragonKind.FIRE ? SoundEvents.GENERIC_EXPLODE.value() : kind == DragonKind.ICE ? SoundEvents.GLASS_BREAK : SoundEvents.SLIME_BLOCK_BREAK, getSoundSource(), 1.5F, 0.8F);
+            for (var victim : foes(one.at, one.radius)) {
+                wound(victim, strength() * 0.8F, 0.3, 0.3);
+                kind.mark(victim, this, 1);
+            }
+            if (kind == DragonKind.VENOM) one.stays = 110;
+            else falling.remove(one);
+        }
+    }
+
+    // ---- wounds
+
+    /** Nobody of a village falls to a dragon: they are left with their last breath. */
+    private void wound(LivingEntity victim, float much, double push, double up) {
+        if (victim instanceof Villager) much = Math.min(much, victim.getHealth() - 1);
+        if (much <= 0 || !victim.hurt(damageSources().mobAttack(this), much) || push <= 0) return;
+        var away = victim.position().subtract(position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 0.01 ? forward() : away.normalize();
+        double holds = 1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
+        victim.setDeltaMovement(away.x * push * holds, up * holds, away.z * push * holds);
+        victim.hurtMarked = true;
+    }
+
+    /** Its breath: a shield stops it as it does a blow. */
+    private void scorch(LivingEntity victim, float much) {
+        if (victim instanceof Villager) much = Math.min(much, victim.getHealth() - 1);
+        if (much > 0 && victim.hurt(damageSources().mobProjectile(this, this), much)) kind.mark(victim, this, 0.7F);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+        var by = source.getEntity() instanceof LivingEntity one ? one : null;
+        if (by == null || by == this) return false;
+        var state = state();
+        if (state == State.SLEEP) amount *= 2;
+        if (state == State.STUNNED) amount *= 1.5F;
+        if (by.distanceToSqr(this) > FAR * FAR) amount /= 10;
+        // No single blow counts for more than an eighth of its strength.
+        amount = Math.min(amount, (float) HEALTH / 8);
+        float before = getHealth();
+        if (!super.hurt(source, amount)) return false;
+        if (by instanceof ServerPlayer player) {
+            Lairs.attacked(this, player);
+            if (raid != null) raid.fought(player);
+        }
+        anger(by);
+        if (state().flies() && isAlive()) {
+            bled += before - getHealth();
+            if (state() == State.AIR && bled > getMaxHealth() * 0.09F && level() instanceof ServerLevel level) {
+                // Shot down.
+                landing = floor(level, position());
+                moveTo(landing.x, landing.y, landing.z, getYRot(), 0);
+                setDeltaMovement(Vec3.ZERO);
+                crash(level, FELLED);
+                for (var player : bar.getPlayers()) player.displayClientMessage(Component.translatable("dragon.medievalrpg.felled", getDisplayName()).withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        if (super.isInvulnerableTo(source)) return true;
+        return switch (kind) {
+            case FIRE -> source.is(DamageTypeTags.IS_FIRE);
+            case ICE -> source.is(DamageTypeTags.IS_FREEZING);
+            case STORM -> source.is(DamageTypeTags.IS_LIGHTNING);
+            case VENOM -> false;
+        };
+    }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return !effect.is(MobEffects.MOVEMENT_SLOWDOWN) && !effect.is(MobEffects.WEAKNESS) && !effect.is(MobEffects.LEVITATION) && !(kind == DragonKind.VENOM && effect.is(MobEffects.POISON)) && super.canBeAffected(effect);
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (!(level() instanceof ServerLevel level) || !dead) return;
+        noPhysics = false;
+        setNoGravity(false);
+        bar.removeAllPlayers();
+        falling.clear();
+        var winner = source.getEntity() instanceof ServerPlayer player ? player : null;
+        level.getServer().getPlayerList().broadcastSystemMessage((winner == null ? Component.translatable("dragon.medievalrpg.fell", getDisplayName()) : Component.translatable("dragon.medievalrpg.slain", winner.getDisplayName(), getDisplayName())).withStyle(ChatFormatting.GOLD), false);
+        level.playSound(null, blockPosition(), ModSounds.BOSS_FALL.get(), getSoundSource(), 4, 1);
+        var there = level.getPlayers(player -> player.isAlive() && !player.isSpectator() && player.distanceToSqr(this) < 56 * 56);
+        if (winner != null && !there.contains(winner)) there.add(winner);
+        for (var player : there) rpg.medievalrpg.player.Milestones.grant(player, "slay_dragon");
+        if (raid != null) raid.won(level);
+        Lairs.slain(this, there);
+    }
+
+    // ---- being a mob
+
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || state() != State.AWAKE && state() != State.SLEEP) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer server && hates(player)) {
+            if (state() == State.SLEEP) wake(server);
+            else {
+                attend(server);
+                DragonTalk.greet(this, server);
+            }
+        }
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** Its body goes where it does; only its neck looks elsewhere. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                yBodyRot = getYRot();
+            }
+        };
+    }
+
+    @Override
+    public int getMaxHeadYRot() {
+        return 55;
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        if (parts != null) for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        var forward = forward();
+        for (var part : parts) {
+            var was = part.position();
+            var at = position().add(forward.scale(part.ahead)).add(0, part.high * (state() == State.SLEEP || state() == State.STUNNED ? 0.35 : 1), 0);
+            part.setPos(at);
+            part.xo = part.xOld = was.x;
+            part.yo = part.yOld = was.y;
+            part.zo = part.zOld = was.z;
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (!level().isClientSide && !met) {
+            met = true;
+            if (raid == null && !Lairs.known(this)) {
+                discard();
+                return;
+            }
+        }
+        super.tick();
+        if (!level().isClientSide) return;
+        since++;
+        wingsBefore = wings;
+        sleepBefore = sleep;
+        dazeBefore = daze;
+        leanBefore = lean;
+        var state = state();
+        var move = move();
+        wings = Mth.lerp(0.18F, wings, state.flies() ? 1 : move == Move.GUST || move == Move.ROAR ? 0.8F : 0);
+        // One that is seen for the first time already sleeps.
+        if (sleep < 0) sleepBefore = sleep = state == State.SLEEP ? 1 : 0;
+        sleep = Mth.lerp(0.08F, sleep, state == State.SLEEP ? 1 : 0);
+        daze = Mth.lerp(0.2F, daze, state == State.STUNNED ? 1 : 0);
+        var gone = position().subtract(xo, yo, zo);
+        lean = Mth.lerp(0.15F, lean, !state.flies() || gone.length() < 0.1 ? 0 : (float) (gone.y / gone.length()));
+        if (state == State.SLEEP && random.nextInt(14) == 0) {
+            var nose = position().add(forward().scale(5.4)).add(0, 0.9, 0);
+            level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, nose.x, nose.y, nose.z, 0, 0.03, 0);
+        }
+        if (random.nextInt(4) == 0) level().addParticle(kind.spark(), getRandomX(0.9), getRandomY(), getRandomZ(0.9), 0, 0.02, 0);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (MOVE.equals(data)) since = 0;
+        // The one who sees it must not make it fall between two of its places.
+        if (STATE.equals(data) && level().isClientSide) noPhysics = state().flies();
+    }
+
+    public float wings(float partial) {
+        return Mth.lerp(partial, wingsBefore, wings);
+    }
+
+    public float asleep(float partial) {
+        return Math.max(0, Mth.lerp(partial, sleepBefore, sleep));
+    }
+
+    public float dazed(float partial) {
+        return Mth.lerp(partial, dazeBefore, daze);
+    }
+
+    public float lean(float partial) {
+        return Mth.lerp(partial, leanBefore, lean);
+    }
+
+    /** On the client: how long it has been doing what it does. */
+    public float since(float partial) {
+        return since + partial;
+    }
+
+    /** For the pictures: it does this at once. */
+    public void rehearse(State state, Move move, LivingEntity at) {
+        become(state);
+        begin(move);
+        foe = at;
+        aim = at.getBoundingBox().getCenter();
+        aloft = 400;
+        volleys = 4;
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float times, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        return false;
+    }
+
+    @Override
+    protected boolean shouldDespawnInPeaceful() {
+        return false;
+    }
+
+    /** One that burns a village belongs to the raid, and not to the land. */
+    @Override
+    public boolean shouldBeSaved() {
+        return raid == null && super.shouldBeSaved();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    protected void doPush(Entity other) {}
+
+    @Override
+    public boolean canBeLeashed() {
+        return false;
+    }
+
+    @Override
+    protected boolean canRide(Entity vehicle) {
+        return false;
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return kind == DragonKind.FIRE;
+    }
+
+    @Override
+    public boolean canFreeze() {
+        return kind != DragonKind.ICE && super.canFreeze();
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        if (isAlive()) bar.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bar.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        super.remove(reason);
+        bar.removeAllPlayers();
+    }
+
+    @Nullable
+    @Override
+    protected SoundEvent getAmbientSound() {
+        return state() == State.SLEEP ? null : SoundEvents.ENDER_DRAGON_AMBIENT;
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.ENDER_DRAGON_HURT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.ENDER_DRAGON_GROWL;
+    }
+
+    @Override
+    protected float getSoundVolume() {
+        return 2;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        playSound(SoundEvents.RAVAGER_STEP, 0.7F, 0.6F);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("Coat", coat());
+        tag.putBoolean("Native", native_);
+        if (home != null) tag.putLong("Home", home.asLong());
+    }
+
+    /** Whatever it was doing, after a while away it sleeps again where it lives. */
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        setCoat(tag.getInt("Coat"));
+        native_ = tag.getBoolean("Native");
+        home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
+        if (home != null) setPos(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
+        setNoGravity(false);
+        noPhysics = false;
+    }
+}

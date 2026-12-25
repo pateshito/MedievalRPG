@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:jagged_peaks",
+    "minecraft:stony_peaks",
+    "minecraft:meadow",
+    "minecraft:cherry_grove",
+    "minecraft:windswept_hills",
+    "minecraft:windswept_forest",
+    "minecraft:old_growth_pine_taiga",
+    {
+      "id": "#c:is_mountain/peak",
+      "required": false
+    }
+  ]
+}

@@ -31,6 +31,7 @@ class Box:
     def __init__(self, x, y, z, w, h, d, tag, **opts):
         self.at, self.size, self.tag = (x, y, z), (w, h, d), tag
         assert all(float(s).is_integer() for s in self.size), (tag, self.size)
+        self.size = tuple(int(s) for s in self.size)
         # What ends in points above is thinner: the gaps between them have no walls and would be seen.
         self.inflate, self.opts = opts.pop('inflate', -0.3 if 'cut_top' in opts and 1 in (w, d) else 0), opts
         self.mirror, self.twin, self.uv = False, None, None

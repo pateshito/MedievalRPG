@@ -43,6 +43,9 @@ final class Blueprint {
 
     record Post(BlockPos at, Faction faction, Faction.Role role, int reach) {}
 
+    /** Where a dragon sleeps. */
+    record Nest(BlockPos at, rpg.medievalrpg.dragon.DragonKind kind) {}
+
     record Flag(BlockPos at, Faction faction) {}
 
     /** What lies on a column of the slope around the walls: the ground's top block, if it changes, and what stands on it. */
@@ -57,6 +60,7 @@ final class Blueprint {
     final List<Chest> traps = new ArrayList<>();
     final List<Filled> filled = new ArrayList<>();
     final List<Post> posts = new ArrayList<>();
+    final List<Nest> nests = new ArrayList<>();
     final List<Flag> flags = new ArrayList<>();
     final List<House> houses = new ArrayList<>();
     final Long2ObjectOpenHashMap<Ground> grounds = new Long2ObjectOpenHashMap<>();
@@ -233,6 +237,10 @@ final class Blueprint {
         BlockPos a = at(from.getX(), 0, from.getZ()), b = at(to.getX(), 0, to.getZ());
         houses.add(new House(role, faction, at(door.getX(), door.getY(), door.getZ()), turn.rotate(front), at(station.getX(), station.getY(), station.getZ()),
                 beds.stream().map(bed -> at(bed.getX(), bed.getY(), bed.getZ())).toList(), BlockPos.min(a, b), BlockPos.max(a, b)));
+    }
+
+    void nest(int x, int y, int z, rpg.medievalrpg.dragon.DragonKind kind) {
+        nests.add(new Nest(at(x, y, z), kind));
     }
 
     /** A banner hanging from the wall behind it. */

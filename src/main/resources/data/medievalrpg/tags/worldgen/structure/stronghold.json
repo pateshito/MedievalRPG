@@ -20,6 +20,10 @@
     "medievalrpg:guild_adventurers",
     "medievalrpg:guild_merchants",
     "medievalrpg:guild_smiths",
-    "medievalrpg:guild_mages"
+    "medievalrpg:guild_mages",
+    "medievalrpg:lair_fire",
+    "medievalrpg:lair_ice",
+    "medievalrpg:lair_venom",
+    "medievalrpg:lair_storm"
   ]
 }

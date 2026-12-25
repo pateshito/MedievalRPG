@@ -269,7 +269,7 @@ public final class Conquest {
     }
 
     /** The highest block under the open sky, or under the roof of the cavern, near the height of the square. */
-    static BlockPos top(ServerLevel level, BlockPos column) {
+    public static BlockPos top(ServerLevel level, BlockPos column) {
         if (!level.isLoaded(column)) return null;
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ()) - 1;
         if (Math.abs(surface - column.getY()) <= 24) return column.atY(surface);
@@ -292,7 +292,7 @@ public final class Conquest {
     }
 
     /** Whether somebody built it: neither the land nor what grows on it. */
-    private static boolean built(BlockState state) {
+    public static boolean built(BlockState state) {
         return !state.isAir() && state.getFluidState().isEmpty() && !state.is(BlockTags.DIRT) && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.BASE_STONE_OVERWORLD)
                 && !state.is(BlockTags.SAND) && !state.is(BlockTags.SNOW) && !state.is(BlockTags.CROPS) && !state.is(BlockTags.OVERWORLD_NATURAL_LOGS)
                 && !state.is(BlockTags.TERRACOTTA) && !state.is(Blocks.DIRT_PATH) && !state.is(Blocks.GRAVEL) && !state.is(Blocks.FARMLAND) && !state.canBeReplaced();

@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:enter_lair",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:gold_block"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.talk_dragon.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.talk_dragon.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

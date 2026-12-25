@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:talk_dragon",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:feather"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.fool_dragon.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.fool_dragon.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

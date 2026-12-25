@@ -11,6 +11,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.dragon.DragonKind;
 import rpg.medievalrpg.robot.Robots;
 import rpg.medievalrpg.sound.ModSounds;
 
@@ -18,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-/** The mounts, one for each race and a goose of nobody's: how large and strong each is, what it eats and how long its gift rests. */
+/** The mounts, one for each race, a goose of nobody's and the four dragons: how large and strong each is, what it eats and how long its gift rests. */
 public enum MountKind {
     WAR_HORSE("human", 1.4F, 1.6F, seats(29.5, -0.5, 28, 9), 45, 0.26, 0.75, 6, 160, 1_200, 0x7A4A2A, 0x2B1B12, Items.APPLE, SoundEvents.HORSE_AMBIENT, SoundEvents.HORSE_HURT, SoundEvents.HORSE_ANGRY, 0.9F),
     STAG("elf", 1.3F, 1.6F, seats(29.5, -0.5, 28, 9), 34, 0.28, 1.0, 5, 120, 1_300, 0x8A5E36, 0xE9DCC0, Items.SWEET_BERRIES, SoundEvents.LLAMA_AMBIENT, SoundEvents.LLAMA_HURT, SoundEvents.LLAMA_ANGRY, 0.75F),
@@ -35,7 +36,12 @@ public enum MountKind {
     RHINO("troll", 1.9F, 2.0F, seats(34.4, 2, 32, 11), 75, 0.22, 0.5, 11, 240, 2_000, 0x7C766C, 0x4A463E, Items.SUGAR_CANE, SoundEvents.RAVAGER_AMBIENT, SoundEvents.RAVAGER_HURT, SoundEvents.RAVAGER_STUNNED, 1.2F),
     RUNNER_BIRD("beastfolk", 1.1F, 1.8F, seats(33, 0, 29, 7.4), 32, 0.33, 0.85, 5, 260, 1_400, 0x3A5A8A, 0xE0A030, Items.CARROT, SoundEvents.PARROT_AMBIENT, SoundEvents.PARROT_HURT, SoundEvents.PARROT_HURT, 0.55F),
     /** Not an animal: it is made of scrap or bought, carries two from the first day and is mended instead of fed. */
-    STEAM_CAR("gnome", 1.5F, 1.4F, seats(11, 1.5, 14, 8), 42, 0.27, 0.55, 7, 260, 1_300, 0xB4623A, 0xD8B04A, Items.AIR, SoundEvents.FURNACE_FIRE_CRACKLE, SoundEvents.IRON_GOLEM_HURT, SoundEvents.FIRE_EXTINGUISH, 1F);
+    STEAM_CAR("gnome", 1.5F, 1.4F, seats(11, 1.5, 14, 8), 42, 0.27, 0.55, 7, 260, 1_300, 0xB4623A, 0xD8B04A, Items.AIR, SoundEvents.FURNACE_FIRE_CRACKLE, SoundEvents.IRON_GOLEM_HURT, SoundEvents.FIRE_EXTINGUISH, 1F),
+    /** Raised from an egg, never bought nor found: they fly. */
+    FIRE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 80, 0.24, 0.8, 12, 170, 0, 0xAC261E, 0xFCB23C, Items.BLAZE_POWDER, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.5F),
+    ICE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 84, 0.24, 0.8, 11, 170, 0, 0x96C4E4, 0xEEF6FA, Items.SALMON, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.7F),
+    VENOM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 90, 0.22, 0.8, 11, 170, 0, 0x588636, 0x964E96, Items.SPIDER_EYE, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.35F),
+    STORM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 72, 0.26, 0.8, 11, 150, 0, 0x3E4870, 0xFFE86E, Items.COPPER_INGOT, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.85F);
 
     @Nullable private final String race;
     final float wide, high;
@@ -84,10 +90,15 @@ public enum MountKind {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** The race that rides it best; null for the goose, which is nobody's. */
+    /** The race that rides it best; null for the goose and the dragons, which are nobody's. */
     @Nullable
     public ResourceLocation race() {
         return race == null ? null : ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, race);
+    }
+
+    /** The colour of its egg. */
+    public int shell() {
+        return back;
     }
 
     public Component title() {
@@ -112,9 +123,25 @@ public enum MountKind {
         return this == STEAM_CAR;
     }
 
+    /** Whether it flies and grows slowly from an egg. */
+    public boolean dragon() {
+        return element() != null;
+    }
+
+    @Nullable
+    public DragonKind element() {
+        return switch (this) {
+            case FIRE_DRAGON -> DragonKind.FIRE;
+            case ICE_DRAGON -> DragonKind.ICE;
+            case VENOM_DRAGON -> DragonKind.VENOM;
+            case STORM_DRAGON -> DragonKind.STORM;
+            default -> null;
+        };
+    }
+
     boolean eats(ItemStack stack) {
         return stack.is(made() ? Robots.SCRAP.get() : food) || this == CROCODILE && stack.is(net.minecraft.tags.ItemTags.FISHES) || this == HELLBEAST && stack.is(net.minecraft.tags.ItemTags.COALS)
-                || this == DIRE_WOLF && stack.is(net.minecraft.tags.ItemTags.WOLF_FOOD);
+                || (this == DIRE_WOLF || dragon()) && stack.is(net.minecraft.tags.ItemTags.WOLF_FOOD);
     }
 
     /** Those that rear up like a horse. */
@@ -124,7 +151,7 @@ public enum MountKind {
 
     /** Those that no fall hurts. */
     boolean soft() {
-        return this == GOAT || this == GOOSE;
+        return this == GOAT || this == GOOSE || dragon();
     }
 
     public EntityType<Mount> type() {

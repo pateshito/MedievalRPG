@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:drive_dragon",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:dragon_head"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.slay_dragon.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.slay_dragon.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

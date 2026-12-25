@@ -1,0 +1,43 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "medievalrpg:lair_fire",
+                  "medievalrpg:lair_ice",
+                  "medievalrpg:lair_venom",
+                  "medievalrpg:lair_storm"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:fire_dragon_scale"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_lair.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_lair.description"
+    }
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

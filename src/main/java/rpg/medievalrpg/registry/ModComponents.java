@@ -28,6 +28,11 @@ public final class ModComponents {
             TYPES.registerComponentType("unusable", builder -> builder.persistent(net.minecraft.util.Unit.CODEC)
                     .networkSynchronized(net.minecraft.network.codec.StreamCodec.unit(net.minecraft.util.Unit.INSTANCE)));
 
+    /** The dragon whose scales somebody worked into a weapon or a chestplate. See {@link rpg.medievalrpg.dragon.DragonGear}. */
+    public static final java.util.function.Supplier<net.minecraft.core.component.DataComponentType<rpg.medievalrpg.dragon.DragonKind>> DRAGON_ELEMENT =
+            TYPES.registerComponentType("dragon_element", builder -> builder.persistent(rpg.medievalrpg.dragon.DragonKind.CODEC)
+                    .networkSynchronized(net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.enumCodec(rpg.medievalrpg.dragon.DragonKind.class)));
+
     private ModComponents() {}
 
     public static void register(IEventBus bus) {

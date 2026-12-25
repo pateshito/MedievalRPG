@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp",
+    "minecraft:dark_forest",
+    "#minecraft:is_jungle",
+    "minecraft:mushroom_fields",
+    {
+      "id": "#c:is_swamp",
+      "required": false
+    }
+  ]
+}

@@ -179,7 +179,7 @@ public final class NpcLaw {
     // ---- what the village built
 
     /** Blocks whose breaking is vandalism when the village built them. */
-    static boolean protectedBlock(BlockState state) {
+    public static boolean protectedBlock(BlockState state) {
         return state.is(BlockTags.DOORS) || state.is(BlockTags.BEDS) || state.is(Tags.Blocks.CHESTS)
                 || state.is(Tags.Blocks.BARRELS) || state.is(BlockTags.BANNERS) || state.getBlock() instanceof BellBlock
                 || PoiTypes.forState(state).filter(type -> type.is(net.minecraft.tags.PoiTypeTags.ACQUIRABLE_JOB_SITE))

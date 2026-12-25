@@ -56,6 +56,12 @@ public final class RpgCommands {
                         .then(literal("name").executes(context -> story(context, Ending.NAME)))
                         .then(literal("burn").executes(context -> story(context, Ending.BURN)))
                         .then(literal("chair").executes(context -> story(context, Ending.CHAIR)))))
+                .then(literal("dragons").requires(source -> source.hasPermission(2)).then(literal("list").executes(context -> {
+                    var lairs = rpg.medievalrpg.dragon.Lairs.describe(context.getSource().getServer().overworld());
+                    if (lairs.isEmpty()) context.getSource().sendFailure(Component.translatable("command.medievalrpg.dragons.none"));
+                    for (var line : lairs) context.getSource().sendSuccess(() -> Component.literal(line), false);
+                    return lairs.size();
+                })).then(literal("raid").executes(context -> raid(context, 10)).then(argument("seconds", IntegerArgumentType.integer(1, 3600)).executes(context -> raid(context, IntegerArgumentType.getInteger(context, "seconds"))))))
                 .then(literal("player").then(literal("info").executes(context -> {
                     var source = context.getSource();
                     var firstLogin = profiles.synchronize(source.getPlayerOrException());
@@ -445,6 +451,20 @@ public final class RpgCommands {
     }
 
     /** Takes whoever asks to a step of the main story, with the ending given if it is past it. */
+    /** The dragon of the nearest lair goes for the village nearest to who asks. */
+    private static int raid(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, int seconds) {
+        var source = context.getSource();
+        var level = source.getServer().overworld();
+        var village = rpg.medievalrpg.village.Settlements.get(level).nearest(net.minecraft.core.BlockPos.containing(source.getPosition()), null).orElse(null);
+        var dragon = village == null ? null : rpg.medievalrpg.dragon.Raids.order(level, village, seconds * 20);
+        if (dragon == null) {
+            source.sendFailure(Component.translatable("command.medievalrpg.dragons.cannot"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.dragons.raid", dragon, village.center.toShortString()), true);
+        return 1;
+    }
+
     private static int story(CommandContext<CommandSourceStack> context, Ending ending) throws CommandSyntaxException {
         var player = context.getSource().getPlayerOrException();
         var id = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "step");
