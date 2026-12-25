@@ -195,8 +195,9 @@ public final class DragonTests {
         });
     }
 
+    // The land around is still loading while the first ticks fly by: that is why it has so long.
     /** The roof it burns is as it was after two days, except for what somebody has built there since. */
-    @GameTest(template = PLATFORM, batch = "dragon_raid", timeoutTicks = 700, skyAccess = true)
+    @GameTest(template = PLATFORM, batch = "dragon_raid", timeoutTicks = 4_000, skyAccess = true)
     public static void aVillageBurnsAndIsMended(GameTestHelper helper) {
         var level = helper.getLevel();
         var player = join(helper, 1, 4);
@@ -227,7 +228,7 @@ public final class DragonTests {
                 dragon.invulnerableTime = 0;
                 dragon.hurt(player.damageSources().playerAttack(player), 60);
             }
-            check(!Raids.flying(), "it is still there");
+            check(!Raids.flying(), "it is still there: " + (dragon == null ? "out of sight" : dragon.state() + " with " + dragon.getHealth() + " at " + helper.relativeVec(dragon.position())));
             check(lair.alive && lair.health < 0.8F && lair.health >= 0.3F, "it went home with " + lair.health);
             check(player.getInventory().countItem(Dragons.scale(DragonKind.FIRE)) + player.getInventory().countItem(Dragons.scale(DragonKind.ICE)) + player.getInventory().countItem(Dragons.scale(DragonKind.VENOM))
                     + player.getInventory().countItem(Dragons.scale(DragonKind.STORM)) > 0, "nobody thanks for it");

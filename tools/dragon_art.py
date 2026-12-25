@@ -24,6 +24,9 @@ art.MOTIFS.update({
     'venom_dragon': '...#... ...#... ..###.. .#####. .#.#.#. ..###..', 'storm_dragon': '...###. ..###.. .#####. ...##.. ..##... ..#....',
 })
 
+art.STYLES.update({'wild_' + kind: art.STYLES[kind] for kind in KINDS})
+art.MOTIFS.update({'wild_' + kind: art.MOTIFS[kind] for kind in KINDS})
+
 
 # =====================================================================================================================
 # The body all four share.
@@ -146,6 +149,155 @@ def storm_dragon():
 
 
 # =====================================================================================================================
+# The wild ones: centuries old, twice as large and with a body of their own. Lean, scarred and with the head low.
+
+# Its legs, for standing: how long each piece is, how far from the hip the ankle is (down and back) and which way the first
+# joint goes. The hind ones have one piece more, always at the same slant. The game has the same numbers.
+FRONT, HIND = ((15, 13), (25, 3), 1, None), ((14, 12), (28, 2), -1, (8, -24))
+
+
+def bent(leg):
+    (a, b), (down, back), way, shank = leg
+    if shank:
+        down, back = down - shank[0] * math.cos(math.radians(shank[1])), back - shank[0] * math.sin(math.radians(shank[1]))
+    far, slant = math.hypot(down, back), math.atan2(back, down)
+    first = slant + way * math.acos((a * a + far * far - b * b) / (2 * a * far))
+    second = math.atan2(back - a * math.sin(first), down - a * math.cos(first))
+    turns = [first, second] + ([math.radians(shank[1])] if shank else []) + [0]
+    return [math.degrees(t - (turns[i - 1] if i else 0)) for i, t in enumerate(turns)]
+
+
+def old(kind, membrane=9):
+    m = Mount('wild_' + kind)
+    m.part('body', None, (0, -10, 0), (-12, -12, -24, 24, 25, 20, 'scale'), (-8, -9, -6, 16, 18, 20, 'core'), (-10, -11, 12, 20, 20, 15, 'scale'), (-7, -16, -23, 14, 6, 18, 'scale'),
+           (-4, -13, -7, 8, 5, 21, 'scale'), (-8, -9, -27, 16, 19, 4, 'belly'), (-5, 11, -23, 10, 6, 17, 'belly'), (-4, 8, -7, 8, 3, 20, 'belly'))
+    for i, (z, long_, turn) in enumerate(((-4, 19, 4), (0.4, 18, 0), (4.8, 16, -4), (9.2, 13, -8))):  # Its ribs: what burns inside is seen between them.
+        m.pair('rib_%s_' + str(i), 'body', (-8, -9, z), (-2.4, -1, -1, 3, long_, 2, 'bone'), turn=(turn, 0, -5))
+        m.pair('rib_low_%s_' + str(i), 'rib_%s_' + str(i), (-1.4, long_ - 1.6, 0), (-1, 0, -0.9, 2, 7, 2, 'bone', dict(cut=('rag', 2))), turn=(0, 0, -62))
+    m.part('neck', 'body', (0, -5, -21), (-7, -8, -14, 14, 16, 17, 'scale'), (-5, 6.6, -13.4, 10, 3, 15, 'belly'), turn=(-14, 0, 0))
+    m.part('neck_1', 'neck', (0, 0, -13), (-6, -7, -13, 12, 14, 15, 'scale'), (-4, 5.6, -12.6, 8, 3, 14, 'belly'), turn=(-2, 0, 0))
+    m.part('neck_2', 'neck_1', (0, 0, -12), (-5, -6, -13, 10, 12, 15, 'scale'), (-3, 4.6, -12.6, 6, 3, 14, 'belly'), turn=(12, 0, 0))
+    m.part('head', 'neck_2', (0, -1, -11), (-6, -7, -10, 12, 11, 13, 'skull'), (-4, -3.6, -27, 8, 6, 18, 'muzzle'), (-2, -5.6, -25, 4, 3, 17, 'ridge'), (-5, -4.8, -30, 10, 6, 6, 'snout'), turn=(16, 0, 0))
+    m.pair('brow_%s', 'head', (-4.4, -6.6, -9), (-3, -2, -5, 6, 3, 13, 'ridge', dict(cut_front=('slant', 2))), turn=(13, -7, -13))
+    m.pair('cheek_%s', 'head', (-5.6, -0.4, -6), (-2, -1.5, -6, 3, 4, 13, 'ridge'), turn=(-6, -9, 0))
+    m.pair('spur_%s', 'cheek_%s', (-1, 0.4, 6), (-0.9, -1, 0, 2, 2, 7, 'horn'), (-0.4, -0.5, 6, 1, 1, 5, 'horn_tip'), turn=(-6, -24, 0))
+    m.part('jaw', 'head', (0, 3.4, -2), (-4, 0, -25, 8, 3, 24, 'chin'), (-3, -0.6, -23.6, 6, 1, 20, 'throat'), (-6.5, -2.6, -7, 13, 7, 9, 'chin'), turn=(9, 0, 0))
+    m.part('chin', 'jaw', (0, 2.4, -22), (-1, 0, -1.6, 2, 5, 3, 'horn', dict(cut=('point', 1))), turn=(26, 0, 0))
+    m.pair('fang_%s', 'head', (-4, 0.6, -28), (-1, 0, -1, 2, 5, 2, 'tooth'), (-0.5, 4.6, -0.5, 1, 3, 1, 'tooth'), turn=(8, 0, 4))
+    m.pair('teeth_%s', 'head', (-3.7, 2, -24.6), *[(-0.5, 0, z, 1, high, 1, 'tooth') for z, high in ((0, 3), (2, 2), (4.2, 5), (6.4, 3), (8.4, 2), (10.6, 4), (13, 2))])
+    m.pair('fang_low_%s', 'jaw', (-3.4, 0.6, -23.6), (-1, -4, -1, 2, 5, 2, 'tooth'), (-0.5, -6.6, -0.5, 1, 3, 1, 'tooth'), turn=(-6, 0, -8))
+    m.pair('teeth_low_%s', 'jaw', (-3.6, 0.4, -20.4), *[(-0.5, -high, z, 1, high + 1, 1, 'tooth') for z, high in ((0, 2), (2.2, 4), (4.4, 2), (6.6, 3), (8.8, 2), (11, 3))])
+    on, before = 'body', 0
+    for i, (wide, up, long_) in enumerate(((16, 15, 16), (13, 12, 16), (10, 10, 15), (8, 8, 15), (6, 6, 14), (4, 4, 14))):
+        name = 'tail_%d' % i if i else 'tail'
+        m.part(name, on, (0, -3, 25) if i == 0 else (0, 0, before - 1), (-wide / 2, -up / 2, -1, wide, up, long_ + 1, 'scale'), *([(-wide / 2 + 2, up / 2 - 0.8, 0, wide - 4, 2, long_ - 1, 'belly')] if i < 4 else []), turn=((-16, 4, 5, 5, 4, 2)[i], 0, 0))
+        on, before = name, long_
+    # Legs with every joint: the game bends them so that the paws stay where they step.
+    front, hind = bent(FRONT), bent(HIND)
+    m.pair('leg_front_%s', None, (-12, -6, -15), (-6, -7, -7, 11, 14, 14, 'scale'), (-4.5, 5, -4.5, 8, 12, 9, 'scale'), turn=(front[0], 0, 0))
+    m.pair('leg_front_%s_low', 'leg_front_%s', (-0.5, 15, 0), (-4, -3, -4, 8, 9, 8, 'shin'), (-3, 5, -3, 6, 9, 6, 'shin'), turn=(front[1], 0, 0))
+    m.pair('leg_front_%s_foot', 'leg_front_%s_low', (0, 13, 0), (-4.5, -2, -5, 9, 7, 9, 'paw'), turn=(front[2], 0, 0))
+    m.pair('leg_hind_%s', None, (-10, -9, 19), (-7, -8, -9, 12, 16, 17, 'scale'), (-5, 6, -6, 9, 10, 11, 'scale'), turn=(hind[0], 0, 0))
+    m.pair('leg_hind_%s_low', 'leg_hind_%s', (-0.5, 14, 0), (-4, -3, -4, 8, 9, 9, 'scale'), (-3, 5, -3, 6, 8, 7, 'shin'), turn=(hind[1], 0, 0))
+    m.pair('leg_hind_%s_shank', 'leg_hind_%s_low', (0, 12, 0), (-2.5, -2, -2.5, 5, 11, 5, 'shin'), turn=(hind[2], 0, 0))
+    m.pair('leg_hind_%s_foot', 'leg_hind_%s_shank', (0, 8, 0), (-5, -2, -5, 10, 7, 9, 'paw'), turn=(hind[3], 0, 0))
+    for leg, on, at, lean in (('leg_front', '_low', (0, 0, 3), 40), ('leg_hind', '_shank', (0, 0, 1.6), 62)):
+        m.pair('spike_%s_' + leg[4:], leg + '_%s' + on, at, (-1, -1, 0, 2, 3, 6, 'horn'), (-0.5, -0.5, 5.4, 1, 1, 4, 'horn_tip'), turn=(lean, 0, 0))
+        for i, (x, yaw) in enumerate(((-3.2, 15), (0, 0), (3.2, -15))):
+            m.pair('%s_%%s_toe_%d' % (leg, i), leg + '_%s_foot', (x, 1.6, -4), (-1.5, -1.6, -6, 3, 5, 7, 'paw'), (-1, -1, -10, 2, 3, 5, 'claw'), (-0.5, 0.6, -13, 1, 2, 4, 'claw'), turn=(0, yaw, 0))
+        m.pair(leg + '_%s_thumb', leg + '_%s_foot', (3.4, 1, 3), (-1, -1, 0, 2, 2, 4, 'claw'), turn=(-24, 30, 0))
+    # Its wings: thirty-four blocks from one end to the other, in three lengths, each with a sail that swings behind it.
+    ragged, last = ('rag', membrane + 4), {}
+    m.pair('wing_%s', 'body', (-10, -11, -15), (-8, -6, -6, 13, 13, 14, 'scale'), (-38, -4, -4, 31, 8, 8, 'arm'), (-37, 0, 2, 39, 0, 26, 'membrane'))
+    m.pair('wing_%s_sail', 'wing_%s', (0, 0, 28), (-37, 0, 0, 39, 0, 30, 'membrane', dict(cut_back=ragged)))
+    m.pair('wing_%s_mid', 'wing_%s', (-37, 0, 0), (-5, -5, -5, 10, 10, 10, 'arm'), (-46, -3, -3, 42, 6, 6, 'arm'), (-45, 0, 2, 45, 0, 26, 'membrane'), (-1, -1.4, 1, 3, 3, 27, 'finger'))
+    m.pair('wing_%s_mid_sail', 'wing_%s_mid', (0, 0, 28), (-45, 0, 0, 45, 0, 36, 'membrane', dict(cut_back=('scallop', 9, 15))), (-1, -1, -0.5, 2, 2, 35, 'finger'), (-0.5, -0.5, 34, 1, 1, 6, 'claw'))
+    m.pair('wing_%s_tip', 'wing_%s_mid', (-45, 0, 0), (-3, -3.5, -3.5, 7, 7, 7, 'arm'), (-60, -1.5, -1.5, 58, 3, 3, 'arm'), (-59, 0, 1, 59, 0, 27, 'membrane', dict(cut_back=('corner', 18, 21))), (-1, -1, 1, 2, 2, 27, 'finger'))
+    m.pair('wing_%s_tip_sail', 'wing_%s_tip', (0, 0, 28), (-39, 0, 0, 39, 0, 34, 'membrane', dict(cut_back=('slant', 33))), (-1, -0.8, -0.5, 2, 2, 36, 'finger'), (-0.5, -0.5, 35, 1, 1, 6, 'claw'))
+    m.pair('wing_%s_ray', 'wing_%s_tip', (-1, 0, 1), (-1, -0.9, 0, 2, 2, 44, 'finger'), turn=(0, -58, 0))
+    m.pair('hook_%s', 'wing_%s_mid', (0, -3, -3), (-1.5, -12, -1.5, 3, 12, 4, 'claw'), (-1, -17, -1, 2, 6, 3, 'claw'), (-0.5, -21, -0.4, 1, 5, 2, 'claw'), turn=(34, 0, 0))
+    m.pair('hook_low_%s', 'wing_%s_tip', (0, -2, -2), (-1, -8, -1, 2, 8, 3, 'claw'), (-0.5, -12, -0.4, 1, 5, 2, 'claw'), turn=(40, 0, 0))
+    m.pair('wing_%s_nail', 'wing_%s_tip', (-59, 0, 0), (-10, -1, -1, 11, 2, 2, 'claw'), turn=(0, 22, 0))
+    return m
+
+
+RIDGE = (('neck', -7.6, -10), ('neck', -7.6, -3), ('neck_1', -6.6, -10), ('neck_1', -6.6, -3), ('neck_2', -5.6, -10), ('neck_2', -5.6, -3), ('body', -15.6, -20), ('body', -15.6, -11), ('body', -12.6, -1), ('body', -12.6, 8), ('body', -10.6, 17), ('tail', -7, 3), ('tail', -7, 11),
+         ('tail_1', -5.6, 4), ('tail_1', -5.6, 12), ('tail_2', -4.6, 5), ('tail_2', -4.6, 12), ('tail_3', -3.6, 5), ('tail_3', -3.6, 12), ('tail_4', -2.6, 6))
+
+
+def crest(m, tag, heights, deep, lean, wide=2):
+    spines(m, tag, [(on, y, z, high, deep, lean) for (on, y, z), high in zip(RIDGE, heights) if high], wide)
+
+
+def horn(m, name, on, at, turn, *pieces):
+    """A pair of horns in pieces: (thick, long, how much it bends up and out from the one before)."""
+    before = 0
+    for i, (thick, long_, up, out) in enumerate(pieces):
+        this = name + ('_%d' % i if i else '')
+        m.pair(this, on, at if i == 0 else (0, 0, before - 0.8), (-thick / 2, -thick / 2, 0 if i else -2, thick, thick, long_ + (0 if i else 2), 'horn' if i < len(pieces) - 1 else 'horn_tip'), turn=turn if i == 0 else (up, out, 0))
+        on, before = this, long_
+
+
+def wild_fire_dragon():
+    m = old('fire_dragon')
+    horn(m, 'horn_%s', 'head', (-4.4, -5.6, 0), (30, -30, 0), (5, 9, 0, 0), (4, 9, -26, 16), (3, 9, -26, 18), (2, 8, -24, 16), (1, 6, -14, 8))
+    horn(m, 'horn_mid_%s', 'head', (-5.4, -2.6, 1), (4, -38, 0), (3, 8, 0, 0), (2, 7, -20, 16), (1, 6, -18, 12))
+    m.part('horn_nose', 'head', (0, -5, -26), (-1, -6, -1, 2, 7, 4, 'horn', dict(cut_top=('slant', 4))), turn=(-24, 0, 0))
+    crest(m, 'spine', (6, 7, 7, 8, 7, 6, 10, 11, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4), 5, 34)
+    m.part('tail_blade', 'tail_5', (0, 0, 12), (-7, -1, 0, 14, 2, 15, 'spine', dict(cut_back=('point', 13), cut_front=('point', 4))), (-1, -6, 0, 2, 12, 12, 'spine', dict(cut_back=('point', 9))))
+    return m
+
+
+def wild_ice_dragon():
+    m = old('ice_dragon', 11)
+    for i, (x, y, z, high, lean, roll) in enumerate(((-2.6, -6.6, 0, 17, -44, -12), (-4.8, -5, 1, 14, -58, -34), (-5.6, -2, 1, 11, -70, -62), (-5.6, 1, 0, 8, -84, -88))):  # A crown of ice.
+        m.pair('crown_%s_' + str(i), 'head', (x, y, z), (-1.5, -high, -1.5, 3, high + 2, 3, 'crystal', dict(cut_top=('slant', 2))), (-0.5, -high - 5, -0.5, 1, 6, 1, 'crystal'), turn=(lean, 0, roll))
+    m.part('horn_front', 'head', (0, -6, -9), (-1, -10, -1, 2, 12, 2, 'crystal', dict(cut_top=('slant', 1))), turn=(-40, 0, 0))
+    m.part('beard', 'jaw', (0, 2.6, -19), *[(x, -0.5, z, 2 if high > 6 else 1, high, 2 if high > 6 else 1, 'icicle') for x, z, high in ((-1, -2, 10), (-3.4, 1.6, 7), (1.6, 2, 8), (-0.8, 5.4, 9), (-3, 8.6, 5), (2, 9.4, 5))])
+    crest(m, 'crystal', (8, 10, 9, 11, 9, 7, 14, 16, 12, 13, 11, 10, 9, 9, 8, 8, 6, 6, 5, 4), 3, 28, 3)
+    for i, (x, y, z, high, roll) in enumerate(((-9, -11, -19, 12, 34), (-11, -8, -12, 9, 52), (-8.4, -10, 17, 11, 36), (-9.6, -6, 23, 8, 56))):
+        m.pair('shard_%s_' + str(i), 'body', (x, y, z), (-1, -high, -1, 2, high + 1, 3, 'crystal', dict(cut_top=('slant', 2))), turn=(-24, 0, -roll))
+    m.part('tail_star', 'tail_5', (0, 0, 12), (-2, -2, -1, 4, 4, 13, 'crystal'))
+    for i, (a, b) in enumerate(((44, 0), (-44, 0), (0, 44), (0, -44), (28, 30), (-28, -30))):
+        m.part('tail_star_%d' % i, 'tail_star', (0, 0, 2), (-1, -1, 0, 2, 2, 12, 'crystal'), turn=(a, b, 0))
+    return m
+
+
+def wild_venom_dragon():
+    m = old('venom_dragon', 12)
+    for on, high, long_ in (('neck_1', 15, 13), ('neck_2', 19, 14)):  # The hood.
+        m.pair('hood_%s_' + on[-1], on, (-4.6, 0, -6), (-high, -7, -long_ / 2 + 0.5, high, long_, 1, 'hood', dict(cut_front=('rag', 2), cut=('rag', 3))), turn=(0, 32, 8))
+        for i, y in enumerate((-6, 0, 5)):
+            m.pair('hood_rib_%s_' + on[-1] + '_%d' % i, 'hood_%s_' + on[-1], (0, y, -long_ / 2), (-high - 3, -0.5, -0.6, high + 4, 1, 2, 'bone'), turn=(0, 0, (18, 0, -18)[i]))
+    horn(m, 'horn_%s', 'head', (-4, -6, -2), (74, -14, 0), (4, 7, 0, 0), (3, 7, -34, 6), (2, 7, -34, 8), (1, 5, -24, 8))
+    horn(m, 'horn_back_%s', 'head', (-5.4, -3, 1), (8, -30, 0), (3, 8, 0, 0), (2, 8, 22, 6), (1, 6, 20, 8))
+    m.part('sac', 'jaw', (0, 3, -9), (-5, -1, -8, 10, 7, 14, 'sac'), (-3.5, 4, -5, 7, 4, 9, 'sac'))
+    for i, (x, z, high) in enumerate(((-3, -20, 9), (2, -15, 12), (3, -22, 6))):  # What drips from its mouth.
+        m.part('drool_%d' % i, 'jaw', (x, 1, z), (-0.5, 0, -0.5, 1, high, 1, 'drool'))
+    m.pair('whisker_%s', 'head', (-4.6, -1, -27), (-0.5, 0, 0, 1, 1, 15, 'whisker'), turn=(-26, -44, 0))
+    crest(m, 'fin', (8, 9, 10, 11, 11, 9, 12, 12, 9, 9, 9, 9, 8, 8, 7, 7, 6, 6, 5, 5), 6, 20, 1)
+    for i, (x, y, z, size) in enumerate(((-12, -5, -18, 5), (-12, 2, -10, 4), (-12, -9, -9, 4), (-10, -4, 17, 6), (-10, 3, 22, 4))):
+        m.pair('wart_%s_' + str(i), 'body', (x, y, z), (-1.6, -size / 2, -size / 2, 3, size, size, 'sac'))
+    m.part('tail_club', 'tail_5', (0, 0, 12), (-5, -5, -1, 10, 10, 11, 'sac'), turn=(12, 0, 0))
+    horn(m, 'tail_sting_%s', 'tail_club', (-2, -1, 9), (-12, -12, 0), (3, 7, 0, 0), (2, 8, 30, 10), (1, 6, 30, 8))
+    return m
+
+
+def wild_storm_dragon():
+    m = old('storm_dragon')
+    horn(m, 'horn_%s', 'head', (-4, -6, 0), (40, -24, 0), (4, 11, 0, 0), (3, 12, -20, 8), (2, 12, -14, 6), (1, 9, -10, 4))  # Antlers.
+    horn(m, 'horn_fork_%s', 'horn_%s_1', (0, 0, 4), (52, -26, 0), (2, 8, 0, 0), (1, 8, -26, 8))
+    horn(m, 'horn_low_%s', 'horn_%s', (0, 0, 5), (-46, -34, 0), (2, 8, 0, 0), (1, 8, 24, 10))
+    horn(m, 'horn_top_%s', 'horn_%s_2', (0, 0, 4), (48, -14, 0), (1, 9, 0, 0), (1, 5, -20, 0))
+    m.pair('fin_%s', 'head', (-6, 0, 1), (-15, -5, 0, 15, 10, 1, 'hood', dict(cut=('slant', 6), cut_front=('rag', 3))), turn=(0, 50, -10))
+    m.pair('whisker_%s', 'head', (-4.6, 0, -28), (-0.5, -0.5, 0, 1, 1, 22, 'whisker'), turn=(12, -30, 0))
+    crest(m, 'rod', (10, 0, 11, 0, 10, 0, 15, 17, 0, 14, 12, 0, 11, 10, 0, 9, 0, 8, 0, 6), 2, 36)
+    for side, turn in (('right', -26), ('left', 26)):
+        m.part('tail_fork_' + side, 'tail_5', (0, 0, 12), (-1.5, -1, -1, 3, 2, 15, 'rod'), (-0.5, -7, 2, 1, 14, 12, 'hood', dict(cut_back=('rag', 4), cut_front=('point', 5))), turn=(0, turn, 0))
+    return m
+
+
+# =====================================================================================================================
 # The coats: (scales, darker back, belly, membrane, horn and claws, second colour).
 
 COATS = {
@@ -158,6 +310,153 @@ COATS = {
     'storm_dragon': (((62, 72, 112), (32, 36, 66), (176, 190, 216), (88, 112, 176), (214, 178, 118), (255, 232, 110)), ((44, 112, 124), (24, 60, 78), (196, 226, 214), (232, 186, 84), (196, 120, 76), (140, 250, 255)),
                      ((112, 116, 128), (62, 64, 78), (222, 224, 228), (106, 78, 156), (226, 196, 120), (206, 150, 255))),
 }
+
+
+# The same for the wild ones, and last the colour of what burns inside them.
+OLD_COATS = {
+    'fire_dragon': (((44, 36, 40), (20, 16, 20), (92, 40, 32), (104, 28, 22), (38, 32, 34), (255, 122, 30)), ((92, 22, 22), (40, 12, 16), (128, 74, 48), (60, 22, 26), (30, 26, 28), (255, 150, 40)),
+                    ((84, 72, 64), (42, 34, 32), (138, 108, 82), (118, 46, 28), (28, 24, 26), (255, 100, 26))),
+    'ice_dragon': (((98, 122, 150), (44, 60, 88), (170, 184, 196), (78, 106, 142), (54, 66, 92), (120, 230, 255)), ((176, 186, 194), (96, 110, 128), (208, 212, 212), (100, 126, 154), (64, 74, 96), (90, 200, 255)),
+                   ((38, 52, 84), (18, 26, 48), (110, 138, 166), (50, 84, 124), (112, 130, 154), (150, 246, 255))),
+    'venom_dragon': (((48, 62, 40), (22, 32, 26), (120, 116, 72), (78, 46, 76), (46, 40, 34), (176, 240, 40)), ((54, 38, 64), (26, 18, 36), (122, 118, 82), (70, 90, 42), (40, 34, 38), (206, 90, 255)),
+                     ((84, 74, 50), (44, 38, 30), (134, 124, 90), (54, 76, 48), (38, 30, 28), (130, 255, 100))),
+    'storm_dragon': (((34, 36, 58), (15, 16, 32), (92, 98, 122), (48, 50, 88), (120, 98, 74), (150, 210, 255)), ((22, 54, 64), (10, 28, 38), (98, 124, 124), (84, 62, 38), (104, 70, 50), (120, 255, 240)),
+                     ((64, 62, 74), (30, 30, 38), (124, 122, 130), (62, 40, 92), (142, 120, 80), (196, 130, 255))),
+}
+
+
+def socket(p):
+    """The eye of the wild ones, deep in the skull and round the corner of it: 1 the slit, 2 what shines, 3 the hollow."""
+    if p.tag != 'skull' or not p.upright or p.face == 'back':
+        return 0
+    back = p.f if p.side else -1 - min(p.l, 11 - p.l)  # From the corner: to the back it grows.
+    if not -3 <= back <= 5 or not 2 <= p.t <= 6:
+        return 0
+    if back == 1 and p.t in (3, 4):
+        return 1
+    if -1 <= back <= 3 and p.t == 4 or 0 <= back <= 2 and p.t == 3:
+        return 2
+    return 3 if -2 <= back <= 4 or p.t in (3, 4) else 0
+
+
+def ember(kind, p):
+    """How much each texel of a wild one shines, 0 to 1; None where it does not."""
+    if socket(p) == 2:
+        return 1
+    if p.tag == 'throat':
+        return 0.6 + 0.4 * dice(p.lx, p.ly, p.lz, 91)
+    if p.tag == 'core':  # Hollow, and lit from inside.
+        near, gap = cells(p.X / 5, p.Y / 5, p.Z / 5, 93)
+        return max(0.3, 0.95 - near) if gap < 0.16 or cloud(p.X / 4, p.Y / 4, p.Z / 4, 94) > 0.6 else None
+    if p.tag == 'drool':
+        return 0.8 - 0.05 * p.t
+    if p.tag == 'snout' and p.face == 'front' and p.l in (1, 2, 7, 8) and p.t in (1, 2):
+        return 0.55
+    if kind == 'fire_dragon' and p.tag in ('scale', 'belly'):
+        _, gap = cells(p.X / 7, p.Y / 7, p.Z / 7, 93)
+        much = cloud(p.X / 11, p.Y / 9, p.Z / 11, 94)
+        return min(1, 0.4 + (much - 0.5) * 1.8) if gap < 0.075 and much > 0.5 else None
+    if kind == 'ice_dragon':
+        if p.tag in ('crystal', 'icicle'):
+            return 0.8 if p.t < 3 and dice(p.lx, p.ly, p.lz, 95) > 0.35 else None
+        if p.tag == 'scale':
+            _, gap = cells(p.X / 9, p.Y / 9, p.Z / 9, 93)
+            return 0.5 if gap < 0.045 and cloud(p.X / 9, p.Y / 9, p.Z / 9, 94) > 0.56 else None
+    if kind == 'venom_dragon' and p.tag in ('sac', 'hood', 'fin'):
+        near, _ = cells(p.X / 4.5, p.Y / 4.5, p.Z / 4.5, 96)
+        return 0.95 - near if near < 0.3 else None
+    if kind == 'storm_dragon':
+        if p.tag == 'rod' and p.t < 3 or p.tag == 'horn_tip':
+            return 0.9
+        if p.tag in ('scale', 'membrane'):
+            a, b = (p.Z, p.Y) if p.tag == 'scale' else (p.lx, p.lz)
+            bolt = abs((a + 4 * abs((b / 5) % 2 - 1) + 5 * cloud(a / 14, b / 14, 1, 97)) % 24 - 11)
+            return 0.8 if bolt < 0.6 and cloud(p.X / 8, p.Y / 8, p.Z / 8, 98) > 0.45 else None
+    return None
+
+
+def old_coat(kind, p, v):
+    body, back, belly, wing, horn, light = OLD_COATS[kind][v]
+    look = socket(p)
+    if look in (1, 3):
+        return (8, 6, 9) if look == 1 or p.t < 5 else shade(back, 0.3)
+    hot = ember(kind, p)
+    if hot is not None:
+        return lava(hot) if kind == 'fire_dragon' else mix(mix(light, (0, 0, 0), 0.55), light, hot * 1.5) if hot < 0.66 else mix(light, (255, 255, 250), (hot - 0.66) * 1.2)
+    grit = dice(p.lx, p.ly, p.lz, 90) - 0.5
+    if p.tag == 'core':
+        return mix((12, 8, 12), light, 0.08 + 0.1 * cloud(p.X / 4, p.Y / 4, p.Z / 4, 94))
+    if p.tag == 'bone':  # Old bone, dirty by where it comes out.
+        far = (p.t if p.box.size[1] > p.box.size[0] else p.b) / 14
+        return shade(mix(mix((176, 164, 138), back, 0.55), (190, 180, 156), far), 2.8 + p.light() * 0.8 + grit * 0.9)
+    if p.tag in ('horn', 'rod'):
+        ring = -0.8 if p.f % 3 == 0 else 0.2
+        return shade(horn, 2.8 + p.light() * 0.9 + (ring if p.tag == 'horn' else 0) + grit * 0.8)
+    if p.tag == 'horn_tip':
+        return shade(mix(horn, (206, 194, 170), 0.35), 3 + p.light() * 0.6 + grit * 0.4)
+    if p.tag == 'tooth':
+        root = p.t / max(1, p.box.size[1])
+        return shade(mix((204, 190, 150), (120, 84, 60), 0.55 * (1 - root) if not p.part.startswith(('fang_low', 'teeth_low')) else 0.55 * root), 3 + p.light() * 0.6 + grit * 0.5)
+    if p.tag == 'claw':
+        return shade(mix(horn, (18, 14, 16), 0.45), 3.2 + p.light() * 0.6 + grit * 0.4)
+    if p.tag in ('crystal', 'icicle'):
+        facet = 0.8 if (p.l + (p.face in ('left', 'back'))) % 2 else -0.4
+        return shade(mix(mix(light, (190, 220, 244), 0.4), back, min(0.85, p.t / 13)), 3 + facet * 0.7 + p.light() * 0.4 + grit * 0.5)
+    if p.tag == 'spine':
+        return shade(mix(horn, light, max(0, 0.3 - p.t * 0.08)), 2.8 + p.light() * 0.8 + grit * 0.8)
+    if p.tag == 'belly':
+        row = math.floor(p.lz if p.box.size[2] > 5 else p.ly) % 4
+        return shade(mix(belly, back, 0.25), 2.8 + p.light() * 0.6 + (-1.2 if row == 0 else 0.4 if row == 1 else 0) + grit * 0.7)
+    if p.tag == 'membrane':
+        near, _ = cells(p.lx / 9, 0.5, p.lz / 9, 71)
+        thin = min(1, (p.f + (26 if p.part.endswith('sail') else 0)) / 60)
+        if near < 0.12 + 0.2 * thin and thin > 0.25 and dice(p.lx // 14, 0, p.lz // 14, 72) > 0.35:
+            return None  # Torn.
+        if near < 0.2 + 0.2 * thin and thin > 0.25:
+            return shade(back, 1.2)
+        vein = abs((p.lx * 0.55 + p.lz * 0.8) % 8 - 4) < 0.5
+        level = 2.3 + thin * 1.0 + (cloud(p.lx / 6, p.lz / 6, 0, 99) - 0.5) * 1.5 + grit * 0.5 - (0.9 if vein else 0) - (0.8 if p.b < 2 and p.part.endswith('sail') else 0)
+        return shade(mix(wing, back, max(0, 0.7 - thin * 1.2)), level - (0.35 if p.face == 'bottom' else 0))
+    if p.tag in ('hood', 'fin'):
+        ribs = (p.t if p.tag == 'hood' else p.f) % 3 == 0
+        return shade(wing, 2.7 + p.light() * 0.6 + (-0.7 if ribs else 0.2) + grit * 0.7)
+    if p.tag == 'sac':
+        return skin(p, mix(mix(light, belly, 0.7), back, 0.3), 1.4, 0)
+    if p.tag == 'whisker':
+        return shade(mix(belly, horn, p.f / 15), 2.8 + grit)
+    if p.tag == 'chin':
+        return skin(p, mix(back, body, 0.5), 1.3, -0.1)
+    if p.tag == 'muzzle' and p.side and p.under == 0:
+        return shade((96, 40, 44), 1.6 + grit)  # Its gums.
+    if p.tag == 'snout' and p.face == 'front' and p.l in (1, 2, 7, 8) and p.t in (1, 2):
+        return (8, 6, 9)
+    if p.tag in ('arm', 'finger'):
+        return skin(p, mix(back, body, 0.45), 1.3, 0.1)
+    # A scar with three claws across the shoulder.
+    if p.tag == 'scale' and p.part == 'body' and p.side:
+        slash = (p.lz * 0.8 + p.ly) % 5
+        if slash < 0.9 and -19 < p.lz < -7 and -7 < p.ly < 5:
+            return shade((126, 70, 66), 2.6 + grit)
+    high = max(0, min(1, (p.Y + 26) / 34)) if p.part.startswith(('body', 'tail')) else 0.15 if p.face == 'top' else 0.6
+    base = mix(back, body, 0.1 + high * 1.1)
+    if cloud(p.X / 8, p.Y / 9, p.Z / 6, 89) > 0.58:
+        base = mix(base, back, 0.65)
+    if p.tag in ('shin', 'paw', 'ridge'):
+        base = mix(back, body, 0.45)
+        if p.tag == 'paw' and p.face == 'top' and p.f % 3 == 0:
+            base = mix(base, back, 0.6)  # Folds of hide over its toes.
+    if p.tag in ('skull', 'muzzle', 'snout', 'ridge'):  # The skin is so thin that the skull is seen.
+        base = mix(base, (150, 140, 122), 0.22 if p.tag == 'ridge' else 0.1)
+        return skin(p, base, 1.6, 0.2 if p.tag == 'ridge' else -0.1)
+    return scales(p, base, 3, 0.05, 1.0)
+
+
+def old_glow(kind, p):
+    hot = ember(kind, p)
+    if hot is None or hot < 0.4:
+        return None
+    light = OLD_COATS[kind][0][5]
+    return lava(hot) if kind == 'fire_dragon' else mix(mix(light, (0, 0, 0), 0.5), mix(light, (255, 255, 250), 0.5), hot)
 
 
 def eyes(p):
@@ -270,6 +569,9 @@ for _kind in KINDS:
     setattr(art, _kind, globals()[_kind])
     setattr(art, _kind + '_coat', lambda p, v, kind=_kind: coat(kind, p, v))
     setattr(art, _kind + '_glow', lambda p, kind=_kind: glow(kind, p))
+    setattr(art, 'wild_' + _kind, globals()['wild_' + _kind])
+    setattr(art, 'wild_%s_coat' % _kind, lambda p, v, kind=_kind: old_coat(kind, p, v))
+    setattr(art, 'wild_%s_glow' % _kind, lambda p, kind=_kind: old_glow(kind, p))
 
 
 # =====================================================================================================================
@@ -409,7 +711,26 @@ def folded():
     return pose
 
 
+# The wild ones hold them high over their backs, folded twice.
+OLD_FOLD, OLD_MID, OLD_TIP = euler((-0.34, -0.8, 0.36), (-0.1, 0.42, 0.9)), (0, math.radians(86), 0.05), (0, math.radians(38), 0.07)
+
+
+def old_folded():
+    pose = {}
+    for side, sign in (('right', 1), ('left', -1)):
+        for part, turn in (('', OLD_FOLD), ('_mid', OLD_MID), ('_tip', OLD_TIP), ('_sail', (0.12, 0, 0)), ('_mid_sail', (0.04, 0, 0)), ('_tip_sail', (-0.04, 0, 0))):
+            pose['wing_' + side + part] = (turn[0], turn[1] * sign, turn[2] * sign)
+    return pose
+
+
 def preview(kinds):
+    rows = []
+    for kind in kinds:
+        wild = 'wild_' + kind
+        rows.append(art.scene(wild, [(35, 12, 0, False, None), (90, 6, 1, False, None), (12, 8, 2, False, None)], 460, old_folded(), 3.6))
+        rows.append(art.scene(wild, [(24, 34, 0, False, None), (0, 5, 1, False, None)], 460, None, 2.9))
+    for i in range(0, len(rows), 4):
+        art.stacked(rows[i:i + 4]).save('%s/dragons_wild_%d.png' % (art.PREVIEWS, i // 4 + 1))
     rows = []
     for kind in kinds:
         rows.append(art.scene(kind, [(35, 14, 0, False, None), (90, 6, 0, False, None), (35, 14, 1, False, None), (35, 14, 2, True, 'iron')], 300, folded(), 5.2))
@@ -420,13 +741,15 @@ def preview(kinds):
 
 def main():
     kinds = [a for a in sys.argv[1:] if not a.startswith('-')] or list(KINDS)
-    print('fold', [round(a, 3) for a in FOLD], 'tip', [round(a, 3) for a in TIP])
-    for kind in kinds:
+    print('fold', [round(a, 3) for a in FOLD], 'tip', [round(a, 3) for a in TIP], 'wild', [round(a, 3) for a in OLD_FOLD], [round(a, 3) for a in OLD_MID], [round(a, 3) for a in OLD_TIP])
+    for kind in [of + kind for kind in kinds for of in ('', 'wild_')]:
         mount = getattr(art, kind)()
         art.settle(mount)
         art.pack(mount)
         json.dump(art.written(mount), open('%s/mounts/%s.json' % (ASSETS, kind), 'w'), separators=(',', ':'))
         for name, image in art.textures(mount).items():
+            if kind.startswith('wild_') and name in ('saddle', 'armor'):
+                continue
             image.save('%s/textures/entity/mount/%s_%s.png' % (ASSETS, kind, name), optimize=True)
         art.report(mount)
         if '--check' in sys.argv:

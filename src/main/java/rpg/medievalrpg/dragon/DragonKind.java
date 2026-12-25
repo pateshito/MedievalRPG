@@ -80,6 +80,46 @@ public enum DragonKind implements StringRepresentable {
         }
     }
 
+    /** The same of a wild one: a torrent, black at its rim. {@code since}: how long it has been at it, in ticks. */
+    void torrent(ServerLevel level, Vec3 mouth, Vec3 way, double range, int since) {
+        // It does not reach its end at once.
+        double reach = Math.min(range, 4 + since * 2.2);
+        var random = level.random;
+        for (double far = 0.5; far < reach; far += 0.8) {
+            var at = mouth.add(way.scale(far));
+            double open = 0.15 + far * 0.11;
+            level.sendParticles(spark(), at.x, at.y, at.z, 6, open, open, open, 0.03);
+            if (random.nextInt(3) == 0) level.sendParticles(shroud(), at.x, at.y + open * 0.5, at.z, 2, open * 1.3, open, open * 1.3, 0.02);
+            if (this == STORM || random.nextInt(4) == 0) level.sendParticles(heart(), at.x, at.y, at.z, this == STORM ? 3 : 1, open * 0.6, open * 0.6, open * 0.6, 0.02);
+        }
+    }
+
+    /** The darkness around what it throws. */
+    ParticleOptions shroud() {
+        return switch (this) {
+            case FIRE -> ParticleTypes.LARGE_SMOKE;
+            case ICE -> new DustParticleOptions(new org.joml.Vector3f(0.55F, 0.75F, 0.95F), 3);
+            case VENOM -> new DustParticleOptions(new org.joml.Vector3f(0.13F, 0.2F, 0.05F), 3.4F);
+            case STORM -> new DustParticleOptions(new org.joml.Vector3f(0.12F, 0.1F, 0.25F), 3.4F);
+        };
+    }
+
+    private ParticleOptions heart() {
+        return switch (this) {
+            case FIRE -> ParticleTypes.LAVA;
+            case ICE -> ParticleTypes.CLOUD;
+            case VENOM -> ParticleTypes.ITEM_SLIME;
+            case STORM -> new DustParticleOptions(new org.joml.Vector3f(0.7F, 0.92F, 1), 2.2F);
+        };
+    }
+
+    /** The ground breaks where a wild one strikes. */
+    void erupt(ServerLevel level, Vec3 at, double radius, boolean wave) {
+        rpg.medievalrpg.networking.DragonPackets.erupt(level, ordinal(), at, (float) radius, wave);
+        level.sendParticles(shroud(), at.x, at.y + 0.6, at.z, (int) (14 * radius), radius / 2, 0.8, radius / 2, 0.03);
+        level.sendParticles(heart(), at.x, at.y + 0.4, at.z, (int) (6 * radius), radius / 2, 0.4, radius / 2, 0.08);
+    }
+
     /** Where something of its element falls. */
     void burst(ServerLevel level, Vec3 at, double radius) {
         level.sendParticles(spark(), at.x, at.y + 0.4, at.z, (int) (40 * radius), radius / 2, 0.5, radius / 2, this == STORM ? 0.4 : 0.08);

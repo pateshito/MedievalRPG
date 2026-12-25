@@ -101,7 +101,7 @@ final class MountClient {
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (var kind : MountKind.values()) event.registerLayerDefinition(layer(kind), () -> MountModel.layer(kind));
+        for (var kind : MountKind.values()) event.registerLayerDefinition(layer(kind), () -> MountModel.layer(kind.id()));
     }
 
     @SubscribeEvent
@@ -221,7 +221,7 @@ final class MountClient {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Mount mount, float walk, float much, float partial, float age, float yaw, float pitch) {
             if (mount.isInvisible()) return;
             var model = getParentModel();
-            if (glows) model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(glow)), 15728640, OverlayTexture.NO_OVERLAY, -1);
+            if (glows) model.renderToBuffer(pose, buffers.getBuffer(mount.kind().dragon() ? RenderType.entityTranslucentEmissive(glow) : RenderType.eyes(glow)), 15728640, OverlayTexture.NO_OVERLAY, -1);
             if (mount.isSaddled()) draw(model, MountModel.Layer.SADDLE, pose, buffers, saddle, light, -1);
             var worn = mount.getBodyArmorItem();
             if (worn.getItem() instanceof AnimalArmorItem item) draw(model, MountModel.Layer.ARMOR, pose, buffers, armor, light, colour(worn, item));

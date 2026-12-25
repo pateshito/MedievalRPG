@@ -775,3 +775,15 @@ No probado: dos personas en la misma montura en una partida real, ni el ritmo de
 - `/rpg story <paso> [name|burn|chair]` lleva a cualquier paso.
 
 No probado: la historia seguida de principio a fin en una partida real, ni con varios jugadores conectados.
+
+## Dragones
+
+`DragonTests` comprueba el combate en tierra y aire, que nunca mate a un vecino, el derribo, la muerte con su botín, la conversación entera, el robo, la mentira, un ataque a una aldea con su reparación, el huevo y la cría, y el equipo con escamas. `LairTests` dibuja 96 guaridas y mira que haya sitio para volar, una entrada a pie y cofres que se abran.
+
+- `MEDIEVALRPG_DEVTOUR=dragons ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` los fotografía dormidos, atacando, volando, hablando y montados (`MEDIEVALRPG_MOUNTS=fire` elige uno).
+- `MEDIEVALRPG_DEVTOUR=flights` fotografía a uno andando, muriendo y volando, por instantes.
+- `LairTests.noWorldIsExperimental` comprueba que el mod no provoca el aviso de ajustes experimentales.
+- `MEDIEVALRPG_DEVSTRONGHOLDS=lair_fire,lair_ice` visita las guaridas del mundo.
+- `/rpg dragons list` y `/rpg dragons raid [segundos]`.
+
+No probado: un combate completo jugado por una persona, para ajustar la dificultad, ni varios jugadores conectados.

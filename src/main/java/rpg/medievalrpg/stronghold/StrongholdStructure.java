@@ -122,7 +122,7 @@ public final class StrongholdStructure extends Structure {
         int reach = reach();
         long seed = Blueprint.facing(context.random().nextLong(), gate(context, x, y, z));
         return Optional.of(new GenerationStub(centre, pieces -> pieces.addPiece(new StrongholdPiece(new StrongholdPlans.Key(plan, seed), centre,
-                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : kind() == Kind.BASTION ? 80 : 50), z + reach)))));
+                new BoundingBox(x - reach, Math.max(y - 40, context.heightAccessor().getMinBuildHeight()), z - reach, x + reach, y + (great() ? 125 : kind() == Kind.BASTION ? 80 : kind() == Kind.LAIR ? 70 : 50), z + reach)))));
     }
 
     /** The height of the ground a stronghold in the middle of a chunk would have, or {@link Integer#MIN_VALUE} if it cannot stand there. */

@@ -176,6 +176,10 @@ public final class Raids {
             if (flying.isRemoved() || flying.raid == null || level.getGameTime() > flying.raid.ends + 400) {
                 flying.discard();
                 Flight.end(level);
+            } else if (!level.isPositionEntityTicking(flying.blockPosition())) {
+                // Beyond where things move it would hang in the air for good.
+                if (flying.raid.leaving > 0) Flight.home(level, flying);
+                else flying.moveTo(flying.raid.village.getX() + 0.5, flying.raid.village.getY() + 17, flying.raid.village.getZ() + 0.5);
             }
             return;
         }
@@ -258,7 +262,7 @@ public final class Raids {
         // From as far as things move around there.
         double far = 45;
         while (far > 4 && !level.isPositionEntityTicking(village.center.offset((int) (Math.cos(angle) * far), 0, (int) (Math.sin(angle) * far)))) far -= 8;
-        dragon.swoop(new Vec3(village.center.getX() + Math.cos(angle) * far, village.center.getY() + 28, village.center.getZ() + Math.sin(angle) * far));
+        dragon.swoop(new Vec3(village.center.getX() + Math.cos(angle) * far, village.center.getY() + 32, village.center.getZ() + Math.sin(angle) * far));
         flying = dragon;
         data.setDirty();
         level.addFreshEntity(dragon);

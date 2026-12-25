@@ -32,8 +32,8 @@ public final class LairTests {
             String name = LairPlans.PREFIX + kind.getSerializedName() + ":" + seed;
             var b = StrongholdPlans.draw(new StrongholdPlans.Key(LairPlans.PREFIX + kind.getSerializedName(), seed));
             check(b.nests.size() == 1 && b.nests.getFirst().kind() == kind, name + " has " + b.nests.size() + " nests");
-            for (int x = -3; x <= 3; x++) for (int z = -6; z <= 0; z++) for (int y = 1; y < 40; y++) check(b.open(x, y, z), name + " is closed over the nest");
-            for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) if (Math.hypot(x, z) <= 11) for (int y = 14; y < 40; y++) check(b.open(x, y, z), name + " has no room to fly");
+            for (int x = -6; x <= 6; x++) for (int z = -10; z <= 5; z++) for (int y = 1; y < 40; y++) check(b.open(x, y, z), name + " is closed over the nest at " + x + " " + y + " " + z + ": " + b.get(x, y, z));
+            for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) if (Math.hypot(x, z) <= 15) for (int y = 16; y < 40; y++) check(b.open(x, y, z), name + " has no room to fly");
             check(b.chests.size() == 4, name + " has " + b.chests.size() + " chests");
             for (var chest : b.chests) {
                 var at = chest.at();
@@ -57,7 +57,7 @@ public final class LairTests {
                     break;
                 }
             }
-            check(seen.contains(new BlockPos(0, 1, -3)), name + " cannot be walked into");
+            check(seen.contains(new BlockPos(0, 1, -4)), name + " cannot be walked into");
             int gold = 0;
             for (int x = -LairPlans.PAD; x <= LairPlans.PAD; x++) for (int z = -LairPlans.PAD; z <= LairPlans.PAD; z++) for (int y = 0; y < 12; y++) {
                 var state = b.get(x, y, z);
@@ -74,6 +74,14 @@ public final class LairTests {
             var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path)));
             check(table != LootTable.EMPTY, "there is no " + path);
         }
+        helper.succeed();
+    }
+
+    /** Nothing this mod adds makes the game warn that a world is experimental. */
+    @GameTest(template = "rpg_platform")
+    public static void noWorldIsExperimental(GameTestHelper helper) {
+        var stirred = helper.getLevel().registryAccess().registries().filter(entry -> entry.value().registryLifecycle() != com.mojang.serialization.Lifecycle.stable()).map(entry -> entry.key().location().toString()).toList();
+        check(stirred.isEmpty(), "these make a world experimental: " + stirred);
         helper.succeed();
     }
 

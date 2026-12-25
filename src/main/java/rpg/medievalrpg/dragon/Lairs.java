@@ -38,7 +38,7 @@ public final class Lairs extends SavedData {
     static final long DAY = 24_000;
     /** How long a tribute is respected, how long a theft or a lie is not forgiven, and how far what belongs to a hoard may be. */
     static final long TRUCE = 10 * DAY, FURY = 4 * DAY;
-    private static final int HOARD = 26, EVERY = 40;
+    private static final int HOARD = 30, EVERY = 40;
     private static final Map<DragonKind, String[]> NAMES = Map.of(
             DragonKind.FIRE, new String[]{"Ashkar", "Ignaroth", "Brasamir", "Vulkaris", "Cindrael", "Pyrrhos", "Emberyn"},
             DragonKind.ICE, new String[]{"Hielvar", "Nivareth", "Skjoldris", "Glaceon", "Ymirath", "Boreas", "Isvalen"},
@@ -186,16 +186,17 @@ public final class Lairs extends SavedData {
         if (first) dragon.settle(dragon.blockPosition(), dragon.fromWorld());
         var home = dragon.home();
         var lair = data.all.get(home.asLong());
-        if (lair == null) {
+        if (lair == null || first && lair.kind != dragon.kind() && live(level, lair) == null) {
             lair = new Lair(home, dragon.kind());
             lair.fromWorld = dragon.fromWorld();
             lair.coat = dragon.coat();
             lair.name = name(dragon.kind(), dragon.getRandom(), "");
             lair.body = dragon.getUUID();
             data.all.put(home.asLong(), lair);
-        } else if (first && !lair.alive && lair.kind == dragon.kind()) {
-            // Somebody put a new one where another had died.
+        } else if (first && lair.kind == dragon.kind() && live(level, lair) == null) {
+            // Somebody put a new one where another was.
             lair.alive = true;
+            lair.away = 0;
             lair.body = dragon.getUUID();
         } else if (!lair.alive || !dragon.getUUID().equals(lair.body)) return false;
         dragon.setCustomName(lair.title());
@@ -341,6 +342,25 @@ public final class Lairs extends SavedData {
             dragon.anger(player);
             return;
         }
+    }
+
+    // ---- what is said of them
+
+    /** When each player may hear of a dragon again. */
+    private static final Map<UUID, Long> HEARD = new HashMap<>();
+
+    /** The neighbours of a village tell {@code player}, once a day at most, of the nearest dragon, while they have met none around. */
+    public static void rumour(ServerPlayer player) {
+        var level = player.serverLevel();
+        long now = level.getGameTime();
+        if (level.dimension() != Level.OVERWORLD || HEARD.getOrDefault(player.getUUID(), 0L) > now) return;
+        HEARD.put(player.getUUID(), now + DAY);
+        for (var lair : get(level).all.values()) if (lair.alive && lair.memories.containsKey(player.getUUID()) && lair.home.closerThan(player.blockPosition(), 3_000)) return;
+        rpg.medievalrpg.stronghold.Foes.pointToLair(player);
+    }
+
+    static void forget() {
+        HEARD.clear();
     }
 
     // ---- for the administration command

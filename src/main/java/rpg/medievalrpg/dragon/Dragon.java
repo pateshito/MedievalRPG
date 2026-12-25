@@ -55,7 +55,7 @@ import java.util.UUID;
 
 /**
  * A wild dragon. It sleeps on its hoard until somebody comes near without care or touches what is its own; then it talks,
- * see {@link DragonTalk}, or fights: on the ground with its jaws, its tail, its wings and its breath, and now and then from
+ * see {@link DragonTalk}, or fights: on the ground with its jaws, its tail, its wings, its breath and all its weight, and now and then from
  * the air, where it rains its element on marked places and then falls on its prey, which leaves it dazed for a while. What
  * it remembers and what becomes of its lair is kept by {@link Lairs}. The same creature burns villages: {@link Raids}.
  */
@@ -70,7 +70,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** What it does with its body, how long it warns and how long it lasts after that, in ticks. */
     public enum Move {
-        NONE(0, 0), BITE(11, 8), TAIL(14, 10), BREATH(18, 56), GUST(16, 12), ROAR(10, 34);
+        NONE(0, 0), BITE(11, 8), TAIL(14, 10), BREATH(18, 56), GUST(18, 14), ROAR(12, 46), CHARGE(24, 18);
 
         public final int warns, lasts;
 
@@ -83,14 +83,16 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private static final EntityDataAccessor<Integer> COAT = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
-    /** How much larger than the one that can be ridden it is. */
-    public static final float SIZE = 2.3F;
+    /** Blocks for every 16 pixels of its body: from its snout to its tail there are twenty-five. */
+    public static final float SIZE = 1.9F;
     static final double HEALTH = 340, DAMAGE = 12;
     /** How near it wakes, how far from its lair it fights and from how far it can be hurt in earnest. */
-    static final int HEARS = 11, LEASH = 42, FAR = 48;
+    static final int HEARS = 11, LEASH = 50, FAR = 56;
     private static final int BORED = 240, DAZED = 70, FELLED = 110;
+    public static final int DIES = 80;
 
-    private final DragonPart[] parts = {new DragonPart(this, 4.6, 3.6, 1.9F, 1.4F), new DragonPart(this, 2.9, 2.8, 1.7F, 1), new DragonPart(this, -3.3, 1.7, 1.8F, 1), new DragonPart(this, -5.6, 1.2, 1.4F, 0.8F)};
+    private final DragonPart[] parts = {new DragonPart(this, 8.4, 3.5, new Vec3(4.7, 0.4, 5), 3, 1.4F), new DragonPart(this, 4.6, 3.4, new Vec3(4.2, 1.2, 1), 2.8F, 1),
+            new DragonPart(this, -5.6, 2.6, new Vec3(-5.1, 0.9, 1.5), 2.2F, 1), new DragonPart(this, -10.6, 2.4, new Vec3(-5.1, 1.1, 6), 1.8F, 0.8F)};
     private final DragonKind kind;
     private final ServerBossEvent bar;
     @Nullable private BlockPos home;
@@ -101,6 +103,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private int phase = 1, crowd = 1, moving, cooldown = 30, aloft, volleys, idle, timer, turning;
     /** What it has lost since it took off: enough brings it down. */
     private float bled;
+    /** Who it has already run over. */
+    private final java.util.Set<Integer> trampled = new java.util.HashSet<>();
     private Vec3 aim = Vec3.ZERO, landing = Vec3.ZERO;
     @Nullable private LivingEntity foe;
     /** Who it speaks to, and who has angered it for good. */
@@ -108,8 +112,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Nullable Raids.Flight raid;
     private final List<Falling> falling = new ArrayList<>();
     // On the client: how much of each posture it shows, and since when it does what it does.
-    private float wings, wingsBefore, sleep = -1, sleepBefore, daze, dazeBefore, lean, leanBefore;
-    private int since;
+    private float wings, wingsBefore, sleep = -1, sleepBefore, daze, dazeBefore, lean, leanBefore, fury, furyBefore, loom, loomBefore, paces, pacesBefore, pace, paceBefore;
+    private int since, stands;
 
     /** Something of its element about to fall on {@code at}, or already there and hurting for a while. */
     private static final class Falling {
@@ -319,6 +323,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private void slumber(ServerLevel level) {
         if (tickCount % 20 == 0 && getHealth() < getMaxHealth()) heal(getMaxHealth() / 40);
         if (tickCount % 90 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_AMBIENT, getSoundSource(), 0.5F, 0.5F);
+        if (tickCount % 38 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2, 0.5F);
         if (tickCount % 10 != 0) return;
         // Whoever goes on tiptoe does not wake it.
         for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(HEARS), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible())) {
@@ -332,7 +337,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (state() != State.SLEEP) return;
         become(State.AWAKE);
         listener = player.getUUID();
-        playSound(SoundEvents.ENDER_DRAGON_GROWL, 2, 0.8F);
+        playSound(ModSounds.DRAGON_GROWL.get(), 4, 0.8F);
         // Those it hates get no words.
         if (Lairs.furious(this, player)) anger(player);
         else DragonTalk.greet(this, player);
@@ -405,7 +410,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
     }
 
     Vec3 mouth() {
-        return position().add(forward().scale(5)).add(0, state() == State.STUNNED ? 1 : 3.6, 0);
+        // Its head hangs from the end of its neck, and turns more than its body; lower when it breathes and when it is after somebody.
+        var neck = position().add(forward().scale(4.6));
+        return neck.add(Vec3.directionFromRotation(0, state() == State.STUNNED ? getYRot() : Mth.rotLerp(0.7F, getYRot(), getYHeadRot())).scale(5.4)).add(0, state() == State.STUNNED ? 0.8 : state() == State.AWAKE ? 5.4 : state().flies() ? 4.2 : 3.2, 0);
     }
 
     private void face(Vec3 at, float most) {
@@ -431,22 +438,24 @@ public final class Dragon extends PathfinderMob implements Enemy {
         double far = way.horizontalDistance(), front = far < 0.1 ? 1 : way.multiply(1, 0, 1).normalize().dot(forward());
         if (cooldown > 0) cooldown--;
         if (cooldown == 0) {
-            var next = far < 7.5 && front > 0.75 ? random.nextInt(4) == 0 ? Move.BREATH : Move.BITE
-                    : far < 9 && front < -0.1 ? Move.TAIL
-                    : far < 6 ? random.nextBoolean() ? Move.GUST : Move.TAIL
-                    : far < 19 && front > 0.6 && hasLineOfSight(foe) ? Move.BREATH : Move.NONE;
+            var next = far < 12.5 && front > 0.75 ? random.nextInt(4) == 0 ? Move.BREATH : Move.BITE
+                    : far < 15 && front < -0.1 ? Move.TAIL
+                    : far < 10 ? random.nextBoolean() ? Move.GUST : Move.TAIL
+                    : far > 11 && far < 27 && front > 0.85 && random.nextInt(5) < 2 && clear(position().add(0, 2.5, 0), foe) ? Move.CHARGE
+                    : far < 27 && front > 0.6 && hasLineOfSight(foe) ? Move.BREATH : Move.NONE;
             if (next != Move.NONE) {
                 aim = foe.getBoundingBox().getCenter();
                 begin(next);
-                playSound(next == Move.BREATH ? SoundEvents.ENDER_DRAGON_GROWL : SoundEvents.RAVAGER_AMBIENT, 2, next == Move.BREATH ? 1.3F : 0.6F);
+                if (next == Move.BREATH) playSound(ModSounds.DRAGON_INHALE.get(), 5, 0.9F);
+                else playSound(ModSounds.DRAGON_GROWL.get(), 4, next == Move.CHARGE ? 0.75F : 1.1F);
                 return;
             }
         }
-        if (far > 6.5) {
+        if (far > 10.5) {
             if (tickCount % 10 == 0) getNavigation().moveTo(foe, 1.1 + phase * 0.08);
             if (getNavigation().isDone()) face(foe.position(), 5);
             // Whoever hides where it cannot walk to gets it from the air.
-            if (far > 19 && getNavigation().isDone()) aloft -= 3;
+            if (far > 26 && getNavigation().isDone()) aloft -= 3;
         } else {
             getNavigation().stop();
             face(foe.position(), 4 + phase);
@@ -457,12 +466,32 @@ public final class Dragon extends PathfinderMob implements Enemy {
         var move = move();
         moving++;
         if (moving < move.warns) {
+            if (move == Move.CHARGE) {
+                if (foe != null && moving < move.warns - 6) {
+                    face(foe.position(), 7);
+                    aim = foe.position();
+                }
+                // It paws the ground.
+                if (moving % 6 == 0) {
+                    var paw = position().add(forward().scale(3));
+                    playSound(SoundEvents.RAVAGER_STEP, 3, 0.5F);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(paw).below())), paw.x, paw.y + 0.2, paw.z, 40, 1.6, 0.2, 1.6, 0.2);
+                }
+            }
             if (move == Move.BITE || move == Move.BREATH) {
                 if (foe != null) {
                     face(foe.position(), 4);
                     aim = foe.getBoundingBox().getCenter();
                 }
-                if (move == Move.BREATH) level.sendParticles(kind.spark(), mouth().x, mouth().y, mouth().z, 3, 0.4, 0.3, 0.4, 0.02);
+                if (move == Move.BREATH) {
+                    // Everything goes into its mouth.
+                    for (int k = 0; k < 5; k++) {
+                        var from = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(3.5).add(forward().scale(2));
+                        var at = mouth().add(from);
+                        level.sendParticles(kind.spark(), at.x, at.y, at.z, 0, -from.x, -from.y, -from.z, 0.14);
+                    }
+                    level.sendParticles(kind.shroud(), mouth().x, mouth().y, mouth().z, 2, 0.5, 0.4, 0.5, 0.01);
+                }
             }
             return;
         }
@@ -470,27 +499,37 @@ public final class Dragon extends PathfinderMob implements Enemy {
         switch (move) {
             case BITE -> {
                 if (since == 0) {
-                    playSound(SoundEvents.EVOKER_FANGS_ATTACK, 2, 0.6F);
-                    for (var victim : foes(position().add(forward().scale(5)), 3.6)) wound(victim, strength() * 1.2F, 0.6, 0.25);
+                    playSound(SoundEvents.EVOKER_FANGS_ATTACK, 3, 0.5F);
+                    playSound(ModSounds.DRAGON_GROWL.get(), 3, 1.5F);
+                    var jaws = position().add(forward().scale(9));
+                    level.sendParticles(ParticleTypes.CRIT, jaws.x, jaws.y + 1.4, jaws.z, 30, 1.3, 0.6, 1.3, 0.3);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(jaws).below())), jaws.x, jaws.y + 0.2, jaws.z, 40, 1.4, 0.2, 1.4, 0.2);
+                    for (var victim : foes(position().add(forward().scale(8.2)), 5)) wound(victim, strength() * 1.2F, 0.6, 0.25);
                 }
             }
             case TAIL -> {
                 if (since == 0) {
-                    playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.5F);
-                    var behind = position().subtract(forward().scale(4));
+                    playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.4F);
+                    playSound(ModSounds.DRAGON_SLAM.get(), 3, 1.4F);
+                    var behind = position().subtract(forward().scale(6));
                     for (int k = 0; k < 14; k++) {
-                        var at = position().add(Vec3.directionFromRotation(0, getYRot() + 60 + k * 18).scale(7.5));
+                        var at = position().add(Vec3.directionFromRotation(0, getYRot() + 60 + k * 18).scale(11.5));
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 0.6, at.z, 1, 0, 0, 0, 0);
-                        level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.2, at.z, 2, 0.4, 0.1, 0.4, 0.02);
+                        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below())), at.x, at.y + 0.2, at.z, 14, 0.7, 0.3, 0.7, 0.3);
+                        level.sendParticles(kind.shroud(), at.x, at.y + 0.5, at.z, 2, 0.6, 0.3, 0.6, 0.02);
                     }
-                    for (var victim : foes(behind, 7)) if (victim.position().subtract(position()).dot(forward()) < 2.5) wound(victim, strength(), 1.6, 0.55);
+                    for (var victim : foes(behind, 10.5)) if (victim.position().subtract(position()).dot(forward()) < 3.5) wound(victim, strength(), 1.6, 0.55);
                 }
             }
             case GUST -> {
                 if (since == 0) {
-                    playSound(SoundEvents.ENDER_DRAGON_FLAP, 4, 0.7F);
-                    level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 120, 5, 0.4, 5, 0.12);
-                    for (var victim : foes(position(), 10)) wound(victim, strength() * 0.45F, 2.2, 0.75);
+                    // It falls with all its weight, and the ground breaks as far as its wings throw people.
+                    playSound(SoundEvents.ENDER_DRAGON_FLAP, 4, 0.5F);
+                    playSound(ModSounds.DRAGON_SLAM.get(), 6, 0.8F);
+                    kind.erupt(level, position(), 13, true);
+                    storm(level, position(), 9, 4);
+                    level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 200, 7, 0.4, 7, 0.14);
+                    for (var victim : foes(position(), 13.5)) wound(victim, strength() * 0.45F, 2.2, 0.75);
                 }
             }
             case BREATH -> {
@@ -500,14 +539,55 @@ public final class Dragon extends PathfinderMob implements Enemy {
                     face(aim, 2.2F + phase * 0.4F);
                     getLookControl().setLookAt(aim.x, aim.y, aim.z, 20, 40);
                 }
-                if (since % 2 == 0) breathe(level, since);
+                if (since < move.lasts - 8 && since % 2 == 0) breathe(level, since);
             }
             case ROAR -> {
                 if (since == 0) {
-                    playSound(ModSounds.ROAR.get(), 5, 0.7F);
-                    for (var victim : foes(position(), 9)) wound(victim, 2, 1.7, 0.5);
+                    playSound(ModSounds.DRAGON_ROAR.get(), 7, 0.9F + 0.1F * random.nextFloat());
+                    // The light goes out of the eyes of whoever hears it so near.
+                    for (var player : level.getPlayers(player -> hates(player) && player.distanceToSqr(this) < 30 * 30)) player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, false, false), this);
+                    kind.erupt(level, position(), 9, true);
+                    for (var victim : foes(position(), 13)) wound(victim, 2, 1.7, 0.5);
                 }
-                if (since % 4 == 0) level.sendParticles(ParticleTypes.SONIC_BOOM, mouth().x, mouth().y, mouth().z, 1, 0, 0, 0, 0);
+                if (since % 2 == 0 && since < 36) {
+                    // Its voice carries the dust and what it is made of.
+                    var mouth = mouth().add(0, 2, 0);
+                    level.sendParticles(kind.shroud(), mouth.x, mouth.y, mouth.z, 8, 0.9, 0.7, 0.9, 0.05);
+                    for (int k = 0; k < 5; k++) {
+                        var way = forward().add(random.nextGaussian() * 0.4, random.nextGaussian() * 0.25, random.nextGaussian() * 0.4);
+                        level.sendParticles(kind.spark(), mouth.x, mouth.y, mouth.z, 0, way.x, way.y, way.z, 0.7);
+                    }
+                    double far = 4 + since * 0.5, angle = random.nextDouble() * Math.PI * 2;
+                    for (int k = 0; k < 10; k++) level.sendParticles(ParticleTypes.CLOUD, getX() + Math.cos(angle + k * 0.63) * far, getY() + 0.3, getZ() + Math.sin(angle + k * 0.63) * far, 0, Math.cos(angle + k * 0.63), 0.1, Math.sin(angle + k * 0.63), 0.5);
+                }
+            }
+            case CHARGE -> {
+                var way = aim.subtract(position()).multiply(1, 0, 1);
+                if (since == 0) {
+                    trampled.clear();
+                    playSound(ModSounds.DRAGON_ROAR.get(), 5, 1.35F);
+                    // Past where its prey was: whoever steps aside is safe.
+                    aim = position().add((way.lengthSqr() < 1 ? forward() : way.normalize()).scale(60));
+                    way = aim.subtract(position()).multiply(1, 0, 1);
+                }
+                way = way.normalize();
+                face(aim, 10);
+                boolean far = position().add(way.scale(6)).multiply(1, 0, 1).distanceTo(middle().multiply(1, 0, 1)) > leash() - 4;
+                setDeltaMovement(far ? new Vec3(0, getDeltaMovement().y, 0) : new Vec3(way.x * 0.95, getDeltaMovement().y, way.z * 0.95));
+                if (since % 3 == 0) {
+                    playSound(SoundEvents.RAVAGER_STEP, 4, 0.4F);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(blockPosition().below())), getX(), getY() + 0.2, getZ(), 60, 2.4, 0.2, 2.4, 0.25);
+                    level.sendParticles(kind.shroud(), getX(), getY() + 1, getZ(), 12, 2.4, 0.8, 2.4, 0.03);
+                }
+                for (var victim : foes(position().add(way.scale(5)), 4.2)) if (trampled.add(victim.getId())) wound(victim, strength() * 1.1F, 2.1, 0.7);
+                if (horizontalCollision && since > 4) {
+                    // Led against the rock it hurts itself.
+                    kind.erupt(level, position().add(way.scale(5)), 5, false);
+                    playSound(ModSounds.DRAGON_SLAM.get(), 6, 1);
+                    crash(level, DAZED);
+                    return;
+                }
+                if (far) moving = Math.max(moving, move.warns + move.lasts);
             }
             default -> {}
         }
@@ -519,15 +599,21 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** Two ticks of its breath towards where it aims. */
     private void breathe(ServerLevel level, int since) {
-        double range = 20;
+        double range = 28;
         var mouth = mouth();
         var way = aim.subtract(mouth).normalize();
-        kind.breathe(level, mouth, way, range, 1.5);
+        kind.torrent(level, mouth, way, range, since);
+        if (since == 0) playSound(ModSounds.DRAGON_BREATH.get(), 6, 1);
+        if (since % 6 == 0 && since > 6) {
+            // Where it touches the ground, the ground breaks.
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(mouth, mouth.add(way.scale(range)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) kind.erupt(level, hit.getLocation(), 1.8, false);
+        }
         if (since % 8 != 0) return;
         level.playSound(null, mouth.x, mouth.y, mouth.z, kind.sound, getSoundSource(), 2.5F, kind.pitch);
         for (var victim : foes(mouth.add(way.scale(range / 2)), range / 2 + 2)) {
             var to = victim.getBoundingBox().getCenter().subtract(mouth);
-            if (to.length() > range || to.normalize().dot(way) < 0.9 && to.length() > 3.5 || !clear(mouth, victim)) continue;
+            if (to.length() > range || to.normalize().dot(way) < 0.9 && to.length() > 4.5 || !clear(mouth, victim)) continue;
             scorch(victim, strength() * 0.42F);
         }
     }
@@ -544,8 +630,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
         bled = 0;
         volleys = raid != null ? 3 : 2 + phase;
         playSound(SoundEvents.ENDER_DRAGON_FLAP, 5, 0.6F);
+        playSound(ModSounds.DRAGON_SLAM.get(), 4, 1.2F);
         level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 100, 4, 0.3, 4, 0.1);
-        for (var victim : foes(position(), 7)) wound(victim, 3, 1.5, 0.5);
+        for (var victim : foes(position(), 10)) wound(victim, 3, 1.5, 0.5);
     }
 
     /** It takes off for a village it is about to burn. */
@@ -570,19 +657,19 @@ public final class Dragon extends PathfinderMob implements Enemy {
         var goal = way.length() < 0.5 ? Vec3.ZERO : way.normalize().scale(Math.min(fast, way.length() * 0.25));
         setDeltaMovement(getDeltaMovement().lerp(goal, keen));
         if (goal.horizontalDistance() > 0.05) face(position().add(getDeltaMovement().multiply(1, 0, 1).scale(10)), 6);
-        if (tickCount % 13 == 0) playSound(SoundEvents.ENDER_DRAGON_FLAP, 3, 0.9F);
+        if (tickCount % 28 == 0) playSound(SoundEvents.ENDER_DRAGON_FLAP, 5, 0.5F);
     }
 
     private void air(ServerLevel level) {
         var middle = middle();
-        double high = middle.y + (raid != null ? 17 : 12);
+        double high = middle.y + (raid != null ? 21 : 16);
         switch (state()) {
             case RISE -> {
                 glide(new Vec3(getX(), high, getZ()), 0.5, 0.15);
-                if (getY() > high - 1.5 || timer > 60) become(State.AIR);
+                if (getY() > high - 1.5 || timer > 70) become(State.AIR);
             }
             case AIR -> {
-                double angle = tickCount * 0.034, round = raid != null ? Math.min(raid.radius(), 26) : 11;
+                double angle = tickCount * 0.034, round = raid != null ? Math.min(raid.radius(), 26) : 13;
                 glide(new Vec3(middle.x + Math.cos(angle) * round, high, middle.z + Math.sin(angle) * round), 0.62, 0.12);
                 if (foe != null) getLookControl().setLookAt(foe, 30, 60);
                 if (timer % 46 == 40) {
@@ -592,9 +679,11 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 }
             }
             case DIVE -> {
-                if (timer < 24) {
+                if (timer < 30) {
                     glide(landing.add(0, high - middle.y, 0), 0.4, 0.2);
-                    ring(level, landing, 5.5);
+                    ring(level, landing, 8);
+                    // Its shadow grows on the ground.
+                    level.sendParticles(ParticleTypes.LARGE_SMOKE, landing.x, landing.y + 0.1, landing.z, 4 + timer / 2, timer * 0.12, 0.02, timer * 0.12, 0);
                     if (foe != null && timer < 12) landing = floor(level, foe.position());
                     return;
                 }
@@ -604,7 +693,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 moveTo(landing.x, landing.y, landing.z, getYRot(), 0);
                 setDeltaMovement(Vec3.ZERO);
                 crash(level, DAZED);
-                for (var victim : foes(position(), 6)) wound(victim, strength() * 1.3F, 1.7, 0.6);
+                for (var victim : foes(position(), 7.5)) wound(victim, strength() * 1.3F, 1.7, 0.6);
             }
             default -> {}
         }
@@ -613,7 +702,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private void dive(ServerLevel level) {
         landing = floor(level, foe == null ? middle() : foe.position());
         become(State.DIVE);
-        playSound(SoundEvents.ENDER_DRAGON_GROWL, 5, 1.1F);
+        playSound(ModSounds.DRAGON_SCREAM.get(), 8, 1);
     }
 
     /** The ground under the open sky at {@code at}, not far over nor under where it fights. */
@@ -629,14 +718,17 @@ public final class Dragon extends PathfinderMob implements Enemy {
         become(State.STUNNED);
         turning = ticks;
         var under = level.getBlockState(blockPosition().below());
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : under), getX(), getY() + 0.2, getZ(), 260, 4, 0.3, 4, 0.2);
-        kind.burst(level, position(), 4);
-        level.playSound(null, blockPosition(), SoundEvents.MACE_SMASH_GROUND_HEAVY, getSoundSource(), 4, 0.6F);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : under), getX(), getY() + 0.2, getZ(), 420, 6, 0.3, 6, 0.25);
+        kind.burst(level, position(), 6.5);
+        kind.erupt(level, position(), 9, true);
+        storm(level, position(), 7, 3);
+        playSound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 4, 0.6F);
+        playSound(ModSounds.DRAGON_SLAM.get(), 7, 0.7F);
     }
 
     /** Marks the places where its element is about to fall. */
     private void rain(ServerLevel level) {
-        playSound(SoundEvents.ENDER_DRAGON_GROWL, 4, 1.5F);
+        playSound(ModSounds.DRAGON_ROAR.get(), 7, 1.2F);
         if (raid != null) raid.burn(level, this);
         var marked = 0;
         for (var victim : foes(middle(), leash())) {
@@ -646,6 +738,22 @@ public final class Dragon extends PathfinderMob implements Enemy {
             var ahead = victim.position().add(random.nextGaussian() * 4, 0, random.nextGaussian() * 4);
             for (int k = 0; k < phase; k++) falling.add(new Falling(floor(level, ahead.add(random.nextGaussian() * 3, 0, random.nextGaussian() * 3)), 2.4, 30 + k * 7));
         }
+    }
+
+    /** Lightning around it, if that is what it is made of. Nobody is hurt by it. */
+    private void storm(ServerLevel level, Vec3 at, double radius, int bolts) {
+        if (kind == DragonKind.STORM) for (int k = 0; k < bolts; k++) {
+            double angle = Math.PI * 2 * (k + random.nextDouble() * 0.5) / bolts;
+            bolt(level, floor(level, at.add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius)));
+        }
+    }
+
+    private static void bolt(ServerLevel level, Vec3 at) {
+        var bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt == null) return;
+        bolt.moveTo(at);
+        bolt.setVisualOnly(true);
+        level.addFreshEntity(bolt);
     }
 
     private void ring(ServerLevel level, Vec3 at, double radius) {
@@ -666,19 +774,15 @@ public final class Dragon extends PathfinderMob implements Enemy {
             }
             if (one.left % 2 == 0) ring(level, one.at, one.radius * Math.min(1, 0.3 + one.left / 26.0));
             if (kind != DragonKind.STORM && one.left < 14) {
-                var from = one.at.add(0, one.left * 1.1, 0);
-                level.sendParticles(kind.spark(), from.x, from.y, from.z, 12, 0.35, 0.35, 0.35, 0.01);
+                var from = one.at.add(0, one.left * 1.4, 0);
+                level.sendParticles(kind.spark(), from.x, from.y, from.z, 26, 0.6, 0.6, 0.6, 0.02);
+                level.sendParticles(kind.shroud(), from.x, from.y + 1.6, from.z, 8, 0.6, 1, 0.6, 0.02);
             }
             if (--one.left > 0) continue;
             kind.burst(level, one.at, one.radius);
-            if (kind == DragonKind.STORM) {
-                var bolt = EntityType.LIGHTNING_BOLT.create(level);
-                if (bolt != null) {
-                    bolt.moveTo(one.at);
-                    bolt.setVisualOnly(true);
-                    level.addFreshEntity(bolt);
-                }
-            } else level.playSound(null, one.at.x, one.at.y, one.at.z, kind == DragonKind.FIRE ? SoundEvents.GENERIC_EXPLODE.value() : kind == DragonKind.ICE ? SoundEvents.GLASS_BREAK : SoundEvents.SLIME_BLOCK_BREAK, getSoundSource(), 1.5F, 0.8F);
+            kind.erupt(level, one.at, one.radius, false);
+            if (kind == DragonKind.STORM) bolt(level, one.at);
+            else level.playSound(null, one.at.x, one.at.y, one.at.z, kind == DragonKind.FIRE ? SoundEvents.GENERIC_EXPLODE.value() : kind == DragonKind.ICE ? SoundEvents.GLASS_BREAK : SoundEvents.SLIME_BLOCK_BREAK, getSoundSource(), 1.5F, 0.8F);
             for (var victim : foes(one.at, one.radius)) {
                 wound(victim, strength() * 0.8F, 0.3, 0.3);
                 kind.mark(victim, this, 1);
@@ -775,6 +879,19 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     // ---- being a mob
 
+    /** It takes a while to die, and what burnt inside goes out with it. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime == DIES - 12 && level() instanceof ServerLevel level) {
+            playSound(ModSounds.DRAGON_SLAM.get(), 6, 0.7F);
+            level.sendParticles(kind.shroud(), getX(), getY() + 1.5, getZ(), 160, 4, 1.2, 4, 0.05);
+        }
+        if (deathTime < DIES || level().isClientSide || isRemoved()) return;
+        level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
+        remove(RemovalReason.KILLED);
+    }
+
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || state() != State.AWAKE && state() != State.SLEEP) return InteractionResult.PASS;
@@ -797,6 +914,13 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 yBodyRot = getYRot();
             }
         };
+    }
+
+    /** It is heard before it is seen. */
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        playSound(SoundEvents.RAVAGER_STEP, 3, 0.5F);
+        if (level() instanceof ServerLevel level) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), getX(), getY() + 0.1, getZ(), 24, 2, 0.1, 2, 0.1);
     }
 
     @Override
@@ -826,7 +950,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
         var forward = forward();
         for (var part : parts) {
             var was = part.position();
-            var at = position().add(forward.scale(part.ahead)).add(0, part.high * (state() == State.SLEEP || state() == State.STUNNED ? 0.35 : 1), 0);
+            // Asleep it lies curled up, with its head by its right side.
+            var at = state() == State.SLEEP ? position().add(forward.scale(part.curled.x)).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(part.curled.z)).add(0, part.curled.y, 0)
+                    : position().add(forward.scale(part.ahead)).add(0, part.high * (state() == State.STUNNED ? 0.35 : 1), 0);
             part.setPos(at);
             part.xo = part.xOld = was.x;
             part.yo = part.yOld = was.y;
@@ -846,22 +972,39 @@ public final class Dragon extends PathfinderMob implements Enemy {
         super.tick();
         if (!level().isClientSide) return;
         since++;
+        stands++;
+        // Its paws go as far as it does, and it takes steps to turn round too.
+        double going = Math.hypot(getX() - xo, getZ() - zo);
+        float turns = Math.abs(Mth.degreesDifference(yRotO, getYRot()));
+        pacesBefore = paces;
+        paceBefore = pace;
+        paces += (float) (going * 16 / SIZE + Math.min(turns, 8) * 0.55) / 40;
+        pace = Mth.lerp(0.25F, pace, state().flies() ? 0 : (float) Math.min(1, going * 7 + turns * 0.22));
+        furyBefore = fury;
+        loomBefore = loom;
         wingsBefore = wings;
         sleepBefore = sleep;
         dazeBefore = daze;
         leanBefore = lean;
         var state = state();
         var move = move();
-        wings = Mth.lerp(0.18F, wings, state.flies() ? 1 : move == Move.GUST || move == Move.ROAR ? 0.8F : 0);
+        wings = Mth.lerp(0.18F, wings, state.flies() ? 1 : 0);
         // One that is seen for the first time already sleeps.
         if (sleep < 0) sleepBefore = sleep = state == State.SLEEP ? 1 : 0;
         sleep = Mth.lerp(0.08F, sleep, state == State.SLEEP ? 1 : 0);
+        fury = Mth.lerp(0.1F, fury, state == State.SLEEP || state == State.AWAKE || state == State.STUNNED ? 0 : 1);
+        loom = Mth.lerp(0.06F, loom, state == State.AWAKE ? 1 : 0);
         daze = Mth.lerp(0.2F, daze, state == State.STUNNED ? 1 : 0);
         var gone = position().subtract(xo, yo, zo);
         lean = Mth.lerp(0.15F, lean, !state.flies() || gone.length() < 0.1 ? 0 : (float) (gone.y / gone.length()));
         if (state == State.SLEEP && random.nextInt(14) == 0) {
-            var nose = position().add(forward().scale(5.4)).add(0, 0.9, 0);
+            var nose = position().add(forward().scale(4.5)).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(6.4)).add(0, 1.4, 0);
             level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, nose.x, nose.y, nose.z, 0, 0.03, 0);
+        }
+        if (state != State.SLEEP && isAlive() && random.nextInt(3) == 0) {
+            // What it holds back comes out between its teeth.
+            var mouth = mouth();
+            level().addParticle(random.nextBoolean() ? kind.shroud() : kind.spark(), mouth.x + random.nextGaussian() * 0.4, mouth.y - 0.4, mouth.z + random.nextGaussian() * 0.4, 0, -0.02, 0);
         }
         if (random.nextInt(4) == 0) level().addParticle(kind.spark(), getRandomX(0.9), getRandomY(), getRandomZ(0.9), 0, 0.02, 0);
     }
@@ -870,6 +1013,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (MOVE.equals(data)) since = 0;
+        if (STATE.equals(data)) stands = 0;
         // The one who sees it must not make it fall between two of its places.
         if (STATE.equals(data) && level().isClientSide) noPhysics = state().flies();
     }
@@ -880,6 +1024,30 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     public float asleep(float partial) {
         return Math.max(0, Mth.lerp(partial, sleepBefore, sleep));
+    }
+
+    /** How many steps it has taken, and how much of a step they are. */
+    public float paces(float partial) {
+        return Mth.lerp(partial, pacesBefore, paces);
+    }
+
+    public float pace(float partial) {
+        return Mth.lerp(partial, paceBefore, pace);
+    }
+
+    /** How ready to kill it looks. */
+    public float fury(float partial) {
+        return Mth.lerp(partial, furyBefore, fury);
+    }
+
+    /** How much it stands over whoever has woken it. */
+    public float looms(float partial) {
+        return Mth.lerp(partial, loomBefore, loom);
+    }
+
+    /** On the client: how long it has been in its state. */
+    public int stands() {
+        return stands;
     }
 
     public float dazed(float partial) {
@@ -903,6 +1071,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
         aim = at.getBoundingBox().getCenter();
         aloft = 400;
         volleys = 4;
+        turning = 200;
+        landing = at.position();
+        idle = -2_000;
     }
 
     @Override
@@ -975,7 +1146,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return state() == State.SLEEP ? null : SoundEvents.ENDER_DRAGON_AMBIENT;
+        return state() == State.SLEEP ? null : ModSounds.DRAGON_GROWL.get();
     }
 
     @Override
@@ -985,17 +1156,12 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.ENDER_DRAGON_GROWL;
+        return ModSounds.DRAGON_ROAR.get();
     }
 
     @Override
     protected float getSoundVolume() {
         return 2;
-    }
-
-    @Override
-    protected void playStepSound(BlockPos pos, BlockState state) {
-        playSound(SoundEvents.RAVAGER_STEP, 0.7F, 0.6F);
     }
 
     @Override

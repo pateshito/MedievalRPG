@@ -62,6 +62,7 @@ public final class VillageWelcome {
                 if (settlement != null && settlement.dark() && !rpg.medievalrpg.player.character.Sides.evil(player)) return;
                 boolean fallen = settlement != null && rpg.medievalrpg.npc.Conquest.fallen(player.serverLevel(), settlement.center);
                 MapPackets.welcome(player, name(player.serverLevel(), place.key()) + (fallen ? ", en ruinas" : ""));
+                if (settlement != null && !fallen) rpg.medievalrpg.dragon.Lairs.rumour(player);
             }
         } else if (visit.place != null && !visit.place.contains(pos, LEAVE_MARGIN)) {
             visit.place = null;

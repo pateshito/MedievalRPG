@@ -15,13 +15,16 @@ import net.neoforged.neoforge.entity.PartEntity;
 public final class DragonPart extends PartEntity<Dragon> {
     /** How far ahead of the middle of the dragon and how high it is, and how much more a blow there hurts. */
     final double ahead, high;
+    /** The same while it sleeps: ahead, up and to its right. */
+    final net.minecraft.world.phys.Vec3 curled;
     private final float times;
     private final EntityDimensions size;
 
-    DragonPart(Dragon dragon, double ahead, double high, float size, float times) {
+    DragonPart(Dragon dragon, double ahead, double high, net.minecraft.world.phys.Vec3 curled, float size, float times) {
         super(dragon);
         this.ahead = ahead;
         this.high = high;
+        this.curled = curled;
         this.times = times;
         this.size = EntityDimensions.scalable(size, size);
         refreshDimensions();

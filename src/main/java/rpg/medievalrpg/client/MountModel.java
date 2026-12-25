@@ -55,7 +55,7 @@ final class MountModel extends EntityModel<Mount> {
     MountModel(MountKind kind, ModelPart root) {
         this.kind = kind;
         this.root = root;
-        for (var name : names(kind)) {
+        for (var name : names(kind.id())) {
             var part = root;
             for (var step : name.split("/")) part = part.getChild(step);
             var own = name.substring(name.lastIndexOf('/') + 1);
@@ -65,9 +65,9 @@ final class MountModel extends EntityModel<Mount> {
         }
     }
 
-    private static JsonObject read(MountKind kind) {
-        try (var stream = MountModel.class.getResourceAsStream("/assets/medievalrpg/mounts/" + kind.id() + ".json")) {
-            if (stream == null) throw new IllegalStateException("No body for the mount " + kind.id());
+    private static JsonObject read(String kind) {
+        try (var stream = MountModel.class.getResourceAsStream("/assets/medievalrpg/mounts/" + kind + ".json")) {
+            if (stream == null) throw new IllegalStateException("No body for the mount " + kind);
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException problem) {
             throw new UncheckedIOException(problem);
@@ -75,7 +75,7 @@ final class MountModel extends EntityModel<Mount> {
     }
 
     /** The way to each part from the root. */
-    static List<String> names(MountKind kind) {
+    static List<String> names(String kind) {
         var ways = new HashMap<String, String>();
         var all = new ArrayList<String>();
         for (var element : read(kind).getAsJsonArray("parts")) {
@@ -89,7 +89,7 @@ final class MountModel extends EntityModel<Mount> {
         return all;
     }
 
-    static LayerDefinition layer(MountKind kind) {
+    static LayerDefinition layer(String kind) {
         var body = read(kind);
         var mesh = new MeshDefinition();
         var made = new HashMap<String, PartDefinition>();

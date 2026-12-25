@@ -48,7 +48,7 @@ public final class Dragons {
     static {
         for (var kind : DragonKind.values()) {
             var type = ENTITIES.<EntityType<Dragon>>register("wild_" + kind.id(), () -> {
-                var builder = EntityType.Builder.<Dragon>of((made, level) -> new Dragon(made, level, kind), MobCategory.MONSTER).sized(3.4F, 3.8F).eyeHeight(3.6F).clientTrackingRange(12).updateInterval(2);
+                var builder = EntityType.Builder.<Dragon>of((made, level) -> new Dragon(made, level, kind), MobCategory.MONSTER).sized(5.5F, 5.6F).eyeHeight(5).clientTrackingRange(12).updateInterval(2);
                 return (kind == DragonKind.FIRE ? builder.fireImmune() : builder).build("wild_" + kind.id());
             });
             WILD.put(kind, type);
@@ -122,6 +122,7 @@ public final class Dragons {
         game.addListener((ServerStoppedEvent event) -> {
             DragonTalk.forget(null);
             Raids.onStopped();
+            Lairs.forget();
         });
     }
 }

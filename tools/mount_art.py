@@ -116,7 +116,7 @@ def faces(box):
 def pack(mount):
     """A place in the texture for every box: the tallest first, each at the lowest gap of the skyline."""
     boxes = sorted((b for part in mount.parts for b in part.boxes if not b.twin), key=lambda b: (-(b.size[1] + b.size[2]), -(b.size[0] + b.size[2])))
-    for wide, tall in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256)):
+    for wide, tall in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
         sky, fits = [0] * wide, True
         for box in boxes:
             w, h, d = box.size
@@ -245,6 +245,8 @@ def edge(kind, i, n, seed):
         return round((1 - math.sqrt(max(0, 1 - across * across))) * deep)
     if shape == 'fringe':
         return deep if i % 2 else 0
+    if shape == 'corner':  # Only its first pixels, as many as kind[2].
+        return int(max(0, 1 - (i + 0.5) / kind[2]) * deep + 0.3)
     if shape == 'slant':
         return int((1 - (i + 0.5) / n) * deep + 0.3)
     if shape == 'slant_back':

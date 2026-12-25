@@ -96,6 +96,12 @@ En tu manual aparece una frase que nadie ha escrito, y una cronista te busca en 
 
 `/rpg story <paso> [name|burn|chair]` (operadores) lleva a un paso, por ejemplo `three`, `margin` o `done`.
 
+## Dragones
+
+Cuatro clases, enormes, viven en cráteres repartidos por el mundo; en las aldeas te dicen dónde duerme el más cercano. Entra agachado para no despertarlo. Puedes hablar con él, pagarle un tributo, robarle, engañarlo o pelear. A veces uno ataca una aldea cercana, y se avisa a todos. Con un huevo y paciencia tendrás uno propio que vuela.
+
+`/rpg dragons list` (operadores) enseña las guaridas conocidas y `/rpg dragons raid [segundos]` manda al dragón más cercano contra la aldea más próxima. `/locate structure medievalrpg:lair_fire` (o `ice`, `venom`, `storm`) busca una guarida.
+
 ## Tu familia
 
 - **Hogar familiar** (tres tablones, cinco ladrillos y carbón): ponlo en tu casa, donde la hayas construido. Úsalo para ver el árbol, tener hijos, adoptar y dar órdenes.

@@ -47,7 +47,7 @@ def main():
         write(OWN / f"worldgen/structure/lair_{kind}.json", {
             "type": f"{MOD}:stronghold", "biomes": f"#{MOD}:has_structure/{kind}_lair",
             "spawn_overrides": {who: calm for who in ("monster", "creature", "ambient", "underground_water_creature", "axolotls")},
-            "step": "surface_structures", "terrain_adaptation": "none", "plan": f"lair_{kind}", "from_origin": 450, "steepest": 40})
+            "step": "surface_structures", "terrain_adaptation": "none", "plan": f"lair_{kind}", "from_origin": 450, "steepest": 52})
         scale = f"{MOD}:{kind}_dragon_scale"
         write(OWN / f"loot_table/chests/stronghold/lair/hoard_{kind}.json", table("chest", pool(2, 4, *(item(*one) for one in OWN_THINGS[kind])), pool(1, 1, item(scale, 1, 2, 4)),
               pool(1, 2, item("book", 3, 1, 1, enchanted(24, 34)), item("diamond_sword", 1, 1, 1, enchanted(18, 28)), item("diamond_chestplate", 1, 1, 1, enchanted(18, 28)), nothing(3))))
@@ -62,7 +62,7 @@ def main():
     write(OWN / "loot_table/siege/dragon.json", table("gift", pool(1, 1, coins(2, 4)), pool(1, 1, *(item(f"{MOD}:{kind}_dragon_scale", 1, 2, 3) for kind in BIOMES)),
           pool(2, 3, item("emerald", 10, 6, 14), item("diamond", 6, 2, 4), item("experience_bottle", 6, 6, 12), item("golden_apple", 4, 1, 2))))
     write(OWN / "worldgen/structure_set/lairs.json", {"structures": [{"structure": f"{MOD}:lair_{kind}", "weight": 1} for kind in BIOMES],
-          "placement": {"type": "minecraft:random_spread", "spacing": 44, "separation": 20, "salt": 770151305}})
+          "placement": {"type": "minecraft:random_spread", "spacing": 36, "separation": 16, "salt": 770151305}})
     path = OWN / "tags/worldgen/structure/stronghold.json"
     tag = json.loads(path.read_text())
     tag["values"] += [f"{MOD}:lair_{kind}" for kind in BIOMES if f"{MOD}:lair_{kind}" not in tag["values"]]
