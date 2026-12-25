@@ -1199,6 +1199,22 @@
       }
     ]
   },
+  "music.sea": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/sea",
+        "stream": true
+      }
+    ]
+  },
+  "music.corsairs": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/corsairs",
+        "stream": true
+      }
+    ]
+  },
   "boss.appear": {
     "subtitle": "subtitles.medievalrpg.boss.appear",
     "sounds": [
@@ -1536,52 +1552,6 @@
       }
     ]
   },
-  "dragon.roar": {
-    "subtitle": "subtitles.medievalrpg.dragon.roar",
-    "sounds": [
-      {
-        "name": "medievalrpg:dragon/roar0"
-      },
-      {
-        "name": "medievalrpg:dragon/roar1"
-      }
-    ]
-  },
-  "dragon.growl": {
-    "subtitle": "subtitles.medievalrpg.dragon.growl",
-    "sounds": [
-      {
-        "name": "medievalrpg:dragon/growl0"
-      },
-      {
-        "name": "medievalrpg:dragon/growl1"
-      }
-    ]
-  },
-  "dragon.inhale": {
-    "subtitle": "subtitles.medievalrpg.dragon.inhale",
-    "sounds": [
-      {
-        "name": "medievalrpg:dragon/inhale"
-      }
-    ]
-  },
-  "dragon.breath": {
-    "subtitle": "subtitles.medievalrpg.dragon.breath",
-    "sounds": [
-      {
-        "name": "medievalrpg:dragon/breath"
-      }
-    ]
-  },
-  "dragon.scream": {
-    "subtitle": "subtitles.medievalrpg.dragon.scream",
-    "sounds": [
-      {
-        "name": "medievalrpg:dragon/scream"
-      }
-    ]
-  },
   "dragon.slam": {
     "subtitle": "subtitles.medievalrpg.dragon.slam",
     "sounds": [
@@ -1590,19 +1560,5335 @@
       }
     ]
   },
-  "music.sea": {
+  "dragon.fire.roar_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
     "sounds": [
       {
-        "name": "medievalrpg:music/sea",
-        "stream": true
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 1.768,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 1.768,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar3",
+        "pitch": 1.768,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar4",
+        "pitch": 1.768,
+        "volume": 0.85
       }
     ]
   },
-  "music.corsairs": {
+  "dragon.fire.roar_0.1": {
     "sounds": [
       {
-        "name": "medievalrpg:music/corsairs",
-        "stream": true
+        "name": "minecraft:mob/enderdragon/growl1",
+        "pitch": 1.768,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 1.768,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 1.768,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 1.768,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.roar_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 2,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 2,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.roar_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 1.122,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 1.122,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar3",
+        "pitch": 1.122,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar4",
+        "pitch": 1.122,
+        "volume": 0.85
+      }
+    ]
+  },
+  "dragon.fire.roar_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl1",
+        "pitch": 1.122,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 1.122,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 1.122,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 1.122,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.roar_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.32,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.32,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.roar_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 0.938,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 0.938,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar3",
+        "pitch": 0.938,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar4",
+        "pitch": 0.938,
+        "volume": 0.85
+      }
+    ]
+  },
+  "dragon.fire.roar_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl1",
+        "pitch": 0.938,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.938,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 0.938,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.938,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.roar_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.104,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.104,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.roar_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.fire.roar_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 0.796,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 0.796,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar3",
+        "pitch": 0.796,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar4",
+        "pitch": 0.796,
+        "volume": 0.85
+      }
+    ]
+  },
+  "dragon.fire.roar_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl1",
+        "pitch": 0.796,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.796,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 0.796,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.796,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.roar_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.936,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.936,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.roar_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.roar_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 0.68,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar2",
+        "pitch": 0.68,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar3",
+        "pitch": 0.68,
+        "volume": 0.85
+      },
+      {
+        "name": "minecraft:mob/ravager/roar4",
+        "pitch": 0.68,
+        "volume": 0.85
+      }
+    ]
+  },
+  "dragon.fire.roar_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl1",
+        "pitch": 0.68,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.68,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 0.68,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.68,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.roar_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.8,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.8,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.roar_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.fire.growl_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.chirp",
+    "sounds": [
+      {
+        "name": "minecraft:mob/fox/aggro3",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/fox/aggro4",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/fox/aggro6",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.growl_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/idle5",
+        "pitch": 1.9,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ravager/idle8",
+        "pitch": 1.9,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.fire.growl_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/idle2",
+        "pitch": 1.023,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle5",
+        "pitch": 1.023,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle6",
+        "pitch": 1.023,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle7",
+        "pitch": 1.023,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.growl_1.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.485,
+        "volume": 0.57
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.485,
+        "volume": 0.57
+      }
+    ]
+  },
+  "dragon.fire.growl_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/idle2",
+        "pitch": 0.856,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle5",
+        "pitch": 0.856,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle6",
+        "pitch": 0.856,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle7",
+        "pitch": 0.856,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.growl_2.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.242,
+        "volume": 0.57
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.242,
+        "volume": 0.57
+      }
+    ]
+  },
+  "dragon.fire.growl_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/idle2",
+        "pitch": 0.725,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle5",
+        "pitch": 0.725,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle6",
+        "pitch": 0.725,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle7",
+        "pitch": 0.725,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.growl_3.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.053,
+        "volume": 0.57
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.053,
+        "volume": 0.57
+      }
+    ]
+  },
+  "dragon.fire.growl_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/idle2",
+        "pitch": 0.62,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle5",
+        "pitch": 0.62,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle6",
+        "pitch": 0.62,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/idle7",
+        "pitch": 0.62,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.growl_4.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.9,
+        "volume": 0.57
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.9,
+        "volume": 0.57
+      }
+    ]
+  },
+  "dragon.fire.hurt_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt1",
+        "pitch": 1.768,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt2",
+        "pitch": 1.768,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 1.768,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt4",
+        "pitch": 1.768,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.hurt_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/hit1",
+        "pitch": 1.82,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit2",
+        "pitch": 1.82,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit3",
+        "pitch": 1.82,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit4",
+        "pitch": 1.82,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.hurt_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 2,
+        "volume": 0.8
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.hurt_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt1",
+        "pitch": 1.122,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt2",
+        "pitch": 1.122,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 1.122,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt4",
+        "pitch": 1.122,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.hurt_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/hit1",
+        "pitch": 1.155,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit2",
+        "pitch": 1.155,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit3",
+        "pitch": 1.155,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit4",
+        "pitch": 1.155,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.hurt_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 1.485,
+        "volume": 0.8
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 1.485,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.hurt_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt1",
+        "pitch": 0.938,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt2",
+        "pitch": 0.938,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.938,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt4",
+        "pitch": 0.938,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.hurt_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/hit1",
+        "pitch": 0.966,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit2",
+        "pitch": 0.966,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit3",
+        "pitch": 0.966,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit4",
+        "pitch": 0.966,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.hurt_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 1.242,
+        "volume": 0.8
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 1.242,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.hurt_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt1",
+        "pitch": 0.796,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt2",
+        "pitch": 0.796,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.796,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt4",
+        "pitch": 0.796,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.hurt_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/hit1",
+        "pitch": 0.819,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit2",
+        "pitch": 0.819,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit3",
+        "pitch": 0.819,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit4",
+        "pitch": 0.819,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.hurt_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 1.053,
+        "volume": 0.8
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 1.053,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.hurt_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt1",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt2",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/hurt4",
+        "pitch": 0.68,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.hurt_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/hit1",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit2",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit3",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/enderdragon/hit4",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.hurt_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 0.9,
+        "volume": 0.8
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 0.9,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/death1",
+        "pitch": 1.716,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death2",
+        "pitch": 1.716,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death3",
+        "pitch": 1.716,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.death_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 1.3,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 1.3,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.82,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.82,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.death_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/death1",
+        "pitch": 1.089,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death2",
+        "pitch": 1.089,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death3",
+        "pitch": 1.089,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.death_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.825,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.825,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 1.155,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 1.155,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.death_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/death1",
+        "pitch": 0.911,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death2",
+        "pitch": 0.911,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death3",
+        "pitch": 0.911,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.death_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.69,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.69,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.966,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.966,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.death_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.fire.death_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/death1",
+        "pitch": 0.772,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death2",
+        "pitch": 0.772,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death3",
+        "pitch": 0.772,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.death_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.585,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.585,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.819,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.819,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.death_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.death_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/death1",
+        "pitch": 0.66,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death2",
+        "pitch": 0.66,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/ravager/death3",
+        "pitch": 0.66,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.death_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl4",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.fire.death_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/throat0",
+        "pitch": 0.7,
+        "volume": 0.92
+      },
+      {
+        "name": "medievalrpg:dragon/fire/throat1",
+        "pitch": 0.7,
+        "volume": 0.92
+      }
+    ]
+  },
+  "dragon.fire.death_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.fire.scream": {
+    "subtitle": "subtitles.medievalrpg.dragon.scream",
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/growl2",
+        "pitch": 0.85,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/growl3",
+        "pitch": 0.85,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.scream.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/fireball4",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.fire.inhale": {
+    "subtitle": "subtitles.medievalrpg.dragon.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/sniff_3",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/sniff_4",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.inhale.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/blaze/breathe1",
+        "pitch": 0.8,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe3",
+        "pitch": 0.8,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe4",
+        "pitch": 0.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.fire.breath": {
+    "subtitle": "subtitles.medievalrpg.dragon.breath",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/gust",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.breath.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/roar1",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.fire.breath.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/blaze/breathe1",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe2",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe3",
+        "pitch": 0.6,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/blaze/breathe4",
+        "pitch": 0.6,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.fire.flap": {
+    "subtitle": "subtitles.medievalrpg.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/wings1",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings2",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings3",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings4",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings5",
+        "pitch": 0.68,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings6",
+        "pitch": 0.68,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.fire.flap.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/fire/spit0",
+        "pitch": 0.8,
+        "volume": 0.28
+      },
+      {
+        "name": "medievalrpg:dragon/fire/spit1",
+        "pitch": 0.8,
+        "volume": 0.28
+      }
+    ]
+  },
+  "dragon.fire.snore": {
+    "subtitle": "subtitles.medievalrpg.dragon.snore",
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/stun1",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/ravager/stun2",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/ravager/stun3",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.roar_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.roar_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 1.3,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 1.3,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 1.3,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.roar_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 1.95,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 1.95,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 2,
+        "volume": 0.77
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 2,
+        "volume": 0.77
+      }
+    ]
+  },
+  "dragon.ice.roar_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 1.353,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 1.353,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 1.353,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 1.353,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 1.353,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.roar_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 0.825,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.825,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.825,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.roar_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 1.237,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 1.237,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.485,
+        "volume": 0.77
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.485,
+        "volume": 0.77
+      }
+    ]
+  },
+  "dragon.ice.roar_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 1.132,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 1.132,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 1.132,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 1.132,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 1.132,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.roar_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 0.69,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.69,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.69,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.roar_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 1.035,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 1.035,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.242,
+        "volume": 0.77
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.242,
+        "volume": 0.77
+      }
+    ]
+  },
+  "dragon.ice.roar_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.ice.roar_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 0.959,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 0.959,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 0.959,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 0.959,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 0.959,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.roar_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 0.585,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.585,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.585,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.roar_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 0.877,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 0.877,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.053,
+        "volume": 0.77
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.053,
+        "volume": 0.77
+      }
+    ]
+  },
+  "dragon.ice.roar_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 0.82,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 0.82,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 0.82,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 0.82,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 0.82,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.roar_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 0.5,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.5,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.roar_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 0.75,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 0.75,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.roar_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 0.9,
+        "volume": 0.77
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 0.9,
+        "volume": 0.77
+      }
+    ]
+  },
+  "dragon.ice.roar_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.ice.growl_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.chirp",
+    "sounds": [
+      {
+        "name": "minecraft:mob/dolphin/idle4",
+        "pitch": 0.75,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/dolphin/idle5",
+        "pitch": 0.75,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/dolphin/idle6",
+        "pitch": 0.75,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.growl_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/idle3",
+        "pitch": 1.8,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.ice.growl_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/warning1",
+        "pitch": 0.907,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning2",
+        "pitch": 0.907,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning3",
+        "pitch": 0.907,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.growl_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 1.32,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 1.32,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.ice.growl_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.65,
+        "volume": 0.44
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.65,
+        "volume": 0.44
+      }
+    ]
+  },
+  "dragon.ice.growl_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/warning1",
+        "pitch": 0.759,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning2",
+        "pitch": 0.759,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning3",
+        "pitch": 0.759,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.growl_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 1.104,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 1.104,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.ice.growl_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.38,
+        "volume": 0.44
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.38,
+        "volume": 0.44
+      }
+    ]
+  },
+  "dragon.ice.growl_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/warning1",
+        "pitch": 0.643,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning2",
+        "pitch": 0.643,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning3",
+        "pitch": 0.643,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.growl_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 0.936,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 0.936,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.ice.growl_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.17,
+        "volume": 0.44
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.17,
+        "volume": 0.44
+      }
+    ]
+  },
+  "dragon.ice.growl_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/warning1",
+        "pitch": 0.55,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning2",
+        "pitch": 0.55,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/warning3",
+        "pitch": 0.55,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.growl_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/guardian/elder_idle1",
+        "pitch": 0.8,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/guardian/elder_idle4",
+        "pitch": 0.8,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.ice.growl_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1,
+        "volume": 0.44
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1,
+        "volume": 0.44
+      }
+    ]
+  },
+  "dragon.ice.hurt_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/hurt1",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt3",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt4",
+        "pitch": 1.456,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "pitch": 1.56,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 1.56,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.ice.hurt_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/hurt1",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt3",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt4",
+        "pitch": 0.924,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "pitch": 0.99,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.99,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.ice.hurt_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 1.65,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 1.65,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/hurt1",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt3",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt4",
+        "pitch": 0.773,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "pitch": 0.828,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.828,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.ice.hurt_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 1.38,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 1.38,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/hurt1",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt3",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt4",
+        "pitch": 0.655,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "pitch": 0.702,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.702,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.ice.hurt_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 1.17,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 1.17,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/hurt1",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt3",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/polarbear/hurt4",
+        "pitch": 0.56,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.hurt_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream3",
+        "pitch": 0.6,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.6,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.ice.hurt_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 1,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/death_1",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/death_2",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 1.3,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.ice.death_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/death1",
+        "pitch": 1.3,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death2",
+        "pitch": 1.3,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death3",
+        "pitch": 1.3,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.death_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/death_1",
+        "pitch": 1.402,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/death_2",
+        "pitch": 1.402,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.825,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.ice.death_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/death1",
+        "pitch": 0.825,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death2",
+        "pitch": 0.825,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death3",
+        "pitch": 0.825,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.death_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.32,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.32,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/death_1",
+        "pitch": 1.173,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/death_2",
+        "pitch": 1.173,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.69,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.ice.death_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/death1",
+        "pitch": 0.69,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death2",
+        "pitch": 0.69,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death3",
+        "pitch": 0.69,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.death_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 1.104,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 1.104,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.ice.death_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/death_1",
+        "pitch": 0.994,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/death_2",
+        "pitch": 0.994,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.585,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.ice.death_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/death1",
+        "pitch": 0.585,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death2",
+        "pitch": 0.585,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death3",
+        "pitch": 0.585,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.death_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 0.936,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 0.936,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.death_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/death_1",
+        "pitch": 0.85,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/death_2",
+        "pitch": 0.85,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream4",
+        "pitch": 0.5,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.ice.death_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/polarbear/death1",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death2",
+        "pitch": 0.5,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/polarbear/death3",
+        "pitch": 0.5,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.death_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/throat0",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/ice/throat1",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.death_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.ice.scream": {
+    "subtitle": "subtitles.medievalrpg.dragon.scream",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_1",
+        "pitch": 1.25,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_3",
+        "pitch": 1.25,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/roar_4",
+        "pitch": 1.25,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.scream.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ghast/scream2",
+        "pitch": 0.62,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/ghast/scream5",
+        "pitch": 0.62,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.ice.scream.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/wind_burst1",
+        "pitch": 0.7,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst2",
+        "pitch": 0.7,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.ice.inhale": {
+    "subtitle": "subtitles.medievalrpg.dragon.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/sniff_1",
+        "pitch": 0.95,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/sniff_2",
+        "pitch": 0.95,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.inhale.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/inhale1",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/breeze/inhale2",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.breath": {
+    "subtitle": "subtitles.medievalrpg.dragon.breath",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/gust",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.breath.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/roar_2",
+        "pitch": 0.95,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/warden/roar_5",
+        "pitch": 0.95,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.ice.breath.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/wind_burst1",
+        "pitch": 0.6,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/breeze/wind_burst2",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.ice.flap": {
+    "subtitle": "subtitles.medievalrpg.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/wings1",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings2",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings3",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings4",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings5",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings6",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.ice.flap.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/ice/spit0",
+        "pitch": 1.1,
+        "volume": 0.33
+      },
+      {
+        "name": "medievalrpg:dragon/ice/spit1",
+        "pitch": 1.1,
+        "volume": 0.33
+      }
+    ]
+  },
+  "dragon.ice.snore": {
+    "subtitle": "subtitles.medievalrpg.dragon.snore",
+    "sounds": [
+      {
+        "name": "minecraft:mob/sniffer/idle2",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/idle4",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/sniffer/idle8",
+        "pitch": 0.6,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death1",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death2",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 1.456,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 1.3,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 1.3,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 1.3,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.roar_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 1.3,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 1.3,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.venom.roar_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 2,
+        "volume": 0.52
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 2,
+        "volume": 0.52
+      }
+    ]
+  },
+  "dragon.venom.roar_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death1",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death2",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.924,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.825,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.825,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.825,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.roar_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.825,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.825,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.venom.roar_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.32,
+        "volume": 0.52
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.32,
+        "volume": 0.52
+      }
+    ]
+  },
+  "dragon.venom.roar_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death1",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death2",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.773,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.69,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.69,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.69,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.roar_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.69,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.69,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.venom.roar_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.104,
+        "volume": 0.52
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.104,
+        "volume": 0.52
+      }
+    ]
+  },
+  "dragon.venom.roar_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.venom.roar_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death1",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death2",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.655,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.585,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.585,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.585,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.roar_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.585,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.585,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.venom.roar_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.936,
+        "volume": 0.52
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.936,
+        "volume": 0.52
+      }
+    ]
+  },
+  "dragon.venom.roar_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.roar_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death1",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death2",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.56,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.roar_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.roar_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.5,
+        "volume": 0.45
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.5,
+        "volume": 0.45
+      }
+    ]
+  },
+  "dragon.venom.roar_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.8,
+        "volume": 0.52
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.8,
+        "volume": 0.52
+      }
+    ]
+  },
+  "dragon.venom.roar_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.venom.growl_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.chirp",
+    "sounds": [
+      {
+        "name": "minecraft:mob/frog/idle1",
+        "pitch": 0.95,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/frog/idle4",
+        "pitch": 0.95,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.growl_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 1.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.venom.growl_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.924,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.growl_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/idle5",
+        "pitch": 0.825,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/hoglin/idle6",
+        "pitch": 0.825,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.growl_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 0.825,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.growl_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.485,
+        "volume": 0.39
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.485,
+        "volume": 0.39
+      }
+    ]
+  },
+  "dragon.venom.growl_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.773,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.growl_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/idle5",
+        "pitch": 0.69,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/hoglin/idle6",
+        "pitch": 0.69,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.growl_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 0.69,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.growl_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.242,
+        "volume": 0.39
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.242,
+        "volume": 0.39
+      }
+    ]
+  },
+  "dragon.venom.growl_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.655,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.growl_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/idle5",
+        "pitch": 0.585,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/hoglin/idle6",
+        "pitch": 0.585,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.growl_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 0.585,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.growl_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.053,
+        "volume": 0.39
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.053,
+        "volume": 0.39
+      }
+    ]
+  },
+  "dragon.venom.growl_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/camel/ambient5",
+        "pitch": 0.56,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.growl_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/idle5",
+        "pitch": 0.5,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/hoglin/idle6",
+        "pitch": 0.5,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.growl_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.growl_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.9,
+        "volume": 0.39
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.9,
+        "volume": 0.39
+      }
+    ]
+  },
+  "dragon.venom.hurt_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/hurt1",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt2",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt3",
+        "pitch": 1.456,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt4",
+        "pitch": 1.456,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.hurt_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 1.82,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 1.82,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.hurt_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 2,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 2,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.venom.hurt_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/hurt1",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt2",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt3",
+        "pitch": 0.924,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt4",
+        "pitch": 0.924,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.hurt_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 1.155,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 1.155,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.hurt_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 1.485,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 1.485,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.venom.hurt_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/hurt1",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt2",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt3",
+        "pitch": 0.773,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt4",
+        "pitch": 0.773,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.hurt_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.966,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.966,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.hurt_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 1.242,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 1.242,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.venom.hurt_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/hurt1",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt2",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt3",
+        "pitch": 0.655,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt4",
+        "pitch": 0.655,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.hurt_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.819,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.819,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.hurt_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 1.053,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 1.053,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.venom.hurt_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/hurt1",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt2",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt3",
+        "pitch": 0.56,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/hoglin/hurt4",
+        "pitch": 0.56,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.hurt_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.7,
+        "volume": 0.4
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.7,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.hurt_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 0.9,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 0.9,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.venom.death_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 1.3,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.death_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/death1",
+        "pitch": 1.3,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death2",
+        "pitch": 1.3,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death3",
+        "pitch": 1.3,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.death_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 1.3,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.death_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.82,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.82,
+        "volume": 0.78
+      }
+    ]
+  },
+  "dragon.venom.death_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.825,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.death_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/death1",
+        "pitch": 0.825,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death2",
+        "pitch": 0.825,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death3",
+        "pitch": 0.825,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.death_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.825,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.death_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 1.155,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 1.155,
+        "volume": 0.78
+      }
+    ]
+  },
+  "dragon.venom.death_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.69,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.death_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/death1",
+        "pitch": 0.69,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death2",
+        "pitch": 0.69,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death3",
+        "pitch": 0.69,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.death_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.69,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.death_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.966,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.966,
+        "volume": 0.78
+      }
+    ]
+  },
+  "dragon.venom.death_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.venom.death_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.585,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.death_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/death1",
+        "pitch": 0.585,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death2",
+        "pitch": 0.585,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death3",
+        "pitch": 0.585,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.death_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.585,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.death_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.819,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.819,
+        "volume": 0.78
+      }
+    ]
+  },
+  "dragon.venom.death_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.death_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/death3",
+        "pitch": 0.5,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.death_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/death1",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death2",
+        "pitch": 0.5,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/hoglin/death3",
+        "pitch": 0.5,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.death_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.death_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/throat0",
+        "pitch": 0.7,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/venom/throat1",
+        "pitch": 0.7,
+        "volume": 0.78
+      }
+    ]
+  },
+  "dragon.venom.death_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.venom.scream": {
+    "subtitle": "subtitles.medievalrpg.dragon.scream",
+    "sounds": [
+      {
+        "name": "minecraft:mob/zoglin/angry1",
+        "pitch": 0.62,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/angry2",
+        "pitch": 0.62,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/zoglin/angry3",
+        "pitch": 0.62,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.scream.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss1",
+        "pitch": 0.55,
+        "volume": 0.7
+      },
+      {
+        "name": "minecraft:mob/cat/hiss2",
+        "pitch": 0.55,
+        "volume": 0.7
+      }
+    ]
+  },
+  "dragon.venom.inhale": {
+    "subtitle": "subtitles.medievalrpg.dragon.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/sniff_3",
+        "pitch": 0.7,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/sniff_4",
+        "pitch": 0.7,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.inhale.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/cat/hiss3",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.venom.breath": {
+    "subtitle": "subtitles.medievalrpg.dragon.breath",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/gust",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.breath.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/hoglin/angry1",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/hoglin/angry2",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/hoglin/angry5",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/hoglin/angry6",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.venom.breath.2": {
+    "sounds": [
+      {
+        "name": "minecraft:random/fizz",
+        "pitch": 0.5,
+        "volume": 0.4
+      }
+    ]
+  },
+  "dragon.venom.flap": {
+    "subtitle": "subtitles.medievalrpg.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/wings1",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings2",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings3",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings4",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings5",
+        "pitch": 0.6,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings6",
+        "pitch": 0.6,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.venom.flap.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 0.7,
+        "volume": 0.16
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 0.7,
+        "volume": 0.16
+      }
+    ]
+  },
+  "dragon.venom.snore": {
+    "subtitle": "subtitles.medievalrpg.dragon.snore",
+    "sounds": [
+      {
+        "name": "minecraft:mob/camel/ambient3",
+        "pitch": 0.52,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:mob/camel/ambient4",
+        "pitch": 0.52,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.venom.snore.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/venom/spit0",
+        "pitch": 0.7,
+        "volume": 0.26
+      },
+      {
+        "name": "medievalrpg:dragon/venom/spit1",
+        "pitch": 0.7,
+        "volume": 0.26
+      }
+    ]
+  },
+  "dragon.storm.roar_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 1.456,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 1.456,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 1.456,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 1.456,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.roar_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 1.3,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 1.3,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 1.3,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.storm.roar_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 2,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 2,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "pitch": 2,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 2,
+        "volume": 0.91
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 2,
+        "volume": 0.91
+      }
+    ]
+  },
+  "dragon.storm.roar_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.924,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.924,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.924,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.924,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.roar_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 0.825,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.825,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.825,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.storm.roar_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 1.567,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 1.567,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "pitch": 1.567,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.485,
+        "volume": 0.91
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.485,
+        "volume": 0.91
+      }
+    ]
+  },
+  "dragon.storm.roar_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.773,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.773,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.773,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.773,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.roar_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 0.69,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.69,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.69,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.storm.roar_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 1.311,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 1.311,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "pitch": 1.311,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.242,
+        "volume": 0.91
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.242,
+        "volume": 0.91
+      }
+    ]
+  },
+  "dragon.storm.roar_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.roar_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.655,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.655,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.655,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.655,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.roar_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 0.585,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.585,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.585,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.storm.roar_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 1.111,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 1.111,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "pitch": 1.111,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.053,
+        "volume": 0.91
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.053,
+        "volume": 0.91
+      }
+    ]
+  },
+  "dragon.storm.roar_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.roar",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.56,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.56,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.56,
+        "volume": 0.8
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.56,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.roar_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 0.5,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.5,
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.5,
+        "volume": 0.35
+      }
+    ]
+  },
+  "dragon.storm.roar_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 0.95,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 0.95,
+        "volume": 0.6
+      },
+      {
+        "name": "minecraft:ambient/weather/thunder3",
+        "pitch": 0.95,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.roar_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 0.9,
+        "volume": 0.91
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 0.9,
+        "volume": 0.91
+      }
+    ]
+  },
+  "dragon.storm.roar_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.growl_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.chirp",
+    "sounds": [
+      {
+        "name": "minecraft:mob/phantom/idle4",
+        "pitch": 1,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/phantom/idle5",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.growl_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/bat/idle1",
+        "pitch": 0.55,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/bat/idle4",
+        "pitch": 0.55,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.growl_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.825,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.825,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.growl_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/agitated_1",
+        "pitch": 1.32,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_2",
+        "pitch": 1.32,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_4",
+        "pitch": 1.32,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.growl_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.65,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.65,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.storm.growl_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.69,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.69,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.growl_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/agitated_1",
+        "pitch": 1.104,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_2",
+        "pitch": 1.104,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_4",
+        "pitch": 1.104,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.growl_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.38,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.38,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.storm.growl_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.585,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.585,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.growl_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/agitated_1",
+        "pitch": 0.936,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_2",
+        "pitch": 0.936,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_4",
+        "pitch": 0.936,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.growl_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.17,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.17,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.storm.growl_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.growl",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.5,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.5,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.growl_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/agitated_1",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_2",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/agitated_4",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.growl_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1,
+        "volume": 0.65
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1,
+        "volume": 0.65
+      }
+    ]
+  },
+  "dragon.storm.hurt_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/hurt1",
+        "pitch": 1.716,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt2",
+        "pitch": 1.716,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt3",
+        "pitch": 1.716,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt4",
+        "pitch": 1.716,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 1.82,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.hurt_0.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/hurt1",
+        "pitch": 1.089,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt2",
+        "pitch": 1.089,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt3",
+        "pitch": 1.089,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt4",
+        "pitch": 1.089,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 1.155,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.hurt_1.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 1.65,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 1.65,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/hurt1",
+        "pitch": 0.911,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt2",
+        "pitch": 0.911,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt3",
+        "pitch": 0.911,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt4",
+        "pitch": 0.911,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.966,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.hurt_2.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 1.38,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 1.38,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/hurt1",
+        "pitch": 0.772,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt2",
+        "pitch": 0.772,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt3",
+        "pitch": 0.772,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt4",
+        "pitch": 0.772,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.819,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.hurt_3.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 1.17,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 1.17,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/hurt1",
+        "pitch": 0.66,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt2",
+        "pitch": 0.66,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt3",
+        "pitch": 0.66,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/wither/hurt4",
+        "pitch": 0.66,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.hurt_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/ravager/hurt3",
+        "pitch": 0.7,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.hurt_4.2": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 1,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_0": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 1.3,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 1.3,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.death_0.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 1.3,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 1.3,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_0.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 2,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.death_0.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 2,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 2,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_1": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.825,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.825,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.death_1.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.825,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.825,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_1.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 1.32,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.death_1.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.32,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.32,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_2": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.69,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.69,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.death_2.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.69,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.69,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_2.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 1.104,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.death_2.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 1.104,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 1.104,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_2.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_3": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.585,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.585,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.death_3.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.585,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.585,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_3.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 0.936,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.death_3.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 0.936,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 0.936,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_3.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.death_4": {
+    "subtitle": "subtitles.medievalrpg.dragon.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.5,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.5,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.death_4.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream3",
+        "pitch": 0.5,
+        "volume": 0.3
+      },
+      {
+        "name": "minecraft:mob/endermen/scream4",
+        "pitch": 0.5,
+        "volume": 0.3
+      }
+    ]
+  },
+  "dragon.storm.death_4.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder1",
+        "pitch": 0.8,
+        "volume": 0.8
+      }
+    ]
+  },
+  "dragon.storm.death_4.3": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/throat0",
+        "pitch": 0.8,
+        "volume": 1
+      },
+      {
+        "name": "medievalrpg:dragon/storm/throat1",
+        "pitch": 0.8,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.death_4.4": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/chest",
+        "pitch": 0.9,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.scream": {
+    "subtitle": "subtitles.medievalrpg.dragon.scream",
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle3",
+        "pitch": 0.75,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/wither/idle4",
+        "pitch": 0.75,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.scream.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/endermen/scream1",
+        "pitch": 0.55,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/endermen/scream2",
+        "pitch": 0.55,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.inhale": {
+    "subtitle": "subtitles.medievalrpg.dragon.inhale",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/sniff_1",
+        "pitch": 0.75,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/sniff_2",
+        "pitch": 0.75,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.inhale.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/breeze/charge1",
+        "pitch": 0.5,
+        "volume": 0.9
+      },
+      {
+        "name": "minecraft:mob/breeze/charge3",
+        "pitch": 0.5,
+        "volume": 0.9
+      }
+    ]
+  },
+  "dragon.storm.breath": {
+    "subtitle": "subtitles.medievalrpg.dragon.breath",
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/gust",
+        "pitch": 1,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.breath.1": {
+    "sounds": [
+      {
+        "name": "minecraft:mob/wither/idle1",
+        "pitch": 0.6,
+        "volume": 0.5
+      },
+      {
+        "name": "minecraft:mob/wither/idle2",
+        "pitch": 0.6,
+        "volume": 0.5
+      }
+    ]
+  },
+  "dragon.storm.breath.2": {
+    "sounds": [
+      {
+        "name": "minecraft:ambient/weather/thunder2",
+        "pitch": 1.2,
+        "volume": 0.6
+      }
+    ]
+  },
+  "dragon.storm.flap": {
+    "subtitle": "subtitles.medievalrpg.dragon.flap",
+    "sounds": [
+      {
+        "name": "minecraft:mob/enderdragon/wings1",
+        "pitch": 0.9,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings2",
+        "pitch": 0.9,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings3",
+        "pitch": 0.9,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings4",
+        "pitch": 0.9,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings5",
+        "pitch": 0.9,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/enderdragon/wings6",
+        "pitch": 0.9,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.flap.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 0.9,
+        "volume": 0.31
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 0.9,
+        "volume": 0.31
+      }
+    ]
+  },
+  "dragon.storm.snore": {
+    "subtitle": "subtitles.medievalrpg.dragon.snore",
+    "sounds": [
+      {
+        "name": "minecraft:mob/warden/ambient_1",
+        "pitch": 0.75,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/ambient_4",
+        "pitch": 0.75,
+        "volume": 1
+      },
+      {
+        "name": "minecraft:mob/warden/ambient_8",
+        "pitch": 0.75,
+        "volume": 1
+      }
+    ]
+  },
+  "dragon.storm.snore.1": {
+    "sounds": [
+      {
+        "name": "medievalrpg:dragon/storm/spit0",
+        "pitch": 0.8,
+        "volume": 0.78
+      },
+      {
+        "name": "medievalrpg:dragon/storm/spit1",
+        "pitch": 0.8,
+        "volume": 0.78
       }
     ]
   }

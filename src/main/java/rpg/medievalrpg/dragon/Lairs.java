@@ -263,7 +263,7 @@ public final class Lairs extends SavedData {
         lair.away = level.getGameTime() + ticks;
         lair.body = null;
         level.sendParticles(ParticleTypes.CLOUD, dragon.getX(), dragon.getY() + 1, dragon.getZ(), 120, 4, 1, 4, 0.1);
-        level.playSound(null, dragon.blockPosition(), net.minecraft.sounds.SoundEvents.ENDER_DRAGON_FLAP, net.minecraft.sounds.SoundSource.HOSTILE, 5, 0.7F);
+        level.playSound(null, dragon.blockPosition(), dragon.voice(DragonVoice.FLAP), net.minecraft.sounds.SoundSource.HOSTILE, 5, 0.7F);
         dragon.discard();
         get(level).setDirty();
     }

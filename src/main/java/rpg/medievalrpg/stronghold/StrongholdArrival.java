@@ -59,7 +59,10 @@ public final class StrongholdArrival {
             player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("dragon.medievalrpg.stage", name, stage).withStyle(ChatFormatting.GOLD)));
             player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
             player.displayClientMessage(Component.translatable("dragon.medievalrpg.tiptoe").withStyle(ChatFormatting.GRAY), true);
-            player.playNotifySound(SoundEvents.ENDER_DRAGON_AMBIENT, SoundSource.AMBIENT, 0.6F, 0.5F);
+            // Its owner is heard from outside.
+            for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) if (stronghold.plan().startsWith(LairPlans.PREFIX + kind.getSerializedName())) {
+                player.playNotifySound(rpg.medievalrpg.dragon.DragonVoice.SNORE.of(kind, stage), SoundSource.AMBIENT, 0.8F, 0.9F * rpg.medievalrpg.dragon.DragonVoice.SNORE.pitch(stage));
+            }
             return;
         }
         // To its own people the sign of the city welcomes them.

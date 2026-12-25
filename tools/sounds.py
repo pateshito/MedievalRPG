@@ -5,7 +5,7 @@ does not speak (tools/villager_voice.py writes the voices), the music and the ca
 Needs only the standard library and ffmpeg with libvorbis. Run from the project root:
     python3 tools/sounds.py [names]
 """
-import array, concurrent.futures, json, math, os, random, subprocess, sys
+import array, concurrent.futures, functools, json, math, os, random, subprocess, sys
 
 from music import CALLS, MUSIC, OUT
 
@@ -302,41 +302,71 @@ def honk(k):
     return s
 
 
-# ---- the wild dragons
+# ---- the dragons: roars of the beasts of the game, played lower and several at once, with what burns, cracks, boils or sparks in their throats
 
-def dragon_roar(k):
-    """From the bottom of a cave: it opens, tears and dies away."""
-    s = Sound(4.2, 70 + k)
-    base = (62, 54)[k]
-    maw = ((330, 1, 0.3), (720, 0.9, 0.25), (1500, 0.55, 0.3), (2900, 0.3, 0.45))
-    s.throat(0, 3.6, base * 1.5, base * 0.7, 1.0, maw, 0.22, 0.35, 21 + 4 * k, 0.6)
-    s.throat(0.1, 3.3, base * 2.35, base * 1.2, 0.5, ((900, 1, 0.2), (2100, 0.8, 0.3)), 0.3, 0.5, 33, 0.7)  # The shriek within.
-    s.tone(0, 3.4, base * 0.75, base * 0.5, 0.55, 0.15, 0.5, ((1, 1), (2.02, 0.5), (3.1, 0.25)), wobble=(0.05, 9), rough=0.12)
-    return s.noise(0.08, 3.1, 700, 220, 0.5, 0.25, 0.8, 0.5, flutter=23)
+PEOPLES = ('fire', 'ice', 'venom', 'storm')
 
 
-def dragon_growl(k):
-    s = Sound(1.9, 74 + k)
-    base = (48, 42)[k]
-    s.throat(0, 1.7, base, base * 0.86, 0.9, ((210, 1, 0.35), (520, 0.8, 0.3), (1300, 0.3, 0.4)), 0.25, 0.4, 13 + 2 * k)
-    return s.noise(0.05, 1.6, 300, 170, 0.4, 0.3, 0.8, 0.6, flutter=13 + 2 * k)
+class Throat(Sound):
+    """What is of the mod in the voice of a dragon: never a voice, only its element."""
+
+    def __init__(self, people, seconds, seed):
+        self.people = people
+        super().__init__(seconds + 0.3, seed * 40 + PEOPLES.index(people))
+
+    def element(self, start, seconds, many, volume=1.0):
+        rng = self.rng
+        for _ in range(many):
+            at = start + rng.random() * seconds
+            if self.people == 'fire':  # Embers.
+                self.noise(at, 0.05 + rng.random() * 0.05, 900 + rng.random() * 2600, 420, 0.55 * volume, 0.001, 26, 0.9)
+            elif self.people == 'ice':  # Glass, and what splits under it.
+                self.bell(at, 2100 + rng.random() * 2900, 0.4, 0.11 * volume, 9)
+                if rng.random() < 0.4:
+                    self.noise(at, 0.04, 6200, 2600, 0.5 * volume, 0.001, 32, 1)
+            elif self.people == 'venom':  # Bubbles.
+                self.tone(at, 0.07 + rng.random() * 0.06, 140 + rng.random() * 240, 460 + rng.random() * 420, 0.34 * volume, 0.01, 7)
+            else:  # Sparks, several from each.
+                for n in range(3):
+                    self.noise(at + n * (0.012 + rng.random() * 0.02), 0.03, 6500, 2400, 0.34 * volume, 0.0006, 45, 0.7)
+        return self
 
 
-def dragon_inhale(k):
-    s = Sound(1.2, 78)
-    return s.noise(0, 1.1, 260, 1900, 0.7, 0.9, 0.05, 0.35, 1.6).throat(0.1, 1.0, 44, 96, 0.4, ((400, 1, 0.3), (1200, 0.6, 0.3)), 0.7, 0.1, 17)
+def dragon_throat(people, k):
+    s = Throat(people, 3.4, 1 + k)
+    if people == 'fire':
+        s.noise(0, 3.4, 420, 180, 0.7, 0.3, 0.6, 0.7, flutter=17)
+    elif people == 'ice':
+        s.noise(0, 3.4, 1500, 2300, 0.3, 0.7, 0.5, 0.12, flutter=3)
+    elif people == 'venom':
+        s.noise(0.2, 3.2, 700, 420, 0.4, 0.4, 0.6, 0.5, flutter=11)
+    return s.element(0.05, 2.9, {'fire': 34, 'ice': 20, 'venom': 44, 'storm': 26}[people])
 
 
-def dragon_breath(k):
-    s = Sound(2.9, 79)
-    s.boom(0, 0.8, 80, 0.8).noise(0, 2.8, 520, 380, 0.9, 0.05, 0.25, 0.9, flutter=11).noise(0, 2.7, 2600, 1700, 0.35, 0.08, 0.3, 0.6, flutter=17)
-    return s.throat(0, 2.7, 58, 50, 0.6, ((300, 1, 0.3), (800, 0.7, 0.3)), 0.06, 0.2, 24)
+def dragon_spit(people, k):
+    return Throat(people, 0.9, 3 + k).element(0, 0.6, {'fire': 9, 'ice': 7, 'venom': 11, 'storm': 7}[people])
 
 
-def dragon_scream(k):
-    s = Sound(1.9, 80)
-    s.throat(0, 1.7, 150, 330, 0.7, ((1100, 1, 0.2), (2300, 0.9, 0.25), (3600, 0.5, 0.3)), 0.3, 0.1, 38, 1.4)
-    return s.noise(0, 1.8, 500, 3600, 0.6, 1.0, 0.05, 0.25, 1.5).tone(0, 1.7, 70, 130, 0.4, 0.4, 0.1, ((1, 1), (2, 0.5)), rough=0.1)
+def dragon_gust(people, k):
+    """What it breathes out."""
+    s = Throat(people, 2.8, 15)
+    if people == 'fire':
+        return s.boom(0, 0.8, 80, 0.8).noise(0, 2.8, 520, 380, 1.0, 0.05, 0.25, 0.9, flutter=11).noise(0, 2.7, 2600, 1700, 0.4, 0.08, 0.3, 0.6, flutter=17).element(0, 2.6, 40)
+    if people == 'ice':  # A blizzard through a crack.
+        for low, high, volume in ((1700, 1300, 0.8), (2500, 3100, 0.5), (900, 700, 0.6)):
+            s.noise(0, 2.8, low, high, volume, 0.12, 0.25, 0.1, flutter=2.6)
+        return s.noise(0, 2.7, 6500, 5000, 0.5, 0.08, 0.3, 0.7, flutter=9).element(0, 2.6, 46)
+    if people == 'venom':  # It spits, and what it spits boils.
+        s.noise(0, 0.3, 1500, 400, 1.0, 0.002, 9, 0.9).noise(0, 2.8, 3500, 2300, 0.9, 0.05, 0.3, 0.6, flutter=19).noise(0, 2.6, 640, 420, 0.7, 0.05, 0.3, 0.6, flutter=8)
+        return s.element(0, 2.6, 60, 1.3)
+    s.boom(0, 0.9, 95, 0.7).noise(0, 0.3, 7000, 1500, 0.7, 0.001, 8, 0.8)  # An arc that does not let go.
+    s.tone(0, 2.7, 104, 98, 0.35, 0.02, 0.2, tuple((n, 1 / n ** 0.7) for n in range(1, 30)), rough=0.35).tone(0, 2.7, 157, 148, 0.18, 0.02, 0.2, tuple((n, 1 / n ** 0.6) for n in range(1, 24)), rough=0.5)
+    return s.noise(0, 2.8, 230, 90, 0.9, 0.05, 0.4, 0.7, flutter=9).element(0, 2.6, 70, 1.2)
+
+
+def dragon_chest(k):
+    """What the great ones make the ground do."""
+    return Sound(3.6, 77).tone(0, 3.4, 56, 37, 1.0, 0.25, 0.8, ((1, 1), (2.02, 0.5), (3.1, 0.25)), wobble=(0.05, 9), rough=0.12).noise(0, 3.4, 130, 60, 0.7, 0.3, 0.8, 0.7, flutter=13)
 
 
 def dragon_slam(k):
@@ -355,9 +385,107 @@ SOUNDS = {
     'skill/ultimate_might': (ultimate_might, 1, 1), 'skill/ultimate_arrow': (ultimate_arrow, 1, 1), 'skill/ultimate_arcane': (ultimate_arcane, 1, 1), 'skill/ultimate_holy': (ultimate_holy, 1, 1),
     'skill/ultimate_shadow': (ultimate_shadow, 1, 1), 'skill/ultimate_wild': (ultimate_wild, 1, 1),
     'boss/roar': (roar, 3, 1), 'boss/wail': (wail, 2, 1), 'festival/pop': (pop, 3, 0), 'festival/gate': (gate, 1, 0), 'mount/honk': (honk, 3, 0),
-    'dragon/roar': (dragon_roar, 2, 1), 'dragon/growl': (dragon_growl, 2, 1), 'dragon/inhale': (dragon_inhale, 1, 1), 'dragon/breath': (dragon_breath, 1, 0), 'dragon/scream': (dragon_scream, 1, 1), 'dragon/slam': (dragon_slam, 1, 1),
+    'dragon/slam': (dragon_slam, 1, 1),
 }
+for who in PEOPLES:
+    for part, made, many in (('throat', dragon_throat, 2), ('spit', dragon_spit, 2), ('gust', dragon_gust, 1)):
+        SOUNDS['dragon/%s/%s' % (who, part)] = (functools.partial(made, who), many, part != 'gust')
+SOUNDS['dragon/chest'] = (dragon_chest, 1, 1)
+
+# How much higher each stage speaks than the oldest, and how much of its chest is heard.
+HIGHER, CHEST = (2.6, 1.65, 1.38, 1.17, 1), (0, 0, 0.3, 0.6, 0.9)
+# Of each kind, what is heard at once for each thing it says: (what, which of them, how high for the oldest, how loud).
+# Those of the game are only named, never copied; those that begin with a point are of the mod.
+STAGED = {
+    'fire': {
+        'roar': (('mob/ravager/roar', '1234', 0.68, 0.85), ('mob/enderdragon/growl', '1234', 0.68, 0.5), ('.throat', '01', 0.8, 0.92)),
+        'growl': (('mob/ravager/idle', '2567', 0.62, 1), ('.throat', '01', 0.9, 0.57)),
+        'hurt': (('mob/ravager/hurt', '1234', 0.68, 1), ('mob/enderdragon/hit', '1234', 0.7, 0.6), ('.spit', '01', 0.9, 0.8)),
+        'death': (('mob/ravager/death', '123', 0.66, 1), ('mob/enderdragon/growl', '24', 0.5, 0.8), ('.throat', '01', 0.7, 0.92)),
+    },
+    'ice': {
+        'roar': (('mob/warden/roar_', '12345', 0.82, 1), ('mob/ghast/scream', '245', 0.5, 0.4), ('mob/guardian/elder_idle', '14', 0.75, 0.6), ('.throat', '01', 0.9, 0.77)),
+        'growl': (('mob/polarbear/warning', '123', 0.55, 1), ('mob/guardian/elder_idle', '14', 0.8, 0.5), ('.throat', '01', 1, 0.44)),
+        'hurt': (('mob/polarbear/hurt', '134', 0.56, 1), ('mob/ghast/scream', '35', 0.6, 0.35), ('.spit', '01', 1, 1)),
+        'death': (('mob/warden/death_', '12', 0.85, 1), ('mob/ghast/scream', '4', 0.5, 0.45), ('mob/polarbear/death', '123', 0.5, 0.8), ('.throat', '01', 0.8, 1)),
+    },
+    'venom': {
+        'roar': (('mob/zoglin/death', '123', 0.56, 1), ('mob/camel/ambient', '345', 0.5, 0.7), ('mob/cat/hiss', '12', 0.5, 0.45), ('.throat', '01', 0.8, 0.52)),
+        'growl': (('mob/camel/ambient', '345', 0.56, 1), ('mob/hoglin/idle', '56', 0.5, 0.6), ('mob/cat/hiss', '3', 0.5, 0.4), ('.throat', '01', 0.9, 0.39)),
+        'hurt': (('mob/hoglin/hurt', '1234', 0.56, 1), ('mob/cat/hiss', '12', 0.7, 0.4), ('.spit', '01', 0.9, 0.65)),
+        'death': (('mob/zoglin/death', '3', 0.5, 1), ('mob/hoglin/death', '123', 0.5, 0.7), ('random/fizz', '', 0.5, 0.4), ('.throat', '01', 0.7, 0.78)),
+    },
+    'storm': {
+        'roar': (('mob/wither/idle', '1234', 0.56, 0.8), ('mob/endermen/scream', '234', 0.5, 0.35), ('ambient/weather/thunder', '123', 0.95, 0.6), ('.throat', '01', 0.9, 0.91)),
+        'growl': (('mob/wither/idle', '24', 0.5, 0.5), ('mob/warden/agitated_', '124', 0.8, 1), ('.throat', '01', 1, 0.65)),
+        'hurt': (('mob/wither/hurt', '1234', 0.66, 1), ('mob/ravager/hurt', '3', 0.7, 0.5), ('.spit', '01', 1, 1)),
+        'death': (('mob/wither/idle', '13', 0.5, 0.9), ('mob/endermen/scream', '34', 0.5, 0.3), ('ambient/weather/thunder', '1', 0.8, 0.8), ('.throat', '01', 0.8, 1)),
+    },
+}
+# A cub does not growl: it calls. How high, as it is.
+CALLS_OF_CUBS = {
+    'fire': (('mob/fox/aggro', '346', 0.8, 1), ('mob/ravager/idle', '58', 1.9, 0.4)),
+    'ice': (('mob/dolphin/idle', '456', 0.75, 1), ('mob/polarbear/idle', '3', 1.8, 0.4)),
+    'venom': (('mob/frog/idle', '14', 0.95, 1), ('mob/cat/hiss', '3', 1.5, 0.5)),
+    'storm': (('mob/phantom/idle', '45', 1, 1), ('mob/bat/idle', '14', 0.55, 0.3)),
+}
+# The same at all the stages; the game makes them higher for the young.
+ALIKE = {
+    'fire': {
+        'scream': (('mob/enderdragon/growl', '23', 0.85, 1), ('mob/ghast/fireball4', '', 0.5, 0.5)),
+        'inhale': (('mob/warden/sniff_', '34', 0.8, 1), ('mob/blaze/breathe', '134', 0.8, 0.4)),
+        'breath': (('.gust', '', 1, 1), ('mob/ravager/roar', '1', 0.7, 0.6), ('mob/blaze/breathe', '1234', 0.6, 0.7)),
+        'flap': (('mob/enderdragon/wings', '123456', 0.68, 1), ('.spit', '01', 0.8, 0.28)),
+        'snore': (('mob/ravager/stun', '123', 0.6, 0.8),),
+    },
+    'ice': {
+        'scream': (('mob/warden/roar_', '134', 1.25, 1), ('mob/ghast/scream', '25', 0.62, 0.5), ('mob/breeze/wind_burst', '12', 0.7, 0.6)),
+        'inhale': (('mob/warden/sniff_', '12', 0.95, 1), ('mob/breeze/inhale', '12', 0.8, 1)),
+        'breath': (('.gust', '', 1, 1), ('mob/warden/roar_', '25', 0.95, 0.7), ('mob/breeze/wind_burst', '12', 0.6, 0.8)),
+        'flap': (('mob/enderdragon/wings', '123456', 0.8, 1), ('.spit', '01', 1.1, 0.33)),
+        'snore': (('mob/sniffer/idle', '248', 0.6, 1),),
+    },
+    'venom': {
+        'scream': (('mob/zoglin/angry', '123', 0.62, 1), ('mob/cat/hiss', '12', 0.55, 0.7)),
+        'inhale': (('mob/warden/sniff_', '34', 0.7, 1), ('mob/cat/hiss', '3', 0.6, 0.5)),
+        'breath': (('.gust', '', 1, 1), ('mob/hoglin/angry', '1256', 0.5, 0.5), ('random/fizz', '', 0.5, 0.4)),
+        'flap': (('mob/enderdragon/wings', '123456', 0.6, 1), ('.spit', '01', 0.7, 0.16)),
+        'snore': (('mob/camel/ambient', '34', 0.52, 0.6), ('.spit', '01', 0.7, 0.26)),
+    },
+    'storm': {
+        'scream': (('mob/wither/idle', '34', 0.75, 0.9), ('mob/endermen/scream', '12', 0.55, 0.5)),
+        'inhale': (('mob/warden/sniff_', '12', 0.75, 1), ('mob/breeze/charge', '13', 0.5, 0.9)),
+        'breath': (('.gust', '', 1, 1), ('mob/wither/idle', '12', 0.6, 0.5), ('ambient/weather/thunder', '2', 1.2, 0.6)),
+        'flap': (('mob/enderdragon/wings', '123456', 0.9, 1), ('.spit', '01', 0.9, 0.31)),
+        'snore': (('mob/warden/ambient_', '148', 0.75, 1), ('.spit', '01', 0.8, 0.78)),
+    },
+}
+
+
+def voices():
+    """The entries of what the dragons say; what sounds along with each (DragonLayers in the game) has its name and a number."""
+    every = {}
+    for who in PEOPLES:
+        said = {(call, age): [(what, which, high * HIGHER[age], loud) for what, which, high, loud in parts] + [('dragon/chest', '', 0.9, CHEST[age])] * (CHEST[age] > 0 and call in ('roar', 'death'))
+                for call, parts in STAGED[who].items() for age in range(5)}
+        said['growl', 0] = CALLS_OF_CUBS[who]
+        said.update({(call, None): parts for call, parts in ALIKE[who].items()})
+        for (call, age), parts in said.items():
+            key = 'dragon.%s.%s' % (who, call) + ('' if age is None else '_%d' % age)
+            for n, (what, which, high, loud) in enumerate(parts):
+                path = 'medievalrpg:dragon/%s/%s' % (who, what[1:]) if what[0] == '.' else 'medievalrpg:' + what if what.startswith('dragon/') else 'minecraft:' + what
+                # The game plays nothing lower than half nor higher than twice as it is.
+                one = {'sounds': [{'name': path + k, 'pitch': round(min(2, max(0.5, high)), 3), 'volume': loud} for k in which or ('',)]}
+                every[key + '.%d' % n if n else key] = one if n else {'subtitle': 'subtitles.medievalrpg.dragon.' + ('chirp' if (call, age) == ('growl', 0) else call), **one}
+    return every
+
+
 ECHO = 'aecho=0.9:0.75:43|71|113|167:0.3|0.23|0.16|0.1,'
+
+
+def file(name, k):
+    count = SOUNDS[name][1] if name in SOUNDS else 1
+    return name + ('' if count == 1 else str(k))
 
 
 def write(job):
@@ -367,9 +495,9 @@ def write(job):
     peak = max(max(out), -min(out), 1e-9)
     # A gentle squeeze: what matters of these sounds is their body, not their first instant.
     data = array.array('h', (int(32767 * 0.8 * math.tanh(value / peak * 1.7) / math.tanh(1.7)) for value in out))
-    path = '%s%s%s.ogg' % (OUT, name, k if count > 1 else '')
+    path = OUT + file(name, k) + '.ogg'
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', (ECHO if echo else '') + 'highpass=f=32,alimiter=limit=0.86:level=0', '-c:a', 'libvorbis', '-q:a', '3', '-map_metadata', '-1',
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 's16le', '-ar', str(RATE), '-ac', '1', '-i', '-', '-af', (ECHO if echo else '') + ('lowpass=f=5200:p=1,' if isinstance(make, functools.partial) else '') + 'highpass=f=32,alimiter=limit=0.86:level=0', '-c:a', 'libvorbis', '-q:a', '3', '-map_metadata', '-1',
                     '-fflags', '+bitexact', path], input=data.tobytes(), check=True)
     return '%-24s %4.1f s %3d KB' % (os.path.relpath(path, OUT), len(out) / RATE, os.path.getsize(path) // 1024)
 
@@ -382,16 +510,19 @@ def entries():
     for name in MUSIC:
         sounds[name.replace('/', '.')] = {'sounds': [{'name': 'medievalrpg:' + name, 'stream': True}]}
     for name in list(CALLS) + list(SOUNDS):
+        if name.startswith('dragon/') and name != 'dragon/slam':  # Only heard in the voices.
+            continue
         count = SOUNDS[name][1] if name in SOUNDS else 1
         key = name.replace('/', '.')
-        sounds[key] = {'subtitle': 'subtitles.medievalrpg.' + key, 'sounds': [{'name': 'medievalrpg:%s%s' % (name, k if count > 1 else '')} for k in range(count)]}
+        sounds[key] = {'subtitle': 'subtitles.medievalrpg.' + key, 'sounds': [{'name': 'medievalrpg:' + file(name, k)} for k in range(count)]}
+    sounds.update(voices())
     with open(path, 'w') as handle:
         json.dump(sounds, handle, indent=2)
 
 
 def main():
     jobs = [(name, k) for name, (_, count, _) in SOUNDS.items() for k in range(count) if not sys.argv[1:] or any(part in name for part in sys.argv[1:])]
-    with concurrent.futures.ProcessPoolExecutor(8) as pool:
+    with concurrent.futures.ProcessPoolExecutor(12) as pool:
         for line in pool.map(write, jobs):
             print(line)
     entries()

@@ -162,7 +162,7 @@ public final class DragonEggBlock extends BaseEntityBlock {
             level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5, 60, 0.4, 0.4, 0.4, 0.3);
             block.kind.burst(level, Vec3.atBottomCenterOf(pos), 1.5);
             level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 1.5F, 0.8F);
-            level.playSound(null, pos, SoundEvents.ENDER_DRAGON_AMBIENT, SoundSource.NEUTRAL, 0.8F, 2);
+            level.playSound(null, pos, DragonVoice.GROWL.of(block.kind, DragonStage.CUB), SoundSource.NEUTRAL, 1, 1);
         }
 
         @Override
