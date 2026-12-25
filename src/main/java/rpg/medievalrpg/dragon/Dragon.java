@@ -54,8 +54,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A wild dragon. It sleeps on its hoard until somebody comes near without care or touches what is its own; then it talks,
- * see {@link DragonTalk}, or fights: on the ground with its jaws, its tail, its wings, its breath and all its weight, and now and then from
+ * A wild dragon. It sleeps on its hoard until somebody comes near without care or touches what is its own; then its wrath
+ * kills all that lives around but the players, to whom it talks, see {@link DragonTalk}, or whom it fights: on the ground with its jaws, its tail, its wings, its breath and all its weight, and now and then from
  * the air, where it rains its element on marked places and then falls on its prey, which leaves it dazed for a while. What
  * it remembers and what becomes of its lair is kept by {@link Lairs}. The same creature burns villages: {@link Raids}.
  */
@@ -89,6 +89,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
     /** How near it wakes, how far from its lair it fights and from how far it can be hurt in earnest. */
     static final int HEARS = 11, LEASH = 50, FAR = 56;
     private static final int BORED = 240, DAZED = 70, FELLED = 110;
+    /** How far its wrath reaches when it is woken, how far up and down, and how much it hurts. */
+    static final int WRATH = 32;
+    private static final int WRATH_HIGH = 14, DOOM = 250;
     public static final int DIES = 80;
 
     private final DragonPart[] parts = {new DragonPart(this, 8.4, 3.5, new Vec3(4.7, 0.4, 5), 3, 1.4F), new DragonPart(this, 4.6, 3.4, new Vec3(4.2, 1.2, 1), 2.8F, 1),
@@ -105,6 +108,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private float bled;
     /** Who it has already run over. */
     private final java.util.Set<Integer> trampled = new java.util.HashSet<>();
+    /** How far its wrath has already gone, or 0 if it is not on its way, and who it has reached. */
+    private int wrath;
+    private final java.util.Set<Integer> razed = new java.util.HashSet<>();
     private Vec3 aim = Vec3.ZERO, landing = Vec3.ZERO;
     @Nullable private LivingEntity foe;
     /** Who it speaks to, and who has angered it for good. */
@@ -245,8 +251,23 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private boolean hates(LivingEntity victim) {
         if (show != null || !victim.isAlive() || victim == this || victim.level() != level() || victim instanceof Dragon) return false;
         if (victim instanceof Player player) return !player.isCreative() && !player.isSpectator() && level().getDifficulty() != Difficulty.PEACEFUL;
-        if (raid != null && victim instanceof Villager) return true;
+        // Over a village it leaves the cattle alone; at home it spares nothing.
+        return raid == null ? prey(victim) : victim instanceof Villager || provokes(victim);
+    }
+
+    /** Whether {@code victim}, who is no player, has done something to it or belongs to those who may have. */
+    private boolean provokes(LivingEntity victim) {
         return victim == getLastHurtByMob() || victim instanceof OwnableEntity pet && pet.getOwnerUUID() != null || victim instanceof Mob mob && mob.getTarget() == this;
+    }
+
+    /** Whether {@code victim} is alive and can be killed, whatever it is, players apart. */
+    private boolean prey(LivingEntity victim) {
+        return victim.isAlive() && !(victim instanceof Player) && !(victim instanceof Dragon) && !(victim instanceof net.minecraft.world.entity.decoration.ArmorStand) && !victim.isInvulnerableTo(damageSources().mobAttack(this));
+    }
+
+    /** Whether it goes after {@code victim}: what has done nothing to it, only while it sees it near. */
+    private boolean notices(LivingEntity victim) {
+        return raid != null || victim instanceof Player || provokes(victim) || victim.distanceToSqr(this) < WRATH * WRATH && hasLineOfSight(victim);
     }
 
     private List<LivingEntity> foes(Vec3 at, double radius) {
@@ -265,9 +286,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private void choose() {
         var middle = middle();
         double leash = leash();
-        foe = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(leash), each -> hates(each) && each.position().multiply(1, 0, 1).distanceTo(middle.multiply(1, 0, 1)) < leash).stream()
-                // In a village it goes for those who fight it before the neighbours.
-                .min(Comparator.comparingDouble(each -> each.distanceToSqr(this) * (each instanceof Player ? 1 : each instanceof Villager ? 12 : 3))).orElse(null);
+        foe = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(leash), each -> hates(each) && each.position().multiply(1, 0, 1).distanceTo(middle.multiply(1, 0, 1)) < leash && notices(each)).stream()
+                // It goes for those who fight it before the neighbours and the beasts.
+                .min(Comparator.comparingDouble(each -> each.distanceToSqr(this) * (each instanceof Player ? 1 : each instanceof Villager || !provokes(each) ? 12 : 3))).orElse(null);
         setTarget(foe instanceof Villager ? null : foe);
     }
 
@@ -288,6 +309,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
             show.tick(level, this);
             return;
         }
+        if (wrath > 0) raze(level);
         var state = state();
         if (state == State.SLEEP) {
             slumber(level);
@@ -300,8 +322,10 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (tickCount % 10 == 0 || foe != null && !hates(foe)) choose();
         if (tickCount % 40 == 0) count(level);
         if (raid != null && !raid.tick(level, this)) return;
-        if (foe == null && raid == null) {
-            if (++idle > BORED) rest(level);
+        if (raid == null && (foe == null || !(foe instanceof Player) && !provokes(foe))) {
+            // Beasts alone do not keep it awake for more than a minute.
+            idle += foe == null ? 5 : 1;
+            if (idle > BORED * 5) rest(level);
         } else idle = 0;
         if (raid == null && home != null && distanceToSqr(middle()) > (LEASH + 14) * (LEASH + 14)) {
             rest(level);
@@ -383,11 +407,40 @@ public final class Dragon extends PathfinderMob implements Enemy {
     void wake(ServerPlayer player) {
         if (state() != State.SLEEP) return;
         become(State.AWAKE);
+        unleash();
         listener = player.getUUID();
         playSound(ModSounds.DRAGON_GROWL.get(), 4, 0.8F);
         // Those it hates get no words.
         if (Lairs.furious(this, player)) anger(player);
         else DragonTalk.greet(this, player);
+    }
+
+    /** It has been woken: its wrath begins to spread. */
+    private void unleash() {
+        wrath = 1;
+        razed.clear();
+        playSound(ModSounds.DRAGON_ROAR.get(), 7, 0.8F);
+        if (level() instanceof ServerLevel level) kind.erupt(level, position(), 13, true);
+    }
+
+    /** A ring of its element that opens around it and kills all that lives, except for the players: those it speaks to, or fights. */
+    private void raze(ServerLevel level) {
+        wrath += 2;
+        for (int k = 0; k < wrath * 2; k++) {
+            double angle = Math.PI * k / wrath;
+            var at = position().add(Math.cos(angle) * wrath, 0.6, Math.sin(angle) * wrath);
+            level.sendParticles(kind.spark(), at.x, at.y, at.z, 4, 0.5, 0.7, 0.5, 0.03);
+            if (k % 3 == 0) level.sendParticles(kind.shroud(), at.x, at.y + 0.6, at.z, 2, 0.6, 0.8, 0.6, 0.02);
+        }
+        for (var victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WRATH, WRATH_HIGH, WRATH), this::prey)) {
+            if (victim.position().subtract(position()).horizontalDistance() > wrath || !razed.add(victim.getId())) continue;
+            // Something else may have just struck it.
+            victim.invulnerableTime = 0;
+            wound(victim, DOOM, 0.8, 0.4);
+        }
+        if (wrath < WRATH) return;
+        wrath = 0;
+        razed.clear();
     }
 
     private void listen(ServerLevel level) {
@@ -422,6 +475,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     void anger(@Nullable LivingEntity by) {
         var state = state();
         if (state != State.SLEEP && state != State.AWAKE) return;
+        if (state == State.SLEEP) unleash();
         become(State.GROUND);
         begin(Move.ROAR);
         cooldown = 20;
@@ -778,8 +832,19 @@ public final class Dragon extends PathfinderMob implements Enemy {
         playSound(ModSounds.DRAGON_ROAR.get(), 7, 1.2F);
         if (raid != null) raid.burn(level, this);
         var marked = 0;
-        for (var victim : show != null && foe != null ? List.of(foe) : foes(middle(), leash())) {
-            if (victim instanceof Villager || marked++ >= 5) continue;
+        var targets = new ArrayList<>(show != null && foe != null ? List.of(foe) : foes(middle(), leash()));
+        if (show == null) {
+            targets.removeIf(victim -> !notices(victim));
+            // Those who fight it first; of the neighbours of a village, one at a time.
+            java.util.Collections.shuffle(targets, new java.util.Random(random.nextLong()));
+            targets.sort(Comparator.comparingInt(victim -> victim instanceof Player ? 0 : provokes(victim) ? 1 : 2));
+        }
+        boolean neighbour = false;
+        for (var victim : targets) {
+            if (raid != null && victim instanceof Villager && !provokes(victim)) {
+                if (neighbour) continue;
+                neighbour = true;
+            } else if (marked++ >= 5) continue;
             falling.add(new Falling(floor(level, victim.position()), 2.7, 26));
             // Whoever runs in a straight line meets the next one.
             var ahead = victim.position().add(random.nextGaussian() * 4, 0, random.nextGaussian() * 4);
@@ -841,10 +906,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     // ---- wounds
 
-    /** Nobody of a village falls to a dragon: they are left with their last breath. */
+    /** The neighbours of a village die of it like anybody else; families, kings and the villages of the players look after their own. */
     private void wound(LivingEntity victim, float much, double push, double up) {
-        if (victim instanceof Villager) much = Math.min(much, victim.getHealth() - 1);
-        if (much <= 0 || !victim.hurt(damageSources().mobAttack(this), much) || push <= 0) return;
+        if (!victim.hurt(damageSources().mobAttack(this), much) || push <= 0) return;
         var away = victim.position().subtract(position()).multiply(1, 0, 1);
         away = away.lengthSqr() < 0.01 ? forward() : away.normalize();
         double holds = 1 - victim.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
@@ -854,8 +918,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** Its breath: a shield stops it as it does a blow. */
     private void scorch(LivingEntity victim, float much) {
-        if (victim instanceof Villager) much = Math.min(much, victim.getHealth() - 1);
-        if (much > 0 && victim.hurt(damageSources().mobProjectile(this, this), much)) kind.mark(victim, this, 0.7F);
+        if (victim.hurt(damageSources().mobProjectile(this, this), much)) kind.mark(victim, this, 0.7F);
     }
 
     @Override

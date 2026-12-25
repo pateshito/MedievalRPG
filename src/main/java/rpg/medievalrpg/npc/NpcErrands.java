@@ -1222,7 +1222,7 @@ public final class NpcErrands {
     }
 
     /** Short amount such as «1p 20c», with the same keys as the shop. */
-    static Component money(long copper) {
+    public static Component money(long copper) {
         MutableComponent text = Component.empty();
         long gold = Currency.GOLD.units(copper);
         long silver = Currency.SILVER.units(copper % Currency.GOLD.copperValue());

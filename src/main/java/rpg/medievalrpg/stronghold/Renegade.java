@@ -285,7 +285,7 @@ public class Renegade extends Monster implements RangedAttackMob {
 
     private void shoot(LivingEntity target, float power) {
         var bow = getItemInHand(ProjectileUtil.getWeaponHoldingHand(this, item -> item instanceof BowItem));
-        var arrow = ProjectileUtil.getMobArrow(this, getProjectile(bow), power, bow);
+        var arrow = ProjectileUtil.getMobArrow(this, getProjectile(bow), power, rpg.medievalrpg.npc.NpcGuards.bow(bow));
         arrow.setBaseDamage(faction.damage * 0.45);
         double x = target.getX() - getX(), y = target.getY(1 / 3.0) - arrow.getY(), z = target.getZ() - getZ();
         arrow.shoot(x, y + Math.sqrt(x * x + z * z) * 0.2, z, 1.7F, 10 - level().getDifficulty().getId() * 3);

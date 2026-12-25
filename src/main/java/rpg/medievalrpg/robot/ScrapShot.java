@@ -64,7 +64,7 @@ public final class ScrapShot extends ThrowableItemProjectile {
     @Override
     protected boolean canHitEntity(Entity target) {
         var shooter = getOwner();
-        if (target instanceof ScrapShot || shooter != null && (target == shooter || target == shooter.getVehicle())) return false;
+        if (target instanceof ScrapShot || shooter != null && (target == shooter || target == shooter.getVehicle()) || rpg.medievalrpg.npc.NpcGuards.spares(this, target)) return false;
         return target.canBeHitByProjectile();
     }
 

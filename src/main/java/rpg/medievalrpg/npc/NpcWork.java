@@ -23,7 +23,7 @@ final class NpcWork {
 
     /** Roles that live and work in their building and never leave its plot. Guards patrol, so they are not here. */
     static final java.util.Set<String> CONFINED_ROLES = java.util.Set.of("smithy", "farm", "market", "inn", "guild",
-            "town_hall", "storehouse", NpcRoles.INSTRUCTOR);
+            "town_hall", "storehouse", NpcRoles.INSTRUCTOR, "lumber", "mine", "healer", "stable", "builder", "harbour");
     private static final int LEGACY_AREA_RADIUS = 7;
 
     static boolean confined(NpcPopulation.Resident resident) {
@@ -46,7 +46,7 @@ final class NpcWork {
     static int lodgeWorkers(ServerLevel level, NpcPopulation population) {
         int lodged = 0;
         for (var resident : population.living) {
-            if (!resident.alive || !resident.adult() || resident.home != null || !confined(resident)
+            if (!resident.alive || !resident.adult() || resident.home != null || Townsfolk.owned(resident.village) || !confined(resident)
                     || resident.role.equals("barracks") || resident.role.equals("inn")) {
                 continue;
             }

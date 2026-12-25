@@ -204,6 +204,15 @@ public final class MedievalVillagers {
         return races.get(random.nextInt(races.size()));
     }
 
+    /** The peoples that fight for {@code side} and how often each is met; those of one side alone, who found no villages, are as common as any. */
+    java.util.Map<ResourceLocation, Double> peoples(rpg.medievalrpg.player.character.Side side) {
+        var all = new java.util.TreeMap<ResourceLocation, Double>();
+        catalog.races().forEach((race, found) -> {
+            if (found.allegiance().allows(side)) all.put(race, found.spawnWeight() > 0 ? (double) found.spawnWeight() : 12.0);
+        });
+        return all;
+    }
+
     void configure(Villager villager, NpcIdentity identity) {
         villager.setData(ModAttachments.NPC_IDENTITY, java.util.Optional.of(identity));
         if (identity.years() < 18 && !villager.isBaby()) {
@@ -286,7 +295,9 @@ public final class MedievalVillagers {
 
     public void onSize(EntityEvent.Size event) {
         if (event.getEntity() instanceof Villager villager && event.getPose() == Pose.STANDING && identity(villager).isPresent()) {
-            event.setNewSize(EntityDimensions.scalable(0.60F, 1.80F).withEyeHeight(1.62F).scale(villager.getScale()));
+            var size = EntityDimensions.scalable(0.60F, 1.80F).withEyeHeight(1.62F).scale(villager.getScale());
+            // In the village of a player those of the tall peoples stoop to go through a door like any other.
+            event.setNewSize(size.height() > 1.95F && Townsfolk.theirs(villager) ? EntityDimensions.scalable(Math.min(size.width(), 0.9F), 1.95F).withEyeHeight(1.7F) : size);
         }
     }
 
@@ -318,6 +329,12 @@ public final class MedievalVillagers {
             boolean guard = NpcLaw.guard(villager);
             player.displayClientMessage(Component.translatable("siege.medievalrpg.enemy." + (guard ? "guard" : rpg.medievalrpg.player.character.Sides.evil(player) ? "good" : "evil"),
                     villager.getDisplayName()).withStyle(net.minecraft.ChatFormatting.RED), true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            event.setCanceled(true);
+            return;
+        }
+        if (target instanceof Villager villager && Townsfolk.guest(villager)) {
+            talk(player, villager);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;
@@ -400,12 +417,17 @@ public final class MedievalVillagers {
         }
         if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) actions |= DialoguePackets.ROYAL_PASS;
         if (kin && years >= 18) actions |= Kinfolk.goesAlong(player, (Villager) target) ? DialoguePackets.STAY : DialoguePackets.FOLLOW;
+        var state = NpcSocial.state(player, target, trait, years >= 0 && years < 18);
+        if (target instanceof Villager villager) {
+            actions |= rpg.medievalrpg.hold.Strangers.offers(player, villager);
+            var lines = rpg.medievalrpg.hold.Strangers.lines(villager);
+            if (lines != null) state = new DialoguePackets.State(lines, state.personality(), state.mood(), state.friendship());
+        }
         NpcSocial.startConversation(target, player);
         rpg.medievalrpg.manual.Manual.done(player, rpg.medievalrpg.manual.FirstStep.TALK);
         PacketDistributor.sendToPlayer(player, new DialoguePackets.Open(target.getId(), name, years,
                 NpcVoice.of(uuid, female).ordinal(),
-                identity.map(found -> found.race().getPath()).filter(NpcVoice::knownRace).orElse("human"), actions,
-                NpcSocial.state(player, target, trait, years >= 0 && years < 18)));
+                identity.map(found -> found.race().getPath()).filter(NpcVoice::knownRace).orElse("human"), actions, state));
     }
 
     private static void act(ServerPlayer player, AbstractVillager target, int action) {
@@ -422,6 +444,9 @@ public final class MedievalVillagers {
                 }
             }
             case DialoguePackets.TRADE -> NpcTrade.open(player, target);
+            case DialoguePackets.SETTLE, DialoguePackets.ESCORT -> {
+                if (target instanceof Villager villager) rpg.medievalrpg.hold.Strangers.answer(player, villager, action);
+            }
             case DialoguePackets.ROYAL_PASS -> {
                 if (target instanceof Villager villager && NpcGuilds.capitalMaster(player.serverLevel(), villager)) {
                     rpg.medievalrpg.king.RoyalQuests.open(player, villager);

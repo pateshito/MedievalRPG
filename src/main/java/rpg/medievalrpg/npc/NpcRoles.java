@@ -24,16 +24,23 @@ public final class NpcRoles {
     public static final String NEIGHBOR = "home";
     /** Class instructor of the guild: offers class quests (DISEÑO_PROGRESION.md, section 6). */
     public static final String INSTRUCTOR = "instructor";
-    private static final Map<String, VillagerProfession> PROFESSIONS = Map.of(
-            "smithy", VillagerProfession.TOOLSMITH,
-            "farm", VillagerProfession.FARMER,
-            "market", VillagerProfession.SHEPHERD,
-            "guild", VillagerProfession.LIBRARIAN,
-            INSTRUCTOR, VillagerProfession.CLERIC,
-            "inn", VillagerProfession.FISHERMAN,
-            "barracks", VillagerProfession.WEAPONSMITH,
-            "town_hall", VillagerProfession.CARTOGRAPHER,
-            "storehouse", VillagerProfession.LEATHERWORKER);
+    private static final Map<String, VillagerProfession> PROFESSIONS = Map.ofEntries(
+            Map.entry("smithy", VillagerProfession.TOOLSMITH),
+            Map.entry("farm", VillagerProfession.FARMER),
+            Map.entry("market", VillagerProfession.SHEPHERD),
+            Map.entry("guild", VillagerProfession.LIBRARIAN),
+            Map.entry(INSTRUCTOR, VillagerProfession.CLERIC),
+            Map.entry("inn", VillagerProfession.FISHERMAN),
+            Map.entry("barracks", VillagerProfession.WEAPONSMITH),
+            Map.entry("town_hall", VillagerProfession.CARTOGRAPHER),
+            Map.entry("storehouse", VillagerProfession.LEATHERWORKER),
+            // Only in the villages the players found (rpg.medievalrpg.hold).
+            Map.entry("lumber", VillagerProfession.FLETCHER),
+            Map.entry("mine", VillagerProfession.MASON),
+            Map.entry("healer", VillagerProfession.CLERIC),
+            Map.entry("stable", VillagerProfession.LEATHERWORKER),
+            Map.entry("builder", VillagerProfession.CARTOGRAPHER),
+            Map.entry("harbour", VillagerProfession.FISHERMAN));
     /** Roles that hold a post in a service building. */
     static final Set<String> WORKER_ROLES = PROFESSIONS.keySet();
 
@@ -70,7 +77,8 @@ public final class NpcRoles {
         }
         var posts = new ArrayList<Post>();
         for (var resident : population.residents.values()) {
-            if (resident.present() || !worker(resident.role) || resident.work == null) continue;
+            // The villages of the players see to their own posts.
+            if (resident.present() || !worker(resident.role) || resident.work == null || Townsfolk.owned(resident.village)) continue;
             if (held.add(key(resident.role, resident.work))) {
                 posts.add(new Post(resident.role, resident.village, resident.work, resident.workArea, resident.home));
             }

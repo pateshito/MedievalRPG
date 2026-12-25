@@ -103,7 +103,7 @@ public final class NpcLife {
         return Math.floorMod(household.hashCode(), 5);
     }
 
-    private NpcPopulation.Resident register(ServerLevel level, NpcPopulation population, Villager villager,
+    static NpcPopulation.Resident register(ServerLevel level, NpcPopulation population, Villager villager,
                                             NpcIdentity identity) {
         var tag = villager.getPersistentData();
         BlockPos village = BlockPos.of(tag.getLong(VILLAGE));
@@ -253,7 +253,7 @@ public final class NpcLife {
             resident.identity = old.aged(age);
         }
         var race = catalog.races().get(old.race());
-        if (NpcLifeSettings.NATURAL_DEATH.get() && race != null
+        if (NpcLifeSettings.NATURAL_DEATH.get() && race != null && !Townsfolk.owned(resident.village)
                 && age >= race.lifeExpectancy() + Math.floorMod(resident.id.hashCode(), 11)) {
             population.died(resident);
         }
@@ -268,6 +268,7 @@ public final class NpcLife {
         }
         var resident = NpcPopulation.get(level).residents.get(villager.getUUID());
         if (resident != null) resident.leashed = false;
+        if (resident != null && (Townsfolk.busy(resident.id) || resident.alive && recover(level, resident, villager))) return;
         if (resident != null && resident.alive && takeShelter(level, resident, villager)) return;
         if (resident != null && resident.alive && resident.adult() && !NpcSocial.talking(villager)) {
             if (NpcLogistics.carry(level, resident, villager)) return;
@@ -411,8 +412,18 @@ public final class NpcLife {
         return true;
     }
 
+    /** The wounded of a player's village keep to their bed. */
+    private static boolean recover(ServerLevel level, NpcPopulation.Resident resident, Villager villager) {
+        if (!Townsfolk.resting(level, resident.id)) return false;
+        var bed = resident.home != null ? resident.home : resident.village;
+        if (villager.isSleeping()) return true;
+        if (!villager.blockPosition().closerThan(bed, 2.5)) villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(bed, 0.4F, 1));
+        else if (level.getBlockState(bed).getBlock() instanceof BedBlock && !level.getBlockState(bed).getValue(BedBlock.OCCUPIED)) villager.startSleeping(bed);
+        return true;
+    }
+
     private static void routine(ServerLevel level, NpcPopulation population, NpcPopulation.Resident resident, Villager villager) {
-        if (resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null
+        if (Townsfolk.busy(resident.id) || Townsfolk.resting(level, resident.id) || resident.role.equals("barracks") || NpcErrands.escortLeader(level, resident.id) != null
                 || NpcGuards.alerted(level, resident.village) || NpcLogistics.onTrip(resident.id)) return;
         var brain = villager.getBrain();
         if (!resident.adult() && brain.getSchedule() != CHILD_SCHEDULE) {
@@ -449,7 +460,7 @@ public final class NpcLife {
         } else if (resident.adult() && resident.work != null && time >= 2_000 && time < 9_500) {
             target = NpcWork.work(level, resident, villager);
         } else if ((NpcDaily.feast(level.getDayTime()) || Festival.on(level, resident.village)) && !NpcWork.confined(resident)) {
-            target = resident.village;
+            target = Townsfolk.middle(level, resident.village);
             near = Festival.on(level, resident.village) ? 9 : 5;
         } else if (!resident.adult() && time >= 2_000 && time < 6_000) {
             target = destination(population, resident, "guild");
@@ -466,7 +477,7 @@ public final class NpcLife {
             target = resident.home;
             near = NpcRoutine.HOME_NEAR;
         } else {
-            target = resident.village;
+            target = Townsfolk.middle(level, resident.village);
         }
         if (NpcWork.confined(resident) && !NpcWork.allowed(level, resident, target)) {
             // Workers live at their workplace: off-hours and evenings are spent inside the building too.
@@ -587,7 +598,7 @@ public final class NpcLife {
             }
             other = found;
         }
-        if (!NpcLifeSettings.BIRTHS.get() || mother.identity.years() > 42
+        if (!NpcLifeSettings.BIRTHS.get() || Townsfolk.full(resident.village) || mother.identity.years() > 42
                 || population.living.size() >= NpcLifeSettings.POPULATION_LIMIT.get() || !hasBread(villager)) {
             return;
         }

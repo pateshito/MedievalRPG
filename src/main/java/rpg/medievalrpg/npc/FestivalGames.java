@@ -251,7 +251,7 @@ public final class FestivalGames {
 
         Shooting(ServerLevel level, Settlement village, ServerPlayer player) {
             super(level, village, player, Kind.TARGETS);
-            centre = Vec3.atBottomCenterOf(village.center);
+            centre = Vec3.atBottomCenterOf(village.square());
             lend();
         }
 
@@ -275,7 +275,7 @@ public final class FestivalGames {
             if (age() >= SHOOTING) return true;
             if (now % 10 == 0) lend();
             while (balloons.size() < BALLOONS) balloons.add(fill(now));
-            var shots = level.getEntitiesOfClass(Projectile.class, new AABB(village.center).inflate(24, 20, 24), shot -> shot.getOwner() == player && shot.getDeltaMovement().lengthSqr() > 0.01);
+            var shots = level.getEntitiesOfClass(Projectile.class, new AABB(village.square()).inflate(24, 20, 24), shot -> shot.getOwner() == player && shot.getDeltaMovement().lengthSqr() > 0.01);
             for (var balloon : List.copyOf(balloons)) {
                 var at = balloon.at(centre, now);
                 if (balloon.body.isRemoved()) {
@@ -372,7 +372,7 @@ public final class FestivalGames {
 
         /** Around the village by the furthest of its paths in each direction, and back to the square; more than once if it is small. */
         static List<BlockPos> lap(ServerLevel level, Settlement village) {
-            var centre = village.center;
+            var centre = village.square();
             var gates = new ArrayList<BlockPos>();
             for (int k = 0; k < GATES; k++) {
                 int sector = k;
@@ -484,7 +484,7 @@ public final class FestivalGames {
             }
             if (now - since > ROUND_LASTS) return true;
             // Whoever leaves the square gives in.
-            if (Math.hypot(player.getX() - village.center.getX(), player.getZ() - village.center.getZ()) > 26) return true;
+            if (Math.hypot(player.getX() - village.square().getX(), player.getZ() - village.square().getZ()) > 26) return true;
             if (now % 4 == 0) {
                 if (now - since > 30) {
                     NpcGuards.defend(level, rival, GuardKit.of(rival), player);
@@ -500,7 +500,7 @@ public final class FestivalGames {
         private void call() {
             var random = level.getRandom();
             double angle = random.nextDouble() * Math.PI * 2, far = Math.min(6, village.radius() - 2) - random.nextDouble() * 2;
-            var at = Conquest.ground(level, village.center.offset((int) Math.round(Math.cos(angle) * far), 0, (int) Math.round(Math.sin(angle) * far)), 3);
+            var at = Conquest.ground(level, village.square().offset((int) Math.round(Math.cos(angle) * far), 0, (int) Math.round(Math.sin(angle) * far)), 3);
             if (at == null) return;
             var one = Medievalrpg.villagers().createDefender(level, village.race);
             if (one == null) return;

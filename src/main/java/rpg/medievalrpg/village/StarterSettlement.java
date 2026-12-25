@@ -186,7 +186,7 @@ public final class StarterSettlement {
             return;
         }
         // The garrison of the dark capital is always at its posts.
-        if (Settlements.get(level).containing(event.getEntity().blockPosition()).filter(village -> !village.dark() || !(event.getEntity() instanceof rpg.medievalrpg.stronghold.Renegade)).isPresent()) {
+        if (Settlements.get(level).containing(event.getEntity().blockPosition()).filter(village -> !village.owned() || rpg.medievalrpg.hold.Holds.guarded(level, village.center)).filter(village -> !village.dark() || !(event.getEntity() instanceof rpg.medievalrpg.stronghold.Renegade)).isPresent()) {
             event.setResult(MobSpawnEvent.PositionCheck.Result.FAIL);
         }
     }
@@ -894,7 +894,7 @@ public final class StarterSettlement {
     /** Buildings of the finished starter village that have a use, in the overworld; plain houses are left out. */
     public static List<VillageLandmark> landmarks(ServerLevel overworld) {
         var campaign = rpg.medievalrpg.npc.War.campaign(overworld);
-        return Settlements.get(overworld).all().stream().flatMap(settlement -> {
+        return Settlements.get(overworld).everywhere().stream().flatMap(settlement -> {
                     // The square tells how the village stands in the war.
                     String square = campaign != null && campaign.village().equals(settlement.center) ? "attacked" : rpg.medievalrpg.npc.Conquest.held(overworld, settlement) ? "fallen" : null;
                     return square == null ? settlement.landmarks().stream() : settlement.landmarks().stream().map(mark -> mark.role().equals("plaza") ? new VillageLandmark(square, mark.pos()) : mark);

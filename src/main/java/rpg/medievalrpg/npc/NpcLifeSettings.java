@@ -9,6 +9,7 @@ public final class NpcLifeSettings {
     static final ModConfigSpec.IntValue BIRTH_COOLDOWN_DAYS;
     static final ModConfigSpec.BooleanValue NATURAL_DEATH;
     static final ModConfigSpec.BooleanValue BIRTHS;
+    public static final ModConfigSpec.IntValue HOLD_DAYS;
 
     /** The king of the capital (rpg.medievalrpg.king). */
     public static final ModConfigSpec.IntValue KING_PASS_RANK;
@@ -49,6 +50,7 @@ public final class NpcLifeSettings {
         DRAGON_DAYS = builder.comment("Days, more or less, between two villages attacked by a dragon whose lair somebody has seen. 0 for none.").defineInRange("dragonDays", 7, 0, 365);
         DRAGON_RETURN_DAYS = builder.comment("Days until another dragon moves into the lair of one that was slain.").defineInRange("dragonReturnDays", 20, 1, 365);
         PIRATE_MINUTES = builder.comment("Minutes, more or less, a ship sails the deep sea before pirates come for it. 0 for none.").defineInRange("pirateMinutes", 14, 0, 600);
+        HOLD_DAYS = builder.comment("Days, more or less, between two attacks on the village of a player, counting only those its founder plays. 0 for none.").defineInRange("holdAttackDays", 5, 0, 365);
         builder.pop();
         builder.push("family");
         CHILD_DAYS = builder.comment("Days a child of a player takes to grow up.").defineInRange("childDays", 20, 1, 365);

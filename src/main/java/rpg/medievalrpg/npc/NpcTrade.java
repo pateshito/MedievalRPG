@@ -418,7 +418,8 @@ public final class NpcTrade {
         double charisma = progression == null ? 0 : progression.stats(player).tradeBonus();
         var resident = NpcPopulation.get(player.serverLevel()).residents.get(villager.getUUID());
         return Math.min(0.5, charisma + rpg.medievalrpg.player.training.ProfessionPerks.tradeBonus(player)
-                + NpcGuilds.priceBonus(player, resident));
+                + NpcGuilds.priceBonus(player, resident) + (resident != null && rpg.medievalrpg.hold.Holds.member(player.serverLevel(), resident.village, player.getUUID()) ? 0.2 : 0)
+                + rpg.medievalrpg.hold.Titles.renown(player.server, player.getUUID()));
     }
 
     /** What the player pays for one unit: Charisma lowers it, and a villager who dislikes the player raises it. */

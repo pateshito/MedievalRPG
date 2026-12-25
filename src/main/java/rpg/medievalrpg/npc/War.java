@@ -276,7 +276,7 @@ public final class War {
 
     /** The troops of a battle that was cut short have nothing left to fight for. */
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.loadedFromDisk() && event.getEntity() instanceof Renegade soldier && Battle.troop(soldier)) event.setCanceled(true);
+        if (!event.getLevel().isClientSide() && event.loadedFromDisk() && event.getEntity() instanceof net.minecraft.world.entity.Mob soldier && Battle.troop(soldier)) event.setCanceled(true);
     }
 
     /** The army fights those who bear arms: the neighbours are left alone. */

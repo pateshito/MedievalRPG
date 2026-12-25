@@ -86,7 +86,11 @@ final class ProceduralRooms {
         set(level, new BlockPos(x, y, z), state);
     }
 
+    /** What each block was before, while somebody only wants to know what would be built ({@link HouseBuilder}). */
+    static java.util.Map<BlockPos, BlockState> drawing;
+
     static void set(ServerLevel level, BlockPos pos, BlockState state) {
+        if (drawing != null) drawing.putIfAbsent(pos.immutable(), level.getBlockState(pos));
         level.setBlock(pos, state, FLAGS);
         var block = state.getBlock();
         if (block instanceof StairBlock || block instanceof CrossCollisionBlock || block instanceof WallBlock) {

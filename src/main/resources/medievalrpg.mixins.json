@@ -31,7 +31,7 @@
     "UnusableDispenserMixin",
     "LockedChestHopperMixin",
     "VillageGolemMixin",
-    "FearlessGuardMixin",
+    "FearlessGuardMixin", "ShowTradesMixin", "GuardShotMixin",
     "RobotEyesMixin",
     "StaleUnloadMixin",
     "ServerAccessor", "JumpingAccess", "SteadyRegistryMixin", "DeckCollisionMixin", "DeckEdgeMixin", "RiggingMixin", "DeckLegsMixin"

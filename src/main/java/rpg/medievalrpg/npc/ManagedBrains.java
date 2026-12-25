@@ -18,7 +18,7 @@ public final class ManagedBrains {
     private ManagedBrains() {}
 
     public static void begin(Villager villager) {
-        BUILDING.set(MedievalVillagers.isSettlementResident(villager) || Kinfolk.is(villager));
+        BUILDING.set(MedievalVillagers.isSettlementResident(villager) || Kinfolk.is(villager) || Townsfolk.guest(villager));
     }
 
     public static void end() {

@@ -104,6 +104,16 @@ public final class VillageWelcome {
         return Settlements.get(server.overworld()).capital().filter(capital -> capital.nameKey().equals(key)).isPresent() ? name + ", Capital" : name;
     }
 
+    /** The name a player gives to the village {@code key}. */
+    public static void rename(ServerLevel level, String key, String name) {
+        VillageNameData.get(level.getServer()).rename(key, name);
+    }
+
+    /** Some name for a village that has none yet. */
+    public static String suggest(ServerLevel level) {
+        return VillageNames.get().draw(level.random);
+    }
+
     /** El pueblo en el que está {@code pos}, o {@code null}. */
     static Place locate(ServerLevel level, BlockPos pos) {
         if (level == level.getServer().overworld()) {

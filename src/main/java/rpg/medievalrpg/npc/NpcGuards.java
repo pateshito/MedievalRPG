@@ -44,6 +44,8 @@ import java.util.UUID;
  */
 public final class NpcGuards {
     private static final String NEXT_BLOW = "medievalrpg:guard_next_blow";
+    /** On a shot, whom it is meant for. */
+    private static final String AIMED = "medievalrpg:aimed";
     private static final double ROBOT_REACH = 1.6, ARROW_SPEED = 1.8;
     /** Ticks until somebody takes the place of a guard who fell. */
     static final int RECRUIT_TICKS = 24_000;
@@ -131,7 +133,8 @@ public final class NpcGuards {
                 || guard.isBaby() || guard.tickCount % 10 != 0
                 || !guard.getPersistentData().getString(NpcLife.ROLE).equals("barracks")) return;
         var resident = NpcPopulation.get(level).residents.get(guard.getUUID());
-        if (resident == null || !resident.alive || !resident.adult() || resident.work == null) return;
+        if (Townsfolk.busy(guard.getUUID())) return;
+        if (resident == null || !resident.alive || !resident.adult() || resident.work == null || Townsfolk.resting(level, resident.id)) return;
         act(level, guard, resident);
         GuardMarch.of(guard).settle(level, guard);
     }
@@ -192,7 +195,7 @@ public final class NpcGuards {
         if (!ready(level, guard, kit.interval)) return;
         guard.swing(InteractionHand.MAIN_HAND);
         if (kit == GuardKit.ELF) {
-            var arrow = ProjectileUtil.getMobArrow(guard, new ItemStack(Items.ARROW), 1, guard.getMainHandItem());
+            var arrow = ProjectileUtil.getMobArrow(guard, new ItemStack(Items.ARROW), 1, bow(guard.getMainHandItem()));
             // An arrow hurts its base times its speed.
             arrow.setBaseDamage(kit.damage * might(guard) / ARROW_SPEED);
             shoot(level, guard, threat, arrow, (float) ARROW_SPEED);
@@ -206,6 +209,11 @@ public final class NpcGuards {
         }
     }
 
+    /** The game stops if an arrow comes out of anything but a weapon that shoots. */
+    public static ItemStack bow(ItemStack held) {
+        return held.getItem() instanceof net.minecraft.world.item.ProjectileWeaponItem ? held : new ItemStack(Items.BOW);
+    }
+
     /** The champion of a village hits half as hard again. */
     private static float might(Villager guard) {
         return guard.getPersistentData().getBoolean(rpg.medievalrpg.stronghold.Foes.CHAMPION_TAG) ? 1.5F : 1;
@@ -215,7 +223,15 @@ public final class NpcGuards {
     static void shoot(ServerLevel level, Villager guard, LivingEntity target, Projectile shot, float speed) {
         double x = target.getX() - guard.getX(), z = target.getZ() - guard.getZ(), y = target.getY(0.5) - shot.getY();
         shot.shoot(x, y + Math.sqrt(x * x + z * z) * (shot instanceof ScrapShot ? 0.03 : 0.08), z, speed, 3);
+        shot.getPersistentData().putUUID(AIMED, target.getUUID());
         level.addFreshEntity(shot);
+    }
+
+    /** Whether {@code shot}, from a villager, goes past {@code other}: a person or somebody's animal it was not aimed at. */
+    public static boolean spares(Projectile shot, net.minecraft.world.entity.Entity other) {
+        if (!(shot.getOwner() instanceof Villager) || !shot.getPersistentData().hasUUID(AIMED) || shot.getPersistentData().getUUID(AIMED).equals(other.getUUID())) return false;
+        return other instanceof net.minecraft.world.entity.player.Player || other instanceof net.minecraft.world.entity.npc.AbstractVillager
+                || other instanceof net.minecraft.world.entity.OwnableEntity pet && pet.getOwnerUUID() != null;
     }
 
     /** Whether enough ticks went by since the last blow; if so, this one counts. */
@@ -240,7 +256,7 @@ public final class NpcGuards {
     /** An arrow or a blow of a guard never hurts their own people. */
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (event.getSource().getEntity() instanceof Villager guard && NpcLaw.guard(guard)
-                && (event.getEntity() instanceof Villager || event.getEntity() instanceof SteamRobot robot && robot.guarded())) {
+                && (event.getEntity() instanceof Villager other && (!Siege.defender(other) || Siege.defender(guard)) && !(Siege.defender(guard) && Townsfolk.theirs(other)) || event.getEntity() instanceof SteamRobot robot && robot.guarded())) {
             event.setCanceled(true);
         }
     }
@@ -295,7 +311,7 @@ public final class NpcGuards {
         long now = level.getGameTime();
         posts.forEach((work, garrison) -> {
             var village = Settlements.get(level).at(garrison.village).orElse(null);
-            if (village == null || village.sentry(work) || Conquest.fallen(level, village.center) || !level.isPositionEntityTicking(work)) return;
+            if (village == null || village.owned() || village.sentry(work) || Conquest.fallen(level, village.center) || !level.isPositionEntityTicking(work)) return;
             int missing = GuardKit.of(garrison.race).garrison - holders.getOrDefault(work, 0);
             Long next = population.recruits.get(work.asLong());
             if (missing <= 0) {
