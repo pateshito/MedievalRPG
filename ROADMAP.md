@@ -20,3 +20,5 @@ El orden sigue la sección 34 de la [especificación maestra](MEDIEVAL_RPG_MASTE
 | 14 | Integraciones opcionales y lanzamiento | Sistemas jugables, balance y pruebas de compatibilidad |
 
 Las fases 11 a 13 tienen una implementación jugable probada con GameTests: servicios, oferta y demanda y reparto del almacén; encargos de entrega, fabricación, caza, exploración y visita con marcadores en Xaero's Minimap; y gremios por aldea con rangos y contratos en el tablero. Lo que queda en todas las fases es sobre todo la revisión en el cliente (pantallas, textos, marcadores) y el contenido con arte nuevo (modelos, culturas, edificios), que se apunta en [PROGRESS.md](PROGRESS.md). El MVP incluye una aldea inicial grande y segura, creación de personaje, progresión manual, pergamino, bolsa comprable, NPC persistentes con oficios, comercio, misiones y tablero de gremio.
+
+El trabajo en curso (el mar) y lo que viene después está en [PENDIENTE.md](PENDIENTE.md).

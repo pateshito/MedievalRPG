@@ -1226,6 +1226,68 @@ final class DevTour {
         });
     }
 
+    /** Where the pool of the ships is, away from everything else. */
+    private static final int SEA = 6400;
+
+    /** The three ships at rest, and one that is sailed and walked on. */
+    private static void sea(Minecraft game) {
+        command(1, "tp @s " + X + " 140 " + SEA);
+        int x = (int) X, z = SEA;
+        for (int k = 0; k < 8; k++) for (int side = 0; side < 2; side++) command(1, "fill " + (x - 64 + k * 16) + " 119 " + (z - 64 + side * 64) + " " + (x - 49 + k * 16) + " 124 " + (z - 1 + side * 64) + " minecraft:water",
+                "fill " + (x - 64 + k * 16) + " 118 " + (z - 64 + side * 64) + " " + (x - 49 + k * 16) + " 118 " + (z - 1 + side * 64) + " minecraft:sand");
+        command(2, "gamemode creative");
+        camera(1, CameraType.FIRST_PERSON, true);
+        for (var kind : rpg.medievalrpg.sea.ShipKind.values()) {
+            var name = kind.getSerializedName();
+            there(5, player -> {
+                rpg.medievalrpg.sea.Fleet.get(player.server).forget(player.getUUID());
+                var hull = rpg.medievalrpg.sea.Fleet.get(player.server).build(player.getUUID(), kind, "");
+                hull.better[2] = kind.ordinal();
+                hull.health = hull.most();
+                rpg.medievalrpg.sea.Fleet.get(player.server).launch(player.serverLevel(), hull, new Vec3(X, 125, SEA), 0).setSails(3);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                int far = 17 + kind.ordinal() * 9;
+                player.teleportTo(player.serverLevel(), X + far, 127 + far / 3.0, SEA + far, 135, 14);
+            });
+            shot("sea_" + name + "_bow");
+            then(30, () -> log("light {} {}", game.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(X, 130, SEA)), game.level.getDayTime()));
+            shot("sea_" + name + "_bow2");
+            there(40, player -> {
+                int far = 13 + kind.ordinal() * 7;
+                player.teleportTo(player.serverLevel(), X - far, 129 + far / 2.0, SEA - far * 1.4, -36, 22);
+            });
+            shot("sea_" + name + "_stern");
+            there(40, player -> {
+                var ship = rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst();
+                ship.setSails(0);
+                player.getAbilities().flying = false;
+                player.onUpdateAbilities();
+                var at = ship.toWorld(new Vec3(0, ship.shape().plan.deck() + 1.2, 0));
+                player.teleportTo(player.serverLevel(), at.x, at.y, at.z, ship.getYRot() + 180, 5);
+            });
+            shot("sea_" + name + "_deck");
+        }
+        // At the helm, and then along the deck while it sails on and turns.
+        there(30, player -> player.startRiding(rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst(), true));
+        camera(5, CameraType.THIRD_PERSON_BACK, false);
+        there(2, player -> {
+            var ship = rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst();
+            ship.setSails(3);
+            ship.turnFor(200, 0.6F);
+        });
+        shot("sea_helm");
+        then(40, () -> log("helm: {} {}", game.player.position(), rpg.medievalrpg.sea.Ships.all(game.level).getFirst().toLocal(game.player.position())));
+        shot("sea_helm_sailing");
+        there(5, player -> player.stopRiding());
+        camera(2, CameraType.FIRST_PERSON, true);
+        for (int k = 0; k < 4; k++) then(12, () -> {
+            var ship = rpg.medievalrpg.sea.Ships.all(game.level).getFirst();
+            log("deck: ground {} rides {} moves {} flies {} at {} pace {} yaw {}", game.player.onGround(), game.player.getVehicle(), game.player.getDeltaMovement(), game.player.getAbilities().flying, ship.toLocal(game.player.position()), ship.pace(), ship.getYRot());
+        });
+        shot("sea_walks");
+    }
+
     private static void look(int wait, float yaw, float pitch) {
         then(wait, () -> {
             Minecraft.getInstance().player.setYRot(yaw);
@@ -1264,6 +1326,7 @@ final class DevTour {
         if (all || only.contains("mounts")) mounts(game);
         if (only.contains("dragons")) dragons(game);
         if (only.contains("flights")) dragonMoves(game);
+        if (only.contains("sea")) sea(game);
         if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

@@ -1,0 +1,69 @@
+package rpg.medievalrpg.sea;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.networking.SeaPackets;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Registers the ships and what belongs to them. */
+public final class SeaThings {
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Medievalrpg.MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Medievalrpg.MODID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Medievalrpg.MODID);
+    static final List<DeferredHolder<Item, ? extends Item>> ALL = new ArrayList<>();
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Ship>> SHIP = ENTITIES.register("ship",
+            () -> EntityType.Builder.<Ship>of(Ship::new, MobCategory.MISC).sized(2, 2).fireImmune().clientTrackingRange(16).updateInterval(1).build("ship"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Cannonball>> BALL = ENTITIES.register("cannonball",
+            () -> EntityType.Builder.<Cannonball>of(Cannonball::new, MobCategory.MISC).sized(0.4F, 0.4F).fireImmune().noSave().clientTrackingRange(10).updateInterval(2).build("cannonball"));
+
+    public static final DeferredBlock<ShipPartBlock> WHEEL = BLOCKS.registerBlock("ship_wheel", properties -> new ShipPartBlock(properties, Shapes.or(Block.box(5, 0, 5, 11, 9, 11), Block.box(1, 6, 4, 15, 20, 12)), Shapes.or(Block.box(5, 0, 5, 11, 9, 11), Block.box(4, 6, 1, 12, 20, 15))),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_PLANKS).noOcclusion());
+    public static final DeferredBlock<ShipPartBlock> CANNON = BLOCKS.registerBlock("ship_cannon", properties -> new ShipPartBlock(properties, Block.box(1, 0, 1, 15, 13, 15), Block.box(1, 0, 1, 15, 13, 15)),
+            BlockBehaviour.Properties.ofFullCopy(Blocks.IRON_BLOCK).sound(SoundType.ANVIL).noOcclusion());
+    public static final DeferredItem<Item> CANNONBALL = ITEMS.registerSimpleItem("cannonball");
+
+    static {
+        ALL.add(ITEMS.registerSimpleBlockItem(WHEEL));
+        ALL.add(ITEMS.registerSimpleBlockItem(CANNON));
+        ALL.add(CANNONBALL);
+    }
+
+    private SeaThings() {}
+
+    public static List<Item> items() {
+        return ALL.stream().<Item>map(DeferredHolder::get).toList();
+    }
+
+    public static void register(IEventBus bus, IEventBus game) {
+        ENTITIES.register(bus);
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        bus.addListener(SeaPackets::register);
+        game.addListener(Ships::onTick);
+        game.addListener(Fleet::onJoin);
+        game.addListener(Fleet::onLeave);
+        // The ship stays where it is when who steers it leaves the game.
+        game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
+            if (event.getEntity().getVehicle() instanceof Ship) event.getEntity().stopRiding();
+        });
+        game.addListener((ServerStoppedEvent event) -> Fleet.onStopped());
+    }
+}

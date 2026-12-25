@@ -56,6 +56,7 @@ public final class RpgCommands {
                         .then(literal("name").executes(context -> story(context, Ending.NAME)))
                         .then(literal("burn").executes(context -> story(context, Ending.BURN)))
                         .then(literal("chair").executes(context -> story(context, Ending.CHAIR)))))
+                .then(rpg.medievalrpg.sea.SeaCommands.tree())
                 .then(literal("dragons").requires(source -> source.hasPermission(2)).then(shows(literal("show"))).then(literal("list").executes(context -> {
                     var lairs = rpg.medievalrpg.dragon.Lairs.describe(context.getSource().getServer().overworld());
                     if (lairs.isEmpty()) context.getSource().sendFailure(Component.translatable("command.medievalrpg.dragons.none"));
