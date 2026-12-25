@@ -104,7 +104,7 @@ public final class StrongholdStructure extends Structure {
             case BASTION -> BastionPlan.PAD + BastionPlan.SLOPE;
             case CAPITAL -> FortressPlan.PAD + FortressPlan.SLOPE;
             case HALL -> HallPlans.PAD + HallPlans.SLOPE;
-            case LAIR -> LairPlans.PAD + LairPlans.SLOPE;
+            case LAIR -> LairPlans.pad(LairPlans.stage(plan)) + LairPlans.SLOPE;
             case HARBOUR -> HarbourPlans.PAD + HarbourPlans.SLOPE;
             case ISLE -> IslePlans.REACH + 1;
         };

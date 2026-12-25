@@ -58,7 +58,7 @@ public final class RpgCommands {
                         .then(literal("chair").executes(context -> story(context, Ending.CHAIR)))))
                 .then(rpg.medievalrpg.sea.SeaCommands.tree())
                 .then(rpg.medievalrpg.hold.HoldCommands.tree())
-                .then(literal("dragons").requires(source -> source.hasPermission(2)).then(shows(literal("show"))).then(literal("list").executes(context -> {
+                .then(literal("dragons").requires(source -> source.hasPermission(2)).then(shows(literal("show"))).then(literal("stage").then(argument("stage", IntegerArgumentType.integer(0, 4)).executes(RpgCommands::age))).then(literal("list").executes(context -> {
                     var lairs = rpg.medievalrpg.dragon.Lairs.describe(context.getSource().getServer().overworld());
                     if (lairs.isEmpty()) context.getSource().sendFailure(Component.translatable("command.medievalrpg.dragons.none"));
                     for (var line : lairs) context.getSource().sendSuccess(() -> Component.literal(line), false);
@@ -456,8 +456,9 @@ public final class RpgCommands {
     /** The dragon of the nearest lair goes for the village nearest to who asks. */
     /** One that goes through all it can do: of every kind in turn, or always of the same. */
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> shows(com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> show) {
-        show.executes(context -> show(context, null));
-        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) show.then(literal(kind.getSerializedName()).executes(context -> show(context, kind)));
+        show.executes(context -> show(context, null, 0)).then(argument("stage", IntegerArgumentType.integer(1, 4)).executes(context -> show(context, null, IntegerArgumentType.getInteger(context, "stage"))));
+        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) show.then(literal(kind.getSerializedName()).executes(context -> show(context, kind, 0))
+                .then(argument("stage", IntegerArgumentType.integer(1, 4)).executes(context -> show(context, kind, IntegerArgumentType.getInteger(context, "stage")))));
         return show.then(literal("stop").executes(context -> {
             var source = context.getSource();
             int gone = rpg.medievalrpg.dragon.DragonShow.stop(source.getLevel(), net.minecraft.core.BlockPos.containing(source.getPosition()));
@@ -466,10 +467,27 @@ public final class RpgCommands {
         }));
     }
 
-    private static int show(CommandContext<CommandSourceStack> context, @org.jetbrains.annotations.Nullable rpg.medievalrpg.dragon.DragonKind kind) {
+    private static int show(CommandContext<CommandSourceStack> context, @org.jetbrains.annotations.Nullable rpg.medievalrpg.dragon.DragonKind kind, int stage) {
         var source = context.getSource();
-        rpg.medievalrpg.dragon.DragonShow.begin(source.getLevel(), net.minecraft.core.BlockPos.containing(source.getPosition()), kind);
+        rpg.medievalrpg.dragon.DragonShow.begin(source.getLevel(), net.minecraft.core.BlockPos.containing(source.getPosition()), kind, stage);
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.dragons.show"), false);
+        return 1;
+    }
+
+    /** The nearest dragon, wild or not, is at once in another stage of its life. */
+    private static int age(CommandContext<CommandSourceStack> context) {
+        var source = context.getSource();
+        int stage = IntegerArgumentType.getInteger(context, "stage");
+        var here = source.getPosition();
+        var near = source.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(here, here).inflate(32),
+                one -> one instanceof rpg.medievalrpg.dragon.Dragon && stage > 0 || one instanceof rpg.medievalrpg.mount.Mount mount && mount.kind().dragon()).stream().min(java.util.Comparator.comparingDouble(one -> one.distanceToSqr(here))).orElse(null);
+        if (near == null) {
+            source.sendFailure(Component.translatable("command.medievalrpg.dragons.nobody"));
+            return 0;
+        }
+        if (near instanceof rpg.medievalrpg.dragon.Dragon wild) wild.stage(stage);
+        else ((rpg.medievalrpg.mount.Mount) near).stage(stage);
+        source.sendSuccess(() -> Component.translatable("dragon.medievalrpg.stage", near.getDisplayName(), stage), true);
         return 1;
     }
 

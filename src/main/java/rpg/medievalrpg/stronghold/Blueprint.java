@@ -44,7 +44,7 @@ final class Blueprint {
     record Post(BlockPos at, Faction faction, Faction.Role role, int reach) {}
 
     /** Where a dragon sleeps. */
-    record Nest(BlockPos at, rpg.medievalrpg.dragon.DragonKind kind) {}
+    record Nest(BlockPos at, rpg.medievalrpg.dragon.DragonKind kind, int stage) {}
 
     record Flag(BlockPos at, Faction faction) {}
 
@@ -265,8 +265,8 @@ final class Blueprint {
         sailors.add(new Sailor(at(x, y, z), builds, turn.rotate(Direction.SOUTH)));
     }
 
-    void nest(int x, int y, int z, rpg.medievalrpg.dragon.DragonKind kind) {
-        nests.add(new Nest(at(x, y, z), kind));
+    void nest(int x, int y, int z, rpg.medievalrpg.dragon.DragonKind kind, int stage) {
+        nests.add(new Nest(at(x, y, z), kind, stage));
     }
 
     /** A banner hanging from the wall behind it. */

@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:enter_lair",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:golden_carrot"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.dragon_tamed.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.dragon_tamed.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

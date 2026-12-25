@@ -53,9 +53,14 @@ final class MountModel extends EntityModel<Mount> {
     boolean ghost;
 
     MountModel(MountKind kind, ModelPart root) {
+        this(kind, kind.id(), root);
+    }
+
+    /** {@code body} is the name of its file: a dragon has one for each stage. */
+    MountModel(MountKind kind, String body, ModelPart root) {
         this.kind = kind;
         this.root = root;
-        for (var name : names(kind.id())) {
+        for (var name : names(body)) {
             var part = root;
             for (var step : name.split("/")) part = part.getChild(step);
             var own = name.substring(name.lastIndexOf('/') + 1);
@@ -119,8 +124,9 @@ final class MountModel extends EntityModel<Mount> {
     }
 
     /** From now on only the parts of {@code layer} are drawn, where they are. */
-    void only(Layer layer) {
-        parts.forEach((name, part) -> part.skipDraw = Layer.of(name) != layer);
+    void only(Layer layer, boolean saddled) {
+        // Those that saddle a dragon file down the spines that would stand before their eyes.
+        parts.forEach((name, part) -> part.skipDraw = Layer.of(name) != layer || saddled && name.startsWith("spine_seat"));
     }
 
     @Nullable
@@ -165,8 +171,10 @@ final class MountModel extends EntityModel<Mount> {
         }
         if (kind.dragon()) {
             var pose = new DragonPose(root, parts);
-            pose.step = step;
-            pose.much = Math.min(1, much);
+            pose.ridden = true;
+            pose.head = DragonClient.head(mount.stage(), mount.grown() / 100F);
+            pose.step = mount.paces(partial) * Mth.TWO_PI;
+            pose.much = mount.pace(partial);
             pose.age = age;
             pose.yaw = yaw * Mth.DEG_TO_RAD;
             pose.pitch = Mth.clamp(pitch, -35, 45) * Mth.DEG_TO_RAD + (eat > 0 ? eat : 0);
@@ -175,11 +183,6 @@ final class MountModel extends EntityModel<Mount> {
             pose.lean = mount.lean(partial);
             pose.breath = show > 0 ? Math.min(1, show * 3) : 0;
             pose.apply();
-            if (young) {
-                // All head, while it is small.
-                var head = part("head");
-                if (head != null) head.xScale = head.yScale = head.zScale = 1.5F - 0.5F * mount.grown() / 100;
-            }
             return;
         }
         boolean bird = part("leg_right") != null, spider = part("leg_0") != null;

@@ -1,0 +1,31 @@
+{
+  "type": "medievalrpg:stronghold",
+  "biomes": "#medievalrpg:has_structure/ice_lair",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "ambient": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "underground_water_creature": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "axolotls": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "plan": "lair_ice_1",
+  "from_origin": 450,
+  "steepest": 52
+}

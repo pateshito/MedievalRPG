@@ -59,6 +59,8 @@ public final class Lairs extends SavedData {
         /** Who lived here before, if they were slain. */
         String before = "";
         int coat;
+        /** The stage of whoever lives here: the place is as large as it needs. */
+        int stage = DragonStage.LAST;
         boolean alive = true, fromWorld;
         long returns, away;
         /** What is left of its strength, from 0 to 1. */
@@ -90,7 +92,7 @@ public final class Lairs extends SavedData {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_dragons");
     }
 
-    private static Lairs load(CompoundTag tag, HolderLookup.Provider registries) {
+    static Lairs load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new Lairs();
         data.next = tag.getLong("next");
         if (tag.contains("target")) {
@@ -104,6 +106,7 @@ public final class Lairs extends SavedData {
             lair.name = saved.getString("name");
             lair.before = saved.getString("before");
             lair.coat = saved.getInt("coat");
+            if (saved.contains("stage")) lair.stage = DragonStage.check(saved.getInt("stage"));
             lair.alive = saved.getBoolean("alive");
             lair.fromWorld = saved.getBoolean("world");
             lair.returns = saved.getLong("returns");
@@ -144,6 +147,7 @@ public final class Lairs extends SavedData {
             saved.putString("name", lair.name);
             saved.putString("before", lair.before);
             saved.putInt("coat", lair.coat);
+            saved.putInt("stage", lair.stage);
             saved.putBoolean("alive", lair.alive);
             saved.putBoolean("world", lair.fromWorld);
             saved.putLong("returns", lair.returns);
@@ -190,6 +194,7 @@ public final class Lairs extends SavedData {
             lair = new Lair(home, dragon.kind());
             lair.fromWorld = dragon.fromWorld();
             lair.coat = dragon.coat();
+            lair.stage = dragon.stage();
             lair.name = name(dragon.kind(), dragon.getRandom(), "");
             lair.body = dragon.getUUID();
             data.all.put(home.asLong(), lair);
@@ -197,6 +202,7 @@ public final class Lairs extends SavedData {
             // Somebody put a new one where another was.
             lair.alive = true;
             lair.away = 0;
+            lair.stage = dragon.stage();
             lair.body = dragon.getUUID();
         } else if (!lair.alive || !dragon.getUUID().equals(lair.body)) return false;
         dragon.setCustomName(lair.title());
@@ -241,6 +247,11 @@ public final class Lairs extends SavedData {
         // Only those that the world made are lived in again.
         if (!lair.fromWorld) data.all.remove(lair.home.asLong());
         data.setDirty();
+    }
+
+    /** It has gone with somebody: its lair is empty until another of its age finds it. */
+    static void tamed(Dragon dragon) {
+        slain(dragon, List.of());
     }
 
     /** It flies away, and is back in {@code ticks}. */
@@ -297,15 +308,24 @@ public final class Lairs extends SavedData {
         // One that has just been loaded may not be there yet.
         if (lair.body != null && ++lair.missing < 4) return;
         lair.missing = 0;
-        var dragon = Dragons.wild(lair.kind).create(level);
+        var dragon = body(level, lair);
         if (dragon == null) return;
-        dragon.settle(lair.home, lair.fromWorld);
-        dragon.setCoat(lair.coat);
         dragon.moveTo(lair.home.getX() + 0.5, lair.home.getY(), lair.home.getZ() + 0.5, level.random.nextFloat() * 360, 0);
-        dragon.setHealth(Math.max(1, dragon.getMaxHealth() * lair.health));
         lair.body = dragon.getUUID();
         setDirty();
         level.addFreshEntity(dragon);
+    }
+
+    /** The one that lives in {@code lair}, as it was, still out of the world. */
+    @Nullable
+    static Dragon body(ServerLevel level, Lair lair) {
+        var dragon = Dragons.wild(lair.kind).create(level);
+        if (dragon == null) return null;
+        dragon.settle(lair.home, lair.fromWorld);
+        dragon.setCoat(lair.coat);
+        dragon.stage(lair.stage);
+        dragon.setHealth(Math.max(1, dragon.getMaxHealth() * lair.health));
+        return dragon;
     }
 
     // ---- what belongs to them
@@ -368,7 +388,7 @@ public final class Lairs extends SavedData {
     /** One line for each lair that is known. */
     public static List<String> describe(ServerLevel level) {
         long now = level.getGameTime();
-        return get(level).all.values().stream().map(lair -> lair.kind.getSerializedName() + " " + lair.name + " [" + lair.home.toShortString() + "] "
+        return get(level).all.values().stream().map(lair -> lair.kind.getSerializedName() + " " + lair.name + ", stage " + lair.stage + " [" + lair.home.toShortString() + "] "
                 + (lair.alive ? live(level, lair) != null ? "here" : "not loaded or away" : "slain, another in " + Math.max(0, (lair.returns - now) / DAY) + " days")).toList();
     }
 }

@@ -53,8 +53,10 @@ public final class StrongholdArrival {
             return;
         }
         if (stronghold.kind() == StrongholdStructure.Kind.LAIR) {
+            int stage = LairPlans.stage(stronghold.plan());
+            var name = Component.translatable("stronghold.medievalrpg." + (stage == rpg.medievalrpg.dragon.DragonStage.LAST ? stronghold.plan() : stronghold.plan().substring(0, stronghold.plan().length() - 2)));
             player.connection.send(new ClientboundSetTitlesAnimationPacket(15, 60, 25));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("stronghold.medievalrpg." + stronghold.plan()).withStyle(ChatFormatting.GOLD)));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("dragon.medievalrpg.stage", name, stage).withStyle(ChatFormatting.GOLD)));
             player.connection.send(new ClientboundSetTitleTextPacket(Component.empty()));
             player.displayClientMessage(Component.translatable("dragon.medievalrpg.tiptoe").withStyle(ChatFormatting.GRAY), true);
             player.playNotifySound(SoundEvents.ENDER_DRAGON_AMBIENT, SoundSource.AMBIENT, 0.6F, 0.5F);

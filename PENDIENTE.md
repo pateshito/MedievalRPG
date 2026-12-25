@@ -47,7 +47,7 @@ Todas estas ya están hechas y en `main`. Lo que queda es sobre todo jugarlas y 
 | Un poder con G para cada raza | Ajustar jugando |
 | Monturas por raza y el autito de los gnomos | Ajustar velocidades y precios. Confirmar contigo si se queda el ganso, que no es de ninguna raza |
 | Historia principal que sirve de tutorial | Que alguien la juegue entera y ajustar el ritmo y el jefe final |
-| Dragones enormes que dan miedo | Ajustar fuerza, botín y cada cuánto atacan |
+| Dragones enormes que dan miedo, con cuatro fases | Ajustar fuerza y botín de cada fase, cada cuánto atacan y si las 5 a 10 horas de crecimiento se hacen largas |
 | El mar: barcos, puertos, piratas e islas del tesoro | Jugar una travesía entera, ajustar precios y piratas, y probar varios jugadores en un barco |
 
 ### Pendiente común a todas

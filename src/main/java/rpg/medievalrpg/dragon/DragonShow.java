@@ -28,11 +28,14 @@ public final class DragonShow {
     private final BlockPos middle;
     /** Whether the four kinds take turns. */
     final boolean changes;
+    /** Whether each one is a stage older than the one before. */
+    final boolean grows;
     private int act = -1, left;
 
-    DragonShow(BlockPos middle, boolean changes) {
+    DragonShow(BlockPos middle, boolean changes, boolean grows) {
         this.middle = middle;
         this.changes = changes;
+        this.grows = grows;
     }
 
     private static Act does(Dragon.Move move) {
@@ -47,15 +50,15 @@ public final class DragonShow {
         return new Act(Dragon.State.GROUND, Dragon.Move.NONE, false, 110);
     }
 
-    /** Begins at {@code middle}, instead of any other near it. Without a kind they take turns. */
-    public static void begin(ServerLevel level, BlockPos middle, @Nullable DragonKind kind) {
+    /** Begins at {@code middle}, instead of any other near it. Without a kind they take turns, and without a stage, 0, they grow. */
+    public static void begin(ServerLevel level, BlockPos middle, @Nullable DragonKind kind, int stage) {
         stop(level, middle);
         var stand = EntityType.ARMOR_STAND.create(level);
         stand.moveTo(Vec3.atBottomCenterOf(middle));
         stand.setInvulnerable(true);
         stand.addTag("dragon_show");
         level.addFreshEntity(stand);
-        enter(level, middle, kind == null ? DragonKind.FIRE : kind, kind == null);
+        enter(level, middle, kind == null ? DragonKind.FIRE : kind, kind == null, stage == 0 ? DragonStage.YOUNG : stage, stage == 0);
     }
 
     /** How many it has taken away. */
@@ -67,9 +70,10 @@ public final class DragonShow {
         return dragons.size();
     }
 
-    private static void enter(ServerLevel level, BlockPos middle, DragonKind kind, boolean changes) {
+    private static void enter(ServerLevel level, BlockPos middle, DragonKind kind, boolean changes, int stage, boolean grows) {
         var dragon = Dragons.wild(kind).create(level);
-        dragon.show = new DragonShow(middle, changes);
+        dragon.show = new DragonShow(middle, changes, grows);
+        dragon.stage(stage);
         dragon.settle(middle, false);
         dragon.setCoat(level.getRandom().nextInt(rpg.medievalrpg.mount.Mount.COATS));
         dragon.moveTo(middle.getX() + 14.5, middle.getY(), middle.getZ() + 0.5, 90, 0);
@@ -80,7 +84,9 @@ public final class DragonShow {
     /** Once it has fallen. */
     void next(Dragon dragon) {
         var kinds = DragonKind.values();
-        enter((ServerLevel) dragon.level(), middle, changes ? kinds[(dragon.kind().ordinal() + 1) % kinds.length] : dragon.kind(), changes);
+        boolean last = !grows || dragon.stage() == DragonStage.LAST;
+        // The next kind, once all the stages of this one have been seen.
+        enter((ServerLevel) dragon.level(), middle, changes && last ? kinds[(dragon.kind().ordinal() + 1) % kinds.length] : dragon.kind(), changes, !grows ? dragon.stage() : last ? DragonStage.YOUNG : dragon.stage() + 1, grows);
     }
 
     BlockPos middle() {
@@ -114,6 +120,6 @@ public final class DragonShow {
         var state = dragon.state();
         var name = dragon.isDeadOrDying() ? "dies" : state != Dragon.State.GROUND ? state.name() : dragon.move() != Dragon.Move.NONE ? dragon.move().name()
                 : act >= 0 && act < ACTS.size() && ACTS.get(act).walks ? "walks" : "stalks";
-        return Component.empty().append(dragon.getType().getDescription()).append(" · ").append(Component.translatable("dragon.medievalrpg.show." + name.toLowerCase(java.util.Locale.ROOT)));
+        return Component.empty().append(Component.translatable("dragon.medievalrpg.stage", dragon.getType().getDescription(), dragon.stage())).append(" · ").append(Component.translatable("dragon.medievalrpg.show." + name.toLowerCase(java.util.Locale.ROOT)));
     }
 }

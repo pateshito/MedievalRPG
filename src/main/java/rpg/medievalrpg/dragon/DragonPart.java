@@ -13,7 +13,7 @@ import net.neoforged.neoforge.entity.PartEntity;
 
 /** A piece of a wild dragon that sticks out of its body, so that its head and its tail can be struck too. */
 public final class DragonPart extends PartEntity<Dragon> {
-    /** How far ahead of the middle of the dragon and how high it is, and how much more a blow there hurts. */
+    /** How far ahead of the middle of the dragon and how high it is in the last stage, and how much more a blow there hurts. */
     final double ahead, high;
     /** The same while it sleeps: ahead, up and to its right. */
     final net.minecraft.world.phys.Vec3 curled;
@@ -61,7 +61,7 @@ public final class DragonPart extends PartEntity<Dragon> {
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return size;
+        return size.scale(DragonStage.part(getParent().stage()));
     }
 
     @Override
