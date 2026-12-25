@@ -24,11 +24,13 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_APPEAR = sound("boss.appear"), BOSS_FALL = sound("boss.fall"), ROAR = sound("boss.roar"), WAIL = sound("boss.wail"),
             DUEL = sound("king.duel"), HORN_CROWN = sound("war.horn_crown"), HORN_LEGION = sound("war.horn_legion"), VICTORY = sound("war.victory"), DEFEAT = sound("war.defeat");
     public static final DeferredHolder<SoundEvent, SoundEvent> FEAST = sound("festival.start"), PRIZE = sound("festival.prize"), POP = sound("festival.pop"), GATE = sound("festival.gate"), HONK = sound("mount.honk");
-    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_ROAR = sound("dragon.roar"), DRAGON_GROWL = sound("dragon.growl"), DRAGON_INHALE = sound("dragon.inhale"), DRAGON_BREATH = sound("dragon.breath"),
-            DRAGON_SCREAM = sound("dragon.scream"), DRAGON_SLAM = sound("dragon.slam");
+    public static final DeferredHolder<SoundEvent, SoundEvent> DRAGON_SLAM = sound("dragon.slam");
+    /** What each kind of dragon says at each stage of its life, by the name of the sound. */
+    private static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> DRAGONS = new java.util.HashMap<>();
 
     static {
         for (var mood : Mood.values()) if (mood != Mood.NONE) sound(mood.track());
+        for (var key : rpg.medievalrpg.dragon.DragonVoice.keys()) DRAGONS.put(key, sound(key));
     }
 
     private ModSounds() {}
@@ -45,6 +47,11 @@ public final class ModSounds {
 
     public static List<SoundEvent> all() {
         return ALL.stream().map(DeferredHolder::get).toList();
+    }
+
+    /** One of those of {@link rpg.medievalrpg.dragon.DragonVoice}. */
+    public static SoundEvent dragon(String key) {
+        return DRAGONS.get(key).get();
     }
 
     /** The horn of the side that marches. */

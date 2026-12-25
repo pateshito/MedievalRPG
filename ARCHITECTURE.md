@@ -511,6 +511,7 @@ El paquete `dragon`:
 - `DragonEggBlock` cuenta los segundos en los que el huevo está a gusto. Lo que nace es una montura (`Mount.hatch`): `MountKind.dragon()` separa lo propio de los dragones, como volar, crecer con la comida y no criar.
 - `DragonStage` reúne lo que cambia con la fase: tamaño, vida, daño, probabilidad y dimensiones con sus asientos. La 0 es la cría y solo la tienen los propios; los salvajes van de la 1 a la 4 (`Dragon.stage`, guardada como `Stage`; sin ella son de la 4). Todas las distancias de los ataques pasan por `reach()` o `range()`.
 - El dragón propio guarda lo crecido en ticks de la mejor comida (`Growth`, umbrales en `DragonFood.GROWTH`). `digest()` convierte lo que hay en la tripa en crecimiento según el reloj del mundo, así que también cuenta el tiempo guardado. `DragonFood.quality` va de 0,5 a 1, y la etiqueta `medievalrpg:dragon_feast` dice qué vale 1.
+- `DragonVoice` dice qué suena según la clase y la fase. `ROAR`, `GROWL`, `HURT` y `DEATH` tienen un sonido por fase (`dragon.fire.roar_4`); los demás tienen uno por clase, que se toca más agudo en los jóvenes. `ModSounds` los registra todos a partir de `DragonVoice.keys()`.
 - `Lairs.Lair.stage` recuerda la fase de cada guarida: quien la ocupe después es de la misma. Domar a su dueño (`Dragon.feed`) la deja vacía, como si hubiera muerto.
 - `DragonGear` guarda el elemento de un arma o peto en el componente `dragon_element`.
 - Las guaridas son una clase más de `StrongholdStructure` (`Kind.LAIR`), dibujadas por `LairPlans`. El plano `lair_<clase>` es el de la fase 4 y no debe cambiar, porque ya está en mundos guardados; `lair_<clase>_1` a `_3` son los demás, con las mismas medidas reducidas por `at()`. Su suelo no usa bloques donde crezcan árboles, para que el cráter no se cierre.
@@ -518,7 +519,7 @@ El paquete `dragon`:
 - `DragonShow` es la exhibición de `/rpg dragons show`: un guion de actos que usa los mismos golpes que el combate. Ese dragón no odia a nadie, no se le puede herir y `Lairs` no lo conoce.
 - `client/DragonSpikes` dibuja las púas solo en el cliente; el daño lo decide `Dragon` en el servidor.
 - `mixin/SteadyRegistryMixin` marca como estables los registros de este mod, para que Minecraft no avise de ajustes experimentales. Los de otros mods no se tocan.
-- Modelos y texturas salen de `tools/dragon_art.py`; los rugidos, de `tools/sounds.py`; botín, biomas y estructuras, de `tools/dragon_data.py`.
+- Modelos y texturas salen de `tools/dragon_art.py`; las voces, de `tools/sounds.py dragon/`; botín, biomas y estructuras, de `tools/dragon_data.py`.
 
 ## El mar
 

@@ -38,10 +38,10 @@ public enum MountKind {
     /** Not an animal: it is made of scrap or bought, carries two from the first day and is mended instead of fed. */
     STEAM_CAR("gnome", 1.5F, 1.4F, seats(11, 1.5, 14, 8), 42, 0.27, 0.55, 7, 260, 1_300, 0xB4623A, 0xD8B04A, Items.AIR, SoundEvents.FURNACE_FIRE_CRACKLE, SoundEvents.IRON_GOLEM_HURT, SoundEvents.FIRE_EXTINGUISH, 1F),
     /** Raised from an egg, never bought nor found: they fly. */
-    FIRE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 80, 0.24, 0.8, 12, 170, 0, 0xAC261E, 0xFCB23C, Items.BLAZE_POWDER, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.5F),
-    ICE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 84, 0.24, 0.8, 11, 170, 0, 0x96C4E4, 0xEEF6FA, Items.SALMON, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.7F),
-    VENOM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 90, 0.22, 0.8, 11, 170, 0, 0x588636, 0x964E96, Items.SPIDER_EYE, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.35F),
-    STORM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 72, 0.26, 0.8, 11, 150, 0, 0x3E4870, 0xFFE86E, Items.COPPER_INGOT, SoundEvents.ENDER_DRAGON_AMBIENT, SoundEvents.ENDER_DRAGON_HURT, SoundEvents.ENDER_DRAGON_GROWL, 1.85F);
+    FIRE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 80, 0.24, 0.8, 12, 170, 0, 0xAC261E, 0xFCB23C, Items.BLAZE_POWDER, voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.FIRE), voice(rpg.medievalrpg.dragon.DragonVoice.HURT, rpg.medievalrpg.dragon.DragonKind.FIRE), voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.FIRE), 1F),
+    ICE_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 84, 0.24, 0.8, 11, 170, 0, 0x96C4E4, 0xEEF6FA, Items.SALMON, voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.ICE), voice(rpg.medievalrpg.dragon.DragonVoice.HURT, rpg.medievalrpg.dragon.DragonKind.ICE), voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.ICE), 1F),
+    VENOM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 90, 0.22, 0.8, 11, 170, 0, 0x588636, 0x964E96, Items.SPIDER_EYE, voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.VENOM), voice(rpg.medievalrpg.dragon.DragonVoice.HURT, rpg.medievalrpg.dragon.DragonKind.VENOM), voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.VENOM), 1F),
+    STORM_DRAGON(null, 2.0F, 2.3F, seats(27.5, 2, 24.5, 11), 72, 0.26, 0.8, 11, 150, 0, 0x3E4870, 0xFFE86E, Items.COPPER_INGOT, voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.STORM), voice(rpg.medievalrpg.dragon.DragonVoice.HURT, rpg.medievalrpg.dragon.DragonKind.STORM), voice(rpg.medievalrpg.dragon.DragonVoice.GROWL, rpg.medievalrpg.dragon.DragonKind.STORM), 1F);
 
     @Nullable private final String race;
     final float wide, high;
@@ -54,6 +54,11 @@ public enum MountKind {
     private final Item food;
     final Supplier<SoundEvent> ambient, hurt, angry;
     final float pitch;
+
+    /** That of one that can just be ridden; {@link Mount} asks for those of the other stages. */
+    private static Supplier<SoundEvent> voice(rpg.medievalrpg.dragon.DragonVoice what, rpg.medievalrpg.dragon.DragonKind kind) {
+        return () -> what.of(kind, rpg.medievalrpg.dragon.DragonStage.YOUNG);
+    }
 
     MountKind(@Nullable String race, float wide, float high, Vec3[] seats, double health, double speed, double jump, double attack, int rest, int price, int back, int spots, Item food,
               SoundEvent ambient, SoundEvent hurt, SoundEvent angry, float pitch) {

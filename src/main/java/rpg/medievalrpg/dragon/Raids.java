@@ -235,7 +235,7 @@ public final class Raids {
             double x = village.center.getX() - player.getX(), z = village.center.getZ() - player.getZ();
             player.displayClientMessage(Component.translatable("dragon.medievalrpg.raid.comes", lair.title(), name, Math.max(1, ticks / 1200)).withStyle(ChatFormatting.RED)
                     .append(" ").append(Component.translatable("dragon.medievalrpg.raid.where", (int) Math.hypot(x, z), War.direction(x, z)).withStyle(ChatFormatting.GRAY)), false);
-            player.playNotifySound(SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 0.6F, 0.6F);
+            player.playNotifySound(DragonVoice.GROWL.of(lair.kind, lair.stage), SoundSource.HOSTILE, 0.8F, 0.8F);
         }
     }
 
@@ -273,7 +273,7 @@ public final class Raids {
         data.setDirty();
         level.addFreshEntity(dragon);
         level.playSound(null, village.center, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4, 0.7F);
-        level.playSound(null, village.center, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 8, 0.7F);
+        level.playSound(null, village.center, DragonVoice.ROAR.of(lair.kind, lair.stage), SoundSource.HOSTILE, 8, 0.8F);
         tell(level, Component.translatable("dragon.medievalrpg.raid.begins", lair.title(), VillageWelcome.name(level, village.nameKey())).withStyle(ChatFormatting.RED));
     }
 

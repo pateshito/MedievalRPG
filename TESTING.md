@@ -798,6 +798,7 @@ No probado: varios jugadores en la misma aldea, ni varios días jugados por una 
 `DragonTests` comprueba el combate en tierra y aire, que al despertar mate a todo menos al jugador y le siga hablando, que en un ataque a una aldea mueran vecinos, el derribo, la muerte con su botín, la conversación entera, el robo, la mentira, un ataque a una aldea con su reparación, el huevo y la cría, y el equipo con escamas. También que cada fase sea más grande y fuerte que la anterior y se guarde, que la guarida recuerde la suya, y la doma de uno de fase 1. `MountTests.dragonsGrowWithWhatTheyEat` cría uno con cada clase de comida y mide 5 horas, 6 horas y 40 minutos y 10 horas, y lee dragones guardados antes de que hubiera fases. `LairTests` dibuja 384 guaridas, de las cuatro fases, y mira que haya sitio para volar, una entrada a pie y cofres que se abran.
 
 - `MEDIEVALRPG_DEVTOUR=dragons ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` los fotografía dormidos, atacando, volando, hablando y montados (`MEDIEVALRPG_MOUNTS=fire` elige uno).
+- `SoundTests.everyDragonHasItsVoice` comprueba que no haya dos grabaciones iguales entre clases, fases y sonidos.
 - `MEDIEVALRPG_DEVTOUR=stages,lairs` fotografía las cuatro fases juntas, las del dragón propio paradas y volando con jinete, y las guaridas de cada fase (`MEDIEVALRPG_MOUNTS=fire,storm`).
 - `MEDIEVALRPG_DEVTOUR=flights` fotografía a uno andando, muriendo y volando, por instantes.
 - `LairTests.noWorldIsExperimental` comprueba que el mod no provoca el aviso de ajustes experimentales.

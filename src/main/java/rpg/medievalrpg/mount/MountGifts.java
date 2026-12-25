@@ -21,6 +21,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.dragon.DragonKind;
 import rpg.medievalrpg.dragon.DragonStage;
+import rpg.medievalrpg.dragon.DragonVoice;
 import rpg.medievalrpg.player.character.BreedPowers;
 import rpg.medievalrpg.player.character.Props;
 import rpg.medievalrpg.special.Later;
@@ -262,7 +263,7 @@ public final class MountGifts {
             if (left[0] % 8 == 0) mount.show();
             return --left[0] > 0;
         });
-        mount.playSound(SoundEvents.ENDER_DRAGON_GROWL, 1, 1.6F);
+        mount.playSound(DragonVoice.BREATH.of(element, stage), 1 + 0.5F * stage, DragonVoice.BREATH.pitch(stage));
         return true;
     }
 

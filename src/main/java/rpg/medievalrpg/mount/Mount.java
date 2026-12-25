@@ -44,6 +44,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.dragon.DragonStage;
+import rpg.medievalrpg.dragon.DragonVoice;
 import rpg.medievalrpg.party.Parties;
 import rpg.medievalrpg.player.character.CharacterIdentity;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -544,7 +545,7 @@ public final class Mount extends AbstractHorse {
         Stable.keep(this);
         if (!(level() instanceof ServerLevel world)) return;
         world.sendParticles(kind().element().spark(), getX(), getY(0.5), getZ(), 120, getBbWidth() / 2, getBbHeight() / 3, getBbWidth() / 2, 0.08);
-        world.playSound(null, blockPosition(), rpg.medievalrpg.sound.ModSounds.DRAGON_ROAR.get(), getSoundSource(), stage(), 1.4F - 0.1F * stage());
+        world.playSound(null, blockPosition(), DragonVoice.ROAR.of(kind().element(), stage()), getSoundSource(), 1 + stage(), 1);
         if (owner() == null) return;
         owner().displayClientMessage(Component.translatable("mount.medievalrpg.dragon.stage." + stage(), getDisplayName()).withStyle(net.minecraft.ChatFormatting.GOLD), false);
         if (stage() == DragonStage.LAST) rpg.medievalrpg.player.Milestones.grant(owner(), "dragon_elder");
@@ -887,7 +888,7 @@ public final class Mount extends AbstractHorse {
                 pace = Mth.lerp(0.25F, pace, !onGround() ? 0 : (float) Math.min(1, gone.horizontalDistance() * 7 / size() + turns * 0.22));
                 leanBefore = lean;
                 lean = Mth.lerp(0.15F, lean, onGround() || gone.horizontalDistance() < 0.08 ? 0 : (float) (gone.y / Math.max(0.1, gone.length())));
-                if (!onGround() && isVehicle() && tickCount % 14 == 0) level().playLocalSound(getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, getSoundSource(), 0.6F, 1.2F, false);
+                if (!onGround() && isVehicle() && tickCount % 14 == 0) level().playLocalSound(getX(), getY(), getZ(), DragonVoice.FLAP.of(kind().element(), stage()), getSoundSource(), 0.5F + 0.1F * stage(), DragonVoice.FLAP.pitch(stage()), false);
             }
             if (kind().made()) roll();
             dust();
@@ -1057,28 +1058,35 @@ public final class Mount extends AbstractHorse {
     @Nullable
     @Override
     protected SoundEvent getAmbientSound() {
-        return kind().ambient.get();
+        return kind().dragon() ? DragonVoice.GROWL.of(kind().element(), stage()) : kind().ambient.get();
     }
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return kind().hurt.get();
+        return kind().dragon() ? DragonVoice.HURT.of(kind().element(), stage()) : kind().hurt.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return kind().hurt.get();
+        return kind().dragon() ? DragonVoice.DEATH.of(kind().element(), stage()) : kind().hurt.get();
     }
 
     @Nullable
     @Override
     protected SoundEvent getAngrySound() {
-        return kind().angry.get();
+        return kind().dragon() ? getAmbientSound() : kind().angry.get();
     }
 
     @Override
     public float getVoicePitch() {
-        return super.getVoicePitch() * kind().pitch;
+        // A cub of dragon already has the voice of a cub.
+        return kind().dragon() ? 0.94F + 0.12F * random.nextFloat() : super.getVoicePitch() * kind().pitch;
+    }
+
+    /** The larger, the further it is heard. */
+    @Override
+    protected float getSoundVolume() {
+        return kind().dragon() ? 0.6F + 0.35F * stage() : super.getSoundVolume();
     }
 
     @Override

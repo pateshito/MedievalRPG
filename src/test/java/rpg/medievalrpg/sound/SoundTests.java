@@ -67,6 +67,25 @@ public final class SoundTests {
         helper.succeed();
     }
 
+    /** No two dragons sound alike: neither those of two kinds nor one that has grown. */
+    @GameTest(template = PLATFORM)
+    public static void everyDragonHasItsVoice(GameTestHelper helper) throws IOException {
+        var sounds = read("sounds.json");
+        var files = new java.util.HashMap<Integer, String>();
+        for (var name : rpg.medievalrpg.dragon.DragonVoice.keys()) for (var one : sounds.getAsJsonObject(name).getAsJsonArray("sounds")) {
+            var file = one.getAsJsonObject().get("name").getAsString().substring("medievalrpg:".length());
+            try (var stream = Medievalrpg.class.getResourceAsStream(ASSETS + "sounds/" + file + ".ogg")) {
+                var other = files.put(java.util.Arrays.hashCode(stream.readAllBytes()), file);
+                check(other == null, file + " is the same as " + other);
+            }
+        }
+        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
+            var young = new java.util.HashSet<net.minecraft.sounds.SoundEvent>();
+            for (int stage = 0; stage <= 4; stage++) check(young.add(rpg.medievalrpg.dragon.DragonVoice.ROAR.of(kind, stage)), kind + " of stage " + stage + " roars as another");
+        }
+        helper.succeed();
+    }
+
     /** A feast, a lord in the middle of it, and nothing once both are gone. */
     @GameTest(template = PLATFORM, batch = "sound_moods", timeoutTicks = 200)
     public static void theMusicFollowsWhatHappens(GameTestHelper helper) {

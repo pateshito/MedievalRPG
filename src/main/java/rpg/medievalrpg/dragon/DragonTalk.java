@@ -131,7 +131,7 @@ public final class DragonTalk {
         var memory = memory(dragon, player);
         memory.goodwill++;
         memory.fought = false;
-        dragon.playSound(SoundEvents.ENDER_DRAGON_AMBIENT, 1.5F, 1.2F);
+        dragon.playSound(dragon.voice(DragonVoice.GROWL), 1.5F, 1.2F);
         Raids.gift(player, "gifts/dragon");
         if (memory.goodwill == TRUSTED) player.displayClientMessage(Component.translatable("dragon.medievalrpg.trusted", dragon.getDisplayName()).withStyle(ChatFormatting.GOLD), false);
     }
