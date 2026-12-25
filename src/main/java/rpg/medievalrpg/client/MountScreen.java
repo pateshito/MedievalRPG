@@ -9,6 +9,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.client.gui.MedievalScreen;
+import rpg.medievalrpg.dragon.DragonStage;
 import rpg.medievalrpg.mount.Mount;
 import rpg.medievalrpg.mount.MountKind;
 import rpg.medievalrpg.networking.MountPackets;
@@ -129,7 +130,8 @@ final class MountScreen extends MedievalScreen {
         var body = portrait(one, kind);
         if (body != null) {
             graphics.fill(x + 6, y, x + 86, y + 74, 0x30503018);
-            float most = Math.max(kind.type().getHeight() * 1.25F, kind.type().getWidth() * 1.7F) * (one.baby() ? 0.6F : 1);
+            // However large a dragon is, it fits.
+            float most = kind.dragon() ? body.getBbHeight() * 1.9F : Math.max(kind.type().getHeight() * 1.25F, kind.type().getWidth() * 1.7F) * (one.baby() ? 0.6F : 1);
             InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, x + 6, y, x + 86, y + 74, (int) (66 / most), 0.0625F, mouseX, mouseY, body);
         }
         int at = x + 92, line = y;
@@ -140,9 +142,14 @@ final class MountScreen extends MedievalScreen {
         MedievalGui.ink(graphics, font, Component.translatable(KEY + "health", one.health(), one.most()), at, line, MedievalGui.INK_SOFT);
         line += 12;
         String[] talents = {"speed", "health_talent", "jump"};
-        for (int i = 0; i < 3; i++) {
+        // A dragon does not leap: instead, how old it is.
+        for (int i = 0; i < (kind.dragon() ? 2 : 3); i++) {
             MedievalGui.ink(graphics, font, Component.translatable(KEY + "talent." + talents[i]), at, line, MedievalGui.INK_SOFT);
             graphics.drawString(font, "★".repeat(one.stars().get(i)) + "☆".repeat(5 - one.stars().get(i)), x + wide - 50, line, 0xFFB07A1E, false);
+            line += 11;
+        }
+        if (kind.dragon()) {
+            MedievalGui.ink(graphics, font, one.stage() == DragonStage.LAST ? Component.translatable(KEY + "stage_last", one.stage()) : Component.translatable(KEY + "stage", one.stage(), one.grown()), at, line, MedievalGui.CRIMSON);
             line += 11;
         }
         var where = one.state() == MountPackets.HEALING ? Component.translatable(KEY + "heals_in", String.format("%d:%02d", one.heals() / 60, one.heals() % 60)) : Component.translatable(KEY + "state." + one.state());
@@ -167,7 +174,7 @@ final class MountScreen extends MedievalScreen {
     private Mount portrait(Info one, MountKind kind) {
         if (portrait == null && minecraft != null && minecraft.level != null) {
             portrait = kind.type().create(minecraft.level);
-            if (portrait != null) portrait.pose(one.coat(), one.baby(), one.saddled(), one.armor());
+            if (portrait != null) portrait.pose(one.coat(), one.baby(), one.stage(), one.saddled(), one.armor());
         }
         return portrait;
     }

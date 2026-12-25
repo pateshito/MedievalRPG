@@ -23,6 +23,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.dragon.Dragon;
 import rpg.medievalrpg.dragon.DragonGear;
 import rpg.medievalrpg.dragon.DragonKind;
+import rpg.medievalrpg.dragon.DragonStage;
 import rpg.medievalrpg.dragon.Dragons;
 import rpg.medievalrpg.networking.DragonPackets;
 
@@ -48,11 +49,28 @@ final class DragonClient {
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (var kind : DragonKind.values()) event.registerLayerDefinition(layer(kind), () -> MountModel.layer("wild_" + kind.id()));
+        for (var kind : DragonKind.values()) for (int stage = DragonStage.YOUNG; stage <= DragonStage.LAST; stage++) {
+            var body = body(kind, stage);
+            event.registerLayerDefinition(layer(kind, stage), () -> MountModel.layer(body));
+        }
     }
 
-    private static net.minecraft.client.model.geom.ModelLayerLocation layer(DragonKind kind) {
-        return new net.minecraft.client.model.geom.ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "wild_" + kind.id()), "main");
+    /** The name of the model and the textures of a stage: those that are ridden have the same. */
+    static String body(DragonKind kind, int stage) {
+        return kind.id() + "_" + Math.max(DragonStage.YOUNG, stage);
+    }
+
+    static net.minecraft.client.model.geom.ModelLayerLocation layer(DragonKind kind, int stage) {
+        return new net.minecraft.client.model.geom.ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "dragon_" + body(kind, stage)), "main");
+    }
+
+    static ResourceLocation texture(DragonKind kind, int stage, String which) {
+        return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/mount/" + body(kind, stage) + "_" + which + ".png");
+    }
+
+    /** How large the head of each stage is for its body; that of a cub shrinks as it grows. */
+    static float head(int stage, float grown) {
+        return stage == DragonStage.CUB ? Mth.lerp(grown, 1.6F, 1.25F) : 1 + 0.06F * (DragonStage.LAST - stage);
     }
 
     /** How much the ground shakes under whoever looks, from 0 to 1. */
@@ -69,7 +87,7 @@ final class DragonClient {
         }
         if (game.isPaused()) return;
         for (var entity : game.level.entitiesForRendering()) if (entity instanceof Dragon dragon) {
-            float near = Mth.clamp(1 - dragon.distanceTo(game.player) / 50, 0, 1);
+            float near = Mth.clamp(1 - dragon.distanceTo(game.player) / 50, 0, 1) * dragon.size() / DragonStage.size(DragonStage.LAST);
             if (near > 0) shakes = Math.max(shakes, quake(dragon) * near);
         }
     }
@@ -117,12 +135,15 @@ final class DragonClient {
         /** It is not red all the while it takes to die. */
         private boolean dying;
 
-        Model(DragonKind kind, ModelPart root) {
+        Model(DragonKind kind, int stage, ModelPart root) {
             this.root = root;
-            for (var name : MountModel.names("wild_" + kind.id())) {
+            for (var name : MountModel.names(body(kind, stage))) {
                 var part = root;
                 for (var step : name.split("/")) part = part.getChild(step);
-                parts.put(name.substring(name.lastIndexOf('/') + 1), part);
+                var own = name.substring(name.lastIndexOf('/') + 1);
+                parts.put(own, part);
+                // What only those with an owner wear.
+                part.skipDraw = MountModel.Layer.of(own) != MountModel.Layer.BODY;
             }
         }
 
@@ -136,7 +157,7 @@ final class DragonClient {
             root.resetPose();
             parts.values().forEach(ModelPart::resetPose);
             var pose = new DragonPose(root, parts);
-            pose.wild = true;
+            pose.head = head(dragon.stage(), 1);
             pose.step = dragon.paces(partial) * Mth.TWO_PI;
             pose.much = dragon.pace(partial);
             pose.age = age * 0.75F;
@@ -165,15 +186,18 @@ final class DragonClient {
 
     private static final class Renderer extends MobRenderer<Dragon, Model> {
         private final DragonKind kind;
+        /** One for each stage. */
+        private final Model[] models = new Model[DragonStage.LAST + 1];
 
         Renderer(EntityRendererProvider.Context context, DragonKind kind) {
-            super(context, new Model(kind, context.bakeLayer(layer(kind))), 4.6F);
+            super(context, new Model(kind, DragonStage.LAST, context.bakeLayer(layer(kind, DragonStage.LAST))), 4.6F);
             this.kind = kind;
-            var glow = texture(kind, "glow");
+            for (int stage = DragonStage.YOUNG; stage < DragonStage.LAST; stage++) models[stage] = new Model(kind, stage, context.bakeLayer(layer(kind, stage)));
+            models[DragonStage.LAST] = model;
             addLayer(new RenderLayer<>(this) {
                 @Override
                 public void render(PoseStack pose, MultiBufferSource buffers, int light, Dragon dragon, float walk, float much, float partial, float age, float yaw, float pitch) {
-                    if (!dragon.isInvisible()) getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(glow)), 15728640, OverlayTexture.NO_OVERLAY, shine(dragon, partial, age));
+                    if (!dragon.isInvisible()) getParentModel().renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucentEmissive(texture(kind, dragon.stage(), "glow"))), 15728640, OverlayTexture.NO_OVERLAY, shine(dragon, partial, age));
                 }
             });
         }
@@ -188,13 +212,17 @@ final class DragonClient {
             return 0xFF000000 | light << 16 | light << 8 | light;
         }
 
-        private static ResourceLocation texture(DragonKind kind, String which) {
-            return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "textures/entity/mount/wild_" + kind.id() + "_" + which + ".png");
+        @Override
+        public void render(Dragon dragon, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            model = models[dragon.stage()];
+            shadowRadius = 2.4F * dragon.size();
+            super.render(dragon, yaw, partial, pose, buffers, light);
         }
 
         @Override
         protected void scale(Dragon dragon, PoseStack pose, float partial) {
-            pose.scale(Dragon.SIZE, Dragon.SIZE, Dragon.SIZE);
+            float size = dragon.size();
+            pose.scale(size, size, size);
         }
 
         /** It does not roll over when it dies: it falls where it stands. */
@@ -205,7 +233,7 @@ final class DragonClient {
 
         @Override
         public ResourceLocation getTextureLocation(Dragon dragon) {
-            return texture(kind, String.valueOf(dragon.coat()));
+            return texture(kind, dragon.stage(), String.valueOf(dragon.coat()));
         }
     }
 }

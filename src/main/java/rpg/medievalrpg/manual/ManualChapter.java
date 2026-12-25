@@ -32,7 +32,7 @@ public enum ManualChapter {
     SKILLS(p(), p(), p("key.medievalrpg.skill_1", "key.medievalrpg.skill_2", "key.medievalrpg.skill_3"), p("key.medievalrpg.progression")),
     VILLAGES(p("key.use"), p(), p("key.medievalrpg.pouch"), p(), p(), p("key.use"), p(), p(), p(), p("key.medievalrpg.war")),
     MOUNTS(p("key.use"), p("key.use"), p("key.medievalrpg.mount", "key.medievalrpg.mount"), p("key.medievalrpg.mount_gift"), p(), p(), p(), p()),
-    DRAGONS(p(), p("key.sneak"), p(), p(), p(), p(), p(), p("key.use", "key.jump", "key.medievalrpg.mount_gift")),
+    DRAGONS(p(), p("key.sneak"), p(), p(), p(), p(), p(), p("key.use"), p("key.jump", "key.medievalrpg.mount_gift")),
     SEA(p(), p("key.use"), p("key.attack"), p(), p(), p("key.use"), p(), p()),
     HOLD(p("key.use"), p(), p(), p(), p("key.use"), p(), p(), p(), p()),
     FAMILY(p(), p("key.use"), p(), p(), p("key.use"), p(), p()),

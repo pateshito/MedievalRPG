@@ -20,6 +20,7 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.dragon.DragonKind;
+import rpg.medievalrpg.dragon.DragonStage;
 import rpg.medievalrpg.player.character.BreedPowers;
 import rpg.medievalrpg.player.character.Props;
 import rpg.medievalrpg.special.Later;
@@ -240,11 +241,12 @@ public final class MountGifts {
     /** Two seconds of the breath of its element wherever the rider looks, in the air as on the ground. */
     private static boolean breathe(ServerPlayer player, Mount mount, DragonKind element, float power) {
         int[] left = {40};
-        double range = 15;
+        int stage = mount.stage();
+        double range = new int[]{15, 15, 17, 19, 22}[stage], size = mount.size() / DragonStage.size(DragonStage.LAST);
         Later.add(() -> {
             if (!mount.isAlive() || !mount.hasPassenger(player) || !player.isAlive()) return false;
             var look = player.getLookAngle();
-            var mouth = mount.position().add(0, 2, 0).add(ahead(mount).scale(2.2));
+            var mouth = mount.position().add(0, 4.2 * size, 0).add(ahead(mount).scale(10 * size));
             // Towards what the rider looks at, and not beside it.
             var way = player.getEyePosition().add(look.scale(range)).subtract(mouth).normalize();
             if (left[0] % 2 == 0) element.breathe(player.serverLevel(), mouth, way, range, 1);
@@ -252,7 +254,7 @@ public final class MountGifts {
                 for (var enemy : BreedPowers.enemies(player, range + 5)) {
                     var to = enemy.getBoundingBox().getCenter().subtract(mouth);
                     if (to.length() > range + enemy.getBbWidth() / 2 || to.normalize().dot(way) < 0.86 && to.length() > 3 || !player.hasLineOfSight(enemy)) continue;
-                    BreedPowers.strike(player, enemy, 5 * power);
+                    BreedPowers.strike(player, enemy, (4.6F + 0.4F * stage) * power);
                     element.mark(enemy, player, BreedPowers.firm(enemy) ? 0.5F : 1);
                 }
                 BreedPowers.show(player, element.spark(), mouth, 4, 0.2, element.sound, element.pitch);

@@ -34,6 +34,7 @@ import rpg.medievalrpg.village.Settlements;
 import rpg.medievalrpg.village.TestSettlement;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /** The mounts: whose they are, that none is lost nor doubled, what each does and how they are sold. */
@@ -50,14 +51,78 @@ public final class MountTests {
         for (var kind : MountKind.values()) {
             check(MountKind.of(kind.type()) == kind, kind + " is another");
             check(kind.eats(kind.food()), kind + " does not eat what it likes");
-            for (var path : new String[]{"mounts/" + kind.id() + ".json", "textures/entity/mount/" + kind.id() + "_0.png", "textures/entity/mount/" + kind.id() + "_1.png", "textures/entity/mount/" + kind.id() + "_2.png",
-                    "textures/entity/mount/" + kind.id() + "_saddle.png", "textures/entity/mount/" + kind.id() + "_armor.png", "textures/gui/mount/" + kind.id() + ".png"}) {
-                check(MountTests.class.getResource("/assets/medievalrpg/" + path) != null, "there is no " + path);
+            // A dragon has a body for each stage, and the cub that of the first.
+            for (var body : kind.dragon() ? List.of(kind.id() + "_1", kind.id() + "_2", kind.id() + "_3", kind.id() + "_4") : List.of(kind.id())) {
+                for (var path : new String[]{"mounts/" + body + ".json", "textures/entity/mount/" + body + "_0.png", "textures/entity/mount/" + body + "_1.png", "textures/entity/mount/" + body + "_2.png",
+                        "textures/entity/mount/" + body + "_saddle.png", "textures/entity/mount/" + body + "_armor.png", "textures/gui/mount/" + kind.id() + ".png"}) {
+                    check(MountTests.class.getResource("/assets/medievalrpg/" + path) != null, "there is no " + path);
+                }
             }
             if (kind.made() || kind.dragon()) continue;
             var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME, id("mounts/" + kind.id()));
             check(helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getTag(tag).filter(all -> all.size() > 0).isPresent(), kind + " lives nowhere");
         }
+        helper.succeed();
+    }
+
+    /** With the best food a cub takes five hours to be of the last stage, and ten with the worst; without any it stays as it is. */
+    @GameTest(template = PLATFORM, batch = "dragon_growth")
+    public static void dragonsGrowWithWhatTheyEat(GameTestHelper helper) {
+        var player = join(helper, "human", 2, 4);
+        int hour = 20 * 3600;
+        for (var meal : java.util.Map.of(Items.GOLDEN_CARROT, 5 * hour, Items.COOKED_BEEF, 5 * hour * 4 / 3, Items.BEEF, 10 * hour).entrySet()) {
+            Stable.forget(player);
+            check(Mount.hatch(helper.getLevel(), player, MountKind.FIRE_DRAGON, helper.absoluteVec(new net.minecraft.world.phys.Vec3(5, 2, 4))), "nothing is born");
+            var dragon = only(helper);
+            var life = new ArrayList<Float>();
+            int took = 0, stage = 0;
+            life.add(dragon.getMaxHealth());
+            while (dragon.stage() < 4 && took < 20 * hour) {
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(meal.getKey(), 9));
+                dragon.setHealth(dragon.getMaxHealth());
+                for (int k = 0; k < 5; k++) dragon.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                player.stopRiding();
+                check(took > 0 || player.getMainHandItem().getCount() == 6, "it eats " + (9 - player.getMainHandItem().getCount()) + " at once");
+                dragon.digested -= DragonFood.MEAL;
+                dragon.digest();
+                took += DragonFood.MEAL;
+                if (dragon.stage() > stage) {
+                    check(dragon.stage() == ++stage, "it skips a stage");
+                    life.add(dragon.getMaxHealth());
+                }
+            }
+            check(Math.abs(took - meal.getValue()) <= DragonFood.MEAL, "with " + meal.getKey() + " it takes " + took / (double) hour + " hours");
+            for (int k = 1; k < life.size(); k++) check(life.get(k) > life.get(k - 1), "it is no stronger: " + life);
+            check(dragon.getMaxHealth() < 340 * 0.8F, "it is as strong as a wild one: " + dragon.getMaxHealth());
+            dragon.discard();
+        }
+        Stable.forget(player);
+        Mount.hatch(helper.getLevel(), player, MountKind.FIRE_DRAGON, helper.absoluteVec(new net.minecraft.world.phys.Vec3(5, 2, 4)));
+        var hungry = only(helper);
+        hungry.digested -= 100L * hour;
+        hungry.digest();
+        check(hungry.stage() == 0 && hungry.grown() == 0, "it grows on air");
+        // It digests in the stable too.
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_CARROT, 9));
+        hungry.setHealth(hungry.getMaxHealth());
+        for (int k = 0; k < 3; k++) hungry.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        hungry.digested -= 2L * DragonFood.FULL;
+        var stored = hungry.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        var back = MountKind.FIRE_DRAGON.type().create(helper.getLevel());
+        back.load(stored);
+        check(back.stage() == 0 && back.grown() == 100 * DragonFood.FULL / DragonFood.GROWTH[1], "away it has grown " + back.grown());
+        // Those of before the stages.
+        for (int age : new int[]{-48_000, 0}) {
+            var tag = hungry.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            for (var key : new String[]{"Growth", "Belly", "Owed", "Digested"}) tag.remove(key);
+            tag.putInt("Age", age);
+            var old = MountKind.FIRE_DRAGON.type().create(helper.getLevel());
+            old.load(tag);
+            check(age == 0 ? old.stage() == 1 && !old.isBaby() : old.isBaby() && Math.abs(old.grown() - 50) <= 1, "an old one of age " + age + " is of stage " + old.stage() + " and " + old.grown());
+        }
+        hungry.discard();
+        Stable.forget(player);
+        TestPlayers.leave(player);
         helper.succeed();
     }
 

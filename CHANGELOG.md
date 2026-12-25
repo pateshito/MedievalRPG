@@ -1,5 +1,15 @@
 # Historial de cambios
 
+## Fases de los dragones
+
+- **Cuatro fases, de menos a más grande y fuerte.** Los salvajes aparecen en cualquiera de ellas, y las primeras son las más comunes. La fase 4 es el dragón que ya conocías. Las tres anteriores tienen modelo propio, de la misma familia: cambian los cuernos, las púas, las alas y el color según la edad.
+- **Cada fase tiene su guarida:** cráteres más pequeños, con menos oro y menos cofres para los más jóvenes. También sueltan menos escamas, y el huevo solo es seguro venciendo a uno de fase 4. Las aldeas solo las atacan los de fase 3 y 4.
+- **Tu dragón crece con lo que come.** Del huevo sale una cría, la fase 0. Admite tres comidas y crece mientras las digiere, también en el establo. Con comida de la mejor tarda 5 horas en llegar a la fase 4 y con carne cruda, 10. Si no come se queda como está, sin perder nada.
+- **Se monta desde la fase 1,** con silla y armadura a su medida. En cada fase gana tamaño, vida, daño, velocidad y alcance de su aliento. En la 4 es tan grande como los salvajes, con unos dos tercios de su fuerza.
+- **Doma a uno salvaje de fase 1** dándole de comer sin hacerle daño. Los mayores no se dejan.
+- Los dragones que ya tenías no pierden nada: las crías conservan lo crecido y los adultos pasan a fase 1, con la fuerza de antes. Las guaridas que ya conocías siguen siendo de fase 4.
+- Dos logros. Para probarlo: `/rpg dragons show [clase] [fase]` y `/rpg dragons stage <0-4>`, que cambia de fase al dragón más cercano.
+
 ## Tu propia aldea
 
 - **Funda una aldea donde quieras.** Construyes un edificio a tu gusto y pones dentro una mesa de fundación (papel, lana, pluma, tablones y troncos). El mod comprueba que haya paredes, techo, puerta y sitio, y tú eliges el nombre y el estandarte. Una por jugador, con hasta ocho ayudantes que pueden construir y mandar.

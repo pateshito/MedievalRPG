@@ -28,13 +28,17 @@ public final class LairTests {
     /** Whatever the seed, there is one dragon with room to fly, a hoard that can be opened, and a way in on foot. */
     @GameTest(template = "rpg_platform")
     public static void everyLairIsWhole(GameTestHelper helper) {
-        for (var kind : DragonKind.values()) for (long seed = 0; seed < 24; seed++) {
-            String name = LairPlans.PREFIX + kind.getSerializedName() + ":" + seed;
-            var b = StrongholdPlans.draw(new StrongholdPlans.Key(LairPlans.PREFIX + kind.getSerializedName(), seed));
-            check(b.nests.size() == 1 && b.nests.getFirst().kind() == kind, name + " has " + b.nests.size() + " nests");
-            for (int x = -6; x <= 6; x++) for (int z = -10; z <= 5; z++) for (int y = 1; y < 40; y++) check(b.open(x, y, z), name + " is closed over the nest at " + x + " " + y + " " + z + ": " + b.get(x, y, z));
-            for (int x = -15; x <= 15; x++) for (int z = -15; z <= 15; z++) if (Math.hypot(x, z) <= 15) for (int y = 16; y < 40; y++) check(b.open(x, y, z), name + " has no room to fly");
-            check(b.chests.size() == 4, name + " has " + b.chests.size() + " chests");
+        for (var kind : DragonKind.values()) for (int stage = 1; stage <= 4; stage++) for (long seed = 0; seed < 24; seed++) {
+            String plan = LairPlans.plan(kind, stage), name = plan + ":" + seed;
+            check(LairPlans.stage(plan) == stage, name + " is of stage " + LairPlans.stage(plan));
+            int pad = LairPlans.pad(stage);
+            double size = pad / (double) LairPlans.pad(4);
+            var b = StrongholdPlans.draw(new StrongholdPlans.Key(plan, seed));
+            check(b.nests.size() == 1 && b.nests.getFirst().kind() == kind && b.nests.getFirst().stage() == stage, name + " has " + b.nests.size() + " nests");
+            int wide = (int) (6 * size), deep = (int) (10 * size), front = (int) (5 * size), round = (int) (15 * size);
+            for (int x = -wide; x <= wide; x++) for (int z = -deep; z <= front; z++) for (int y = 1; y < 40; y++) check(b.open(x, y, z), name + " is closed over the nest at " + x + " " + y + " " + z + ": " + b.get(x, y, z));
+            for (int x = -round; x <= round; x++) for (int z = -round; z <= round; z++) if (Math.hypot(x, z) <= round) for (int y = 16; y < 40; y++) check(b.open(x, y, z), name + " has no room to fly");
+            check(b.chests.size() == new int[]{0, 2, 2, 3, 4}[stage], name + " has " + b.chests.size() + " chests");
             for (var chest : b.chests) {
                 var at = chest.at();
                 check(b.turned(at.getX(), at.getY(), at.getZ()).is(Blocks.CHEST), name + " has a chest covered");
@@ -43,34 +47,35 @@ public final class LairTests {
             }
             var seen = new HashSet<BlockPos>();
             var next = new ArrayDeque<BlockPos>();
-            next.add(new BlockPos(0, 1, LairPlans.PAD));
-            check(b.open(0, 1, LairPlans.PAD), name + " has its way in shut");
+            next.add(new BlockPos(0, 1, pad));
+            check(b.open(0, 1, pad), name + " has its way in shut");
             while (!next.isEmpty()) {
                 var pos = next.poll();
                 if (!seen.add(pos)) continue;
                 for (var way : Direction.Plane.HORIZONTAL) for (int up = 1; up >= -2; up--) {
                     var to = pos.relative(way).above(up);
-                    if (Math.max(Math.abs(to.getX()), Math.abs(to.getZ())) > LairPlans.PAD || to.getY() < 1 || !b.open(to.getX(), to.getY(), to.getZ()) || !b.open(to.getX(), to.getY() + 1, to.getZ())) continue;
+                    if (Math.max(Math.abs(to.getX()), Math.abs(to.getZ())) > pad || to.getY() < 1 || !b.open(to.getX(), to.getY(), to.getZ()) || !b.open(to.getX(), to.getY() + 1, to.getZ())) continue;
                     var under = b.get(to.getX(), to.getY() - 1, to.getZ());
                     if (under == null || under.isAir() || under.is(Blocks.LAVA)) continue;
                     next.add(to);
                     break;
                 }
             }
-            check(seen.contains(new BlockPos(0, 1, -4)), name + " cannot be walked into");
+            check(seen.contains(b.nests.getFirst().at()), name + " cannot be walked into");
             int gold = 0;
-            for (int x = -LairPlans.PAD; x <= LairPlans.PAD; x++) for (int z = -LairPlans.PAD; z <= LairPlans.PAD; z++) for (int y = 0; y < 12; y++) {
+            for (int x = -pad; x <= pad; x++) for (int z = -pad; z <= pad; z++) for (int y = 0; y < 12; y++) {
                 var state = b.get(x, y, z);
                 if (state != null && (state.is(Blocks.GOLD_BLOCK) || state.is(Blocks.RAW_GOLD_BLOCK))) gold++;
             }
-            check(gold >= 12 && gold <= 70, name + " has " + gold + " blocks of gold");
+            check(gold >= 12 * size * size && gold <= 70, name + " has " + gold + " blocks of gold");
         }
         var registries = helper.getLevel().registryAccess();
         var sets = registries.registryOrThrow(Registries.STRUCTURE_SET);
         StructureSet lairs = sets.get(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "lairs"));
-        check(lairs != null && lairs.structures().size() == 4, "the lairs are not in the world");
+        check(lairs != null && lairs.structures().size() == 16, "the lairs are not in the world");
         for (var one : lairs.structures()) check(one.structure().value().biomes().size() > 0, one + " has nowhere to stand");
-        for (var kind : DragonKind.values()) for (var path : new String[]{"chests/stronghold/lair/hoard", "chests/stronghold/lair/hoard_" + kind.getSerializedName(), "entities/wild_" + kind.id(), "entities/" + kind.id(), "blocks/" + kind.id() + "_egg", "gifts/dragon", "siege/dragon"}) {
+        for (var kind : DragonKind.values()) for (var path : new String[]{"chests/stronghold/lair/hoard", "chests/stronghold/lair/hoard_" + kind.getSerializedName(), "entities/wild_" + kind.id(), "entities/" + kind.id(), "blocks/" + kind.id() + "_egg", "gifts/dragon", "siege/dragon", "chests/stronghold/lair/hoard_1", "chests/stronghold/lair/hoard_2", "chests/stronghold/lair/hoard_3",
+                "chests/stronghold/lair/hoard_" + kind.getSerializedName() + "_1", "chests/stronghold/lair/hoard_" + kind.getSerializedName() + "_2", "chests/stronghold/lair/hoard_" + kind.getSerializedName() + "_3"}) {
             var table = helper.getLevel().getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path)));
             check(table != LootTable.EMPTY, "there is no " + path);
         }

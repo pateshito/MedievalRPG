@@ -6,12 +6,10 @@ import rpg.medievalrpg.dragon.Dragon;
 
 import java.util.Map;
 
-/** How the body of a dragon moves, both of those that are ridden and of the wild ones, that share it. */
+/** How the body of a dragon moves, both of those that are ridden and of the wild ones, that share it whatever their stage. */
 final class DragonPose {
-    /** The right wing against the body: the same numbers as in tools/dragon_art.py. The model has it open. */
-    private static final float FOLD_X = -0.381F, FOLD_Y = 0.808F, FOLD_Z = 1.12F, TIP_Y = 1.431F, TIP_Z = 0.06F, FINGER_Y = 0.454F;
-    /** The same for the wild ones, that hold them high. */
-    private static final float OLD_X = -0.26F, OLD_Y = 0.393F, OLD_Z = 1.169F, MID_Y = 1.501F, MID_Z = 0.05F, END_Y = 0.663F, END_Z = 0.07F;
+    /** The right wing against the body, folded twice and held high: the same numbers as in tools/dragon_art.py. The model has it open. */
+    private static final float FOLD_X = -0.26F, FOLD_Y = 0.393F, FOLD_Z = 1.169F, MID_Y = 1.501F, MID_Z = 0.05F, END_Y = 0.663F, END_Z = 0.07F;
     /** In which part of a step each paw is: front right, front left, hind right, hind left. */
     private static final float[] PACES = {0.25F, 0.75F, 0, 0.5F};
     private static final String[] SIDES = {"right", "left"}, NECK = {"neck", "neck_1", "neck_2"}, TAIL = {"tail", "tail_1", "tail_2", "tail_3", "tail_4", "tail_5"};
@@ -20,13 +18,15 @@ final class DragonPose {
     private final Map<String, ModelPart> parts;
     /** Its steps, where it looks and how much of each posture it shows, from 0 to 1. */
     float step, much, age, yaw, pitch, open, asleep, dazed, lean, breath;
-    /** Of the wild ones: how ready to kill they are, how much they stand over somebody, whether they fall on their prey and how long they have been dying. */
+    /** Only of the wild ones: how ready to kill they are, how much they stand over somebody, whether they fall on their prey and how long they have been dying. */
     float fury, loom, dive, dies;
     /** How far up on its hind legs it is. */
     private float reared;
     boolean flies;
-    /** The body of the wild ones: twice as large, with a longer tail and its head lower. */
-    boolean wild;
+    /** Whether somebody may be on its back, that then goes up and down much less. */
+    boolean ridden;
+    /** How large its head is for its body: the younger, the more. */
+    float head = 1;
     Dragon.Move move = Dragon.Move.NONE;
     float since;
 
@@ -57,32 +57,29 @@ final class DragonPose {
     void apply() {
         float up = 1 - asleep;
         float breathes = Mth.sin(age * (asleep > 0.5F ? 0.045F : 0.08F));
-        if (!wild) walk(up);
         for (int i = 0; i < TAIL.length; i++) {
             float sway = Mth.sin(age * 0.06F - i * 0.6F) * 0.1F * up + Mth.cos(step - i * 0.6F) * 0.1F * much * up;
-            turn(TAIL[i], (i == 0 ? wild ? 0.1F : 0.32F : -0.05F) * asleep + (flies ? wild ? 0.015F : 0.1F : 0) * up, sway - (wild ? 0.45F : 0.5F) * asleep, 0);
+            turn(TAIL[i], (i == 0 ? 0.1F : -0.05F) * asleep + (flies ? 0.015F : 0) * up, sway - 0.45F * asleep, 0);
         }
         // The neck shares what the head looks at.
         for (var one : NECK) turn(one, pitch * 0.2F * up, yaw * 0.24F * up, 0);
         turn("head", pitch * 0.4F * up, yaw * 0.28F * up, 0);
-        turn("neck", breathes * 0.03F * up + (wild ? 0.37F : 0.9F) * asleep + open * (wild ? 0.1F : 0.3F), 0.35F * asleep, 0);
+        turn("neck", breathes * 0.03F * up + 0.37F * asleep + open * 0.1F, 0.35F * asleep, 0);
         turn("neck_1", 0.18F * asleep + open * 0.08F, 0.55F * asleep, 0);
         turn("neck_2", -0.25F * asleep - open * 0.06F, 0.5F * asleep, 0);
-        turn("head", (wild ? -0.2F : -0.6F) * asleep - open * (wild ? 0.1F : 0.3F), 0.3F * asleep, 0);
-        root.y += (wild ? 16 : 10.6F) * asleep + (wild ? 9 : 5) * dazed - (much > 0 && !flies && !wild ? Math.abs(Mth.sin(step)) * 0.6F * much : 0);
+        turn("head", -0.2F * asleep - open * 0.1F, 0.3F * asleep, 0);
+        root.y += 16 * asleep + 9 * dazed;
         var body = parts.get("body");
-        if (body != null && asleep > 0) body.y += breathes * (wild ? 0.6F : 0.25F) * asleep;
+        if (body != null && asleep > 0) body.y += breathes * 0.6F * asleep;
         if (dazed > 0) {
-            turn("neck", (wild ? 0.45F : 0.55F) * dazed, 0, 0);
+            turn("neck", 0.45F * dazed, 0, 0);
             turn("head", 0.1F * dazed, 0, Mth.sin(age * 0.22F) * 0.25F * dazed);
             turn("neck_1", 0, Mth.sin(age * 0.18F) * 0.22F * dazed, 0);
             turn("jaw", 0.3F * dazed, 0, 0);
         }
-        float wide = Math.max(Math.max(open, 0.45F * dazed), (wild ? 0.1F : 0.2F) * fury * (1 - asleep) + 0.25F * loom), raised = 0.35F * loom + 0.25F * fury * (1 - open) + Mth.sin(age * 1.3F) * 0.02F * fury;
-        if (wild) {
-            stalk(up);
-            loom();
-        }
+        float wide = Math.max(Math.max(open, 0.45F * dazed), 0.1F * fury * (1 - asleep) + 0.25F * loom), raised = 0.35F * loom + 0.25F * fury * (1 - open) + Mth.sin(age * 1.3F) * 0.02F * fury;
+        stalk(up);
+        loom();
         switch (move) {
             case BITE -> {
                 float back = since < move.warns ? ease(warned()) : Math.max(0, 1 - struck() * 5);
@@ -102,7 +99,7 @@ final class DragonPose {
             case TAIL -> {
                 float swing = since < move.warns ? -ease(warned()) * 0.7F : -0.7F + 2.3F * Mth.sin(struck() * Mth.HALF_PI);
                 float ends = since < move.warns ? 1 : 1 - struck() * struck();
-                for (var one : TAIL) turn(one, -0.05F, swing * (wild ? 0.42F : 0.62F) * ends, 0);
+                for (var one : TAIL) turn(one, -0.05F, swing * 0.42F * ends, 0);
                 root.yRot += swing * 0.65F * ends;
                 // It keeps its eyes on its prey while it turns.
                 turn("neck", 0, -swing * 0.3F * ends, 0);
@@ -155,23 +152,25 @@ final class DragonPose {
         if (breath != 0) {
             // Back to fill its chest, and then forwards.
             float back = Math.max(0, -breath), out = Math.max(0, breath);
-            turn("neck", -0.3F * back + (wild ? 0.02F : 0.25F) * out, 0, 0);
-            turn("neck_1", -0.2F * back + (wild ? 0 : 0.12F) * out, 0, 0);
+            turn("neck", -0.3F * back + 0.02F * out, 0, 0);
+            turn("neck_1", -0.2F * back + 0 * out, 0, 0);
             turn("head", 0.35F * back - 0.2F * out + Mth.sin(age * 2.6F) * 0.03F * out, 0, 0);
-            turn("jaw", 0.2F * back + (wild ? 0.7F : 0.42F) * out, 0, 0);
-            if (wild) {
+            turn("jaw", 0.2F * back + 0.7F * out, 0, 0);
+            turn("neck_2", -0.15F * back, Mth.sin(age * 2.9F) * 0.02F * out, 0);
+            if (!ridden) {
                 // Its chest swells, and the torrent pushes it back.
                 bow(-0.1F * back + 0.06F * out);
                 root.z += 5 * back + Mth.sin(age * 3.3F) * 0.7F * out;
-                turn("neck_2", -0.15F * back, Mth.sin(age * 2.9F) * 0.02F * out, 0);
                 wide = Math.max(wide, 0.35F * back + 0.55F * out);
                 raised += 0.35F * out;
             }
         }
-        if (wild && dies > 0) die();
-        wings(wild && dies > 0 ? Mth.lerp(fallen(), 1, 0.55F) : wide, wild && dies > 0 ? Mth.lerp(fallen(), 0.8F, -0.25F) : raised);
+        if (dies > 0) die();
+        wings(dies > 0 ? Mth.lerp(fallen(), 1, 0.55F) : wide, dies > 0 ? Mth.lerp(fallen(), 0.8F, -0.25F) : raised);
         if (lean != 0) tilt(-lean * 0.7F);
-        if (wild) legs();
+        legs();
+        var skull = parts.get("head");
+        if (skull != null) skull.xScale = skull.yScale = skull.zScale = head;
     }
 
     private static float ease(float t) {
@@ -238,31 +237,13 @@ final class DragonPose {
         for (var one : TAIL) turn(one, (one.equals("tail") ? 0.12F : -0.04F) * down, 0.1F * down, 0);
     }
 
-    private void walk(float up) {
-        if (open > 0.05F && flies) {
-            for (var side : SIDES) {
-                turn("leg_front_" + side, 1.0F * open, 0, 0);
-                turn("leg_front_" + side + "_low", 0.6F * open, 0, 0);
-                turn("leg_hind_" + side, 1.15F * open, 0, 0);
-                turn("leg_hind_" + side + "_low", 0.35F * open, 0, 0);
-            }
-            return;
-        }
-        for (int i = 0; i < 4; i++) {
-            var name = (i < 2 ? "leg_front_" : "leg_hind_") + SIDES[i % 2];
-            float phase = step + (i == 0 || i == 3 ? 0 : Mth.PI);
-            turn(name, Mth.cos(phase) * 0.55F * much * up - (i < 2 ? 1.4F : 1.25F) * asleep - 0.5F * dazed, 0, (i % 2 == 0 ? 0.12F : -0.12F) * asleep);
-            turn(name + "_low", Math.max(0, Mth.sin(phase)) * 0.7F * much * up + 0.9F * dazed, 0, 0);
-        }
-    }
-
     /** How many leaps it has given since it charged. */
     private float gallop() {
         return Math.max(0, since - move.warns) * 0.105F;
     }
 
     /**
-     * The legs of the wild ones. Each paw has a place on the ground, and its joints bend so that it reaches it whatever the
+     * Its legs. Each paw has a place on the ground, and its joints bend so that it reaches it whatever the
      * rest of the body does: it bears its weight, lifts them one by one when it walks and digs its claws when it is still.
      */
     private void legs() {
@@ -349,12 +330,12 @@ final class DragonPose {
         }
     }
 
-    /** The wings of the wild ones: three lengths that follow one another, and a sail behind each that the air fills. */
-    private void sails(float wide, float raised) {
+    /** Its wings, from folded to open: three lengths that follow one another, and a sail behind each that the air fills. */
+    private void wings(float wide, float raised) {
         float calm = flies ? 1 - Mth.clamp(-lean * 1.6F, 0, 0.9F) : 0, beats = calm * open, swept = flies ? (1 - calm) * open : 0, awake = dies > 0 ? 0 : 1 - asleep;
         float t = age * 0.3F, rises = Math.max(0, Mth.cos(t)) * beats;
         // Its body goes down when they go up.
-        root.y += Mth.sin(t - 0.5F) * 6 * beats;
+        root.y += Mth.sin(t - 0.5F) * (ridden ? 1.2F : 6) * beats;
         turn("neck", Mth.sin(t - 0.7F) * 0.06F * beats, 0, 0);
         turn("head", -Mth.sin(t - 0.9F) * 0.06F * beats, 0, 0);
         for (int i = 0; i < TAIL.length; i++) turn(TAIL[i], Mth.sin(t - 1 - i * 0.55F) * 0.07F * beats, 0, 0);
@@ -365,8 +346,8 @@ final class DragonPose {
             float shrug = (float) Math.pow(Math.max(0, Mth.sin(age * 0.037F + i * 1.1F)), 10) * awake * (1 - wide), trembles = Mth.sin(age * 2.1F + i) * (0.03F * shrug + 0.012F * fury * (1 - open));
             float opens = Mth.clamp(wide + 0.15F * shrug, 0, 1), folded = 1 - opens, walks = Mth.sin(step + i * Mth.PI) * much * folded;
             float airs = Mth.sin(age * (asleep > 0.5F ? 0.045F : 0.08F) + 0.5F);
-            turn(wing, OLD_X * folded, (OLD_Y * folded + 0.45F * swept + 0.12F * rises) * sign,
-                    (OLD_Z * folded + (0.1F * open + Mth.sin(t) * 0.75F * beats + raised) * opens + 0.035F * airs + 0.09F * walks + trembles) * sign);
+            turn(wing, FOLD_X * folded, (FOLD_Y * folded + 0.45F * swept + 0.12F * rises) * sign,
+                    (FOLD_Z * folded + (0.1F * open + Mth.sin(t) * 0.75F * beats + raised) * opens + 0.035F * airs + 0.09F * walks + trembles) * sign);
             turn(wing + "_mid", 0, (MID_Y * folded + 0.5F * rises + 0.55F * swept + 0.06F * walks - 0.1F * shrug) * sign, (MID_Z * folded + Mth.sin(t - 0.8F) * 0.45F * beats + raised * 0.3F * opens + trembles) * sign);
             turn(wing + "_tip", 0, (END_Y * folded + 0.6F * rises + 0.45F * swept + 0.05F * airs * folded) * sign, (END_Z * folded + Mth.sin(t - 1.6F) * 0.55F * beats + raised * 0.25F * opens + trembles * 1.5F) * sign);
             turn(wing + "_ray", 0, 0.45F * folded * sign, 0);
@@ -381,38 +362,15 @@ final class DragonPose {
         }
     }
 
-    /** From folded to open, and beating while it flies. */
-    private void wings(float wide, float raised) {
-        if (wild) {
-            sails(wide, raised);
-            return;
-        }
-        float folded = 1 - wide, calm = flies ? 1 - Mth.clamp(-lean * 1.6F, 0, 0.9F) : 0;
-        float beat = Mth.sin(age * 0.36F) * 0.6F * calm * open, after = Mth.sin(age * 0.36F - 1.1F) * 0.5F * calm * open;
-        for (int i = 0; i < 2; i++) {
-            float sign = i == 0 ? 1 : -1;
-            var side = SIDES[i];
-            turn("wing_" + side, FOLD_X * folded, FOLD_Y * folded * sign, (FOLD_Z * folded + (0.12F * open + beat + raised) * wide + Mth.sin(age * 0.05F) * 0.015F) * sign);
-            turn("wing_" + side + "_tip", 0, TIP_Y * folded * sign, (TIP_Z * folded + after * wide + raised * 0.35F * wide) * sign);
-            turn("wing_" + side + "_finger", 0, FINGER_Y * folded * sign, 0);
-        }
-    }
-
     /** Up on its hind legs. */
     private void rear(float angle) {
         tilt(-angle);
         reared = Math.min(1, angle * 1.6F);
-        if (wild) return;
-        for (var side : SIDES) {
-            turn("leg_hind_" + side, angle, 0, 0);
-            turn("leg_front_" + side, -0.3F * angle, 0, 0);
-            turn("leg_front_" + side + "_low", 1.2F * angle, 0, 0);
-        }
     }
 
     /** All of it turns around its hips. */
     private void tilt(float angle) {
-        float y = wild ? flies ? -6 : 8 : flies ? 6 : 16, z = wild ? flies ? 3 : 19 : flies ? 2 : 9, cos = Mth.cos(angle), sin = Mth.sin(angle);
+        float y = flies ? -6 : 8, z = flies ? 3 : 19, cos = Mth.cos(angle), sin = Mth.sin(angle);
         root.xRot += angle;
         root.y += y - (y * cos - z * sin);
         root.z += z - (y * sin + z * cos);

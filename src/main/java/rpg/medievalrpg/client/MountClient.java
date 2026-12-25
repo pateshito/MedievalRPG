@@ -41,6 +41,7 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.gui.MedievalGui;
+import rpg.medievalrpg.dragon.DragonStage;
 import rpg.medievalrpg.mount.Mount;
 import rpg.medievalrpg.mount.MountKind;
 import rpg.medievalrpg.networking.MountPackets;
@@ -101,7 +102,7 @@ final class MountClient {
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (var kind : MountKind.values()) event.registerLayerDefinition(layer(kind), () -> MountModel.layer(kind.id()));
+        for (var kind : MountKind.values()) if (!kind.dragon()) event.registerLayerDefinition(layer(kind), () -> MountModel.layer(kind.id()));
     }
 
     @SubscribeEvent
@@ -150,18 +151,37 @@ final class MountClient {
 
     // ---- the body
 
+    private static ResourceLocation texture(Mount mount, String which) {
+        return mount.kind().dragon() ? DragonClient.texture(mount.kind().element(), mount.stage(), which) : id("textures/entity/mount/" + mount.kind().id() + "_" + which + ".png");
+    }
+
     private static final class Renderer extends MobRenderer<Mount, MountModel> {
         private final MountKind kind;
+        /** Of a dragon, its body in each stage. */
+        private final MountModel[] stages = new MountModel[DragonStage.LAST + 1];
 
         Renderer(EntityRendererProvider.Context context, MountKind kind) {
-            super(context, new MountModel(kind, context.bakeLayer(layer(kind))), kind.type().getWidth() * 0.5F);
+            super(context, first(context, kind), kind.type().getWidth() * 0.5F);
             this.kind = kind;
+            if (kind.dragon()) for (int stage = 0; stage < stages.length; stage++) stages[stage] = stage <= DragonStage.YOUNG ? model : dragon(context, kind, stage);
             addLayer(new Worn(this, kind));
+        }
+
+        private static MountModel first(EntityRendererProvider.Context context, MountKind kind) {
+            return kind.dragon() ? dragon(context, kind, DragonStage.YOUNG) : new MountModel(kind, context.bakeLayer(layer(kind)));
+        }
+
+        private static MountModel dragon(EntityRendererProvider.Context context, MountKind kind, int stage) {
+            return new MountModel(kind, DragonClient.body(kind.element(), stage), context.bakeLayer(DragonClient.layer(kind.element(), stage)));
         }
 
         @Override
         public void render(Mount mount, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
-            model.only(MountModel.Layer.BODY);
+            if (kind.dragon()) {
+                model = stages[mount.stage()];
+                shadowRadius = 2.2F * mount.size();
+            }
+            model.only(MountModel.Layer.BODY, mount.isSaddled());
             super.render(mount, yaw, partial, pose, buffers, light);
         }
 
@@ -177,7 +197,7 @@ final class MountClient {
 
         @Override
         protected void scale(Mount mount, PoseStack pose, float partial) {
-            float size = mount.getAgeScale();
+            float size = kind.dragon() ? mount.size() : mount.getAgeScale();
             if (size != 1) pose.scale(size, size, size);
         }
 
@@ -200,20 +220,16 @@ final class MountClient {
 
         @Override
         public ResourceLocation getTextureLocation(Mount mount) {
-            return id("textures/entity/mount/" + kind.id() + "_" + mount.coat() + ".png");
+            return texture(mount, String.valueOf(mount.coat()));
         }
     }
 
     /** The saddle, the armour in the colour of its metal and what shines in the dark. */
     private static final class Worn extends RenderLayer<Mount, MountModel> {
-        private final ResourceLocation saddle, armor, glow;
         private final boolean glows;
 
         Worn(RenderLayerParent<Mount, MountModel> parent, MountKind kind) {
             super(parent);
-            saddle = id("textures/entity/mount/" + kind.id() + "_saddle.png");
-            armor = id("textures/entity/mount/" + kind.id() + "_armor.png");
-            glow = id("textures/entity/mount/" + kind.id() + "_glow.png");
             glows = kind == MountKind.SPIDER || kind == MountKind.SPECTRAL_STEED || kind == MountKind.HELLBEAST || kind == MountKind.STEAM_CAR || kind.dragon();
         }
 
@@ -221,15 +237,16 @@ final class MountClient {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, Mount mount, float walk, float much, float partial, float age, float yaw, float pitch) {
             if (mount.isInvisible()) return;
             var model = getParentModel();
+            var glow = texture(mount, "glow");
             if (glows) model.renderToBuffer(pose, buffers.getBuffer(mount.kind().dragon() ? RenderType.entityTranslucentEmissive(glow) : RenderType.eyes(glow)), 15728640, OverlayTexture.NO_OVERLAY, -1);
-            if (mount.isSaddled()) draw(model, MountModel.Layer.SADDLE, pose, buffers, saddle, light, -1);
+            if (mount.isSaddled()) draw(model, MountModel.Layer.SADDLE, pose, buffers, texture(mount, "saddle"), light, -1);
             var worn = mount.getBodyArmorItem();
-            if (worn.getItem() instanceof AnimalArmorItem item) draw(model, MountModel.Layer.ARMOR, pose, buffers, armor, light, colour(worn, item));
-            model.only(MountModel.Layer.BODY);
+            if (worn.getItem() instanceof AnimalArmorItem item) draw(model, MountModel.Layer.ARMOR, pose, buffers, texture(mount, "armor"), light, colour(worn, item));
+            model.only(MountModel.Layer.BODY, mount.isSaddled());
         }
 
         private static void draw(MountModel model, MountModel.Layer layer, PoseStack pose, MultiBufferSource buffers, ResourceLocation texture, int light, int colour) {
-            model.only(layer);
+            model.only(layer, true);
             var type = model.ghost ? RenderType.entityTranslucent(texture) : RenderType.entityCutoutNoCull(texture);
             model.renderToBuffer(pose, buffers.getBuffer(type), light, OverlayTexture.NO_OVERLAY, colour);
         }

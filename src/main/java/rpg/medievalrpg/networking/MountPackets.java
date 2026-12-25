@@ -54,13 +54,13 @@ public final class MountPackets {
         if (!(player instanceof FakePlayer)) PacketDistributor.sendToPlayer(player, state);
     }
 
-    /** One of the stable; {@code stars} are those of its speed, health and leap. */
-    public record Info(UUID id, int kind, Component name, int grade, int xp, int coat, boolean baby, boolean chosen, int state, int heals, int health, int most, List<Integer> stars, boolean saddled, ItemStack armor) {
+    /** One of the stable; {@code stage} and {@code grown} are those of a dragon, and {@code stars} are those of its speed, health and leap. */
+    public record Info(UUID id, int kind, Component name, int grade, int xp, int coat, boolean baby, int stage, int grown, boolean chosen, int state, int heals, int health, int most, List<Integer> stars, boolean saddled, ItemStack armor) {
         void write(RegistryFriendlyByteBuf buffer) {
             buffer.writeUUID(id);
             buffer.writeByte(kind);
             ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, name);
-            for (int number : new int[]{grade, xp, coat, state, heals, health, most, stars.get(0), stars.get(1), stars.get(2)}) buffer.writeVarInt(number);
+            for (int number : new int[]{grade, xp, coat, state, heals, health, most, stars.get(0), stars.get(1), stars.get(2), stage, grown}) buffer.writeVarInt(number);
             buffer.writeBoolean(baby);
             buffer.writeBoolean(chosen);
             buffer.writeBoolean(saddled);
@@ -71,10 +71,10 @@ public final class MountPackets {
             var id = buffer.readUUID();
             int kind = buffer.readByte();
             var name = ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer);
-            int[] n = new int[10];
+            int[] n = new int[12];
             for (int i = 0; i < n.length; i++) n[i] = buffer.readVarInt();
             boolean baby = buffer.readBoolean(), chosen = buffer.readBoolean(), saddled = buffer.readBoolean();
-            return new Info(id, kind, name, n[0], n[1], n[2], baby, chosen, n[3], n[4], n[5], n[6], List.of(n[7], n[8], n[9]), saddled, ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer));
+            return new Info(id, kind, name, n[0], n[1], n[2], baby, n[10], n[11], chosen, n[3], n[4], n[5], n[6], List.of(n[7], n[8], n[9]), saddled, ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer));
         }
     }
 

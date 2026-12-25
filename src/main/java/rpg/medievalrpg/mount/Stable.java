@@ -149,7 +149,7 @@ public final class Stable extends SavedData {
         data.setDirty();
     }
 
-    static boolean full(ServerPlayer owner) {
+    public static boolean full(ServerPlayer owner) {
         return get(owner.server).barn(owner.getUUID()).all.size() >= MOST;
     }
 
@@ -294,7 +294,7 @@ public final class Stable extends SavedData {
     @Nullable
     private static Vec3 place(ServerPlayer player, Mount mount) {
         var world = player.serverLevel();
-        for (int far : new int[]{9, 6, 4, 3}) for (int turn : new int[]{180, 140, 220, 100, 260, 60, 300, 0}) {
+        for (int far : mount.getBbWidth() > 2.5F ? new int[]{12, 9, 16, 22, 7} : new int[]{9, 6, 4, 3}) for (int turn : new int[]{180, 140, 220, 100, 260, 60, 300, 0}) {
             var column = player.position().add(Vec3.directionFromRotation(0, player.getYRot() + turn).scale(far));
             for (int k = 0; k <= 10; k++) {
                 var pos = BlockPos.containing(column).above(k % 2 == 0 ? k / 2 : -(k + 1) / 2);
@@ -365,7 +365,7 @@ public final class Stable extends SavedData {
             if (body == null) continue;
             int heals = heals(player.server, entry);
             int state = heals > 0 ? MountPackets.HEALING : entry.home ? MountPackets.HOME : live != null && live.level() == player.level() && live.distanceToSqr(player) < 48 * 48 ? MountPackets.HERE : MountPackets.AWAY;
-            all.add(new MountPackets.Info(entry.id, entry.kind.ordinal(), name(entry, player), body.grade(), body.xp(), body.coat(), body.isBaby(), entry.id.equals(barn.chosen), state, heals,
+            all.add(new MountPackets.Info(entry.id, entry.kind.ordinal(), name(entry, player), body.grade(), body.xp(), body.coat(), body.isBaby(), body.stage(), body.grown(), entry.id.equals(barn.chosen), state, heals,
                     (int) Math.ceil(body.getHealth()), (int) Math.ceil(body.getMaxHealth()), List.of(body.stars(0), body.stars(1), body.stars(2)), body.isSaddled(), body.getBodyArmorItem().copy()));
         }
         MountPackets.send(player, new MountPackets.State(all));

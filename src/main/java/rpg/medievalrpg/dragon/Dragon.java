@@ -39,6 +39,7 @@ import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -83,9 +84,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     private static final EntityDataAccessor<Integer> COAT = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOVE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
-    /** Blocks for every 16 pixels of its body: from its snout to its tail there are twenty-five. */
-    public static final float SIZE = 1.9F;
-    static final double HEALTH = 340, DAMAGE = 12;
+    /** Which of the {@link DragonStage}s it is in. All the distances below are those of the last one. */
+    private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(Dragon.class, EntityDataSerializers.INT);
     /** How near it wakes, how far from its lair it fights and from how far it can be hurt in earnest. */
     static final int HEARS = 11, TALKS = 24, LEASH = 50, FAR = 56;
     private static final int BORED = 240, DAZED = 70, FELLED = 110;
@@ -93,6 +93,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
     static final int WRATH = 32;
     private static final int WRATH_HIGH = 14, DOOM = 250;
     public static final int DIES = 80;
+    /** What a young one has to be given to trust somebody, in meals of the best, and how long it takes to eat each. */
+    static final double TRUSTS = 8;
+    static final int CHEWS = 300;
 
     private final DragonPart[] parts = {new DragonPart(this, 8.4, 3.5, new Vec3(4.7, 0.4, 5), 3, 1.4F), new DragonPart(this, 4.6, 3.4, new Vec3(4.2, 1.2, 1), 2.8F, 1),
             new DragonPart(this, -5.6, 2.6, new Vec3(-5.1, 0.9, 1.5), 2.2F, 1), new DragonPart(this, -10.6, 2.4, new Vec3(-5.1, 1.1, 6), 1.8F, 0.8F)};
@@ -117,6 +120,10 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Nullable private UUID listener;
     /** Those who were by its side when it fell asleep: their steps do not wake it until they have gone away. */
     private final java.util.Set<UUID> familiar = new java.util.HashSet<>();
+    /** Who is winning it over with food, how much it trusts them and when it can eat again. */
+    @Nullable private UUID tamer;
+    private double trust;
+    private long chews;
     @Nullable Raids.Flight raid;
     /** If it only acts for whoever looks at it. */
     @Nullable DragonShow show;
@@ -150,13 +157,13 @@ public final class Dragon extends PathfinderMob implements Enemy {
             case STORM -> BossEvent.BossBarColor.YELLOW;
         }, BossEvent.BossBarOverlay.NOTCHED_6).setDarkenScreen(true);
         bar.setVisible(false);
-        xpReward = 700;
         noCulling = true;
         setPersistenceRequired();
+        stage(DragonStage.LAST);
     }
 
     static AttributeSupplier.Builder attributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.ATTACK_DAMAGE, DAMAGE).add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4).add(Attributes.MOVEMENT_SPEED, 0.27)
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, DragonStage.health(DragonStage.LAST)).add(Attributes.ATTACK_DAMAGE, DragonStage.damage(DragonStage.LAST)).add(Attributes.ARMOR, 8).add(Attributes.ARMOR_TOUGHNESS, 4).add(Attributes.MOVEMENT_SPEED, 0.27)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.STEP_HEIGHT, 2.1).add(Attributes.FOLLOW_RANGE, 48);
     }
 
@@ -166,6 +173,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         builder.define(COAT, 0);
         builder.define(STATE, 0);
         builder.define(MOVE, 0);
+        builder.define(STAGE, DragonStage.LAST);
     }
 
     // ---- what it is like
@@ -180,6 +188,63 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     void setCoat(int coat) {
         entityData.set(COAT, coat);
+    }
+
+    /** From the first of those that are ridden to the last. */
+    public int stage() {
+        return DragonStage.check(entityData.get(STAGE));
+    }
+
+    /** What it is like follows from its stage; it is whole again. */
+    public void stage(int stage) {
+        stage = DragonStage.check(stage);
+        entityData.set(STAGE, stage);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(DragonStage.damage(stage));
+        getAttribute(Attributes.ARMOR).setBaseValue(DragonStage.armor(stage));
+        getAttribute(Attributes.ARMOR_TOUGHNESS).setBaseValue(stage);
+        getAttribute(Attributes.STEP_HEIGHT).setBaseValue(stage == DragonStage.LAST ? 2.1 : 1.1);
+        xpReward = DragonStage.xp(stage);
+        harden();
+        setHealth(getMaxHealth());
+        refreshDimensions();
+    }
+
+    /** Blocks for every 16 pixels of its body. */
+    public float size() {
+        return DragonStage.size(stage());
+    }
+
+    /** What for the greatest is {@code far}, for its body. */
+    private double reach(double far) {
+        return far * DragonStage.part(stage());
+    }
+
+    /** The same for what does not depend only on its body, such as how far it breathes or hears. */
+    private double range(double far) {
+        return far * (0.4 + 0.6 * DragonStage.part(stage()));
+    }
+
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        return DragonStage.room(size(), stage());
+    }
+
+    /** The young ones have less voice, and a higher one. */
+    @Override
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        super.playSound(sound, (float) range(volume), pitch * (1.4F - 0.4F * DragonStage.part(stage())));
+    }
+
+    /** Those of each stage leave what they are worth. */
+    @Override
+    protected net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        var table = super.getDefaultLootTable();
+        return stage() == DragonStage.LAST ? table : net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, table.location().withSuffix("_" + stage()));
+    }
+
+    /** Its name and its stage, for the bar and for whoever looks for it. */
+    Component styled() {
+        return Component.translatable("dragon.medievalrpg.stage", getDisplayName(), stage());
     }
 
     public State state() {
@@ -236,7 +301,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     private void harden() {
         float part = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH * (1 + 0.6 * (crowd - 1)));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(DragonStage.health(stage()) * (1 + 0.6 * (crowd - 1)));
         setHealth(part * getMaxHealth());
     }
 
@@ -244,6 +309,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData group) {
         setCoat(level.getRandom().nextInt(rpg.medievalrpg.mount.Mount.COATS));
         native_ = reason == MobSpawnType.STRUCTURE;
+        // One of a lair is told by it.
+        if (!native_ && show == null) stage(DragonStage.any(level.getRandom()));
         return super.finalizeSpawn(level, difficulty, reason, group);
     }
 
@@ -269,7 +336,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** Whether it goes after {@code victim}: what has done nothing to it, only while it sees it near. */
     private boolean notices(LivingEntity victim) {
-        return raid != null || victim instanceof Player || provokes(victim) || victim.distanceToSqr(this) < WRATH * WRATH && hasLineOfSight(victim);
+        return raid != null || victim instanceof Player || provokes(victim) || victim.distanceToSqr(this) < range(WRATH) * range(WRATH) && hasLineOfSight(victim);
     }
 
     private List<LivingEntity> foes(Vec3 at, double radius) {
@@ -301,7 +368,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         timer++;
         if (tickCount % 10 == 0) {
             bar.setProgress(getHealth() / getMaxHealth());
-            bar.setName(getDisplayName());
+            bar.setName(styled());
         }
         fall(level);
         if (show != null) {
@@ -400,7 +467,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (tickCount % 10 != 0) return;
         familiar.removeIf(one -> !(level.getPlayerByUUID(one) instanceof Player player) || !player.isAlive() || player.distanceToSqr(this) > TALKS * TALKS);
         // Whoever goes on tiptoe does not wake it.
-        for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(HEARS), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible() && !familiar.contains(player.getUUID()))) {
+        for (var player : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(range(HEARS)), player -> hates(player) && !player.isShiftKeyDown() && !player.isInvisible() && !familiar.contains(player.getUUID()))) {
             wake(player);
             return;
         }
@@ -423,7 +490,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         wrath = 1;
         razed.clear();
         playSound(ModSounds.DRAGON_ROAR.get(), 7, 0.8F);
-        if (level() instanceof ServerLevel level) kind.erupt(level, position(), 13, true);
+        if (level() instanceof ServerLevel level) kind.erupt(level, position(), reach(13), true);
     }
 
     /** A ring of its element that opens around it and kills all that lives, except for the players: those it speaks to, or fights. */
@@ -435,13 +502,13 @@ public final class Dragon extends PathfinderMob implements Enemy {
             level.sendParticles(kind.spark(), at.x, at.y, at.z, 4, 0.5, 0.7, 0.5, 0.03);
             if (k % 3 == 0) level.sendParticles(kind.shroud(), at.x, at.y + 0.6, at.z, 2, 0.6, 0.8, 0.6, 0.02);
         }
-        for (var victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(WRATH, WRATH_HIGH, WRATH), this::prey)) {
+        for (var victim : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(range(WRATH), WRATH_HIGH, range(WRATH)), this::prey)) {
             if (victim.position().subtract(position()).horizontalDistance() > wrath || !razed.add(victim.getId())) continue;
             // Something else may have just struck it.
             victim.invulnerableTime = 0;
             wound(victim, DOOM, 0.8, 0.4);
         }
-        if (wrath < WRATH) return;
+        if (wrath < range(WRATH)) return;
         wrath = 0;
         razed.clear();
     }
@@ -480,6 +547,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     void anger(@Nullable LivingEntity by) {
         var state = state();
         if (state != State.SLEEP && state != State.AWAKE) return;
+        tamer = null;
         if (state == State.SLEEP) unleash();
         become(State.GROUND);
         begin(Move.ROAR);
@@ -517,8 +585,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     Vec3 mouth() {
         // Its head hangs from the end of its neck, and turns more than its body; lower when it breathes and when it is after somebody.
-        var neck = position().add(forward().scale(4.6));
-        return neck.add(Vec3.directionFromRotation(0, state() == State.STUNNED ? getYRot() : Mth.rotLerp(0.7F, getYRot(), getYHeadRot())).scale(5.4)).add(0, state() == State.STUNNED ? 0.8 : state() == State.AWAKE ? 5.4 : state().flies() ? 4.2 : 3.2, 0);
+        var neck = position().add(forward().scale(reach(4.6)));
+        return neck.add(Vec3.directionFromRotation(0, state() == State.STUNNED ? getYRot() : Mth.rotLerp(0.7F, getYRot(), getYHeadRot())).scale(reach(5.4))).add(0, reach(state() == State.STUNNED ? 0.8 : state() == State.AWAKE ? 5.4 : state().flies() ? 4.2 : 3.2), 0);
     }
 
     private void face(Vec3 at, float most) {
@@ -541,14 +609,15 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (foe == null) return;
         getLookControl().setLookAt(foe, 20, 40);
         var way = foe.position().subtract(position());
-        double far = way.horizontalDistance(), front = far < 0.1 ? 1 : way.multiply(1, 0, 1).normalize().dot(forward());
+        // How far it is for a body like its own, and how far its breath gets.
+        double far = way.horizontalDistance() / DragonStage.part(stage()), breath = (range(28) - 1) / DragonStage.part(stage()), front = far < 0.1 ? 1 : way.multiply(1, 0, 1).normalize().dot(forward());
         if (cooldown > 0) cooldown--;
         if (cooldown == 0) {
             var next = far < 12.5 && front > 0.75 ? random.nextInt(4) == 0 ? Move.BREATH : Move.BITE
                     : far < 15 && front < -0.1 ? Move.TAIL
                     : far < 10 ? random.nextBoolean() ? Move.GUST : Move.TAIL
-                    : far > 11 && far < 27 && front > 0.85 && random.nextInt(5) < 2 && clear(position().add(0, 2.5, 0), foe) ? Move.CHARGE
-                    : far < 27 && front > 0.6 && hasLineOfSight(foe) ? Move.BREATH : Move.NONE;
+                    : far > 11 && far < 27 && front > 0.85 && random.nextInt(5) < 2 && clear(position().add(0, reach(2.5), 0), foe) ? Move.CHARGE
+                    : far < breath && front > 0.6 && hasLineOfSight(foe) ? Move.BREATH : Move.NONE;
             if (next != Move.NONE) {
                 aim = foe.getBoundingBox().getCenter();
                 begin(next);
@@ -561,7 +630,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
             if (tickCount % 10 == 0) getNavigation().moveTo(foe, 1.1 + phase * 0.08);
             if (getNavigation().isDone()) face(foe.position(), 5);
             // Whoever hides where it cannot walk to gets it from the air.
-            if (far > 26 && getNavigation().isDone()) aloft -= 3;
+            if (far > breath - 1 && getNavigation().isDone()) aloft -= 3;
         } else {
             getNavigation().stop();
             face(foe.position(), 4 + phase);
@@ -579,7 +648,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 }
                 // It paws the ground.
                 if (moving % 6 == 0) {
-                    var paw = position().add(forward().scale(3));
+                    var paw = position().add(forward().scale(reach(3)));
                     playSound(SoundEvents.RAVAGER_STEP, 3, 0.5F);
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(paw).below())), paw.x, paw.y + 0.2, paw.z, 40, 1.6, 0.2, 1.6, 0.2);
                 }
@@ -592,7 +661,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 if (move == Move.BREATH) {
                     // Everything goes into its mouth.
                     for (int k = 0; k < 5; k++) {
-                        var from = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(3.5).add(forward().scale(2));
+                        var from = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).normalize().scale(reach(3.5)).add(forward().scale(reach(2)));
                         var at = mouth().add(from);
                         level.sendParticles(kind.spark(), at.x, at.y, at.z, 0, -from.x, -from.y, -from.z, 0.14);
                     }
@@ -607,24 +676,24 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 if (since == 0) {
                     playSound(SoundEvents.EVOKER_FANGS_ATTACK, 3, 0.5F);
                     playSound(ModSounds.DRAGON_GROWL.get(), 3, 1.5F);
-                    var jaws = position().add(forward().scale(9));
+                    var jaws = position().add(forward().scale(reach(9)));
                     level.sendParticles(ParticleTypes.CRIT, jaws.x, jaws.y + 1.4, jaws.z, 30, 1.3, 0.6, 1.3, 0.3);
                     level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(jaws).below())), jaws.x, jaws.y + 0.2, jaws.z, 40, 1.4, 0.2, 1.4, 0.2);
-                    for (var victim : foes(position().add(forward().scale(8.2)), 5)) wound(victim, strength() * 1.2F, 0.6, 0.25);
+                    for (var victim : foes(position().add(forward().scale(reach(8.2))), reach(5) + 0.4)) wound(victim, strength() * 1.2F, 0.6, 0.25);
                 }
             }
             case TAIL -> {
                 if (since == 0) {
                     playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 3, 0.4F);
                     playSound(ModSounds.DRAGON_SLAM.get(), 3, 1.4F);
-                    var behind = position().subtract(forward().scale(6));
+                    var behind = position().subtract(forward().scale(reach(6)));
                     for (int k = 0; k < 14; k++) {
-                        var at = position().add(Vec3.directionFromRotation(0, getYRot() + 60 + k * 18).scale(11.5));
+                        var at = position().add(Vec3.directionFromRotation(0, getYRot() + 60 + k * 18).scale(reach(11.5)));
                         level.sendParticles(ParticleTypes.SWEEP_ATTACK, at.x, at.y + 0.6, at.z, 1, 0, 0, 0, 0);
                         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below())), at.x, at.y + 0.2, at.z, 14, 0.7, 0.3, 0.7, 0.3);
                         level.sendParticles(kind.shroud(), at.x, at.y + 0.5, at.z, 2, 0.6, 0.3, 0.6, 0.02);
                     }
-                    for (var victim : foes(behind, 10.5)) if (victim.position().subtract(position()).dot(forward()) < 3.5) wound(victim, strength(), 1.6, 0.55);
+                    for (var victim : foes(behind, reach(10.5))) if (victim.position().subtract(position()).dot(forward()) < reach(3.5)) wound(victim, strength(), 1.6, 0.55);
                 }
             }
             case GUST -> {
@@ -632,10 +701,10 @@ public final class Dragon extends PathfinderMob implements Enemy {
                     // It falls with all its weight, and the ground breaks as far as its wings throw people.
                     playSound(SoundEvents.ENDER_DRAGON_FLAP, 4, 0.5F);
                     playSound(ModSounds.DRAGON_SLAM.get(), 6, 0.8F);
-                    kind.erupt(level, position(), 13, true);
-                    storm(level, position(), 9, 4);
-                    level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 200, 7, 0.4, 7, 0.14);
-                    for (var victim : foes(position(), 13.5)) wound(victim, strength() * 0.45F, 2.2, 0.75);
+                    kind.erupt(level, position(), reach(13), true);
+                    storm(level, position(), reach(9), stage());
+                    level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.5, getZ(), 50 * stage(), reach(7), 0.4, reach(7), 0.14);
+                    for (var victim : foes(position(), reach(13.5))) wound(victim, strength() * 0.45F, 2.2, 0.75);
                 }
             }
             case BREATH -> {
@@ -652,18 +721,18 @@ public final class Dragon extends PathfinderMob implements Enemy {
                     playSound(ModSounds.DRAGON_ROAR.get(), 7, 0.9F + 0.1F * random.nextFloat());
                     // The light goes out of the eyes of whoever hears it so near.
                     for (var player : level.getPlayers(player -> hates(player) && player.distanceToSqr(this) < 30 * 30)) player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 70, 0, false, false), this);
-                    kind.erupt(level, position(), 9, true);
-                    for (var victim : foes(position(), 13)) wound(victim, 2, 1.7, 0.5);
+                    kind.erupt(level, position(), reach(9), true);
+                    for (var victim : foes(position(), reach(13))) wound(victim, 2, 1.7, 0.5);
                 }
                 if (since % 2 == 0 && since < 36) {
                     // Its voice carries the dust and what it is made of.
-                    var mouth = mouth().add(0, 2, 0);
+                    var mouth = mouth().add(0, reach(2), 0);
                     level.sendParticles(kind.shroud(), mouth.x, mouth.y, mouth.z, 8, 0.9, 0.7, 0.9, 0.05);
                     for (int k = 0; k < 5; k++) {
                         var way = forward().add(random.nextGaussian() * 0.4, random.nextGaussian() * 0.25, random.nextGaussian() * 0.4);
                         level.sendParticles(kind.spark(), mouth.x, mouth.y, mouth.z, 0, way.x, way.y, way.z, 0.7);
                     }
-                    double far = 4 + since * 0.5, angle = random.nextDouble() * Math.PI * 2;
+                    double far = reach(4 + since * 0.5), angle = random.nextDouble() * Math.PI * 2;
                     for (int k = 0; k < 10; k++) level.sendParticles(ParticleTypes.CLOUD, getX() + Math.cos(angle + k * 0.63) * far, getY() + 0.3, getZ() + Math.sin(angle + k * 0.63) * far, 0, Math.cos(angle + k * 0.63), 0.1, Math.sin(angle + k * 0.63), 0.5);
                 }
             }
@@ -678,17 +747,17 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 }
                 way = way.normalize();
                 face(aim, 10);
-                boolean far = position().add(way.scale(6)).multiply(1, 0, 1).distanceTo(middle().multiply(1, 0, 1)) > leash() - 4;
+                boolean far = position().add(way.scale(reach(6))).multiply(1, 0, 1).distanceTo(middle().multiply(1, 0, 1)) > leash() - 4;
                 setDeltaMovement(far ? new Vec3(0, getDeltaMovement().y, 0) : new Vec3(way.x * 0.95, getDeltaMovement().y, way.z * 0.95));
                 if (since % 3 == 0) {
                     playSound(SoundEvents.RAVAGER_STEP, 4, 0.4F);
-                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(blockPosition().below())), getX(), getY() + 0.2, getZ(), 60, 2.4, 0.2, 2.4, 0.25);
-                    level.sendParticles(kind.shroud(), getX(), getY() + 1, getZ(), 12, 2.4, 0.8, 2.4, 0.03);
+                    level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, level.getBlockState(blockPosition().below())), getX(), getY() + 0.2, getZ(), 15 * stage(), reach(2.4), 0.2, reach(2.4), 0.25);
+                    level.sendParticles(kind.shroud(), getX(), getY() + 1, getZ(), 3 * stage(), reach(2.4), reach(0.8), reach(2.4), 0.03);
                 }
-                for (var victim : foes(position().add(way.scale(5)), 4.2)) if (trampled.add(victim.getId())) wound(victim, strength() * 1.1F, 2.1, 0.7);
+                for (var victim : foes(position().add(way.scale(reach(5))), reach(4.2) + 0.4)) if (trampled.add(victim.getId())) wound(victim, strength() * 1.1F, 2.1, 0.7);
                 if (horizontalCollision && since > 4) {
                     // Led against the rock it hurts itself.
-                    kind.erupt(level, position().add(way.scale(5)), 5, false);
+                    kind.erupt(level, position().add(way.scale(reach(5))), reach(5), false);
                     playSound(ModSounds.DRAGON_SLAM.get(), 6, 1);
                     crash(level, DAZED);
                     return;
@@ -705,7 +774,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** Two ticks of its breath towards where it aims. */
     private void breathe(ServerLevel level, int since) {
-        double range = 28;
+        double range = range(28);
         var mouth = mouth();
         var way = aim.subtract(mouth).normalize();
         kind.torrent(level, mouth, way, range, since);
@@ -719,7 +788,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         level.playSound(null, mouth.x, mouth.y, mouth.z, kind.sound, getSoundSource(), 2.5F, kind.pitch);
         for (var victim : foes(mouth.add(way.scale(range / 2)), range / 2 + 2)) {
             var to = victim.getBoundingBox().getCenter().subtract(mouth);
-            if (to.length() > range || to.normalize().dot(way) < 0.9 && to.length() > 4.5 || !clear(mouth, victim)) continue;
+            if (to.length() > range || to.normalize().dot(way) < 0.9 && to.length() > reach(4.5) || !clear(mouth, victim)) continue;
             scorch(victim, strength() * 0.42F);
         }
     }
@@ -737,8 +806,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
         volleys = raid != null ? 3 : 2 + phase;
         playSound(SoundEvents.ENDER_DRAGON_FLAP, 5, 0.6F);
         playSound(ModSounds.DRAGON_SLAM.get(), 4, 1.2F);
-        level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 100, 4, 0.3, 4, 0.1);
-        for (var victim : foes(position(), 10)) wound(victim, 3, 1.5, 0.5);
+        level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.3, getZ(), 25 * stage(), reach(4), 0.3, reach(4), 0.1);
+        for (var victim : foes(position(), reach(10))) wound(victim, 3, 1.5, 0.5);
     }
 
     /** It takes off for a village it is about to burn. */
@@ -775,7 +844,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 if (getY() > high - 1.5 || timer > 70) become(State.AIR);
             }
             case AIR -> {
-                double angle = tickCount * 0.034, round = raid != null ? Math.min(raid.radius(), 26) : 13;
+                double angle = tickCount * 0.034, round = raid != null ? Math.min(raid.radius(), 26) : range(13);
                 glide(new Vec3(middle.x + Math.cos(angle) * round, high, middle.z + Math.sin(angle) * round), 0.62, 0.12);
                 if (foe != null) getLookControl().setLookAt(foe, 30, 60);
                 if (timer % 46 == 40) {
@@ -787,9 +856,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
             case DIVE -> {
                 if (timer < 30) {
                     glide(landing.add(0, high - middle.y, 0), 0.4, 0.2);
-                    ring(level, landing, 8);
+                    ring(level, landing, reach(8));
                     // Its shadow grows on the ground.
-                    level.sendParticles(ParticleTypes.LARGE_SMOKE, landing.x, landing.y + 0.1, landing.z, 4 + timer / 2, timer * 0.12, 0.02, timer * 0.12, 0);
+                    level.sendParticles(ParticleTypes.LARGE_SMOKE, landing.x, landing.y + 0.1, landing.z, 4 + timer / 2, reach(timer * 0.12), 0.02, reach(timer * 0.12), 0);
                     if (foe != null && timer < 12) landing = floor(level, foe.position());
                     return;
                 }
@@ -799,7 +868,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
                 moveTo(landing.x, landing.y, landing.z, getYRot(), 0);
                 setDeltaMovement(Vec3.ZERO);
                 crash(level, DAZED);
-                for (var victim : foes(position(), 7.5)) wound(victim, strength() * 1.3F, 1.7, 0.6);
+                for (var victim : foes(position(), reach(7.5))) wound(victim, strength() * 1.3F, 1.7, 0.6);
             }
             default -> {}
         }
@@ -824,10 +893,10 @@ public final class Dragon extends PathfinderMob implements Enemy {
         become(State.STUNNED);
         turning = ticks;
         var under = level.getBlockState(blockPosition().below());
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : under), getX(), getY() + 0.2, getZ(), 420, 6, 0.3, 6, 0.25);
-        kind.burst(level, position(), 6.5);
-        kind.erupt(level, position(), 9, true);
-        storm(level, position(), 7, 3);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under.isAir() ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState() : under), getX(), getY() + 0.2, getZ(), 105 * stage(), reach(6), 0.3, reach(6), 0.25);
+        kind.burst(level, position(), reach(6.5));
+        kind.erupt(level, position(), reach(9), true);
+        storm(level, position(), reach(7), Math.min(3, stage()));
         playSound(SoundEvents.MACE_SMASH_GROUND_HEAVY, 4, 0.6F);
         playSound(ModSounds.DRAGON_SLAM.get(), 7, 0.7F);
     }
@@ -849,11 +918,11 @@ public final class Dragon extends PathfinderMob implements Enemy {
             if (raid != null && victim instanceof Villager && !provokes(victim)) {
                 if (neighbour) continue;
                 neighbour = true;
-            } else if (marked++ >= 5) continue;
-            falling.add(new Falling(floor(level, victim.position()), 2.7, 26));
+            } else if (marked++ >= 1 + stage()) continue;
+            falling.add(new Falling(floor(level, victim.position()), 1.5 + 0.3 * stage(), 26));
             // Whoever runs in a straight line meets the next one.
             var ahead = victim.position().add(random.nextGaussian() * 4, 0, random.nextGaussian() * 4);
-            for (int k = 0; k < phase; k++) falling.add(new Falling(floor(level, ahead.add(random.nextGaussian() * 3, 0, random.nextGaussian() * 3)), 2.4, 30 + k * 7));
+            for (int k = 0; k < phase; k++) falling.add(new Falling(floor(level, ahead.add(random.nextGaussian() * 3, 0, random.nextGaussian() * 3)), 1.2 + 0.3 * stage(), 30 + k * 7));
         }
     }
 
@@ -936,7 +1005,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (state == State.STUNNED) amount *= 1.5F;
         if (by.distanceToSqr(this) > FAR * FAR) amount /= 10;
         // No single blow counts for more than an eighth of its strength.
-        amount = Math.min(amount, (float) HEALTH / 8);
+        amount = Math.min(amount, (float) DragonStage.health(stage()) / 8);
         float before = getHealth();
         if (!super.hurt(source, amount)) return false;
         if (by instanceof ServerPlayer player) {
@@ -1000,7 +1069,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         deathTime++;
         if (deathTime == DIES - 12 && level() instanceof ServerLevel level) {
             playSound(ModSounds.DRAGON_SLAM.get(), 6, 0.7F);
-            level.sendParticles(kind.shroud(), getX(), getY() + 1.5, getZ(), 160, 4, 1.2, 4, 0.05);
+            level.sendParticles(kind.shroud(), getX(), getY() + 1.5, getZ(), 40 * stage(), reach(4), reach(1.2), reach(4), 0.05);
         }
         if (deathTime < DIES || level().isClientSide || isRemoved()) return;
         level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
@@ -1011,6 +1080,11 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || state() != State.AWAKE && state() != State.SLEEP) return InteractionResult.PASS;
+        var stack = player.getItemInHand(hand);
+        if (stage() == DragonStage.YOUNG && kind.mount().eats(stack)) {
+            if (player instanceof ServerPlayer server) feed(server, stack);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (player instanceof ServerPlayer server && hates(player)) {
             if (state() == State.SLEEP) wake(server);
             else {
@@ -1019,6 +1093,49 @@ public final class Dragon extends PathfinderMob implements Enemy {
             }
         }
         return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    /** For tests: it has swallowed what it had in its mouth. */
+    void chewed() {
+        chews = 0;
+    }
+
+    /** The youngest ones can still be won over, meal after meal, by whoever has done them no harm. The better the food, the sooner. */
+    private void feed(ServerPlayer player, ItemStack stack) {
+        if (show != null || raid != null) return;
+        if (Lairs.furious(this, player)) {
+            anger(player);
+            return;
+        }
+        if (rpg.medievalrpg.mount.Stable.full(player)) {
+            player.displayClientMessage(Component.translatable("mount.medievalrpg.full", rpg.medievalrpg.mount.Stable.MOST), true);
+            return;
+        }
+        // Woken by the smell, and not by steps: nobody dies of it.
+        if (state() == State.SLEEP) become(State.AWAKE);
+        attend(player);
+        long now = level().getGameTime();
+        if (!player.getUUID().equals(tamer)) {
+            tamer = player.getUUID();
+            trust = 0;
+        } else if (now < chews) {
+            player.displayClientMessage(Component.translatable("dragon.medievalrpg.tame.chews", getDisplayName()), true);
+            return;
+        }
+        trust += rpg.medievalrpg.mount.DragonFood.quality(stack);
+        chews = now + CHEWS;
+        stack.consume(1, player);
+        playSound(SoundEvents.HORSE_EAT, 3, 0.7F);
+        var mouth = mouth();
+        if (level() instanceof ServerLevel level) level.sendParticles(ParticleTypes.HEART, mouth.x, mouth.y + 0.6, mouth.z, 4, 0.4, 0.3, 0.4, 0);
+        if (trust < TRUSTS) {
+            player.displayClientMessage(Component.translatable("dragon.medievalrpg.tame.trusts", getDisplayName(), (int) (100 * trust / TRUSTS)), true);
+            return;
+        }
+        if (!rpg.medievalrpg.mount.Mount.tame(player, kind.mount(), this, coat())) return;
+        DragonTalk.close(player);
+        Lairs.tamed(this);
+        discard();
     }
 
     /** Its body goes where it does; only its neck looks elsewhere. */
@@ -1036,7 +1153,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Override
     protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
         playSound(SoundEvents.RAVAGER_STEP, 3, 0.5F);
-        if (level() instanceof ServerLevel level) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), getX(), getY() + 0.1, getZ(), 24, 2, 0.1, 2, 0.1);
+        if (level() instanceof ServerLevel level) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), getX(), getY() + 0.1, getZ(), 6 * stage(), reach(2), 0.1, reach(2), 0.1);
     }
 
     @Override
@@ -1067,8 +1184,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
         for (var part : parts) {
             var was = part.position();
             // Asleep it lies curled up, with its head by its right side.
-            var at = state() == State.SLEEP ? position().add(forward.scale(part.curled.x)).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(part.curled.z)).add(0, part.curled.y, 0)
-                    : position().add(forward.scale(part.ahead)).add(0, part.high * (state() == State.STUNNED ? 0.35 : 1), 0);
+            var at = state() == State.SLEEP ? position().add(forward.scale(reach(part.curled.x))).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(reach(part.curled.z))).add(0, reach(part.curled.y), 0)
+                    : position().add(forward.scale(reach(part.ahead))).add(0, reach(part.high) * (state() == State.STUNNED ? 0.35 : 1), 0);
             part.setPos(at);
             part.xo = part.xOld = was.x;
             part.yo = part.yOld = was.y;
@@ -1094,7 +1211,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         float turns = Math.abs(Mth.degreesDifference(yRotO, getYRot()));
         pacesBefore = paces;
         paceBefore = pace;
-        paces += (float) (going * 16 / SIZE + Math.min(turns, 8) * 0.55) / 40;
+        paces += (float) (going * 16 / size() + Math.min(turns, 8) * 0.55) / 40;
         pace = Mth.lerp(0.25F, pace, state().flies() ? 0 : (float) Math.min(1, going * 7 + turns * 0.22));
         furyBefore = fury;
         loomBefore = loom;
@@ -1114,13 +1231,13 @@ public final class Dragon extends PathfinderMob implements Enemy {
         var gone = position().subtract(xo, yo, zo);
         lean = Mth.lerp(0.15F, lean, !state.flies() || gone.length() < 0.1 ? 0 : (float) (gone.y / gone.length()));
         if (state == State.SLEEP && random.nextInt(14) == 0) {
-            var nose = position().add(forward().scale(4.5)).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(6.4)).add(0, 1.4, 0);
+            var nose = position().add(forward().scale(reach(4.5))).add(Vec3.directionFromRotation(0, getYRot() + 90).scale(reach(6.4))).add(0, reach(1.4), 0);
             level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, nose.x, nose.y, nose.z, 0, 0.03, 0);
         }
         if (state != State.SLEEP && isAlive() && random.nextInt(3) == 0) {
             // What it holds back comes out between its teeth.
             var mouth = mouth();
-            level().addParticle(random.nextBoolean() ? kind.shroud() : kind.spark(), mouth.x + random.nextGaussian() * 0.4, mouth.y - 0.4, mouth.z + random.nextGaussian() * 0.4, 0, -0.02, 0);
+            level().addParticle(random.nextBoolean() ? kind.shroud() : kind.spark(), mouth.x + random.nextGaussian() * reach(0.4), mouth.y - reach(0.4), mouth.z + random.nextGaussian() * reach(0.4), 0, -0.02, 0);
         }
         if (random.nextInt(4) == 0) level().addParticle(kind.spark(), getRandomX(0.9), getRandomY(), getRandomZ(0.9), 0, 0.02, 0);
     }
@@ -1128,6 +1245,10 @@ public final class Dragon extends PathfinderMob implements Enemy {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
+        if (STAGE.equals(data)) {
+            refreshDimensions();
+            if (parts != null) for (var part : parts) part.refreshDimensions();
+        }
         if (MOVE.equals(data)) since = 0;
         if (STATE.equals(data)) stands = 0;
         // The one who sees it must not make it fall between two of its places.
@@ -1284,15 +1405,23 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("Coat", coat());
+        tag.putInt("Stage", stage());
         tag.putBoolean("Native", native_);
         if (home != null) tag.putLong("Home", home.asLong());
-        if (show != null) tag.putBoolean("Show", show.changes);
+        if (show != null) {
+            tag.putBoolean("Show", show.changes);
+            tag.putBoolean("Grows", show.grows);
+        }
     }
 
     /** Whatever it was doing, after a while away it sleeps again where it lives. */
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        // Those of before had no stages: they are what now is the last one.
+        float health = tag.getFloat("Health");
+        stage(tag.contains("Stage") ? tag.getInt("Stage") : DragonStage.LAST);
         super.readAdditionalSaveData(tag);
+        if (tag.contains("Health")) setHealth(health);
         setCoat(tag.getInt("Coat"));
         native_ = tag.getBoolean("Native");
         home = tag.contains("Home") ? BlockPos.of(tag.getLong("Home")) : null;
@@ -1300,7 +1429,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         setNoGravity(false);
         noPhysics = false;
         if (tag.contains("Show") && home != null) {
-            show = new DragonShow(home, tag.getBoolean("Show"));
+            show = new DragonShow(home, tag.getBoolean("Show"), tag.getBoolean("Grows"));
             setPos(getX() + 14, getY(), getZ());
         }
     }

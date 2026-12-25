@@ -85,6 +85,29 @@ public final class DragonTests {
         });
     }
 
+    /** The smallest of the wild ones reaches who it fights, on the ground and from the air, as the largest does. */
+    @GameTest(template = PLATFORM, batch = "dragon_young_fight", timeoutTicks = 1200)
+    public static void theYoungestFightsToo(GameTestHelper helper) {
+        var player = join(helper, 1, 4);
+        var dragon = dragon(helper, DragonKind.VENOM, player);
+        dragon.stage(DragonStage.YOUNG);
+        helper.runAfterDelay(5, () -> dragon.hurt(player.damageSources().playerAttack(player), 5));
+        int[] hits = {0};
+        boolean[] flown = {false};
+        helper.onEachTick(() -> {
+            if (player.isRemoved()) return;
+            if (player.getHealth() < player.getMaxHealth()) hits[0]++;
+            player.setHealth(player.getMaxHealth());
+            player.removeAllEffects();
+            if (player.distanceToSqr(helper.absoluteVec(new Vec3(4, 2, 4))) > 14 * 14) TestPlayers.moveTo(helper, player, 1, 2, 4);
+        });
+        helper.succeedWhen(() -> {
+            if (dragon.state().flies()) flown[0] = true;
+            check(hits[0] >= 3 && flown[0], "it hit " + hits[0] + " times and flew: " + flown[0] + ", " + dragon.state());
+            end(player, dragon);
+        });
+    }
+
     /** Woken, it kills all that lives around, and talks to the player among the dead. */
     @GameTest(template = PLATFORM, batch = "dragon_wrath", timeoutTicks = 200)
     public static void itsWrathSparesOnlyPlayers(GameTestHelper helper) {
@@ -367,13 +390,10 @@ public final class DragonTests {
             check(!player.startRiding(young) || young.getControllingPassenger() == null, "a young one can be ridden");
             player.stopRiding();
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BEEF, 8));
-            young.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            int grown = young.grown();
-            check(grown >= 2 && player.getMainHandItem().getCount() == 7, "it does not eat: " + grown);
-            young.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            check(young.grown() == grown && player.getMainHandItem().getCount() == 7, "it never has enough");
-            young.setAge(0);
-            check(young.getBbWidth() > 1.5, "it is still small");
+            for (int k = 0; k < 6; k++) young.interact(player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            check(player.getMainHandItem().getCount() == 5, "it does not eat its fill and no more: " + player.getMainHandItem().getCount());
+            young.stage(DragonStage.YOUNG);
+            check(young.getBbWidth() > 1.5 && !young.isBaby(), "it is still small");
             young.equipSaddle(new ItemStack(Items.SADDLE), null);
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             check(player.startRiding(young, true) && young.getControllingPassenger() == player, "it cannot be ridden");
@@ -382,6 +402,107 @@ public final class DragonTests {
             end(player, young);
             helper.succeed();
         });
+    }
+
+    /** From the first to the last they are larger, harder and worth more, and those that nobody has placed are of any. */
+    @GameTest(template = PLATFORM, batch = "dragon_stages")
+    public static void eachStageIsStronger(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var kind : DragonKind.values()) {
+            var one = Dragons.wild(kind).create(level);
+            var tables = new java.util.HashSet<ResourceLocation>();
+            float width = 0, health = 0, head = 0;
+            double damage = 0;
+            for (int stage = DragonStage.YOUNG; stage <= DragonStage.LAST; stage++) {
+                one.stage(stage);
+                String name = kind + " of stage " + stage;
+                check(one.stage() == stage && one.getBbWidth() > width && one.getMaxHealth() > health && one.getHealth() == one.getMaxHealth() && one.getAttributeValue(Attributes.ATTACK_DAMAGE) > damage, name + " is no more than the one before");
+                check(one.getParts()[0].getBbWidth() > head, name + " has the head of a smaller one");
+                check(tables.add(one.getLootTable().location()) && level.getServer().reloadableRegistries().getLootTable(one.getLootTable()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, name + " leaves nothing of its own: " + one.getLootTable().location());
+                width = one.getBbWidth();
+                health = one.getMaxHealth();
+                head = one.getParts()[0].getBbWidth();
+                damage = one.getAttributeValue(Attributes.ATTACK_DAMAGE);
+                one.setHealth(20);
+                var again = Dragons.wild(kind).create(level);
+                again.load(one.saveWithoutId(new net.minecraft.nbt.CompoundTag()));
+                check(again.stage() == stage && again.getHealth() == 20 && again.getBbWidth() == width, name + " is read as one of stage " + again.stage() + " with " + again.getHealth());
+            }
+            // Those of before had none: they are what they were.
+            var tag = one.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            tag.remove("Stage");
+            var old = Dragons.wild(kind).create(level);
+            old.load(tag);
+            check(old.stage() == DragonStage.LAST, "an old one has shrunk to " + old.stage());
+        }
+        int[] many = new int[5];
+        for (int k = 0; k < 4000; k++) many[DragonStage.any(level.random)]++;
+        check(many[0] == 0 && many[1] > many[2] && many[2] > many[3] && many[3] > many[4] && many[4] > 200, "they are found as " + java.util.Arrays.toString(many));
+        helper.succeed();
+    }
+
+    /** A young wild one that nobody has hurt is won over with food, not all at once; the older ones take none. */
+    @GameTest(template = PLATFORM, batch = "dragon_tame", timeoutTicks = 200)
+    public static void aYoungOneIsWonOver(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = join(helper, 1, 4);
+        var dragon = dragon(helper, DragonKind.ICE, player);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        dragon.stage(2);
+        helper.runAfterDelay(3, () -> {
+            player.setItemInHand(hand, new ItemStack(Items.GOLDEN_CARROT, 64));
+            dragon.interact(player, hand);
+            check(player.getMainHandItem().getCount() == 64, "one of stage 2 is fed");
+            DragonTalk.close(player);
+            dragon.sleep();
+            dragon.stage(DragonStage.YOUNG);
+            int coat = dragon.coat();
+            for (int k = 0; k < 3; k++) dragon.interact(player, hand);
+            check(player.getMainHandItem().getCount() == 63 && dragon.state() == Dragon.State.AWAKE, "it eats without chewing: " + player.getMainHandItem().getCount() + " " + dragon.state());
+            var lair = Lairs.of(dragon);
+            for (int k = 0; k < 20 && !dragon.isRemoved(); k++) {
+                dragon.chewed();
+                dragon.interact(player, hand);
+            }
+            check(dragon.isRemoved() && player.getMainHandItem().getCount() == 64 - (int) Dragon.TRUSTS, "it is not won over with " + (64 - player.getMainHandItem().getCount()));
+            var all = level.getEntitiesOfClass(Mount.class, area(helper));
+            check(all.size() == 1, "there are " + all.size());
+            var own = all.getFirst();
+            check(own.kind() == DragonKind.ICE.mount() && own.stage() == DragonStage.YOUNG && own.coat() == coat && player.getUUID().equals(own.getOwnerUUID()) && !own.isBaby(), "it is another");
+            check(lair == null || !lair.alive, "its lair is not empty");
+            Stable.forget(player);
+            // One that has been hurt wants nothing from whoever did it.
+            var other = dragon(helper, DragonKind.ICE, player);
+            other.stage(DragonStage.YOUNG);
+            helper.runAfterDelay(3, () -> {
+                other.hurt(player.damageSources().playerAttack(player), 5);
+                int left = player.getMainHandItem().getCount();
+                other.interact(player, hand);
+                check(player.getMainHandItem().getCount() == left && !other.isRemoved(), "it forgives at once");
+                end(player, own, other);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Whoever lives in a lair comes back to it as large as it was. */
+    @GameTest(template = PLATFORM, batch = "dragon_lair_stage", timeoutTicks = 200)
+    public static void aLairKeepsTheStage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var lair = new Lairs.Lair(helper.absolutePos(new BlockPos(5, 2, 4)), DragonKind.VENOM);
+        lair.stage = 2;
+        lair.health = 0.5F;
+        var body = Lairs.body(level, lair);
+        check(body.stage() == 2 && Math.abs(body.getHealth() - body.getMaxHealth() / 2) < 1, "it comes back as " + body.stage() + " with " + body.getHealth());
+        var data = Lairs.get(level);
+        var others = java.util.Map.copyOf(data.all);
+        data.all.clear();
+        data.all.put(lair.home.asLong(), lair);
+        var read = Lairs.load(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
+        check(read.all.get(lair.home.asLong()).stage == 2, "its lair forgets the stage");
+        data.all.clear();
+        data.all.putAll(others);
+        helper.succeed();
     }
 
     /** Four scales on an anvil: the blow burns, and nobody who wears them does. */
@@ -434,6 +555,8 @@ public final class DragonTests {
                 keys.add(Dragons.egg(kind).getDescriptionId());
                 keys.add(kind.mount().type().getDescriptionId());
             }
+            for (int stage = DragonStage.YOUNG; stage <= DragonStage.LAST; stage++) keys.add("mount.medievalrpg.dragon.stage." + stage);
+            keys.addAll(java.util.List.of("dragon.medievalrpg.stage", "dragon.medievalrpg.tame.chews", "dragon.medievalrpg.tame.trusts", "mount.medievalrpg.dragon.eats", "mount.medievalrpg.dragon.full", "mount.medievalrpg.dragon.won"));
             for (var item : Dragons.items()) keys.add(item.getDescriptionId());
             for (int i = 0; i < DragonTalk.RIDDLES.length; i++) {
                 keys.add("dragon.medievalrpg.talk.riddle." + i);
@@ -451,6 +574,7 @@ public final class DragonTests {
         Lairs.get(helper.getLevel()).all.remove(helper.absolutePos(new BlockPos(5, 2, 4)).asLong());
         var dragon = Dragons.wild(kind).spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 4)), MobSpawnType.COMMAND);
         check(dragon != null, "there is no " + kind);
+        dragon.stage(DragonStage.LAST);
         player.setShiftKeyDown(true);
         return dragon;
     }
@@ -496,7 +620,7 @@ public final class DragonTests {
         var player = join(helper, 1, 4);
         var level = helper.getLevel();
         var middle = helper.absolutePos(new BlockPos(4, 2, 4));
-        DragonShow.begin(level, middle, DragonKind.STORM);
+        DragonShow.begin(level, middle, DragonKind.STORM, 4);
         var dragon = level.getEntitiesOfClass(Dragon.class, new AABB(middle).inflate(40), one -> one.show != null).getFirst();
         dragon.teleportTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
         helper.runAfterDelay(20, () -> {

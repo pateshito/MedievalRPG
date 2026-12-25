@@ -1,16 +1,64 @@
 {
   "structures": [
     {
+      "structure": "medievalrpg:lair_fire_1",
+      "weight": 4
+    },
+    {
+      "structure": "medievalrpg:lair_fire_2",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:lair_fire_3",
+      "weight": 2
+    },
+    {
       "structure": "medievalrpg:lair_fire",
       "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lair_ice_1",
+      "weight": 4
+    },
+    {
+      "structure": "medievalrpg:lair_ice_2",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:lair_ice_3",
+      "weight": 2
     },
     {
       "structure": "medievalrpg:lair_ice",
       "weight": 1
     },
     {
+      "structure": "medievalrpg:lair_venom_1",
+      "weight": 4
+    },
+    {
+      "structure": "medievalrpg:lair_venom_2",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:lair_venom_3",
+      "weight": 2
+    },
+    {
       "structure": "medievalrpg:lair_venom",
       "weight": 1
+    },
+    {
+      "structure": "medievalrpg:lair_storm_1",
+      "weight": 4
+    },
+    {
+      "structure": "medievalrpg:lair_storm_2",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:lair_storm_3",
+      "weight": 2
     },
     {
       "structure": "medievalrpg:lair_storm",

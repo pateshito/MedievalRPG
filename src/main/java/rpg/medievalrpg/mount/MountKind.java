@@ -139,9 +139,9 @@ public enum MountKind {
         };
     }
 
-    boolean eats(ItemStack stack) {
+    public boolean eats(ItemStack stack) {
         return stack.is(made() ? Robots.SCRAP.get() : food) || this == CROCODILE && stack.is(net.minecraft.tags.ItemTags.FISHES) || this == HELLBEAST && stack.is(net.minecraft.tags.ItemTags.COALS)
-                || (this == DIRE_WOLF || dragon()) && stack.is(net.minecraft.tags.ItemTags.WOLF_FOOD);
+                || (this == DIRE_WOLF || dragon()) && stack.is(net.minecraft.tags.ItemTags.WOLF_FOOD) || dragon() && stack.is(DragonFood.FEAST);
     }
 
     /** Those that rear up like a horse. */

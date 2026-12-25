@@ -11,9 +11,21 @@
               "location": {
                 "structures": [
                   "medievalrpg:lair_fire",
+                  "medievalrpg:lair_fire_1",
+                  "medievalrpg:lair_fire_2",
+                  "medievalrpg:lair_fire_3",
                   "medievalrpg:lair_ice",
+                  "medievalrpg:lair_ice_1",
+                  "medievalrpg:lair_ice_2",
+                  "medievalrpg:lair_ice_3",
                   "medievalrpg:lair_venom",
-                  "medievalrpg:lair_storm"
+                  "medievalrpg:lair_venom_1",
+                  "medievalrpg:lair_venom_2",
+                  "medievalrpg:lair_venom_3",
+                  "medievalrpg:lair_storm",
+                  "medievalrpg:lair_storm_1",
+                  "medievalrpg:lair_storm_2",
+                  "medievalrpg:lair_storm_3"
                 ]
               }
             }

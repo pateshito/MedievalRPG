@@ -207,10 +207,14 @@ public final class Raids {
         data.setDirty();
     }
 
+    /** From which stage on they go for a village. */
+    private static final int DARES = 3;
+
     private static boolean ready(ServerLevel level, Lairs.Lair lair) {
         long now = level.getGameTime();
         var dragon = Lairs.live(level, lair);
-        return lair.alive && now >= lair.away && lair.health > 0.6F && (dragon == null || dragon.state() == Dragon.State.SLEEP) && lair.memories.values().stream().noneMatch(memory -> memory.truce > now);
+        // The young ones do not dare.
+        return lair.alive && lair.stage >= DARES && now >= lair.away && lair.health > 0.6F && (dragon == null || dragon.state() == Dragon.State.SLEEP) && lair.memories.values().stream().noneMatch(memory -> memory.truce > now);
     }
 
     @Nullable
@@ -256,12 +260,9 @@ public final class Raids {
             home.discard();
         }
         lair.body = null;
-        var dragon = Dragons.wild(lair.kind).create(level);
+        var dragon = Lairs.body(level, lair);
         if (dragon == null) return;
-        dragon.settle(lair.home, lair.fromWorld);
-        dragon.setCoat(lair.coat);
         dragon.setCustomName(lair.title());
-        dragon.setHealth(Math.max(1, dragon.getMaxHealth() * lair.health));
         dragon.raid = new Flight(level, village, lair.health);
         double angle = Math.atan2(lair.home.getZ() - village.center.getZ(), lair.home.getX() - village.center.getX());
         // From as far as things move around there.
@@ -291,7 +292,7 @@ public final class Raids {
     @Nullable
     public static Component order(ServerLevel level, Settlement village, int ticks) {
         var data = Lairs.get(level);
-        var lair = flying() ? null : data.all.values().stream().filter(one -> one.alive).min(Comparator.comparingDouble(one -> one.home.distSqr(village.center))).orElse(null);
+        var lair = flying() ? null : data.all.values().stream().filter(one -> one.alive && one.stage >= DARES).min(Comparator.comparingDouble(one -> one.home.distSqr(village.center))).orElse(null);
         if (lair == null) return null;
         announce(level, data, lair, village, ticks);
         return lair.title();

@@ -98,9 +98,9 @@ En tu manual aparece una frase que nadie ha escrito, y una cronista te busca en 
 
 ## Dragones
 
-Cuatro clases, enormes, viven en cráteres repartidos por el mundo; en las aldeas te dicen dónde duerme el más cercano. Entra agachado para no despertarlo: al despertar mata a todo lo que tiene cerca, menos a los jugadores. Puedes hablar con él, pagarle un tributo, robarle, engañarlo o pelear. A veces uno ataca una aldea cercana, y se avisa a todos; los vecinos pueden morir. Con un huevo y paciencia tendrás uno propio que vuela.
+Cuatro clases viven en cráteres repartidos por el mundo, y cada dragón está en una de cuatro fases, de menos a más grande y fuerte; en las aldeas te dicen dónde duerme el más cercano. Entra agachado para no despertarlo: al despertar mata a todo lo que tiene cerca, menos a los jugadores. Puedes hablar con él, pagarle un tributo, robarle, engañarlo o pelear. A veces uno ataca una aldea cercana, y se avisa a todos; los vecinos pueden morir. Para tener uno propio, gánate con comida a uno salvaje de fase 1 o cría uno desde el huevo. Crece según lo que le des de comer, y tarda de 5 a 10 horas en llegar a la fase 4.
 
-`/rpg dragons show [fire|ice|venom|storm]` (operadores) trae a tu lado un dragón que repite todas sus animaciones sin hacer daño; sin clase, se turnan las cuatro, y `/rpg dragons show stop` lo quita. `/rpg dragons list` enseña las guaridas conocidas y `/rpg dragons raid [segundos]` manda al dragón más cercano contra la aldea más próxima. `/locate structure medievalrpg:lair_fire` (o `ice`, `venom`, `storm`) busca una guarida.
+`/rpg dragons show [fire|ice|venom|storm] [1-4]` (operadores) trae a tu lado un dragón que repite todas sus animaciones sin hacer daño; sin clase se turnan las cuatro y sin fase va creciendo, y `/rpg dragons show stop` lo quita. `/rpg dragons list` enseña las guaridas conocidas y `/rpg dragons raid [segundos]` manda al dragón más cercano contra la aldea más próxima. `/rpg dragons stage <0-4>` cambia de fase al que tengas más cerca, tuyo o salvaje. `/locate structure medievalrpg:lair_fire` (o `ice`, `venom`, `storm`) busca una guarida de fase 4; con `_1`, `_2` o `_3` detrás, las de las otras fases.
 
 ## El mar
 

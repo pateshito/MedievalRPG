@@ -117,6 +117,7 @@ public final class StrongholdPiece extends StructurePiece {
             if (dragon == null) continue;
             dragon.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
             dragon.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.STRUCTURE, null);
+            dragon.stage(nest.stage());
             level.addFreshEntityWithPassengers(dragon);
         }
         for (var post : plan.posts) {
