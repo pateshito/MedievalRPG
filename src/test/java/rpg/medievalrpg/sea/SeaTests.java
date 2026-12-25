@@ -7,8 +7,11 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -97,6 +100,115 @@ public final class SeaTests {
         });
     }
 
+    /** A broadside breaks the ship of the pirates, and one sinks: whoever owned it still has it, cargo and all. */
+    @GameTest(template = PLATFORM, batch = "sea_guns", timeoutTicks = 700)
+    public static void gunsSinkShips(GameTestHelper helper) {
+        var middle = pool(helper);
+        var owner = join(helper);
+        var ship = ship(helper, owner, ShipKind.SLOOP, middle.add(-14, 0, 0), 0);
+        var foe = SeaThings.SHIP.get().create(helper.getLevel());
+        foe.become(new Hull(UUID.randomUUID(), null, ShipKind.SLOOP));
+        foe.moveTo(middle.x + 12, middle.y, middle.z, 0, 0);
+        foe.turnTo(0);
+        helper.getLevel().addFreshEntity(foe);
+        var hull = ship.hull();
+        hull.hold.setItem(3, new ItemStack(Items.DIAMOND, 7));
+        Deck.climb(owner, ship);
+        // Towards positive x, where the other one is: its left side.
+        owner.setYRot(-90);
+        owner.setXRot(0);
+        check(Gunnery.fire(owner, ship), "the guns do not fire");
+        check(!Gunnery.fire(owner, ship), "they fire again at once");
+        helper.runAfterDelay(40, () -> {
+            check(foe.health() < foe.most() && ship.health() == ship.most(), "the broadside misses: " + foe.health() + " " + ship.health());
+            ship.harm(50, null);
+            float hurt = ship.health();
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_PLANKS, 5));
+            Deck.use(owner, ship, ship.shape().plan.helm(), InteractionHand.MAIN_HAND);
+            check(ship.health() > hurt && owner.getMainHandItem().getCount() == 4, "planks do not mend it");
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE));
+            var sail = ship.shape().plan.blocks().entrySet().stream().filter(one -> one.getValue().is(net.minecraft.tags.BlockTags.WOOL)).map(java.util.Map.Entry::getKey).min(java.util.Comparator.comparingInt(net.minecraft.core.Vec3i::getY)).orElseThrow();
+            var under = ship.toWorld(new Vec3(sail.getX(), ship.shape().plan.deck() + 1.05, 0));
+            owner.setPos(under.x, under.y, under.z);
+            Deck.use(owner, ship, sail, InteractionHand.MAIN_HAND);
+            check(ship.cloth() == net.minecraft.world.item.DyeColor.RED, "the sails are not dyed");
+            foe.harm(1000, owner);
+            ship.harm(1000, null);
+            check(foe.sinking() >= 0 && ship.sinking() >= 0 && hull.sunk, "they do not go under");
+        });
+        helper.runAfterDelay(60 + Ship.SINKS, () -> {
+            check(foe.isRemoved() && ship.isRemoved() && Fleet.live(hull) == null, "they are still there");
+            var fleet = Fleet.get(helper.getLevel().getServer());
+            check(fleet.of(owner.getUUID()).contains(hull) && hull.hold.getItem(3).getCount() == 7, "it is lost with its cargo");
+            var again = fleet.launch(helper.getLevel(), hull, middle, 90);
+            check(again != null && !hull.sunk && again.health() == again.most() && again.cloth() == net.minecraft.world.item.DyeColor.RED, "it does not come back as it was");
+            end(helper, owner, middle);
+            helper.succeed();
+        });
+    }
+
+    /** What is shot at a ship stops at its planks, and an arrow can be picked up. */
+    @GameTest(template = PLATFORM, batch = "sea_arrows", timeoutTicks = 200)
+    public static void planksStopArrows(GameTestHelper helper) {
+        var middle = pool(helper);
+        var owner = join(helper);
+        var ship = ship(helper, owner, ShipKind.CARAVEL, middle, 0);
+        var from = middle.add(14, 2.5, 0);
+        var arrow = new net.minecraft.world.entity.projectile.Arrow(helper.getLevel(), from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
+        arrow.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED;
+        arrow.setDeltaMovement(-2.5, 0.05, 0);
+        helper.getLevel().addFreshEntity(arrow);
+        helper.runAfterDelay(20, () -> {
+            check(arrow.isRemoved(), "it goes through the hull: " + ship.toLocal(arrow.position()));
+            var left = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(middle, middle).inflate(16));
+            check(left.size() == 1 && left.getFirst().getItem().is(Items.ARROW), "the arrow is lost");
+            left.getFirst().discard();
+            end(helper, owner, middle);
+            helper.succeed();
+        });
+    }
+
+    /** It is saved with the world, and the body it had before it was brought elsewhere never comes back. */
+    @GameTest(template = PLATFORM, batch = "sea_saved", timeoutTicks = 200)
+    public static void itIsSaved(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var middle = pool(helper);
+        var owner = join(helper);
+        var ship = ship(helper, owner, ShipKind.CARAVEL, middle, 30);
+        var hull = ship.hull();
+        hull.better[Hull.CANVAS] = 2;
+        hull.hold.setItem(5, new ItemStack(Items.EMERALD, 9));
+        ship.harm(40, null);
+        var registries = level.registryAccess();
+        var fleet = Fleet.load(Fleet.get(level.getServer()).save(new net.minecraft.nbt.CompoundTag(), registries), registries);
+        var loaded = fleet.find(hull.id);
+        check(loaded != null && loaded.better[Hull.CANVAS] == 2 && loaded.hold.getItem(5).getCount() == 9 && loaded.health == hull.health && loaded.name.equals("Prueba") && loaded.out, "the fleet is not saved whole");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        check(ship.save(tag), "the ship is not saved with its chunk");
+        ship.discard();
+        // A tick for the world to forget its number.
+        helper.runAfterDelay(2, () -> {
+            var back = (Ship) EntityType.loadEntityRecursive(tag, level, one -> one);
+            check(level.addFreshEntity(back) && Fleet.live(hull) == back && back.hull() == hull && Math.abs(back.getYRot() - 30) < 0.1 && back.health() == hull.health, "it does not come back with its chunk");
+            // Leaving the game aboard and coming back.
+            Deck.climb(owner, back);
+            var stood = back.toLocal(owner.position());
+            Aboard.leave(owner);
+            back.setPos(middle.add(5, 0, 5));
+            Aboard.enter(owner);
+            check(back.toLocal(owner.position()).distanceTo(stood) < 0.1, "they do not come back to the deck");
+            Fleet.get(level.getServer()).launch(level, hull, middle.add(0, 0, 8), 0);
+            check(back.isRemoved(), "there are two of it");
+        });
+        helper.runAfterDelay(4, () -> {
+            var old = (Ship) EntityType.loadEntityRecursive(tag, level, one -> one);
+            old.setUUID(UUID.randomUUID());
+            check(!level.addFreshEntity(old) && Ships.all(level).stream().filter(one -> hull.id.equals(one.known)).count() == 1, "its old body comes back");
+            end(helper, owner, middle);
+            helper.succeed();
+        });
+    }
+
     // ---- a pool
 
     /** Water around a place over the platform; gives the middle of its surface. */
@@ -108,6 +220,8 @@ public final class SeaTests {
     }
 
     private static void fill(ServerLevel level, BlockPos at, boolean water) {
+        // All of it has to live, not only what is near the platform.
+        for (int x = at.getX() - WIDE - 16 >> 4; x <= at.getX() + WIDE + 16 >> 4; x++) for (int z = at.getZ() - WIDE - 16 >> 4; z <= at.getZ() + WIDE + 16 >> 4; z++) level.setChunkForced(x, z, water);
         for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) for (int y = -5; y <= 1; y++) {
             boolean wall = Math.abs(x) == WIDE || Math.abs(z) == WIDE || y == -5;
             level.setBlock(at.offset(x, y, z), !water || y == 1 && !wall ? Blocks.AIR.defaultBlockState() : wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

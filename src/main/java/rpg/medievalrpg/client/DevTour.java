@@ -411,7 +411,7 @@ final class DevTour {
                 rpg.medievalrpg.npc.Families.hasten(player);
             });
             // The first ones are grown by the time the last ones come.
-            then(25, () -> {});
+            then(70, () -> {});
         }
         shot("family_home");
         there(5, player -> player.serverLevel().getEntitiesOfClass(Villager.class, player.getBoundingBox().inflate(30)).stream().filter(one -> !one.isBaby() && one != spouse[0]).findFirst()
@@ -1231,13 +1231,17 @@ final class DevTour {
 
     /** The three ships at rest, and one that is sailed and walked on. */
     private static void sea(Minecraft game) {
+        // Other tours take the weight off whoever plays, and the world remembers it.
+        there(1, player -> player.setNoGravity(false));
         command(1, "tp @s " + X + " 140 " + SEA);
         int x = (int) X, z = SEA;
         for (int k = 0; k < 8; k++) for (int side = 0; side < 2; side++) command(1, "fill " + (x - 64 + k * 16) + " 119 " + (z - 64 + side * 64) + " " + (x - 49 + k * 16) + " 124 " + (z - 1 + side * 64) + " minecraft:water",
                 "fill " + (x - 64 + k * 16) + " 118 " + (z - 64 + side * 64) + " " + (x - 49 + k * 16) + " 118 " + (z - 1 + side * 64) + " minecraft:sand");
         command(2, "gamemode creative");
         camera(1, CameraType.FIRST_PERSON, true);
+        var only = System.getenv("MEDIEVALRPG_DEVTOUR");
         for (var kind : rpg.medievalrpg.sea.ShipKind.values()) {
+            if (!only.contains("sea") && kind != rpg.medievalrpg.sea.ShipKind.CARAVEL) continue;
             var name = kind.getSerializedName();
             there(5, player -> {
                 rpg.medievalrpg.sea.Fleet.get(player.server).forget(player.getUUID());
@@ -1251,13 +1255,16 @@ final class DevTour {
                 player.teleportTo(player.serverLevel(), X + far, 127 + far / 3.0, SEA + far, 135, 14);
             });
             shot("sea_" + name + "_bow");
-            then(30, () -> log("light {} {}", game.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, BlockPos.containing(X, 130, SEA)), game.level.getDayTime()));
             shot("sea_" + name + "_bow2");
             there(40, player -> {
                 int far = 13 + kind.ordinal() * 7;
                 player.teleportTo(player.serverLevel(), X - far, 129 + far / 2.0, SEA - far * 1.4, -36, 22);
             });
             shot("sea_" + name + "_stern");
+            command(1, "time set midnight");
+            then(70, () -> {});
+            shot("sea_" + name + "_night");
+            command(1, "time set noon");
             there(40, player -> {
                 var ship = rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst();
                 ship.setSails(0);
@@ -1268,6 +1275,10 @@ final class DevTour {
             });
             shot("sea_" + name + "_deck");
         }
+        helm(game);
+    }
+
+    private static void helm(Minecraft game) {
         // At the helm, and then along the deck while it sails on and turns.
         there(30, player -> player.startRiding(rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst(), true));
         camera(5, CameraType.THIRD_PERSON_BACK, false);
@@ -1281,10 +1292,15 @@ final class DevTour {
         shot("sea_helm_sailing");
         there(5, player -> player.stopRiding());
         camera(2, CameraType.FIRST_PERSON, true);
-        for (int k = 0; k < 4; k++) then(12, () -> {
-            var ship = rpg.medievalrpg.sea.Ships.all(game.level).getFirst();
-            log("deck: ground {} rides {} moves {} flies {} at {} pace {} yaw {}", game.player.onGround(), game.player.getVehicle(), game.player.getDeltaMovement(), game.player.getAbilities().flying, ship.toLocal(game.player.position()), ship.pace(), ship.getYRot());
-        });
+        for (int k = 0; k < 24; k++) {
+            boolean walks = k >= 6;
+            then(k < 6 ? 1 : 3, () -> {
+                game.options.keyUp.setDown(walks);
+                var ship = rpg.medievalrpg.sea.Ships.all(game.level).getFirst();
+                log("deck: tick {} ground {} rides {} moves {} loaded {} screen {} at {} yaw {}", game.player.tickCount, game.player.onGround(), game.player.getVehicle(), game.player.getDeltaMovement(), game.level.hasChunkAt(game.player.blockPosition()), game.screen, ship.toLocal(game.player.position()), ship.getYRot());
+            });
+        }
+        then(1, () -> game.options.keyUp.setDown(false));
         shot("sea_walks");
     }
 
@@ -1326,7 +1342,7 @@ final class DevTour {
         if (all || only.contains("mounts")) mounts(game);
         if (only.contains("dragons")) dragons(game);
         if (only.contains("flights")) dragonMoves(game);
-        if (only.contains("sea")) sea(game);
+        if (only.contains("sea") || only.contains("deckwalk")) sea(game);
         if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

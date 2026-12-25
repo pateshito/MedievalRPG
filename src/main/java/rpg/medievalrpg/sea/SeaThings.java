@@ -1,6 +1,7 @@
 package rpg.medievalrpg.sea;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -62,8 +63,13 @@ public final class SeaThings {
         game.addListener(Fleet::onLeave);
         // The ship stays where it is when who steers it leaves the game.
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
-            if (event.getEntity().getVehicle() instanceof Ship) event.getEntity().stopRiding();
+            if (event.getEntity() instanceof ServerPlayer player) Aboard.leave(player);
         });
+        game.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) Aboard.enter(player);
+        });
+        game.addListener(Aboard::onTick);
+        game.addListener(Ships::onShot);
         game.addListener((ServerStoppedEvent event) -> Fleet.onStopped());
     }
 }

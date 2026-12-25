@@ -33,7 +33,7 @@ public final class Fleet extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
 
-    private static Fleet load(CompoundTag tag, HolderLookup.Provider registries) {
+    static Fleet load(CompoundTag tag, HolderLookup.Provider registries) {
         var fleet = new Fleet();
         for (var one : tag.getList("ships", Tag.TAG_COMPOUND)) fleet.keep(Hull.load((CompoundTag) one, registries));
         return fleet;
@@ -109,6 +109,8 @@ public final class Fleet extends SavedData {
         putAway(hull);
         hull.body++;
         hull.out = true;
+        // What has been brought up from the bottom has been mended.
+        if (hull.sunk) hull.health = hull.most();
         hull.sunk = false;
         var ship = SeaThings.SHIP.get().create(level);
         if (ship == null) return null;
@@ -123,7 +125,7 @@ public final class Fleet extends SavedData {
         if (!(event.getEntity() instanceof Ship ship) || !(event.getLevel() instanceof ServerLevel level) || ship.pirate()) return;
         var hull = ship.known == null ? null : get(level.getServer()).find(ship.known);
         // It has another body now, or lies on the bottom.
-        if (hull == null || hull.body != ship.body || !hull.out) {
+        if (hull == null || hull.body != ship.body || !hull.out || hull.sunk) {
             event.setCanceled(true);
             return;
         }

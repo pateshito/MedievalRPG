@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -193,7 +192,7 @@ final class SeaClient {
         var game = Minecraft.getInstance();
         var ship = steered();
         if (ship == null || game.options.hideGui) return;
-        int wide = 150, high = 46, x = graphics.guiWidth() - wide - 8, y = graphics.guiHeight() - high - 32;
+        int wide = 150, high = 46, x = graphics.guiWidth() - wide - 8, y = graphics.guiHeight() - high - 80;
         graphics.fill(x, y, x + wide, y + high, 0xB0150E08);
         graphics.renderOutline(x, y, wide, high, 0xFF8A6A3A);
         graphics.drawString(game.font, game.font.plainSubstrByWidth(ship.getDisplayName().getString(), wide - 12), x + 6, y + 5, MedievalGui.GOLD);
@@ -237,12 +236,10 @@ final class SeaClient {
                 pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.045F) * 0.5F));
                 pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(time * 0.032F + 1) * 0.25F));
             }
-            var over = BlockPos.containing(ship.getX(), ship.getY() + model.plan.deck() + 2, ship.getZ());
-            int lit = LevelRenderer.getLightColor(ship.level(), over);
             float strength = ship.sails() == 0 ? 0.2F : 1 + Math.abs(ship.pace()) * 2;
             boolean mine = ship == steered();
-            model.draw(pose.last(), buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS)), lit, time, strength, mine ? ShipModel.Part.WOOD : ShipModel.Part.ALL);
-            if (mine) model.draw(pose.last(), buffers.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS)), lit, time, strength, ShipModel.Part.CLOTH);
+            model.draw(pose.last(), buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS)), time, strength, mine ? ShipModel.Part.WOOD : ShipModel.Part.ALL);
+            if (mine) model.draw(pose.last(), buffers.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS)), time, strength, ShipModel.Part.CLOTH);
             pose.popPose();
         }
 

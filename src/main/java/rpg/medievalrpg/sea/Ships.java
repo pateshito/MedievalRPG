@@ -1,15 +1,29 @@
 package rpg.medievalrpg.sea;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.gadget.CableHook;
 import rpg.medievalrpg.mixin.FlyingTicksAccess;
+import rpg.medievalrpg.mixin.ProjectileAccess;
 
 import java.util.List;
 import java.util.Map;
@@ -41,6 +55,32 @@ public final class Ships {
 
     public static void onTick(LevelTickEvent.Post event) {
         for (var ship : all(event.getLevel())) if (!ship.isRemoved()) ship.sail();
+    }
+
+    /** What is shot or thrown does not go through the planks. */
+    public static void onShot(EntityTickEvent.Pre event) {
+        if (!(event.getEntity() instanceof Projectile shot) || shot.noPhysics || shot instanceof Cannonball || shot instanceof FishingHook || shot instanceof CableHook || !(shot.level() instanceof ServerLevel level)) return;
+        Vec3 from = shot.position(), way = shot.getDeltaMovement();
+        if (way.lengthSqr() < 1.0E-4) return;
+        for (var ship : all(level)) {
+            if (!ship.solid() || !ship.near(from, 3 + way.length())) continue;
+            var hit = ship.shape().hit(ship.toLocal(from), ship.toLocal(from.add(way)), false);
+            if (hit == null) continue;
+            // Whoever stands before the planks is hit first.
+            var end = ship.toWorld(hit.getLocation());
+            var body = ProjectileUtil.getEntityHitResult(level, shot, from, end, shot.getBoundingBox().expandTowards(way).inflate(1), one -> one.isAlive() && one.isPickable() && one != shot.getOwner());
+            if (body != null) return;
+            // On this side of them.
+            var at = end.subtract(way.normalize().scale(0.15));
+            shot.setPos(at);
+            event.setCanceled(true);
+            if (shot instanceof AbstractArrow arrow) {
+                level.playSound(null, at.x, at.y, at.z, SoundEvents.ARROW_HIT, SoundSource.PLAYERS, 1, 1.1F);
+                if (arrow.pickup == AbstractArrow.Pickup.ALLOWED) level.addFreshEntity(new ItemEntity(level, at.x, at.y, at.z, arrow.getPickupItemStackOrigin().copy(), 0, 0.1, 0));
+                arrow.discard();
+            } else ((ProjectileAccess) shot).medievalrpg$strike(new BlockHitResult(at, Direction.getNearest(way.reverse()), BlockPos.containing(at), false));
+            return;
+        }
     }
 
     /** The ship {@code entity} is on, or null. */
