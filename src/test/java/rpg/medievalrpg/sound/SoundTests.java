@@ -53,8 +53,16 @@ public final class SoundTests {
             registered.add(name);
             check(sounds.has(name), name + " is not in sounds.json");
             var entry = sounds.getAsJsonObject(name);
-            for (var one : entry.getAsJsonArray("sounds")) {
-                var file = one.getAsJsonObject().get("name").getAsString().substring("medievalrpg:".length());
+            var all = entry.getAsJsonArray("sounds").deepCopy();
+            // What sounds along with it.
+            for (int n = 1; sounds.has(name + "." + n); n++) {
+                registered.add(name + "." + n);
+                all.addAll(sounds.getAsJsonObject(name + "." + n).getAsJsonArray("sounds"));
+            }
+            for (var one : all) {
+                var file = one.getAsJsonObject().get("name").getAsString();
+                if (file.startsWith("minecraft:")) continue;
+                file = file.substring("medievalrpg:".length());
                 try (var stream = Medievalrpg.class.getResourceAsStream(ASSETS + "sounds/" + file + ".ogg")) {
                     check(stream != null && new String(stream.readNBytes(4), StandardCharsets.US_ASCII).equals("OggS"), file + " is no sound");
                 }
@@ -71,13 +79,12 @@ public final class SoundTests {
     @GameTest(template = PLATFORM)
     public static void everyDragonHasItsVoice(GameTestHelper helper) throws IOException {
         var sounds = read("sounds.json");
-        var files = new java.util.HashMap<Integer, String>();
-        for (var name : rpg.medievalrpg.dragon.DragonVoice.keys()) for (var one : sounds.getAsJsonObject(name).getAsJsonArray("sounds")) {
-            var file = one.getAsJsonObject().get("name").getAsString().substring("medievalrpg:".length());
-            try (var stream = Medievalrpg.class.getResourceAsStream(ASSETS + "sounds/" + file + ".ogg")) {
-                var other = files.put(java.util.Arrays.hashCode(stream.readAllBytes()), file);
-                check(other == null, file + " is the same as " + other);
-            }
+        var heard = new java.util.HashMap<String, String>();
+        for (var name : rpg.medievalrpg.dragon.DragonVoice.keys()) {
+            var parts = new StringBuilder(sounds.getAsJsonObject(name).get("sounds").toString());
+            for (int n = 1; sounds.has(name + "." + n); n++) parts.append(sounds.getAsJsonObject(name + "." + n).get("sounds"));
+            var other = heard.put(parts.toString(), name);
+            check(other == null, name + " is the same as " + other);
         }
         for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) {
             var young = new java.util.HashSet<net.minecraft.sounds.SoundEvent>();

@@ -1099,7 +1099,7 @@ final class DevTour {
             if (sound.getLocation().getPath().startsWith("music.")) continue;
             var played = new net.minecraft.client.resources.sounds.SoundInstance[1];
             then(1, () -> game.getSoundManager().play(played[0] = net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, 1)));
-            then(2, () -> log("sound {} {}", sound.getLocation().getPath(), game.getSoundManager().isActive(played[0]) ? "plays" : "IS NOT HEARD"));
+            then(2, () -> log("sound {} {}, {}", sound.getLocation().getPath(), game.getSoundManager().isActive(played[0]) ? "plays" : "IS NOT HEARD", game.getSoundManager().getDebugString()));
         }
         if (!quick) for (var mood : rpg.medievalrpg.sound.Mood.values()) {
             then(1, () -> MusicClient.hear(mood));
