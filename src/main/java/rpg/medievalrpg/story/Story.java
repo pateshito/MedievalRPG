@@ -180,7 +180,7 @@ public final class Story {
             case MARGIN -> Milestones.grant(player, "story_corrector");
             case THE_CHAIR -> state.ending().ifPresent(ending -> {
                 Milestones.grant(player, "story_end");
-                give(player, new ItemStack(StoryThings.gift(ending)));
+                give(player, StoryThings.signed(player, ending));
             });
             default -> {}
         }
@@ -228,12 +228,13 @@ public final class Story {
     }
 
     public static void onKill(LivingDeathEvent event) {
-        if (!(event.getSource().getEntity() instanceof ServerPlayer killer) || killer instanceof FakePlayer) return;
+        var victim = event.getEntity();
+        if (!((event.getSource().getEntity() instanceof ServerPlayer direct ? direct : victim.getKillCredit()) instanceof ServerPlayer killer) || killer instanceof FakePlayer) return;
         for (var player : Parties.hunters(killer)) {
             var state = state(player);
             if (!state.active()) continue;
-            if (state.step().goal == StoryStep.Goal.BLOTS && event.getEntity() instanceof Blot
-                    || state.step().goal == StoryStep.Goal.CAPTAIN && captain(player, event.getEntity())) advance(player);
+            if (state.step().goal == StoryStep.Goal.BLOTS && victim instanceof Blot
+                    || state.step().goal == StoryStep.Goal.CAPTAIN && captain(player, victim)) advance(player);
         }
     }
 
@@ -286,8 +287,8 @@ public final class Story {
             return true;
         }
         long day = player.server.overworld().getDayTime() / 24_000;
-        if (state.ending().isEmpty() || player.getPersistentData().getLong(GREETED) > day) return false;
-        player.getPersistentData().putLong(GREETED, day + 1);
+        if (state.ending().isEmpty() || StoryThings.kept(player).getLong(GREETED) > day) return false;
+        StoryThings.kept(player).putLong(GREETED, day + 1);
         state.ending().ifPresent(ending -> player.displayClientMessage(Component.translatable("story.medievalrpg.king.after." + ending.getSerializedName()
                 + (Sides.evil(player) ? ".evil" : ""), king.getDisplayName()).withStyle(net.minecraft.ChatFormatting.GRAY, net.minecraft.ChatFormatting.ITALIC), false));
         return false;
@@ -329,7 +330,12 @@ public final class Story {
                     return;
                 }
                 case "the_chair" -> {
-                    if (state.step() != StoryStep.THE_CHAIR || last != YES || picks.size() < 2) return;
+                    if (state.step() != StoryStep.THE_CHAIR || picks.size() < 2) return;
+                    if (last != YES) {
+                        // Whoever wants to think it over may do so somewhere else.
+                        tell(player, figure, figure.kind(), "leave");
+                        return;
+                    }
                     var ending = Ending.values()[Math.clamp(picks.get(picks.size() - 2), 0, 2)];
                     change(player, state.withEnding(ending));
                     complete(player);

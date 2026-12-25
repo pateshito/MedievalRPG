@@ -319,11 +319,12 @@ public final class MountTests {
     }
 
     private static int mounts(GameTestHelper helper) {
-        return helper.getLevel().getEntitiesOfClass(Mount.class, area(helper)).size();
+        // The wild ones that wander by are not anybody's.
+        return helper.getLevel().getEntitiesOfClass(Mount.class, area(helper), mount -> mount.stabled != null).size();
     }
 
     private static Mount only(GameTestHelper helper) {
-        var all = helper.getLevel().getEntitiesOfClass(Mount.class, area(helper));
+        var all = helper.getLevel().getEntitiesOfClass(Mount.class, area(helper), mount -> mount.stabled != null);
         check(all.size() == 1, "there are " + all.size() + " mounts");
         return all.getFirst();
     }

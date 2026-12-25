@@ -4729,6 +4729,15 @@
   "story.medievalrpg.step.epilogue.goal": "Go back to a village and find who is waiting for you",
   "story.medievalrpg.step.epilogue.text": "The world has changed a little. Take a walk around a village: somebody wants to tell you how.",
   "story.medievalrpg.step.epilogue.done": "The end. Or the beginning, depending on who writes it.",
+  "story.medievalrpg.peaceful": "There are no enemies in peaceful: raise the difficulty to go on.",
+  "story.medievalrpg.step.meet.goal.evil": "Find whoever wrote your manual, in the Evil Capital",
+  "story.medievalrpg.step.meet.text.evil": "The blank page of your manual now says: \"Whoever reads this will be able to see you.\" Somebody is waiting for you in the streets of the Evil Capital. You can also call her with the button on the left.",
+  "story.medievalrpg.step.the_line.text.evil": "Something else has appeared in the book. The chronicler is somewhere in the streets of the Evil Capital; if you cannot see her, call her.",
+  "story.medievalrpg.step.five.text.evil": "Go back to the Evil Capital and tell her what the Corrector said, or call her from here.",
+  "story.medievalrpg.step.five_chairs.text.evil": "It is free: use the big board by the door of a guild of the Evil Capital. It has better paid contracts, and with them you rise in rank.",
+  "story.medievalrpg.step.the_name.text.evil": "You have the four pieces: the first, E; the second, LI; the third, SEN; the last, DA. Find her in the Evil Capital or call her. And look her in the eye.",
+  "story.medievalrpg.step.epilogue.goal.evil": "Go back to the Evil Capital and find who is waiting for you",
+  "story.medievalrpg.step.epilogue.text.evil": "The world has changed a little. Take a walk around the Evil Capital: somebody wants to tell you how.",
   "story.medievalrpg.step.done.title": "The End",
   "story.medievalrpg.step.done.goal": "The story is over",
   "story.medievalrpg.step.done.text": "The story is over. What comes next is not written.",
@@ -4758,5 +4767,6 @@
   "story.medievalrpg.advice.feasts.0": "Every village holds its feast every twelve days: balloon shooting, a race, a tournament and a dish found nowhere else. On the war map (%9$s) it carries a little flag. Go. Seriously. There are fritters.",
   "story.medievalrpg.advice.king.title": "The king",
   "story.medievalrpg.advice.king.0": "He lives at the top of the Tower of the capital. To go up you need the pass that the guild there gives to those of good rank. He will challenge you to a duel. Do not take it badly: he is bored.",
-  "story.medievalrpg.advice.king.0.evil": "He sits in the central tower of the Evil Capital. For him to receive you, you need the mark that the guild there gives to those of good rank. He will challenge you to a duel. Do not take it badly: he is bored."
+  "story.medievalrpg.advice.king.0.evil": "He sits in the central tower of the Evil Capital. For him to receive you, you need the mark that the guild there gives to those of good rank. He will challenge you to a duel. Do not take it badly: he is bored.",
+  "item.medievalrpg.story_gift.faded": "This was written for somebody else, or for another time: it does nothing any more."
 }

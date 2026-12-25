@@ -72,6 +72,15 @@ public final class StoryThings {
     private static final DeferredHolder<DataComponentType<?>, DataComponentType<Places>> PLACES = COMPONENTS.registerComponentType("written_places",
             builder -> builder.persistent(Places.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Places.CODEC)));
 
+    /** Whose a gift is, and which of those given to them: when one is given again, the old one is only a memory. */
+    record Signed(UUID owner, int copy) {
+        static final Codec<Signed> CODEC = RecordCodecBuilder.create(instance -> instance.group(net.minecraft.core.UUIDUtil.CODEC.fieldOf("owner").forGetter(Signed::owner),
+                Codec.INT.fieldOf("copy").forGetter(Signed::copy)).apply(instance, Signed::new));
+    }
+
+    private static final DeferredHolder<DataComponentType<?>, DataComponentType<Signed>> SIGNED = COMPONENTS.registerComponentType("story_owner",
+            builder -> builder.persistent(Signed.CODEC).networkSynchronized(ByteBufCodecs.fromCodec(Signed.CODEC)));
+
     private static final DeferredItem<Item> PAGE = ITEMS.registerItem("lost_page", LostPage::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
     private static final DeferredItem<Item> QUILL = ITEMS.registerItem("chronicle_quill", Quill::new, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
     private static final DeferredItem<Item> CROWN = ITEMS.registerItem("half_crown", properties -> new Told(properties, 2), new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC));
@@ -80,7 +89,7 @@ public final class StoryThings {
 
     /** Ticks the half crown needs before it holds back death again, those the ink lasts and those it needs, and those the quill rests. */
     static final int CROWN_REST = 15 * 60 * 20, FORGOTTEN = 25 * 20, INK_REST = 3 * 60 * 20, QUILL_REST = 45 * 20;
-    private static final String CROWN_READY = "medievalrpg:half_crown_ready", REPLACED = "medievalrpg:story_gift_day";
+    private static final String CROWN_READY = "medievalrpg:half_crown_ready", REPLACED = "medievalrpg:story_gift_day", COPY = "medievalrpg:story_gift_copy";
     private static final Map<UUID, Long> NOBODY = new HashMap<>();
 
     private StoryThings() {}
@@ -118,14 +127,45 @@ public final class StoryThings {
         return List.of(PAGE.get(), QUILL.get(), CROWN.get(), INK.get(), EGG.get());
     }
 
+    /** What is remembered of {@code player} also after dying. */
+    static net.minecraft.nbt.CompoundTag kept(Player player) {
+        var data = player.getPersistentData();
+        if (!data.contains(Player.PERSISTED_NBT_TAG)) data.put(Player.PERSISTED_NBT_TAG, new net.minecraft.nbt.CompoundTag());
+        return data.getCompound(Player.PERSISTED_NBT_TAG);
+    }
+
+    /** The gift of {@code ending} for {@code player} and nobody else; any they had before is worth nothing from now on. */
+    static ItemStack signed(ServerPlayer player, Ending ending) {
+        int copy = kept(player).getInt(COPY) + 1;
+        kept(player).putInt(COPY, copy);
+        var stack = new ItemStack(gift(ending));
+        stack.set(SIGNED, new Signed(player.getUUID(), copy));
+        return stack;
+    }
+
+    /** Whether {@code stack} works for {@code player}. Those that nobody signed, from the creative mode, work for everybody. */
+    static boolean theirs(ServerPlayer player, ItemStack stack) {
+        var signed = stack.get(SIGNED);
+        return signed == null || signed.owner().equals(player.getUUID()) && signed.copy() == kept(player).getInt(COPY);
+    }
+
+    /** Tells whoever uses the gift of another, or an old copy, that it does nothing. Returns whether it is so. */
+    private static boolean faded(Player player, ItemStack stack) {
+        if (!(player instanceof ServerPlayer server) || theirs(server, stack)) return false;
+        player.displayClientMessage(Component.translatable("item.medievalrpg.story_gift.faded"), true);
+        return true;
+    }
+
     /** Whoever has lost what the ending gave them gets it back, once a day, by asking for it. */
     static void replace(ServerPlayer player) {
         var ending = Story.state(player).ending().orElse(null);
-        if (ending == null || player.getInventory().countItem(gift(ending)) > 0 || player.getEnderChestInventory().countItem(gift(ending)) > 0) return;
+        if (ending == null) return;
+        java.util.function.Predicate<ItemStack> good = stack -> stack.is(gift(ending)) && theirs(player, stack);
+        if (player.getInventory().contains(good) || player.getEnderChestInventory().hasAnyMatching(good)) return;
         long day = player.server.overworld().getDayTime() / 24_000;
-        if (player.getPersistentData().getLong(REPLACED) > day) return;
-        player.getPersistentData().putLong(REPLACED, day + 1);
-        Story.give(player, new ItemStack(gift(ending)));
+        if (kept(player).getLong(REPLACED) > day) return;
+        kept(player).putLong(REPLACED, day + 1);
+        Story.give(player, signed(player, ending));
         player.sendSystemMessage(Component.translatable("story.medievalrpg.replaced").withStyle(ChatFormatting.GOLD));
     }
 
@@ -179,7 +219,7 @@ public final class StoryThings {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
-            if (Margin.in(level)) return InteractionResultHolder.fail(stack);
+            if (Margin.in(level) || faded(player, stack)) return InteractionResultHolder.fail(stack);
             if (player.isSecondaryUseActive()) {
                 if (!level.isClientSide) {
                     stack.set(PLACES, new Places(Optional.of(GlobalPos.of(level.dimension(), player.blockPosition())), Optional.empty()));
@@ -263,6 +303,7 @@ public final class StoryThings {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             var stack = player.getItemInHand(hand);
+            if (faded(player, stack)) return InteractionResultHolder.fail(stack);
             if (player instanceof ServerPlayer server) {
                 erase(server);
                 player.getCooldowns().addCooldown(this, INK_REST);
@@ -288,18 +329,18 @@ public final class StoryThings {
         player.displayClientMessage(Component.translatable("item.medievalrpg.blank_ink.used").withStyle(ChatFormatting.WHITE), true);
     }
 
-    static boolean nobody(Player player) {
+    public static boolean nobody(Player player) {
         return NOBODY.getOrDefault(player.getUUID(), Long.MIN_VALUE) > player.level().getGameTime();
     }
 
     /** Whoever carries half of the old crown does not die the first time. */
     private static void holdBack(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
-                || player.getInventory().countItem(CROWN.get()) == 0) return;
+                || !player.getInventory().contains(stack -> stack.is(CROWN.get()) && theirs(player, stack))) return;
         long now = player.server.overworld().getGameTime();
-        if (player.getPersistentData().getLong(CROWN_READY) > now) return;
+        if (kept(player).getLong(CROWN_READY) > now) return;
         event.setCanceled(true);
-        player.getPersistentData().putLong(CROWN_READY, now + CROWN_REST);
+        kept(player).putLong(CROWN_READY, now + CROWN_REST);
         player.getCooldowns().addCooldown(CROWN.get(), CROWN_REST);
         player.setHealth(player.getMaxHealth() * 0.6F);
         player.clearFire();
@@ -312,6 +353,12 @@ public final class StoryThings {
         level.playSound(null, player.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1, 1.6F);
         level.playSound(null, player.blockPosition(), SoundEvents.TOTEM_USE, SoundSource.PLAYERS, 0.8F, 0.8F);
         player.displayClientMessage(Component.translatable("item.medievalrpg.half_crown.used").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    private static void rest(Player player) {
+        if (!(player instanceof ServerPlayer server)) return;
+        long left = kept(player).getLong(CROWN_READY) - server.server.overworld().getGameTime();
+        if (left > 0) player.getCooldowns().addCooldown(CROWN.get(), (int) Math.min(left, CROWN_REST));
     }
 
     public static void register(IEventBus bus, IEventBus game) {
@@ -333,6 +380,9 @@ public final class StoryThings {
             }
         });
         game.addListener((ServerStoppedEvent event) -> NOBODY.clear());
+        // Coming back to life does not make the crown ready, nor hides that it is not.
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) -> rest(event.getEntity()));
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> rest(event.getEntity()));
         game.addListener(EventPriority.LOWEST, Story::onKill);
         game.addListener(Story::onPlayerTick);
         game.addListener(Story::onLogin);

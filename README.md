@@ -90,6 +90,12 @@ Para probarlo, `/rpg settlements fall` y `/rpg settlements recover` hacen caer o
 
 **La guerra sigue sin ti.** Cada pocos días un ejército marcha contra una aldea y se avisa a todos. Con **H** ves el mapa de la guerra. `/rpg settlements attack` lanza un ataque para probarlo.
 
+## Historia principal
+
+En tu manual aparece una frase que nadie ha escrito, y una cronista te busca en la aldea más cercana. Sus misiones enseñan el mod y cuentan qué pasó con la quinta fundadora de los gremios. Pulsa **I** para ver qué hacer ahora, llamar a la cronista, quitar el marcador u **ocultar la historia**.
+
+`/rpg story <paso> [name|burn|chair]` (operadores) lleva a un paso, por ejemplo `three`, `margin` o `done`.
+
 ## Tu familia
 
 - **Hogar familiar** (tres tablones, cinco ladrillos y carbón): ponlo en tu casa, donde la hayas construido. Úsalo para ver el árbol, tener hijos, adoptar y dar órdenes.

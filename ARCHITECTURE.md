@@ -500,6 +500,16 @@ El paquete `mount` tiene un solo tipo de entidad, `Mount` (extiende `AbstractHor
 - En el cliente, `MountModel` lee los cuerpos de `assets/medievalrpg/mounts/<tipo>.json` y anima las partes por su nombre. Una parte que empieza por `saddle` o `armor` solo se dibuja en su capa.
 - Modelos, texturas e iconos salen de `tools/mount_art.py`; biomas, botín, huevos y recetas, de `tools/mount_data.py`. Los asientos de `MountKind` son los del JSON, en píxeles.
 
+## Historia principal
+
+- `story/StoryStep` son los pasos, en orden, con lo que piden (`Goal`). `StoryState` es por dónde va cada jugador; se guarda en el adjunto `STORY`, que también llega a su cliente. `Story` es la única que lo cambia: `settle` pasa de largo lo que ya está hecho y `finish` atiende lo que se ha escuchado.
+- Los pasos que enseñan son los `FirstStep` del manual: no se cuentan dos veces.
+- El servidor solo manda el nombre de la escena. Las palabras están en los archivos de idioma, `story.medievalrpg.*`: páginas `talk.<escena>.<n>`, respuestas `.choice.<k>` y `.answer.<k>`, y versiones por raza (`.<raza>`) o para la Legión (`.evil`). Al terminar, el cliente devuelve qué se eligió, y solo vale si el servidor había empezado esa charla.
+- `Figure` (la cronista, el Corrector y los ecos) no se guarda ni se puede herir. Aparece cuando la historia de alguien la pide (`Story.wants`) y se va cuando nadie cerca la necesita.
+- `Margin` es una dimensión. **Se crea por código al arrancar el servidor y no con un archivo de `data/…/dimension`,** porque con el archivo el juego trata cada mundo como experimental y avisa antes de abrirlo. Cada jugador tiene su página, a 1024 bloques de las demás; `MarginPage` la dibuja y la repara al entrar.
+- El Corrector es un `Lord` más (`LordKind.CORRECTOR`), con sus ataques en `CorrectorFight`. `StoryThings` tiene los objetos de los finales.
+- Las imágenes salen de `tools/story_art.py`; la música, de `tools/music.py`.
+
 ## La familia de un jugador
 
 - `family/Genes` guarda qué raza tiene cada parte del cuerpo, cuál podría haber salido (`hidden`), el aspecto de cada raza que lleva dentro (`Strain`) y los dones. `Genes.child` es la única regla de herencia; la usan las familias de los jugadores y las de las aldeas. `client/model/MixedModels` monta el cuerpo con piezas de varias razas y las texturas apiladas.

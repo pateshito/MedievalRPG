@@ -3,7 +3,6 @@ package rpg.medievalrpg.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -127,7 +126,7 @@ final class StoryRenderers {
             float scale = 0.065F * HudSettings.markScale();
             pose.scale(scale, -scale, scale);
             var font = getFont();
-            font.drawInBatch("!", -font.width("!") / 2F, 0, GOLD, true, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0x40000000, LightTexture.FULL_BRIGHT);
+            font.drawInBatch8xOutline(net.minecraft.network.chat.Component.literal("!").getVisualOrderText(), -font.width("!") / 2F, 0, GOLD, 0xFF3A2008, pose.last().pose(), buffers, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
 

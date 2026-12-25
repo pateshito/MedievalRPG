@@ -1,5 +1,19 @@
 # Historial de cambios
 
+## La historia principal: La quinta fundadora
+
+- **Una historia de seis capítulos que también enseña el mod.** Empieza sola con una frase que aparece en tu manual. Los primeros pasos enseñan a hablar, comerciar, hacer encargos, subir atributos, entrar en un gremio, usar habilidades y reparar; los que ya sepas se pueden saltar.
+- **Una cronista te guía.** Aparece en la aldea en la que estés, y puedes llamarla desde cualquier sitio. Además de contarte la historia, responde preguntas sobre dinero, gremios, monturas, la guerra, la familia y todo lo demás.
+- **Tecla I: el libro de la historia.** Dice qué hacer ahora y hacia dónde, recuerda lo que ha pasado, llama a quien te guía y **oculta la historia entera** si no la quieres. Un marcador en pantalla y otro en Xaero señalan el camino.
+- **Se cruza con lo que ya hay:** los fortines, las sedes y sus fundadores, que ahora tienen algo que contar, y el rey de cada bando. La Legión tiene su propia versión.
+- **Un lugar nuevo, el Margen,** con música propia, y un jefe nuevo con siete ataques, tres fases, arma y armadura. Allí nadie muere: si caes, vuelves a donde estabas. Tu grupo puede entrar contigo.
+- **Tres finales, y lo eliges tú.** Cada uno cambia lo que dicen después los personajes y deja un objeto distinto, sin nada malo:
+  - Una pluma que te lleva a un lugar que escribas y te trae de vuelta.
+  - Media corona que te salva de la muerte cada quince minutos.
+  - Una tinta que hace que todos se olviden de ti durante un rato, también los guardias.
+- Los pasos pequeños dan un poco de experiencia y monedas; los importantes, bastante más.
+- Cuatro logros y un capítulo del manual. Para probarla: `/rpg story <paso> [name|burn|chair]`.
+
 ## Monturas
 
 - **Cada raza tiene su montura,** y cualquiera puede montar cualquiera. Con la de tu raza todo sube más deprisa y su habilidad pega más.

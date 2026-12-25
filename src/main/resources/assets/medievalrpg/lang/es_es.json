@@ -4740,6 +4740,15 @@
   "story.medievalrpg.step.epilogue.goal": "Vuelve a una aldea y busca a quien te espera",
   "story.medievalrpg.step.epilogue.text": "El mundo ha cambiado un poco. Date una vuelta por una aldea: alguien quiere contarte cómo.",
   "story.medievalrpg.step.epilogue.done": "Fin. O principio, según quien lo escriba.",
+  "story.medievalrpg.peaceful": "En pacífico no hay enemigos: sube la dificultad para seguir.",
+  "story.medievalrpg.step.meet.goal.evil": "Busca en la Capital Malvada a quien escribió tu manual",
+  "story.medievalrpg.step.meet.text.evil": "En la página en blanco de tu manual pone ahora: «Quien lea esto podrá verte». Alguien te espera en las calles de la Capital Malvada. También puedes llamarla con el botón de la izquierda.",
+  "story.medievalrpg.step.the_line.text.evil": "Ha aparecido algo más en el libro. La cronista está por las calles de la Capital Malvada; si no la ves, llámala.",
+  "story.medievalrpg.step.five.text.evil": "Vuelve a la Capital Malvada y cuéntale lo que te ha dicho el Corrector, o llámala desde aquí.",
+  "story.medievalrpg.step.five_chairs.text.evil": "Es gratis: usa el gran tablero que hay junto a la puerta de un gremio de la Capital Malvada. Allí hay contratos mejor pagados, y con ellos subes de rango.",
+  "story.medievalrpg.step.the_name.text.evil": "Tienes los cuatro trozos: el primero, E; el segundo, LI; el tercero, SEN; el último, DA. Búscala en la Capital Malvada o llámala. Y mírala a los ojos.",
+  "story.medievalrpg.step.epilogue.goal.evil": "Vuelve a la Capital Malvada y busca a quien te espera",
+  "story.medievalrpg.step.epilogue.text.evil": "El mundo ha cambiado un poco. Date una vuelta por la Capital Malvada: alguien quiere contarte cómo.",
   "story.medievalrpg.step.done.title": "Fin",
   "story.medievalrpg.step.done.goal": "La historia ha terminado",
   "story.medievalrpg.step.done.text": "La historia ha terminado. Lo que venga ahora no está escrito.",
@@ -4769,5 +4778,6 @@
   "story.medievalrpg.advice.feasts.0": "Cada aldea tiene su fiesta cada doce días: tiro al globo, carrera, torneo y un plato que no se come en ningún otro sitio. En el mapa de la guerra (%9$s) lleva una banderita. Ve. En serio. Hay buñuelos.",
   "story.medievalrpg.advice.king.title": "El rey",
   "story.medievalrpg.advice.king.0": "Vive en lo alto de la Torre de la capital. Para subir hace falta el salvoconducto que da el gremio de allí a quien tiene buen rango. Te retará a un duelo. No te lo tomes a mal: es que se aburre.",
-  "story.medievalrpg.advice.king.0.evil": "Está en la torre central de la Capital Malvada. Para que te reciba hace falta la marca que da el gremio de allí a quien tiene buen rango. Te retará a un duelo. No te lo tomes a mal: es que se aburre."
+  "story.medievalrpg.advice.king.0.evil": "Está en la torre central de la Capital Malvada. Para que te reciba hace falta la marca que da el gremio de allí a quien tiene buen rango. Te retará a un duelo. No te lo tomes a mal: es que se aburre.",
+  "item.medievalrpg.story_gift.faded": "Esto se escribió para otra persona, o para otra ocasión: ya no hace nada."
 }

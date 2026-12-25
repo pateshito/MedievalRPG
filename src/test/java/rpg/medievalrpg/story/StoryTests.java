@@ -246,11 +246,23 @@ public final class StoryTests {
                 Story.talk(player, her);
                 Story.finish(player, her.getId(), "the_chair", List.of(1, 1));
                 check(Story.state(player).step() == StoryStep.THE_CHAIR, "who wanted to think it over has decided");
+                Story.finish(player, her.getId(), "leave", List.of(0));
+                check(!Margin.in(player.level()), "there is no way out to think it over");
+                Margin.enter(player);
+                phase[0] = 4;
+            }
+            if (phase[0] == 4) {
+                Vec3 near = Vec3.atBottomCenterOf(MarginPage.chair(page).offset(0, -1, -6));
+                if (player.distanceToSqr(near) > 100) player.teleportTo(player.serverLevel(), near.x, near.y, near.z, 0, 0);
+                var her = Story.near(player.serverLevel(), player.position(), FigureKind.CHRONICLER, 12).stream().findFirst().orElse(null);
+                check(her != null, "she is not by the chair the second time");
+                player.serverLevel().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(player.serverLevel(), page.getX(), page.getY() - 40, page.getZ(), new ItemStack(net.minecraft.world.item.Items.BEDROCK)));
                 Story.talk(player, her);
                 Story.finish(player, her.getId(), "the_chair", List.of(1, 0));
                 check(Story.state(player).ending().orElse(null) == Ending.BURN && player.getInventory().countItem(StoryThings.gift(Ending.BURN)) == 1, "the page did not burn");
                 Story.finish(player, her.getId(), "ending_burn", List.of());
                 check(!Margin.in(player.level()) && Story.state(player).step() == StoryStep.EPILOGUE, "there is no way out");
+                check(player.getInventory().countItem(net.minecraft.world.item.Items.BEDROCK) == 1, "what lay there is lost");
                 hear(helper, player, FigureKind.CHRONICLER, "epilogue_burn");
                 check(Story.state(player).step() == StoryStep.DONE && !Story.state(player).active(), "it never ends");
                 TestPlayers.leave(player);
@@ -268,6 +280,9 @@ public final class StoryTests {
         StoryThings.replace(player);
         StoryThings.replace(player);
         check(player.getInventory().countItem(StoryThings.gift(Ending.CHAIR)) == 1, "the ink was not given back");
+        var first = player.getInventory().items.stream().filter(stack -> stack.is(StoryThings.gift(Ending.CHAIR))).findFirst().orElseThrow().copy();
+        check(StoryThings.theirs(player, first), "the ink is somebody else's");
+        check(StoryThings.theirs(player, StoryThings.signed(player, Ending.CHAIR)) && !StoryThings.theirs(player, first), "both copies work");
         player.getInventory().clearContent();
         StoryThings.replace(player);
         check(player.getInventory().isEmpty(), "it is given back again and again");

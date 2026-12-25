@@ -300,6 +300,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando velocidades, precios y el ritmo de los niveles.
 - [ ] Probarlas con varios jugadores a la vez.
 
+### Historia principal
+
+- [x] Seis capítulos con tutorial, cronista que guía, libro y marcador que se pueden ocultar, versión para la Legión. GameTests `StoryTests`.
+- [x] El Margen, el Corrector y tres finales con su objeto.
+- [ ] Jugarla entera y ajustar el ritmo, los premios y la fuerza del Corrector.
+- [ ] Probarla con varios jugadores a la vez.
+
 ### Clases especiales
 
 - [x] Ocho clases limitadas a algunas razas, con mecánica propia, 20 habilidades y una definitiva cada una. GameTests `SpecialTests`.

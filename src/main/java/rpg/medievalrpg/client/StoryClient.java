@@ -176,7 +176,17 @@ public final class StoryClient {
     static Component goal(StoryState state) {
         var goal = StoryTexts.get("step." + state.step().getSerializedName() + ".goal");
         int count = state.step().count();
-        return count > 1 ? goal.copy().append(" (" + Math.min(state.count(), count) + "/" + count + ")") : goal;
+        var told = count > 1 ? goal.copy().append(" (" + Math.min(state.count(), count) + "/" + count + ")") : goal.copy();
+        return peaceful(state.step()) ? told.append(" ").append(StoryTexts.get("peaceful").copy().withStyle(ChatFormatting.GRAY)) : told;
+    }
+
+    /** Whether {@code step} needs enemies and there are none. */
+    private static boolean peaceful(StoryStep step) {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && switch (step.goal) {
+            case CAPTAIN, FOUNDER, ECHOES, CORRECTOR -> true;
+            default -> false;
+        };
     }
 
     private static void tracker(GuiGraphics graphics) {

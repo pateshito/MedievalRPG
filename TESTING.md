@@ -765,3 +765,13 @@ No probado: dos jugadores a la vez, ni la tecla en una partida larga.
 - `MEDIEVALRPG_DEVTOUR=stables` visita una aldea de cada raza y enseña su establo.
 
 No probado: dos personas en la misma montura en una partida real, ni el ritmo de subida de nivel jugando.
+
+## Historia principal
+
+`StoryTests` comprueba que todos los textos existan en los dos idiomas y quepan en su cuadro, que la historia avance paso a paso (también con lo que ya estaba hecho), los tachones, que las figuras aparezcan y se vayan, los ecos en cualquier orden, el nombre, ocultarla, y el Margen entero: entrar, despertar al Corrector, caer sin morir, volver, vencerlo, la silla, un final y la salida. También los tres objetos.
+
+- `./gradlew runGameTestApart -PtestOnly=story` lanza solo estas (sirve con cualquier texto del nombre o del grupo).
+- `MEDIEVALRPG_DEVTOUR=story ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía a los personajes, la conversación, el marcador y el libro; `MEDIEVALRPG_DEVTOUR=margin`, el Margen y el combate.
+- `/rpg story <paso> [name|burn|chair]` lleva a cualquier paso.
+
+No probado: la historia seguida de principio a fin en una partida real, ni con varios jugadores conectados.

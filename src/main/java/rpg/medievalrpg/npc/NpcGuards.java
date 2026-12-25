@@ -80,7 +80,7 @@ public final class NpcGuards {
         if (level.getGameTime() > alert.until() + PURSUIT_TICKS
                 || !(level.getEntity(alert.target()) instanceof net.minecraft.world.entity.LivingEntity target)
                 || !target.isAlive() || target instanceof net.minecraft.server.level.ServerPlayer player
-                && !NpcLaw.wanted(level, village, player)) {
+                && (!NpcLaw.wanted(level, village, player) || rpg.medievalrpg.story.StoryThings.nobody(player))) {
             ALERTS.remove(village.asLong());
             return null;
         }
@@ -101,7 +101,7 @@ public final class NpcGuards {
                 .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
         var outlaw = level.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class,
                         guard.getBoundingBox().inflate(14),
-                        player -> player.isAlive() && NpcLaw.wanted(level, resident.village, player)
+                        player -> player.isAlive() && !rpg.medievalrpg.story.StoryThings.nobody(player) && NpcLaw.wanted(level, resident.village, player)
                                 && guard.hasLineOfSight(player))
                 .stream().min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
         if (monster == null) return outlaw;

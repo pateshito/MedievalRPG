@@ -98,6 +98,10 @@ public final class Margin {
     static void enter(ServerPlayer player) {
         var margin = player.server.getLevel(LEVEL);
         if (margin == null || in(player.level())) return;
+        if (margin.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL && Story.state(player).step() == StoryStep.MARGIN) {
+            player.displayClientMessage(Component.translatable("story.medievalrpg.peaceful"), false);
+            return;
+        }
         var page = page(player);
         MarginPage.write(margin, page);
         var all = new ArrayList<ServerPlayer>(List.of(player));
@@ -108,9 +112,15 @@ public final class Margin {
             one.stopRiding();
             var at = Vec3.atBottomCenterOf(MarginPage.gate(page).offset(k % 2 == 0 ? k / 2 : -(k + 1) / 2, 0, 0));
             one.teleportTo(margin, at.x, at.y, at.z, 0, 0);
+            border(one);
             one.resetFallDistance();
             one.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 2, 0.5F);
         }
+    }
+
+    /** The game tells everybody of the border of the overworld, and outside of it one can do nothing: here there is none. */
+    private static void border(ServerPlayer player) {
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundInitializeBorderPacket(player.serverLevel().getWorldBorder()));
     }
 
     private static java.util.Optional<GlobalPos> from(ServerPlayer player) {
@@ -121,12 +131,32 @@ public final class Margin {
     static void leave(ServerPlayer player) {
         if (!in(player.level())) return;
         var back = Story.state(player).back().orElse(null);
-        Story.change(player, Story.state(player).withBack(java.util.Optional.empty()));
+        var left = left(player);
         if (back == null || back.dimension() == LEVEL || !StoryThings.travel(player, back)) {
             var overworld = player.server.overworld();
-            StoryThings.travel(player, GlobalPos.of(Level.OVERWORLD, Story.surface(overworld, overworld.getSharedSpawnPos())));
+            overworld.getChunk(overworld.getSharedSpawnPos());
+            var spawn = Story.surface(overworld, overworld.getSharedSpawnPos());
+            if (!StoryThings.travel(player, GlobalPos.of(Level.OVERWORLD, spawn))) player.teleportTo(overworld, spawn.getX() + 0.5, spawn.getY(), spawn.getZ() + 0.5, 0, 0);
         }
+        Story.change(player, Story.state(player).withBack(java.util.Optional.empty()));
+        for (var stack : left) Story.give(player, stack);
         player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 2, 0.7F);
+    }
+
+    /** What lies on the page, for the last one who leaves it: nobody can go back for it once the story is over. */
+    private static List<net.minecraft.world.item.ItemStack> left(ServerPlayer player) {
+        var page = around(player.blockPosition());
+        var all = new ArrayList<net.minecraft.world.item.ItemStack>();
+        if (player.serverLevel().players().stream().anyMatch(other -> other != player && around(other.blockPosition()).equals(page))) return all;
+        for (var item : fallen(player.serverLevel(), page)) {
+            all.add(item.getItem().copy());
+            item.discard();
+        }
+        return all;
+    }
+
+    private static List<net.minecraft.world.entity.item.ItemEntity> fallen(ServerLevel level, BlockPos page) {
+        return level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(page).inflate(MarginPage.HALF_LONG + MarginPage.RIBBON + 16, 160, MarginPage.HALF_LONG + MarginPage.RIBBON + 16), item -> item.isAlive());
     }
 
     /** The Corrector strikes {@code player} off the page. */
@@ -148,6 +178,12 @@ public final class Margin {
             var at = Vec3.atBottomCenterOf(MarginPage.gate(page));
             player.teleportTo(level, at.x, at.y, at.z, 0, 0);
             player.resetFallDistance();
+        }
+        border(player);
+        // Nothing falls off the page for good.
+        for (var item : fallen(level, page)) if (item.getY() < page.getY() - 4) {
+            item.setDeltaMovement(Vec3.ZERO);
+            item.moveTo(Vec3.atBottomCenterOf(page.offset(0, 1, 0)));
         }
         // All of it, also where the server lets nobody see so far.
         level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.PORTAL, new ChunkPos(page), 4, page);
@@ -222,7 +258,7 @@ public final class Margin {
         game.addListener((BlockEvent.EntityPlaceEvent event) -> {
             if (event.getLevel() instanceof ServerLevel level && in(level) && !(event.getEntity() instanceof ServerPlayer player && player.isCreative())) event.setCanceled(true);
         });
-        game.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+        game.addListener((PlayerInteractEvent.RightClickItem event) -> {
             if (in(event.getLevel()) && !event.getEntity().isCreative() && event.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem) event.setCanceled(true);
         });
         game.addListener((ExplosionEvent.Detonate event) -> {
