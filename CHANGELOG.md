@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## Tu propia aldea
+
+- **Funda una aldea donde quieras.** Construyes un edificio a tu gusto y pones dentro una mesa de fundación (papel, lana, pluma, tablones y troncos). El mod comprueba que haya paredes, techo, puerta y sitio, y tú eliges el nombre y el estandarte. Una por jugador, con hasta ocho ayudantes que pueden construir y mandar.
+- **Llegan forasteros andando,** de razas de tu bando o neutrales y cada uno con su oficio. Hablas con ellos y les pides que se queden. Les basta una cama, un techo y comida; lo demás los pone más contentos y producen más. Si algo falta, nadie se marcha.
+- **Dieciséis clases de edificio que se reconocen solos** según lo que tienen dentro, los hayas hecho como los hayas hecho. La mesa dice qué le falta a cada uno.
+- **De campamento a aldea, pueblo y ciudad,** hasta 40 vecinos. Cada rango llega más lejos, te da un título que se ve en la lista de jugadores y abre encargos de otros gobernantes, que pagan en monedas y fama.
+- **Ganancias cada día:** impuestos, y lo que hace cada oficio guardado en los barriles del almacén. Las tiendas de tu aldea te hacen mejor precio, y hay seis nuevas: leñería, cantera, curandería, establo, taller de obras y embarcadero.
+- **Quien construye levanta el edificio que le digas,** en el estilo de cualquiera de los nueve pueblos. Eliges en la mesa, llevas el plano al sitio, ves dibujado en el suelo dónde quedaría y lo encargas con madera, piedra y un jornal.
+- **Guardias que van contigo.** Hablas con ellos y te acompañan a pelear hasta que los mandes de vuelta.
+- **Ataques con aviso:** ejércitos del otro bando, dragones y, junto al mar, piratas. Solo mientras juega quien la fundó. Nadie muere, lo roto se arregla solo y perder cuesta un par de días.
+- **Fiestas en la plaza** cuando tú quieras, con sus puestos y juegos.
+- El timón de barco ya se puede fabricar: antes no tenía receta.
+- **Arreglado un cierre del juego:** un guardia elfo que enseñaba sus tratos se quedaba sin arco, y al disparar se cerraba la partida. Ya nadie suelta lo que lleva en la mano para enseñar lo que vende.
+- **Arreglado:** las flechas y los disparos de los guardias y de tu familia ya no se clavan en ti ni en los vecinos si estáis en medio.
+- El texto de las casillas donde se escribe se lee mejor. El índice del manual tiene sitio para todos los capítulos y se mueve con la rueda.
+- Nueve logros y un capítulo del manual. Para probarlo: `/rpg hold sample <estilo>` levanta una aldea entera donde estás, y `/rpg hold stranger`, `feast`, `charge`, `day`, `hurry`, `attack <army|pirates>` y `clear` hacen que pasen cosas en ella.
+
 ## El mar
 
 - **Tres barcos grandes: balandra, carabela y galeón.** Se llevan con el timón y se camina, se pelea y se salta por la cubierta mientras navegan. Disparan por el costado al que miras, sin gastar balas.

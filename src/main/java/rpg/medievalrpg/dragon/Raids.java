@@ -34,7 +34,7 @@ import java.util.UUID;
 /**
  * Now and then a dragon whose lair has been seen, and who has no truce with anybody, goes for a village near some player.
  * There is time to get there; it burns roofs, which are mended afterwards ({@link Scorch}), and leaves when it has had
- * enough or when it is hurt. Nobody dies of it.
+ * enough or when it is hurt. Neighbours may die of it, but not those of a player's own village, who are only wounded.
  */
 public final class Raids {
     static final int WARNING = 3_600, LASTS = 4_200;
@@ -149,6 +149,11 @@ public final class Raids {
         var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, player.position()).withParameter(LootContextParams.THIS_ENTITY, player).create(LootContextParamSets.GIFT);
         var loot = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, table)));
         for (var stack : loot.getRandomItems(params)) ItemHandlerHelper.giveItemToPlayer(player, stack);
+    }
+
+    /** Whether a dragon is on its way to {@code village} or over it. */
+    public static boolean against(ServerLevel level, BlockPos village) {
+        return village.equals(Lairs.get(level).target);
     }
 
     static boolean flying() {
@@ -269,6 +274,17 @@ public final class Raids {
         level.playSound(null, village.center, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4, 0.7F);
         level.playSound(null, village.center, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 8, 0.7F);
         tell(level, Component.translatable("dragon.medievalrpg.raid.begins", lair.title(), VillageWelcome.name(level, village.nameKey())).withStyle(ChatFormatting.RED));
+    }
+
+    /** One of the dragons that live near enough and have no truce with anybody goes for {@code village} in {@code ticks}; false if there is none. */
+    public static boolean visit(ServerLevel level, Settlement village, int ticks) {
+        var data = Lairs.get(level);
+        if (NpcLifeSettings.DRAGON_DAYS.get() <= 0 || flying() || data.target != null) return false;
+        for (var lair : data.all.values()) if (ready(level, lair) && Math.sqrt(village.center.distSqr(lair.home)) < FLIES) {
+            announce(level, data, lair, village, ticks);
+            return true;
+        }
+        return false;
     }
 
     /** For the administration command: the nearest lair sends its dragon to {@code village} in {@code ticks}: who comes, or null if there is none ready. */

@@ -152,6 +152,12 @@ public final class Families extends SavedData {
     /** The house of each player and each member. */
     private final Map<UUID, House> index = new HashMap<>();
 
+    /** How many of the family of {@code player} live in {@code village}, not counting the players. */
+    public static int living(net.minecraft.server.level.ServerLevel level, UUID player, rpg.medievalrpg.village.Settlement village) {
+        var house = get(level.getServer()).house(player);
+        return house == null || house.hearth == null || !house.hearth.dimension().equals(level.dimension()) || !village.contains(house.hearth.pos()) ? 0 : house.members.size();
+    }
+
     static Families get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "medievalrpg_families");
     }

@@ -95,6 +95,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.mount.Mounts.register(modBus);
         rpg.medievalrpg.dragon.Dragons.register(modBus);
         rpg.medievalrpg.sea.SeaThings.register(modBus, NeoForge.EVENT_BUS);
+        rpg.medievalrpg.hold.HoldThings.register(modBus, NeoForge.EVENT_BUS);
         rpg.medievalrpg.story.StoryThings.register(modBus, NeoForge.EVENT_BUS);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
         rpg.medievalrpg.rune.RuneItems.register(modBus);

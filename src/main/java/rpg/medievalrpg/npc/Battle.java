@@ -48,6 +48,11 @@ final class Battle {
     private static final double SQUARE = 14, HEART = 1 / 900.0, RECOVERS = 1 / 300.0;
 
     final Settlement village;
+    /** Where they fight for it. */
+    private final BlockPos middle;
+    private final int waves;
+    private final double strength;
+    private final boolean pirates;
     /** Who attacks. */
     final Side side;
     private final ServerBossEvent bar;
@@ -64,7 +69,16 @@ final class Battle {
     private double heart = 1;
 
     Battle(ServerLevel level, Settlement village, Side side) {
+        this(level, village, side, WAVES, 1, false);
+    }
+
+    /** One of {@code waves}, each of so many men as {@code strength} times the usual, or of pirates. */
+    Battle(ServerLevel level, Settlement village, Side side, int waves, double strength, boolean pirates) {
         this.village = village;
+        this.waves = waves;
+        this.strength = strength;
+        this.pirates = pirates;
+        this.middle = village.owned() && village.square().equals(village.center) ? village.spawn() : village.square();
         this.side = side;
         this.faction = Faction.values()[level.getRandom().nextInt(Faction.values().length)];
         this.angle = level.getRandom().nextDouble() * Math.PI * 2;
@@ -74,7 +88,7 @@ final class Battle {
     }
 
     private Component title(ServerLevel level) {
-        return Component.translatable("war.medievalrpg.bar", VillageWelcome.name(level, village.nameKey()), Math.max(1, wave + 1), WAVES);
+        return Component.translatable("war.medievalrpg.bar", VillageWelcome.name(level, village.nameKey()), Math.max(1, wave + 1), waves);
     }
 
     static boolean troop(Mob mob) {
@@ -103,6 +117,17 @@ final class Battle {
         return level.players().stream().filter(player -> near(player, village)).toList();
     }
 
+    /** One of those who are attacking, or null. */
+    @org.jetbrains.annotations.Nullable
+    Mob soldier(net.minecraft.util.RandomSource random) {
+        return troops.isEmpty() ? null : troops.get(random.nextInt(troops.size()));
+    }
+
+    /** Whether {@code player} stands with those who attack; pirates are with nobody. */
+    private boolean attacks(ServerPlayer player) {
+        return !pirates && allegiance(player) == side;
+    }
+
     Outcome turn(ServerLevel level) {
         long now = level.getGameTime();
         var players = near(level);
@@ -113,26 +138,26 @@ final class Battle {
         boolean had = !troops.isEmpty();
         troops.removeIf(one -> !one.isAlive() || one.isRemoved());
         if (troops.isEmpty() && had) {
-            if (wave == WAVES - 1) return Outcome.SAVED;
+            if (wave == waves - 1) return Outcome.SAVED;
             next = now + BREATH;
         }
-        if (wave < WAVES - 1 && (troops.isEmpty() ? now >= next : now - since > WAVE_LASTS)) muster(level, players);
+        if (wave < waves - 1 && (troops.isEmpty() ? now >= next : now - since > WAVE_LASTS)) muster(level, players);
         var foes = foes(level, players);
         for (var one : troops) {
             // Nobody has to look for the last one all over the village.
             if (now - since > HIDDEN) one.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0, false, false));
             if (one instanceof Villager guard) fight(level, guard, foes);
-            else if (one.getTarget() == null && !inSquare(one)) one.getNavigation().moveTo(village.center.getX() + 0.5, village.center.getY(), village.center.getZ() + 0.5, 1);
+            else if (one.getTarget() == null && !inSquare(one)) one.getNavigation().moveTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5, 1);
             unstick(level, one, now);
         }
-        if (side == Side.EVIL) {
+        if (side == Side.EVIL || village.owned()) {
             // The guards of the village hear it wherever they are.
-            troops.stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(village.center.getCenter()))).ifPresent(one -> NpcGuards.alert(level, village.center, one));
+            troops.stream().min(Comparator.comparingDouble(one -> one.distanceToSqr(middle.getCenter()))).ifPresent(one -> NpcGuards.alert(level, village.center, one));
         }
         int attackers = (int) troops.stream().filter(this::inSquare).count(), defenders = 0;
         for (var foe : foes) if (inSquare(foe)) defenders += foe instanceof ServerPlayer ? 3 : 1;
         // Those who attack count only beside their own army.
-        if (attackers > 0) for (var player : players) if (allegiance(player) == side && inSquare(player)) attackers += 3;
+        if (attackers > 0) for (var player : players) if (attacks(player) && inSquare(player)) attackers += 3;
         if (attackers > defenders) heart -= (attackers - defenders) * HEART;
         else if (attackers == 0) heart = Math.min(1, heart + RECOVERS);
         bar.setProgress((float) Math.clamp(heart, 0, 1));
@@ -147,9 +172,9 @@ final class Battle {
             return;
         }
         if (now - halt.since() < STUCK) return;
-        double x = one.getX() - village.center.getX(), z = one.getZ() - village.center.getZ();
+        double x = one.getX() - middle.getX(), z = one.getZ() - middle.getZ();
         for (double share = 0.75; share > 0.1; share -= 0.08) {
-            var at = Siege.foothold(level, village, village.center.offset((int) (x * share), 0, (int) (z * share)));
+            var at = Siege.foothold(level, village, middle.offset((int) (x * share), 0, (int) (z * share)));
             if (at == null || !level.noCollision(one, one.getBoundingBox().move(at.getBottomCenter().subtract(one.position())))) continue;
             level.sendParticles(ParticleTypes.CLOUD, one.getX(), one.getY() + 1, one.getZ(), 10, 0.3, 0.6, 0.3, 0.02);
             one.stopRiding();
@@ -162,15 +187,16 @@ final class Battle {
     }
 
     private boolean inSquare(LivingEntity one) {
-        return Math.hypot(one.getX() - village.center.getX(), one.getZ() - village.center.getZ()) <= Math.min(SQUARE, village.radius()) && Math.abs(one.getY() - village.center.getY()) < 16;
+        return Math.hypot(one.getX() - middle.getX(), one.getZ() - middle.getZ()) <= Math.min(SQUARE, village.radius()) && Math.abs(one.getY() - middle.getY()) < 16;
     }
 
     /** Everybody who stands against the army: the players of the other side and those who keep the village. */
     private List<LivingEntity> foes(ServerLevel level, List<ServerPlayer> players) {
         var foes = new ArrayList<LivingEntity>();
-        for (var player : players) if (allegiance(player) != side && !player.isCreative()) foes.add(player);
-        var area = new AABB(village.center).inflate(village.radius() + 16, 32, village.radius() + 16);
-        if (side == Side.GOOD) foes.addAll(level.getEntitiesOfClass(Renegade.class, area, Renegade::isAlive));
+        for (var player : players) if (!attacks(player) && !player.isCreative()) foes.add(player);
+        var area = new AABB(middle).inflate(village.radius() + 16, 32, village.radius() + 16);
+        if (village.owned()) foes.addAll(level.getEntitiesOfClass(Villager.class, area, one -> one.isAlive() && NpcLaw.guard(one) && !Siege.defender(one) && !Townsfolk.resting(level, one.getUUID())));
+        else if (side == Side.GOOD) foes.addAll(level.getEntitiesOfClass(Renegade.class, area, Renegade::isAlive));
         else foes.addAll(level.getEntitiesOfClass(Villager.class, area, one -> one.isAlive() && !one.isBaby() && NpcLaw.guard(one)));
         return foes;
     }
@@ -178,15 +204,16 @@ final class Battle {
     private void fight(ServerLevel level, Villager guard, List<LivingEntity> foes) {
         var target = foes.stream().filter(foe -> foe.distanceToSqr(guard) < 24 * 24).min(Comparator.comparingDouble(guard::distanceToSqr)).orElse(null);
         if (target != null) NpcGuards.defend(level, guard, GuardKit.of(guard), target);
-        else GuardMarch.of(guard).go(level, guard, village.center, 4, 0.65, true);
+        else GuardMarch.of(guard).go(level, guard, middle, 4, 0.65, true);
         GuardMarch.of(guard).settle(level, guard);
     }
 
     private void muster(ServerLevel level, List<ServerPlayer> players) {
-        boolean last = wave + 1 == WAVES - 1;
-        long defending = players.stream().filter(player -> allegiance(player) != side).count();
+        boolean last = wave + 1 == waves - 1;
+        long defending = players.stream().filter(player -> !attacks(player)).count();
         int count = (side == Side.EVIL ? 4 : GuardKit.of(village.race).garrison + 2) + wave + 1 + (int) Math.min(8, 2 * Math.max(0, defending - 1));
         int before = troops.size();
+        count = Math.max(2, (int) Math.round(count * strength));
         for (int k = 0; k < count; k++) call(level, k, false);
         if (last) call(level, 0, true);
         next = level.getGameTime() + BREATH;
@@ -196,9 +223,9 @@ final class Battle {
         since = level.getGameTime();
         bar.setName(title(level));
         for (var player : players) {
-            player.displayClientMessage(Component.translatable("war.medievalrpg." + (last ? "last_wave" : "wave"), wave + 1, WAVES).withStyle(allegiance(player) == side ? ChatFormatting.GOLD : ChatFormatting.RED), false);
+            player.displayClientMessage(Component.translatable("war.medievalrpg." + (last ? "last_wave" : "wave"), wave + 1, waves).withStyle(attacks(player) ? ChatFormatting.GOLD : ChatFormatting.RED), false);
         }
-        level.playSound(null, village.center, rpg.medievalrpg.sound.ModSounds.horn(side == Side.EVIL), SoundSource.HOSTILE, 48, 1);
+        level.playSound(null, middle, rpg.medievalrpg.sound.ModSounds.horn(side == Side.EVIL), SoundSource.HOSTILE, 48, 1);
     }
 
     private void call(ServerLevel level, int number, boolean leader) {
@@ -207,10 +234,18 @@ final class Battle {
         for (int tries = 0; tries < 40; tries++) {
             // Nearer and from further to the sides if there is no room where they should come from.
             double way = angle + (random.nextDouble() - 0.5) * (0.6 + tries * 0.1), far = edge * (1 - tries * 0.015) - random.nextDouble() * 3;
-            var at = Siege.foothold(level, village, village.center.offset((int) (Math.cos(way) * far), 0, (int) (Math.sin(way) * far)));
+            var at = Siege.foothold(level, village, middle.offset((int) (Math.cos(way) * far), 0, (int) (Math.sin(way) * far)));
             // Where the world stands still nobody would ever march.
             if (at == null || !level.isPositionEntityTicking(at)) continue;
-            Mob one = side == Side.EVIL ? Strongholds.type(faction).create(level) : Medievalrpg.villagers().createDefender(level, village.race);
+            if (pirates) {
+                var pirate = rpg.medievalrpg.sea.Pirate.settle(level, at, leader, false);
+                if (pirate == null) return;
+                pirate.restrictTo(middle, 8);
+                pirate.getPersistentData().putBoolean(TROOP, true);
+                troops.add(pirate);
+                return;
+            }
+            Mob one = side == Side.EVIL ? Strongholds.type(faction).create(level) : Medievalrpg.villagers().createDefender(level, village.owned() ? rpg.medievalrpg.village.Culture.HUMAN : village.race);
             if (one == null) return;
             one.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360, 0);
             if (!level.noCollision(one)) continue;
@@ -218,7 +253,7 @@ final class Battle {
                 soldier.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
                 soldier.takeUp(leader ? Faction.Role.CAPTAIN : number % 4 == 3 ? Faction.Role.ARCHER : number == 4 ? Faction.Role.SHAMAN : Faction.Role.SOLDIER);
                 if (leader) soldier.nameAfter(random);
-                soldier.station(village.center, 8);
+                soldier.station(middle, 8);
                 soldier.getPersistentData().putBoolean(TROOP, true);
             } else {
                 Siege.enlist((Villager) one, village.center, leader);
@@ -231,7 +266,7 @@ final class Battle {
     /** For whoever has to find out why a battle does not end. */
     @Override
     public String toString() {
-        return "wave " + wave + ", heart " + heart + ", troops " + troops.stream().map(one -> one.getType().toShortString() + " " + one.getHealth() + " " + one.blockPosition().subtract(village.center).toShortString() + " age " + one.tickCount).toList();
+        return "wave " + wave + ", heart " + heart + ", troops " + troops.stream().map(one -> one.getType().toShortString() + " " + one.getHealth() + " " + one.blockPosition().subtract(middle).toShortString() + " age " + one.tickCount).toList();
     }
 
     void end() {

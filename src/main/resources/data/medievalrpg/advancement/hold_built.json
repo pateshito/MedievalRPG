@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:first_neighbour",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:building_plan"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hold_built.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hold_built.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

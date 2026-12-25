@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:hold_town",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:beacon"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hold_city.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hold_city.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

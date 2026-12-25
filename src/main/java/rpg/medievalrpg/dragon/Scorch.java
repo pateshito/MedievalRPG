@@ -31,7 +31,7 @@ import java.util.Map;
  * What dragons have burnt in the villages. Nothing burns for real: each block is changed for another and remembered, and
  * the neighbours put them back one by one until, some two days later, nothing is left to be seen.
  */
-final class Scorch extends SavedData {
+public final class Scorch extends SavedData {
     private static final Factory<Scorch> FACTORY = new Factory<>(Scorch::new, Scorch::load);
     /** When they begin to mend it and how long it takes. */
     static final long BEGINS = 6_000, TAKES = 40_000;
@@ -104,7 +104,7 @@ final class Scorch extends SavedData {
 
     private static boolean burns(ServerLevel level, BlockPos pos) {
         var state = level.getBlockState(pos);
-        return Conquest.built(state) && !state.hasBlockEntity() && !NpcLaw.protectedBlock(state) && state.getDestroySpeed(level, pos) >= 0;
+        return Conquest.built(state) && !state.hasBlockEntity() && !rpg.medievalrpg.hold.Kind.marks(state) && !NpcLaw.protectedBlock(state) && state.getDestroySpeed(level, pos) >= 0;
     }
 
     static void burn(ServerLevel level, BlockPos village, BlockPos at, DragonKind kind, double radius) {
@@ -137,7 +137,29 @@ final class Scorch extends SavedData {
         return blocks[random.nextInt(blocks.length)].defaultBlockState();
     }
 
-    static int left(ServerLevel level, BlockPos village) {
+    /** Those who attack {@code village} set fire to a roof near {@code around}; true if they found one. */
+    public static boolean torch(ServerLevel level, BlockPos village, BlockPos around, int reach) {
+        for (int tries = 0; tries < 16; tries++) {
+            var at = roof(level, around.offset(level.random.nextInt(reach * 2 + 1) - reach, 0, level.random.nextInt(reach * 2 + 1) - reach));
+            if (at == null) continue;
+            burn(level, village, at, DragonKind.FIRE, 1.3 + level.random.nextDouble() * 0.7);
+            DragonKind.FIRE.burst(level, net.minecraft.world.phys.Vec3.atBottomCenterOf(at.above()), 1.5);
+            level.playSound(null, at, net.minecraft.sounds.SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.5F, 0.8F);
+            return true;
+        }
+        return false;
+    }
+
+    /** All that was burnt in {@code village} is as it was, at once. */
+    public static void mendAll(ServerLevel level, BlockPos village) {
+        var data = get(level);
+        var burn = data.burns.get(village.asLong());
+        if (burn == null) return;
+        burn.since = level.getGameTime() - BEGINS - TAKES;
+        data.mend(level, level.getGameTime());
+    }
+
+    public static int left(ServerLevel level, BlockPos village) {
         var burn = get(level).burns.get(village.asLong());
         return burn == null ? 0 : burn.changes.size();
     }

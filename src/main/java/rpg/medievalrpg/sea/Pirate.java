@@ -533,7 +533,7 @@ public final class Pirate extends Monster {
     private void shoot(LivingEntity at, int every) {
         if (shot > 0) return;
         shot = every + random.nextInt(25);
-        AbstractArrow arrow = ProjectileUtil.getMobArrow(this, new ItemStack(Items.ARROW), 1, getMainHandItem());
+        AbstractArrow arrow = ProjectileUtil.getMobArrow(this, new ItemStack(Items.ARROW), 1, rpg.medievalrpg.npc.NpcGuards.bow(getMainHandItem()));
         double dx = at.getX() - getX(), dy = at.getY(0.4) - arrow.getY(), dz = at.getZ() - getZ(), flat = Math.sqrt(dx * dx + dz * dz);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
         arrow.shoot(dx, dy + flat * 0.12, dz, 2, flat > 14 ? 5 : 3);

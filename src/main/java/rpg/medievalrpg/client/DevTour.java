@@ -1226,6 +1226,117 @@ final class DevTour {
         });
     }
 
+    /** A village of a player in a meadow: how it is founded, how it looks, its table, a feast by night and the plan of a house. */
+    private static void hold(Minecraft game) {
+        var only = System.getenv("MEDIEVALRPG_DEVTOUR");
+        var at = new BlockPos[1];
+        var style = java.util.Arrays.stream(rpg.medievalrpg.village.Culture.Habitat.values()).filter(one -> only.contains(one.getSerializedName())).findFirst().orElse(rpg.medievalrpg.village.Culture.Habitat.TOWNS);
+        var name = "hold_" + style.getSerializedName() + "_";
+        camera(1, CameraType.FIRST_PERSON, false);
+        command(1, "time set 2000", "weather clear", "gamemode creative", "effect clear @s", "clear @s");
+        there(5, player -> {
+            var level = player.serverLevel();
+            player.setNoGravity(false);
+            rpg.medievalrpg.hold.HoldCommands.clear(player);
+            int best = 999;
+            for (int k = 0; k < 6 && best > 5; k++) {
+                var from = new BlockPos(3_000 + k * 900, 70, -4_000 + style.ordinal() * 2_500 + (only.contains("again") ? 900 : only.contains("third") ? 9_000 : only.contains("flat") ? 4_600 : 0));
+                var found = level.findClosestBiome3d(biome -> biome.is(net.minecraft.world.level.biome.Biomes.PLAINS) || biome.is(net.minecraft.world.level.biome.Biomes.MEADOW), from, 900, 64, 64);
+                if (found == null) continue;
+                for (int x = -128; x <= 128; x += 32) for (int z = -128; z <= 128; z += 32) {
+                    int low = 999, high = 0;
+                    for (int i = -32; i <= 32; i += 16) for (int j = -32; j <= 32; j += 16) {
+                        int y = level.getChunkSource().getGenerator().getBaseHeight(found.getFirst().getX() + x + i, found.getFirst().getZ() + z + j, net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, level.getChunkSource().randomState());
+                        low = Math.min(low, y);
+                        high = Math.max(high, y);
+                    }
+                    if (low <= 63 || high - low >= best) continue;
+                    best = high - low;
+                    at[0] = new BlockPos(found.getFirst().getX() + x, high, found.getFirst().getZ() + z);
+                }
+            }
+            log("slope {}", best);
+            log("hold at {}", at[0]);
+            if (at[0] != null) player.teleportTo(level, at[0].getX(), at[0].getY() + 2, at[0].getZ(), 0, 0);
+        });
+        then(1, () -> game.setScreen(null));
+        // With "flat", a clearing with nothing in front of the houses.
+        if (only.contains("flat")) there(260, player -> {
+            var level = player.serverLevel();
+            var grass = net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState();
+            for (int x = -48; x <= 48; x++) for (int z = -44; z <= 56; z++) {
+                double edge = Math.max(Math.abs(x) / 48.0, Math.abs(z - 6) / 50.0);
+                if (edge > 0.93 + 0.07 * Math.sin(x * 0.5) * Math.cos(z * 0.4)) continue;
+                for (int y = 40; y >= -6; y--) {
+                    var pos = at[0].offset(x, y, z);
+                    var want = y >= 0 ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : y == -1 ? grass : net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+                    if (level.getBlockState(pos) != want && (y >= -1 || level.getBlockState(pos).isAir())) level.setBlock(pos, want, 18);
+                }
+            }
+        });
+        there(260, player -> log("sample: {}", rpg.medievalrpg.hold.HoldCommands.sample(player, style)));
+        then(120, () -> {});
+        double[][] views = {{0, 26, 52, 180, 32}, {-34, 14, 38, -140, 20}, {2, 2, 24, 180, 0}, {-6, 3, 4, -20, 6}, {34, 20, -30, 50, 26}};
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            there(5, player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(player.serverLevel(), at[0].getX() + view[0], at[0].getY() + view[1], at[0].getZ() + view[2], (float) view[3], (float) view[4]);
+            });
+            then(70, () -> game.options.hideGui = true);
+            shot(name + k);
+        }
+        if (!only.contains("screens")) return;
+        then(1, () -> game.options.hideGui = false);
+        there(5, player -> rpg.medievalrpg.hold.HoldCommands.table(player));
+        then(30, () -> {});
+        for (int k = 0; k < 5; k++) {
+            int which = k;
+            then(3, () -> HoldScreen.show(which));
+            shot("hold_tab_" + k);
+        }
+        then(3, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.HOLD)));
+        shot("hold_manual");
+        then(3, () -> game.setScreen(new FoundScreen(new rpg.medievalrpg.networking.HoldPackets.Found(at[0], "roof", ""))));
+        shot("hold_found_no");
+        then(3, () -> game.setScreen(null));
+        there(5, player -> {
+            player.getInventory().add(new ItemStack(Items.BLUE_BANNER));
+            player.getInventory().add(new ItemStack(Items.RED_BANNER));
+        });
+        then(10, () -> game.setScreen(new FoundScreen(new rpg.medievalrpg.networking.HoldPackets.Found(at[0], "", "Robledal"))));
+        shot("hold_found_yes");
+        then(3, () -> game.setScreen(null));
+        // The plan of a house, on the ground.
+        there(5, player -> {
+            player.getAbilities().flying = false;
+            player.onUpdateAbilities();
+            rpg.medievalrpg.hold.HoldCommands.plan(player, style);
+            var ground = player.serverLevel().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at[0].offset(-26, 0, -4));
+            player.teleportTo(player.serverLevel(), ground.getX(), ground.getY(), ground.getZ(), 180, 22);
+        });
+        then(60, () -> {});
+        shot("hold_plan");
+        command(1, "time set 13500", "rpg hold feast");
+        there(5, player -> {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            player.teleportTo(player.serverLevel(), at[0].getX() + 9, at[0].getY() + 7, at[0].getZ() + 25, 155, 20);
+        });
+        then(200, () -> game.options.hideGui = true);
+        shot("hold_feast");
+        then(1, () -> game.options.hideGui = false);
+        command(1, "time set 4000", "rpg hold attack army");
+        then(560, () -> {});
+        there(5, player -> player.teleportTo(player.serverLevel(), at[0].getX() + 8, at[0].getY() + 6, at[0].getZ() + 24, 150, 20));
+        then(60, () -> {});
+        shot("hold_attack");
+        then(200, () -> {});
+        shot("hold_attack2");
+    }
+
     /** Where the pool of the ships is, away from everything else. */
     private static final int SEA = 6400;
 
@@ -1652,6 +1763,11 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("dragons")) dragons(game);
         if (only.contains("flights")) dragonMoves(game);
         if (only.contains("sea") || only.contains("deckwalk")) sea(game);
+        if (only.contains("handbook")) {
+            then(20, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.HOLD)));
+            shot("hold_manual");
+        }
+        if (only.contains("hold")) hold(game);
         if (only.contains("harbours")) harbours(game);
         if (only.contains("corsair")) corsairs(game);
         if (only.contains("isles")) isles(game);

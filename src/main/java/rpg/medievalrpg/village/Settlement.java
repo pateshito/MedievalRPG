@@ -39,6 +39,11 @@ public final class Settlement {
     boolean capital;
     /** The capital of the Legion, inside the dark fortress: its garrison is of soldiers and not of villagers. */
     boolean dark;
+    /** The player who founded it, if one did, and whom that player fights for. */
+    @org.jetbrains.annotations.Nullable java.util.UUID owner;
+    private boolean evil;
+    /** Where the bell of a player's village is; found again each time, so it is not saved. */
+    @org.jetbrains.annotations.Nullable private BlockPos square;
     /** Posts whose guards stand there day and night. */
     java.util.Set<BlockPos> sentries = java.util.Set.of();
     final Map<BlockPos, List<BlockPos>> farms = new HashMap<>();
@@ -85,7 +90,50 @@ public final class Settlement {
     }
 
     public Side side() {
-        return dark ? Side.EVIL : Side.GOOD;
+        return dark || evil ? Side.EVIL : Side.GOOD;
+    }
+
+    /** Whether it was founded by a player ({@link rpg.medievalrpg.hold.Holds}). Those are not among {@link Settlements#all()}. */
+    public boolean owned() {
+        return owner != null;
+    }
+
+    /** A village a player founds at {@code center}. */
+    public static Settlement own(BlockPos center, ResourceLocation race, Side side, java.util.UUID owner, int radius) {
+        var village = new Settlement(center, race, Culture.of(race).habitat(), false, false);
+        village.owner = owner;
+        village.evil = side == Side.EVIL;
+        village.reach(radius);
+        return village;
+    }
+
+    /** The middle of what goes on in it: that of a player gathers around its bell. */
+    public BlockPos square() {
+        return square == null ? center : square;
+    }
+
+    public void square(@org.jetbrains.annotations.Nullable BlockPos square) {
+        this.square = square;
+    }
+
+    /** How far the village of a player reaches now, and whom it fights for. */
+    public void reach(int radius) {
+        this.radius = radius;
+        below = 40;
+        above = 72;
+    }
+
+    public void side(Side side) {
+        evil = side == Side.EVIL;
+    }
+
+    /** What there is in the village of a player: its buildings for the map, the round of its guards, its fields and where one arrives. */
+    public void furnish(List<VillageLandmark> landmarks, List<BlockPos> patrol, Map<BlockPos, List<BlockPos>> farms, BlockPos spawn) {
+        this.landmarks = List.copyOf(landmarks);
+        this.patrol = List.copyOf(patrol);
+        this.farms.clear();
+        this.farms.putAll(farms);
+        this.spawn = spawn;
     }
 
     public boolean sentry(BlockPos post) {
@@ -112,6 +160,8 @@ public final class Settlement {
         if (legacy) tag.putBoolean("legacy", true);
         if (capital) tag.putBoolean("capital", true);
         if (dark) tag.putBoolean("dark", true);
+        if (owner != null) tag.putUUID("owner", owner);
+        if (evil) tag.putBoolean("evil", true);
         if (!sentries.isEmpty()) tag.putLongArray("sentries", sentries.stream().mapToLong(BlockPos::asLong).toArray());
         tag.putInt("radius", radius);
         tag.putInt("below", below);
@@ -150,6 +200,8 @@ public final class Settlement {
         settlement.radius = Math.max(8, tag.getInt("radius"));
         settlement.capital = tag.getBoolean("capital");
         settlement.dark = tag.getBoolean("dark");
+        settlement.owner = tag.hasUUID("owner") ? tag.getUUID("owner") : null;
+        settlement.evil = tag.getBoolean("evil");
         settlement.sentries = Arrays.stream(tag.getLongArray("sentries")).limit(64).mapToObj(BlockPos::of)
                 .collect(java.util.stream.Collectors.toUnmodifiableSet());
         settlement.below = tag.getInt("below");

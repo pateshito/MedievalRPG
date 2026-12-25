@@ -2,34 +2,31 @@
 
 Puesto al día el 25 de diciembre de 2026, con el mar terminado. Sirve para retomar el trabajo sin tener que recordar nada más. Al terminar un punto, márcalo aquí.
 
-- **`main`**: al día hasta el mar (barcos, puertos, piratas e islas del tesoro). Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
-- **Lo siguiente**: la aldea propia del jugador, empezando por sus preguntas.
+- **`main`**: al día hasta la aldea propia del jugador. Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
 
 Reglas del proyecto: nada se pierde para siempre, las mejoras no traen desventajas y se tienen que notar, nada depende de una parcela fija de una aldea, los lugares tienen que ser bonitos, lo que da miedo tiene que darlo de verdad, las animaciones nunca son estáticas y el manual solo informa, sin premios.
 
-## Después: la aldea propia del jugador
+## La aldea propia del jugador
 
-Es la única idea tuya grande que no está empezada.
+Está construida; queda jugarla.
 
 **Lo que pediste.** El jugador construye algo parecido a un ayuntamiento y con eso funda la aldea. Van llegando forasteros y se les puede pedir que se queden. El jugador construye las casas a su gusto y cubre lo que necesitan. Quien quiera la lleva como un juego de gestión en primera persona, y es opcional.
 
 **Límites que ya marcaste.** El hogar está donde el jugador construye, sin casas compradas ni parcelas fijas. Lo que se pierde se puede recuperar. Las ventajas se tienen que notar.
 
-**Preguntas que hay que hacerte antes de empezar:**
-- [ ] ¿Cómo se funda: un bloque especial, un edificio que el mod reconoce o un permiso del rey?
-- [ ] ¿Qué necesitan los vecinos: solo cama y comida, o también trabajo, seguridad y fiestas?
-- [ ] ¿Pueden atacarla el bando contrario, los dragones y los piratas? ¿Cómo se recupera?
-- [ ] ¿Qué gana el jugador: impuestos, tiendas propias, guardias, rango?
-- [ ] ¿Puede haber una por jugador o también compartida por un grupo?
+**Lo que decidiste el 25 de diciembre de 2026:**
+- **Fundar:** construyes el ayuntamiento como quieras y dentro pones una mesa de fundación, que se fabrica. El mod comprueba que haya techo, puerta y sitio, y ahí eliges nombre y estandarte.
+- **Necesidades:** para quedarse bastan cama, techo y comida. Trabajo, seguridad, fiestas y sitios bonitos dan un extra: producen más y llegan forasteros mejores. Si faltan no se pierde nada.
+- **Ataques:** el bando contrario, los dragones y los piratas si hay costa, siempre con aviso y solo si estás conectado. Lo roto se arregla solo, los vecinos quedan heridos pero no mueren, y perder cuesta unos días de recuperación.
+- **Dueño:** una por jugador, con ayudantes nombrados por él que construyen y gestionan.
+- **Lo que ganas:** impuestos y materiales, tiendas y servicios con mejores precios, guardias que puedes llamar a pelear, y títulos con encargos propios.
+- **Vecinos:** solo de tu bando; las razas neutrales van con los dos.
+- **Crecer:** campamento, aldea, pueblo y ciudad. Cada rango pide vecinos y edificios, amplía el territorio y abre cosas nuevas. Unos 40 vecinos como mucho.
+- **Construir:** tú, a tu gusto, y el mod reconoce cada edificio. Si contratas a un constructor, levanta una casa donde le señales, con el estilo de la raza que elijas y materiales del almacén.
 
-**Pasos propuestos.** Son una propuesta de Claude, no algo que hayas decidido:
-1. [ ] Fundar: el ayuntamiento, el nombre, el estandarte y el territorio, guardados en el mundo.
-2. [ ] Forasteros que llegan andando, con su raza y su oficio, y a los que se les pide que se queden.
-3. [ ] Reconocer las casas que construye el jugador: techo, puerta y cama, con el estilo que quiera.
-4. [ ] Necesidades y ánimo de los vecinos, y trabajos según los edificios.
-5. [ ] Una pantalla de gestión en el ayuntamiento, que no haga falta para disfrutar de la aldea.
-6. [ ] Unirla a lo que ya existe: guardias, guerra viva, festivales, establos, puerto y familia.
-7. [ ] Tests, fotos, manual y documentos.
+**Hecho y en `main`**, con sus pruebas, fotos, manual, logros y documentos. Falta:
+- [ ] Jugarla unos días para ajustar lo que se gana, lo que cuesta y cada cuánto atacan.
+- [ ] Probarla con varios jugadores: ayudantes, y dos aldeas en el mismo mundo.
 
 ## Tus ideas anteriores: cómo está cada una
 

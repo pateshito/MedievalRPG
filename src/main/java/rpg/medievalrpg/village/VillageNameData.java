@@ -49,6 +49,12 @@ final class VillageNameData extends SavedData {
         return name;
     }
 
+    /** A village of a player has the name they give it. */
+    void rename(String key, String name) {
+        names.put(key, name);
+        setDirty();
+    }
+
     int size() {
         return names.size();
     }

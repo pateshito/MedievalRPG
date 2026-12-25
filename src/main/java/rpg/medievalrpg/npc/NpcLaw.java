@@ -127,7 +127,7 @@ public final class NpcLaw {
 
     /** Adds a crime to the player's record in {@code village}, tells the player and calls the guards if wanted. */
     public static void crime(ServerLevel level, ServerPlayer player, BlockPos village, int points, String kind) {
-        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null || war(level, village, player)) return;
+        if (player instanceof FakePlayer || player.isCreative() || player.isSpectator() || village == null || war(level, village, player) || rpg.medievalrpg.hold.Holds.member(level, village, player.getUUID())) return;
         var data = Data.get(level);
         int next = Math.min(MAX, notoriety(level, village, player.getUUID()) + points);
         data.villages.computeIfAbsent(village.asLong(), key -> new HashMap<>())
@@ -203,8 +203,14 @@ public final class NpcLaw {
             return;
         }
         var chunk = level.getChunkAt(event.getPos());
+        // In the village of a player what they have built is theirs too.
+        var hold = rpg.medievalrpg.village.Settlements.get(level).containing(event.getPos()).filter(rpg.medievalrpg.village.Settlement::owned).orElse(null);
         if (chunk.getData(ModAttachments.PLAYER_BUILT).remove(event.getPos().asLong())) {
             chunk.setUnsaved(true);
+            if (hold == null) return;
+        }
+        if (hold != null) {
+            crime(level, player, hold.center, VANDALISM, "vandalism");
             return;
         }
         // The capital reaches farther than any village.

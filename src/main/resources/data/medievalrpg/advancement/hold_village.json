@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:first_neighbour",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:oak_door"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hold_village.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hold_village.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

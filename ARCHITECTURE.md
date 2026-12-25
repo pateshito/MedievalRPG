@@ -532,6 +532,17 @@ El paquete `sea`:
 - En el cliente, `ShipModel` dibuja el casco con su propia luz y sombras, y `SeaClient` el panel, la cámara y las sogas. `SeaFolkRenderers` viste a piratas y marineros.
 - Modelos y texturas salen de `tools/sea_art.py`; el botín, de `tools/stronghold_loot.py`; la música, de `tools/music.py`.
 
+## La aldea propia
+
+El paquete `hold`:
+
+- `Holds` (datos `medievalrpg_holds`) guarda cada `Hold`: quién la fundó, sus ayudantes, su gente, sus arcas y lo que está pasando. Su terreno es un `Settlement` con dueño, que vive en un mapa aparte dentro de `Settlements`: `all()` son las del mundo, `owned()` las de los jugadores y `everywhere()` todas. Lo que solo vale para las del mundo (asedios con estandarte, cerraduras, fiestas por su cuenta, vacantes) mira `owned()`.
+- `Survey` recorre el terreno a trozos, un chunk por paso, y con `Rooms` decide qué es una habitación: suelo, techo y una puerta, o un hueco de hasta tres pasos entre dos paredes. `Kind` dice qué bloque señala cada edificio y qué más necesita. Un edificio quemado sigue contando mientras `Scorch` lo repara.
+- `Steward` reparte camas y oficios y hace las cuentas del día; `Strangers` lleva a quienes vienen; `Titles`, los encargos y la fama; `Festive`, las fiestas; `Perils`, los ataques, que usan `npc/Onslaught` (la batalla de las aldeas) y `dragon/Raids`.
+- `Masons` levanta edificios. `village/HouseBuilder` dibuja la casa de verdad en el mundo, apunta los bloques y lo deja todo como estaba; luego se colocan poco a poco.
+- `npc/Townsfolk` es la única puerta entre este paquete y la población (`NpcPopulation`), y `npc/Escorts` mueve a los guardias que acompañan a alguien.
+- `Desk` prepara lo que enseña la mesa y cumple lo que se pide desde ella (`HoldPackets`). El servidor vuelve a comprobar siempre quién lo pide y desde dónde.
+
 ## Historia principal
 
 - `story/StoryStep` son los pasos, en orden, con lo que piden (`Goal`). `StoryState` es por dónde va cada jugador; se guarda en el adjunto `STORY`, que también llega a su cliente. `Story` es la única que lo cambia: `settle` pasa de largo lo que ya está hecho y `finish` atiende lo que se ha escuchado.

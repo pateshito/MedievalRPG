@@ -181,7 +181,7 @@ public final class ProceduralSettlement {
 
         private CompletableFuture<List<Judged>> askRing(ServerLevel level) {
             var settlements = Settlements.get(level);
-            var taken = settlements.all().stream().map(other -> other.center).toList();
+            var taken = settlements.everywhere().stream().map(other -> other.center).toList();
             var sites = new ArrayList<int[]>();
             for (int dx = -ring; dx <= ring; dx++) {
                 for (int dz = -ring; dz <= ring; dz++) {

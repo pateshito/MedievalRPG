@@ -352,7 +352,7 @@ public final class RacePowers {
             return way.length() < 2 || way.normalize().dot(look) > 0.5 && dwarf.hasLineOfSight(enemy);
         }).toList();
         boolean rock = hit.getType() == HitResult.Type.BLOCK && dwarf.mayBuild() && rock(level.getBlockState(hit.getBlockPos()));
-        if (rock && Settlements.get(level).containing(hit.getBlockPos()).isPresent() && level == level.getServer().overworld()) {
+        if (rock && Settlements.get(level).containing(hit.getBlockPos()).filter(village -> !village.owned()).isPresent() && level == level.getServer().overworld()) {
             rock = false;
             if (struck.isEmpty()) {
                 tell(dwarf, "village_rock");
@@ -388,7 +388,7 @@ public final class RacePowers {
         for (int deep = 0; deep < DEPTH; deep++) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
             var pos = centre.relative(in, deep).relative(across, a).relative(other, b);
             var state = level.getBlockState(pos);
-            if (!rock(state) || !level.mayInteract(dwarf, pos) || Settlements.get(level).containing(pos).isPresent() && level == level.getServer().overworld()) continue;
+            if (!rock(state) || !level.mayInteract(dwarf, pos) || Settlements.get(level).containing(pos).filter(village -> !village.owned()).isPresent() && level == level.getServer().overworld()) continue;
             var tool = tool(dwarf, state);
             if (tool == null || CommonHooks.fireBlockBreak(level, dwarf.gameMode.getGameModeForPlayer(), dwarf, pos, state).isCanceled()) continue;
             level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);

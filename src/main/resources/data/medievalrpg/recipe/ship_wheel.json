@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["sps", "pip", "sls"],
+  "key": {
+    "s": { "item": "minecraft:stick" },
+    "p": { "tag": "minecraft:planks" },
+    "i": { "item": "minecraft:iron_ingot" },
+    "l": { "tag": "minecraft:logs" }
+  },
+  "result": { "id": "medievalrpg:ship_wheel", "count": 1 }
+}

@@ -244,7 +244,7 @@ public final class Festival {
         for (var player : guests(level, village)) {
             player.displayClientMessage(Component.translatable("festival.medievalrpg.begins", Custom.of(village).title(), VillageWelcome.name(level, village.nameKey())).withStyle(ChatFormatting.GOLD), false);
         }
-        level.playSound(null, village.center, rpg.medievalrpg.sound.ModSounds.FEAST.get(), SoundSource.NEUTRAL, 4, 1);
+        level.playSound(null, village.square(), rpg.medievalrpg.sound.ModSounds.FEAST.get(), SoundSource.NEUTRAL, 4, 1);
     }
 
     /** Ends the feast, if there is one, as soon as the square can be seen to. */
@@ -315,9 +315,9 @@ public final class Festival {
         var all = new ArrayList<BlockPos>();
         for (int x = -most; x <= most; x++) for (int z = -most; z <= most; z++) {
             int far = x * x + z * z;
-            if (far >= from * from && far <= most * most) all.add(village.center.offset(x, 0, z));
+            if (far >= from * from && far <= most * most) all.add(village.square().offset(x, 0, z));
         }
-        all.sort(java.util.Comparator.comparingDouble(at -> at.distSqr(village.center)));
+        all.sort(java.util.Comparator.comparingDouble(at -> at.distSqr(village.square())));
         return all;
     }
 
@@ -334,7 +334,7 @@ public final class Festival {
     }
 
     private static boolean stall(ServerLevel level, Settlement village, Feast feast, Custom custom, BlockPos column, Size size) {
-        var back = Direction.getNearest(column.getX() - village.center.getX(), 0, column.getZ() - village.center.getZ());
+        var back = Direction.getNearest(column.getX() - village.square().getX(), 0, column.getZ() - village.square().getZ());
         var side = back.getClockWise();
         var at = floor(level, column);
         if (at == null || !room(level, village, at, back, side, size)) return false;
@@ -373,7 +373,7 @@ public final class Festival {
 
     private static void pole(ServerLevel level, Settlement village, Feast feast, Custom custom, double angle, int number) {
         for (int far = 6; far <= Math.min(13, village.radius() - 1); far++) {
-            var at = floor(level, village.center.offset((int) Math.round(Math.cos(angle) * far), 0, (int) Math.round(Math.sin(angle) * far)));
+            var at = floor(level, village.square().offset((int) Math.round(Math.cos(angle) * far), 0, (int) Math.round(Math.sin(angle) * far)));
             if (at == null || at.equals(village.spawn()) || village.patrol().contains(at)) continue;
             boolean free = true;
             for (var around : BlockPos.betweenClosed(at.offset(-1, 0, -1), at.offset(1, 4, 1))) free &= free(level.getBlockState(around));
@@ -409,10 +409,15 @@ public final class Festival {
         level.addFreshEntity(new FireworkRocketEntity(level, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, rocket));
     }
 
+    /** Fire in the sky over {@code village}. */
+    public static void sky(ServerLevel level, Settlement village, BlockPos at) {
+        firework(level, Custom.of(village), at);
+    }
+
     /** The neighbours in the square dance, and when night falls there are fireworks. */
     private static void enjoy(ServerLevel level, Settlement village) {
         var random = level.getRandom();
-        for (var one : level.getEntitiesOfClass(Villager.class, new AABB(village.center).inflate(14, 6, 14))) {
+        for (var one : level.getEntitiesOfClass(Villager.class, new AABB(village.square()).inflate(14, 6, 14))) {
             if (one.isSleeping() || one.isPassenger() || Siege.defender(one) || random.nextInt(4) != 0) continue;
             if (one.onGround() && one.getNavigation().isDone()) {
                 one.getJumpControl().jump();
@@ -422,7 +427,7 @@ public final class Festival {
         }
         long time = Math.floorMod(level.getDayTime(), DAY);
         if ((time >= EVENING || left(level, village.center) < 1_200) && random.nextInt(4) == 0 && village.habitat != rpg.medievalrpg.village.Culture.Habitat.CAVERN) {
-            firework(level, Custom.of(village), village.center.offset(random.nextInt(17) - 8, 4, random.nextInt(17) - 8));
+            firework(level, Custom.of(village), village.square().offset(random.nextInt(17) - 8, 4, random.nextInt(17) - 8));
         }
     }
 
@@ -450,10 +455,11 @@ public final class Festival {
         long day = level.getDayTime() / DAY, time = Math.floorMod(level.getDayTime(), DAY);
         boolean open = time >= OPENS && time < CLOSES;
         if (open) news(level, data, day);
-        for (var village : List.copyOf(Settlements.get(level).all())) {
+        for (var village : Settlements.get(level).everywhere()) {
             var feast = data.feasts.get(village.center.asLong());
             if (feast == null) {
-                if (open && dayOf(village.center, day) && peaceful(level, village.center) && level.isPositionEntityTicking(village.center)
+                // In the village of a player it is they who say when.
+                if (open && !village.owned() && dayOf(village.center, day) && peaceful(level, village.center) && level.isPositionEntityTicking(village.center)
                         && !guests(level, village).isEmpty()) begin(level, village, (int) (CLOSES - time));
             } else if (level.getGameTime() >= feast.until || !peaceful(level, village.center)) {
                 end(level, village.center);

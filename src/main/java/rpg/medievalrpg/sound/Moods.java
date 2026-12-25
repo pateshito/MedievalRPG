@@ -83,7 +83,7 @@ public final class Moods {
         if (rpg.medievalrpg.dragon.Raids.around(player)) return Mood.DRAGON;
         if (rpg.medievalrpg.sea.Pirates.around(player)) return Mood.CORSAIRS;
         if (Margin.in(level)) return Mood.MARGIN;
-        if (level.dimension() == Level.OVERWORLD && (Siege.around(player) || War.around(player))) return Mood.WAR;
+        if (level.dimension() == Level.OVERWORLD && (Siege.around(player) || War.around(player) || rpg.medievalrpg.hold.Perils.around(player))) return Mood.WAR;
         if (deep(level, pos)) return Mood.DUNGEON;
         if (level.dimension() != Level.OVERWORLD) return Mood.NONE;
         var village = Settlements.get(level).containing(pos).orElse(null);

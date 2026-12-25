@@ -103,6 +103,7 @@ public final class Siege {
         if (!attacker(player)) return "side";
         var village = level.dimension() == Level.OVERWORLD ? Settlements.get(level).containing(pos).orElse(null) : null;
         if (village == null) return "nowhere";
+        if (village.owned()) return "owned";
         if (village.dark()) return "own";
         if (village.capital()) return "capital";
         if (Conquest.fallen(level, village.center)) return "fallen";

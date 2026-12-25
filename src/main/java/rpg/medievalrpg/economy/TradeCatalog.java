@@ -107,7 +107,7 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
             Codec.unboundedMap(Codec.STRING, Shop.CODEC).fieldOf("shops").forGetter(TradeCatalog::shops)
     ).apply(instance, TradeCatalog::new)).validate(TradeCatalog::validate);
 
-    public static final TradeCatalog DEFAULT = new TradeCatalog(SCHEMA_VERSION, Map.of(
+    public static final TradeCatalog DEFAULT = new TradeCatalog(SCHEMA_VERSION, with(Map.of(
             "smithy", new Shop(500,
                     List.of(offer("medievalrpg:whetstone", 40, 0), offer("medievalrpg:repair_kit", 60, 0)),
                     List.of(offer("iron_ingot", 20, 24), offer("coal", 5, 16), offer("flint", 3, 16)),
@@ -193,7 +193,49 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                     List.of(offer("medievalrpg:scroll_of_rebirth", 1_000, 0)),
                     List.of(offer("paper", 3, 24), offer("lapis_lazuli", 10, 16)),
                     List.of(stock("medievalrpg:scroll_of_rebirth", 1)),
-                    List.of(recipe(List.of(stock("paper", 3), stock("lapis_lazuli", 2)), stock("medievalrpg:scroll_of_rebirth", 1), 2_400, 2)))));
+                    List.of(recipe(List.of(stock("paper", 3), stock("lapis_lazuli", 2)), stock("medievalrpg:scroll_of_rebirth", 1), 2_400, 2)))), Map.of(
+            // Those of the trades that are only in the villages the players found.
+            "lumber", new Shop(200,
+                    List.of(offer("oak_log", 4, 0), offer("spruce_log", 4, 0), offer("birch_log", 4, 0), offer("dark_oak_log", 5, 0), offer("bow", 30, 0), offer("arrow", 2, 0)),
+                    List.of(offer("stick", 1, 32), offer("string", 3, 32), offer("feather", 2, 32), offer("flint", 3, 32)),
+                    List.of(stock("oak_log", 32), stock("spruce_log", 32), stock("birch_log", 32), stock("dark_oak_log", 16), stock("bow", 1), stock("arrow", 16)),
+                    List.of(recipe(List.of(stock("stick", 2)), stock("oak_log", 8), 600, 48), recipe(List.of(stock("stick", 2)), stock("spruce_log", 8), 700, 48),
+                            recipe(List.of(stock("flint", 1), stock("feather", 1)), stock("arrow", 6), 300, 48), recipe(List.of(stock("string", 3), stock("stick", 2)), stock("bow", 1), 1_200, 2))),
+            "mine", new Shop(400,
+                    List.of(offer("stone", 1, 0), offer("cobblestone", 1, 0), offer("coal", 6, 0), offer("raw_iron", 18, 0), offer("raw_copper", 4, 0), offer("lapis_lazuli", 14, 0), offer("iron_pickaxe", 90, 0)),
+                    List.of(offer("torch", 1, 64), offer("bread", 3, 32), offer("stick", 1, 32)),
+                    List.of(stock("stone", 48), stock("cobblestone", 48), stock("coal", 16), stock("raw_iron", 8), stock("raw_copper", 16), stock("lapis_lazuli", 4), stock("iron_pickaxe", 1)),
+                    List.of(recipe(List.of(stock("torch", 1)), stock("cobblestone", 16), 400, 64), recipe(List.of(stock("torch", 1)), stock("coal", 4), 600, 24),
+                            recipe(List.of(stock("torch", 2), stock("bread", 1)), stock("raw_iron", 4), 1_200, 16), recipe(List.of(stock("torch", 2), stock("bread", 1)), stock("lapis_lazuli", 2), 2_000, 8))),
+            "healer", new Shop(300,
+                    List.of(offer("honey_bottle", 10, 0), offer("glistering_melon_slice", 40, 0), offer("golden_apple", 380, 0), offer("milk_bucket", 25, 0)),
+                    List.of(offer("glass_bottle", 2, 32), offer("sugar", 2, 32), offer("spider_eye", 4, 16), offer("brown_mushroom", 2, 32), offer("red_mushroom", 2, 32)),
+                    List.of(stock("honey_bottle", 6), stock("glistering_melon_slice", 2), stock("golden_apple", 1), stock("milk_bucket", 1)),
+                    List.of(recipe(List.of(stock("glass_bottle", 1), stock("sugar", 1)), stock("honey_bottle", 1), 600, 8)),
+                    List.of(new Service("heal", 10))),
+            "stable", new Shop(250,
+                    List.of(offer("saddle", 220, 0), offer("lead", 15, 0), offer("hay_block", 9, 0), offer("golden_carrot", 45, 0), offer("leather_horse_armor", 90, 0)),
+                    List.of(offer("wheat", 1, 64), offer("leather", 8, 16), offer("apple", 3, 32)),
+                    List.of(stock("saddle", 1), stock("lead", 3), stock("hay_block", 8), stock("golden_carrot", 4), stock("leather_horse_armor", 1)),
+                    List.of(recipe(List.of(stock("wheat", 9)), stock("hay_block", 1), 300, 16), recipe(List.of(stock("leather", 3)), stock("saddle", 1), 2_400, 1))),
+            "builder", new Shop(300,
+                    List.of(offer("bricks", 4, 0), offer("stone_bricks", 2, 0), offer("glass", 2, 0), offer("oak_planks", 1, 0), offer("lantern", 12, 0), offer("scaffolding", 2, 0)),
+                    List.of(offer("clay_ball", 1, 64), offer("sand", 1, 64), offer("bamboo", 1, 64), offer("iron_nugget", 2, 64)),
+                    List.of(stock("bricks", 32), stock("stone_bricks", 48), stock("glass", 32), stock("oak_planks", 48), stock("lantern", 6), stock("scaffolding", 16)),
+                    List.of(recipe(List.of(stock("clay_ball", 4)), stock("bricks", 4), 300, 48), recipe(List.of(stock("sand", 4)), stock("glass", 4), 300, 48),
+                            recipe(List.of(stock("iron_nugget", 4)), stock("lantern", 1), 400, 12), recipe(List.of(stock("bamboo", 4)), stock("scaffolding", 6), 300, 32))),
+            "harbour", new Shop(250,
+                    List.of(offer("cod", 3, 0), offer("salmon", 4, 0), offer("fishing_rod", 25, 0), offer("oak_boat", 12, 0), offer("compass", 90, 0)),
+                    List.of(offer("string", 3, 32), offer("stick", 1, 32), offer("kelp", 1, 64), offer("ink_sac", 4, 32)),
+                    List.of(stock("cod", 16), stock("salmon", 8), stock("fishing_rod", 1), stock("oak_boat", 1), stock("compass", 1)),
+                    List.of(recipe(List.of(stock("string", 1)), stock("cod", 6), 500, 32), recipe(List.of(stock("string", 1)), stock("salmon", 4), 600, 24),
+                            recipe(List.of(stock("string", 2), stock("stick", 3)), stock("fishing_rod", 1), 1_200, 2))))));
+
+    private static Map<String, Shop> with(Map<String, Shop> some, Map<String, Shop> more) {
+        var all = new HashMap<>(some);
+        all.putAll(more);
+        return Map.copyOf(all);
+    }
 
     private static Recipe recipe(List<Stock> inputs, Stock output, int ticks, int maxStock) {
         return new Recipe(inputs, output, ticks, maxStock);

@@ -96,7 +96,11 @@ enum GuardKit {
 
     /** Dresses and arms a guard the first time, also one from before each race had its own way. None of it drops. */
     void issue(Villager guard) {
-        if (guard.getPersistentData().getString(ISSUED).equals(name())) return;
+        if (guard.getPersistentData().getString(ISSUED).equals(name())) {
+            // Villagers empty their hand after showing somebody their wares.
+            if (guard.getMainHandItem().isEmpty() && weapon != null) guard.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon.get()));
+            return;
+        }
         guard.getPersistentData().putString(ISSUED, name());
         for (var slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             var item = slot == EquipmentSlot.MAINHAND ? weapon : outfit.get(slot);

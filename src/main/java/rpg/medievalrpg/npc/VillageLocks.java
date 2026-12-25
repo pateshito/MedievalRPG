@@ -217,7 +217,8 @@ public final class VillageLocks {
             var chunk = level.getChunkAt(half);
             if (chunk.hasData(ModAttachments.PLAYER_BUILT) && chunk.getData(ModAttachments.PLAYER_BUILT).contains(half.asLong())) continue;
             var village = Settlements.get(level).containing(half);
-            if (village.isPresent()) return village.get().center;
+            // The chests in the village of a player are those of the players who live there.
+            if (village.isPresent()) return village.get().owned() ? null : village.get().center;
         }
         return null;
     }

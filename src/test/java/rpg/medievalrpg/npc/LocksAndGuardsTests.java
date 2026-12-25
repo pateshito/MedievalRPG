@@ -139,6 +139,51 @@ public final class LocksAndGuardsTests {
         helper.succeed();
     }
 
+    /** Villagers empty their hand after showing their wares: a guard gets the weapon back, and no arrow stops the game meanwhile. */
+    @GameTest(template = PLATFORM)
+    public static void guardsAreNeverUnarmed(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (var kit : GuardKit.values()) {
+            var guard = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+            kit.issue(guard);
+            var weapon = guard.getMainHandItem().getItem();
+            guard.setHealth(5);
+            guard.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            var arrow = net.minecraft.world.entity.projectile.ProjectileUtil.getMobArrow(guard, new ItemStack(Items.ARROW), 1, NpcGuards.bow(guard.getMainHandItem()));
+            check(arrow != null, "no arrow");
+            kit.issue(guard);
+            check(weapon != Items.AIR && guard.getMainHandItem().is(weapon) && guard.getHealth() == 5, kit + " stays unarmed, or is healed by it");
+        }
+        // Nor do they put it away to show somebody what they sell.
+        var customer = player(helper, "GuardGazer", 5, 5);
+        var guard = net.minecraft.world.entity.EntityType.VILLAGER.create(level);
+        guard.setPos(customer.position().add(1, 0, 0));
+        guard.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.INTERACTION_TARGET, customer);
+        check(!new net.minecraft.world.entity.ai.behavior.ShowTradesToPlayer(10, 20).tryStart(level, guard, level.getGameTime()), "they show their wares");
+        helper.succeed();
+    }
+
+    /** What a guard shoots goes past whom they defend, and strikes the enemy behind. */
+    @GameTest(template = PLATFORM, batch = "guard_shots")
+    public static void shotsGoPastFriends(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var foes = new java.util.ArrayList<net.minecraft.world.entity.monster.Husk>();
+        for (int row = 0; row < 2; row++) {
+            var guard = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.VILLAGER, new BlockPos(1, 2, 2 + row * 4));
+            var friend = player(helper, "GuardFriend" + row, 3, 2 + row * 4);
+            friend.setPos(guard.position().add(1.6, 0, 0));
+            var foe = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.HUSK, new BlockPos(5, 2, 2 + row * 4));
+            foe.setPos(guard.position().add(3.2, 0, 0));
+            foes.add(foe);
+            net.minecraft.world.entity.projectile.Projectile shot = row == 0 ? net.minecraft.world.entity.projectile.ProjectileUtil.getMobArrow(guard, new ItemStack(Items.ARROW), 1, new ItemStack(Items.BOW))
+                    : new rpg.medievalrpg.robot.ScrapShot(level, guard, 4);
+            check(NpcGuards.spares(shot, friend) == false, "one that is aimed at nobody spares somebody");
+            NpcGuards.shoot(level, guard, foe, shot, 2.2F);
+            check(NpcGuards.spares(shot, friend) && !NpcGuards.spares(shot, foe), "it would strike the wrong one");
+        }
+        helper.succeedWhen(() -> check(foes.stream().allMatch(foe -> foe.getHealth() < foe.getMaxHealth()), "the friend stops it: " + foes.stream().map(foe -> foe.getHealth()).toList()));
+    }
+
     @GameTest(template = PLATFORM)
     public static void pickingBreaksPicksAndOpens(GameTestHelper helper) {
         var level = helper.getLevel();

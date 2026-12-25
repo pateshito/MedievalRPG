@@ -318,6 +318,14 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando precios, fuerza de los piratas y cada cuánto salen.
 - [ ] Probarlo con varios jugadores en el mismo barco.
 
+### La aldea propia
+
+- [x] Fundar con una mesa dentro de un edificio propio; nombre, estandarte, ayudantes y rangos. GameTests `HoldTests`.
+- [x] Reconocer edificios, forasteros, comida, ánimo, oficios, impuestos y tiendas.
+- [x] Pantalla de la mesa, obras en los nueve estilos, guardias que acompañan, ataques, fiestas, títulos y encargos.
+- [ ] Ajustar jugando lo que se gana, lo que cuesta y cada cuánto atacan.
+- [ ] Probarla con varios jugadores: ayudantes y dos aldeas en el mismo mundo.
+
 ### Historia principal
 
 - [x] Seis capítulos con tutorial, cronista que guía, libro y marcador que se pueden ocultar, versión para la Legión. GameTests `StoryTests`.

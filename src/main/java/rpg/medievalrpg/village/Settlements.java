@@ -30,6 +30,8 @@ public final class Settlements extends SavedData {
     public enum StarterState { PREPARING, FAILED }
 
     private final Map<BlockPos, Settlement> byCenter = new LinkedHashMap<>();
+    /** The villages the players founded, apart: what the world does with its own is not done with theirs. */
+    private final Map<BlockPos, Settlement> owned = new LinkedHashMap<>();
     private final Map<ResourceLocation, StarterState> starters = new HashMap<>();
     private final Set<Long> cells = new HashSet<>();
     private boolean legacyChecked;
@@ -63,17 +65,46 @@ public final class Settlements extends SavedData {
         setDirty();
     }
 
+    /** The villages of the world, without those of the players. */
     public Collection<Settlement> all() {
         return byCenter.values();
     }
 
+    /** The villages founded by players. */
+    public Collection<Settlement> owned() {
+        return owned.values();
+    }
+
+    /** All of them, for whoever needs room for another. */
+    public java.util.List<Settlement> everywhere() {
+        var all = new java.util.ArrayList<>(byCenter.values());
+        all.addAll(owned.values());
+        return all;
+    }
+
+    /** One a player founds. */
+    public void found(Settlement village) {
+        owned.put(village.center, village);
+        setDirty();
+    }
+
+    /** One a player gives up. */
+    public void abandon(BlockPos center) {
+        if (owned.remove(center) != null) setDirty();
+    }
+
+    /** The village centred at {@code center}, whoever's it is. */
     public Optional<Settlement> at(BlockPos center) {
-        return Optional.ofNullable(byCenter.get(center));
+        var found = byCenter.get(center);
+        return Optional.ofNullable(found != null ? found : owned.get(center));
     }
 
     /** The village whose district holds {@code pos}. */
     public Optional<Settlement> containing(BlockPos pos) {
         for (var settlement : byCenter.values()) {
+            if (settlement.contains(pos)) return Optional.of(settlement);
+        }
+        for (var settlement : owned.values()) {
             if (settlement.contains(pos)) return Optional.of(settlement);
         }
         return Optional.empty();
@@ -178,11 +209,15 @@ public final class Settlements extends SavedData {
         return Optional.ofNullable(best);
     }
 
-    static Settlements load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static Settlements load(CompoundTag tag, HolderLookup.Provider registries) {
         var data = new Settlements();
         for (var element : tag.getList("settlements", Tag.TAG_COMPOUND)) {
             var settlement = Settlement.load((CompoundTag) element);
             if (settlement != null) data.byCenter.put(settlement.center, settlement);
+        }
+        for (var element : tag.getList("owned", Tag.TAG_COMPOUND)) {
+            var settlement = Settlement.load((CompoundTag) element);
+            if (settlement != null && settlement.owned()) data.owned.put(settlement.center, settlement);
         }
         var states = tag.getCompound("starters");
         for (var key : states.getAllKeys()) {
@@ -205,6 +240,9 @@ public final class Settlements extends SavedData {
         var list = new ListTag();
         byCenter.values().forEach(settlement -> list.add(settlement.save()));
         tag.put("settlements", list);
+        var theirs = new ListTag();
+        owned.values().forEach(settlement -> theirs.add(settlement.save()));
+        tag.put("owned", theirs);
         var states = new CompoundTag();
         starters.forEach((race, state) -> states.putString(race.toString(), state.name()));
         tag.put("starters", states);
