@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:hold_village",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:writable_book"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hold_charge.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hold_charge.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

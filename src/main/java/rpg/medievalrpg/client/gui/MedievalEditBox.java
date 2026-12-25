@@ -12,7 +12,7 @@ public class MedievalEditBox extends EditBox {
 
     /** Las coordenadas son las de la casilla completa; el texto queda dentro con margen. */
     public MedievalEditBox(Font font, int x, int y, int width, int height, Component message) {
-        super(font, x + PAD_X, y + PAD_Y, width - PAD_X * 2, height - PAD_Y * 2, message);
+        super(new Inked(font), x + PAD_X, y + PAD_Y, width - PAD_X * 2, height - PAD_Y * 2, message);
         setBordered(false);
         setTextColor(MedievalGui.INK);
         setTextColorUneditable(MedievalGui.INK_SOFT);
@@ -27,5 +27,26 @@ public class MedievalEditBox extends EditBox {
             graphics.renderOutline(x, y, getWidth() + PAD_X * 2, getHeight() + PAD_Y * 2, MedievalGui.GOLD);
         }
         super.renderWidget(graphics, mouseX, mouseY, delta);
+    }
+
+    /** La misma letra sin sombra: con tinta oscura la emborrona. */
+    private static final class Inked extends Font {
+        Inked(Font font) {
+            super(fonts(font), false);
+        }
+
+        private static java.util.function.Function<net.minecraft.resources.ResourceLocation, net.minecraft.client.gui.font.FontSet> fonts(Font font) {
+            return net.neoforged.fml.util.ObfuscationReflectionHelper.getPrivateValue(Font.class, font, "fonts");
+        }
+
+        @Override
+        public int drawInBatch(String text, float x, float y, int colour, boolean shadow, org.joml.Matrix4f pose, net.minecraft.client.renderer.MultiBufferSource buffers, DisplayMode mode, int background, int light, boolean bidirectional) {
+            return super.drawInBatch(text, x, y, colour, false, pose, buffers, mode, background, light, bidirectional);
+        }
+
+        @Override
+        public int drawInBatch(net.minecraft.util.FormattedCharSequence text, float x, float y, int colour, boolean shadow, org.joml.Matrix4f pose, net.minecraft.client.renderer.MultiBufferSource buffers, DisplayMode mode, int background, int light) {
+            return super.drawInBatch(text, x, y, colour, false, pose, buffers, mode, background, light);
+        }
     }
 }

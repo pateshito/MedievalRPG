@@ -135,6 +135,11 @@ final class DialogueScreen extends MedievalScreen {
                 buttons.add(Component.translatable(order == DialoguePackets.FOLLOW ? "kin.medievalrpg.follow" : "kin.medievalrpg.stay"));
                 presses.add(() -> request(order));
             }
+            for (int order : new int[]{DialoguePackets.SETTLE, DialoguePackets.ESCORT}) {
+                if (!open.offers(order)) continue;
+                buttons.add(Component.translatable(order == DialoguePackets.SETTLE ? "hold.medievalrpg.talk.settle" : "hold.medievalrpg.talk.escort"));
+                presses.add(() -> request(order));
+            }
             if (open.offers(DialoguePackets.FAMILY)) {
                 buttons.add(Component.translatable("dialogue.medievalrpg.family"));
                 presses.add(() -> request(DialoguePackets.FAMILY));

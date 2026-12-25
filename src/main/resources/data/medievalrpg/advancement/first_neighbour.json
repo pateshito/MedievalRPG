@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:found_village",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:red_bed"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.first_neighbour.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.first_neighbour.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

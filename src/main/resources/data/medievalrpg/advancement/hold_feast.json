@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:first_neighbour",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "minecraft:firework_rocket"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.hold_feast.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.hold_feast.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

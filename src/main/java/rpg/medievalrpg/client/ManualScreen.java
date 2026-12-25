@@ -35,6 +35,11 @@ final class ManualScreen extends MedievalScreen {
     private static final int WIDTH = 380, HEIGHT = 232, INDEX = 104, LINE = 10, GREEN = 0xFF2F6B2A;
     /** Where the book was left open. */
     private static ManualChapter open = ManualChapter.YOU;
+    private static final int STEP = 17;
+    /** The first chapter in sight in the index, and whether the reader has moved it. */
+    private static int first;
+    private boolean wheeled;
+    private int chapters;
     private final List<Piece> pieces = new ArrayList<>();
     private Manual.State shown;
     private int length;
@@ -96,19 +101,27 @@ final class ManualScreen extends MedievalScreen {
         return pageWidth() - 18;
     }
 
+    /** How many chapters are in sight at once; the wheel shows the others. */
+    private int rows() {
+        return (pageHeight() - STEP - 4) / STEP;
+    }
+
     @Override
     protected void init() {
         layout(WIDTH, HEIGHT);
         shown = state();
         var chapters = ManualChapter.of(identity() == null ? null : identity().race());
         if (!chapters.contains(open)) open = ManualChapter.YOU;
-        int step = Math.min(18, pageHeight() / (chapters.size() + 1));
-        int y = pageY();
-        for (var chapter : chapters) {
-            button(chapter.title(), pressed -> turn(chapter), left + 12, y, INDEX, step - 1).selected(chapter == open);
-            y += step;
+        this.chapters = chapters.size();
+        int most = Math.max(0, this.chapters - rows());
+        // Opened from elsewhere, or by turning the page: its chapter is in sight.
+        if (!wheeled) first = Math.clamp(first, chapters.indexOf(open) - rows() + 1, Math.max(0, chapters.indexOf(open)));
+        first = Math.clamp(first, 0, most);
+        for (int k = 0; k < rows() && k + first < this.chapters; k++) {
+            var chapter = chapters.get(k + first);
+            button(chapter.title(), pressed -> turn(chapter), left + 12, pageY() + k * STEP, INDEX - (most > 0 ? 6 : 0), STEP - 1).selected(chapter == open);
         }
-        button(Component.translatable("trade.medievalrpg.close"), pressed -> onClose(), left + 12, pageY() + pageHeight() - step + 1, INDEX, step - 1);
+        button(Component.translatable("trade.medievalrpg.close"), pressed -> onClose(), left + 12, pageY() + pageHeight() - STEP, INDEX, STEP - 1);
         write();
     }
 
@@ -116,6 +129,7 @@ final class ManualScreen extends MedievalScreen {
         if (chapter == open) return;
         open = chapter;
         scroll = 0;
+        wheeled = false;
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1));
         rebuildWidgets();
@@ -263,6 +277,12 @@ final class ManualScreen extends MedievalScreen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         super.render(graphics, mouseX, mouseY, delta);
+        if (chapters > rows()) {
+            int high = rows() * STEP - 1, tall = high * rows() / chapters, x = left + 12 + INDEX - 4;
+            graphics.fill(x, pageY(), x + 3, pageY() + high, 0x406B4A2C);
+            int at = pageY() + (high - tall) * first / (chapters - rows());
+            graphics.fill(x, at, x + 3, at + tall, 0xFF8A5F2C);
+        }
         if (mouseY < pageY() || mouseY >= pageY() + pageHeight()) return;
         for (var piece : pieces) {
             int at = pageY() + 5 + piece.y - (int) scroll, slot = (mouseX - pageX() - 6) / 22;
@@ -290,6 +310,12 @@ final class ManualScreen extends MedievalScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (mouseX < pageX() - 4 && chapters > rows()) {
+            wheeled = true;
+            first = Math.clamp(first - (int) Math.signum(scrollY), 0, chapters - rows());
+            rebuildWidgets();
+            return true;
+        }
         scroll = Math.clamp(scroll - scrollY * 2 * LINE, 0, limit());
         return true;
     }

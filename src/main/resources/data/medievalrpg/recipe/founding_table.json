@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": ["mwf", "ppp", "l l"],
+  "key": {
+    "m": { "item": "minecraft:paper" },
+    "w": { "tag": "minecraft:wool" },
+    "f": { "item": "minecraft:feather" },
+    "p": { "tag": "minecraft:planks" },
+    "l": { "tag": "minecraft:logs" }
+  },
+  "result": { "id": "medievalrpg:founding_table", "count": 1 }
+}
