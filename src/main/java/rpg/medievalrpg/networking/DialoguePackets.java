@@ -32,6 +32,8 @@ public final class DialoguePackets {
     public static final int ROYAL_PASS = 32;
     /** One of the family of the player goes with them, or stays at home. */
     public static final int FOLLOW = 64, STAY = 128;
+    /** A traveller is asked to settle in the village of the player, or a neighbour of it to go along with them. */
+    public static final int SETTLE = 256, ESCORT = 512;
     private static ActionHandler actions = (player, villager, action) -> {};
     private static InteractHandler interactions = (player, villager, interaction) -> {};
     private static Consumer<Reply> replies = ignored -> {};
@@ -145,7 +147,7 @@ public final class DialoguePackets {
      */
     public record State(String lines, String personality, int mood, int friendship) {
         static final StreamCodec<ByteBuf, State> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(16), State::lines,
+                ByteBufCodecs.stringUtf8(32), State::lines,
                 ByteBufCodecs.stringUtf8(16), State::personality,
                 ByteBufCodecs.VAR_INT.map(mood -> mood - 2, mood -> mood + 2), State::mood,
                 ByteBufCodecs.VAR_INT.map(friendship -> friendship - 100, friendship -> friendship + 100), State::friendship,
