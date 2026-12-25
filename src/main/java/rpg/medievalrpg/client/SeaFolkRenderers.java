@@ -19,6 +19,7 @@ import rpg.medievalrpg.client.model.RaceModelLayers;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.RaceTextures;
 import rpg.medievalrpg.player.character.CharacterAppearance;
+import rpg.medievalrpg.sea.Pirate;
 import rpg.medievalrpg.sea.SeaFolk;
 import rpg.medievalrpg.sea.SeaThings;
 
@@ -48,6 +49,51 @@ final class SeaFolkRenderers {
                 return sailor(one, key);
             }
         });
+        for (var type : java.util.List.of(SeaThings.PIRATE.get(), SeaThings.PIRATE_CAPTAIN.get())) event.registerEntityRenderer(type, context -> new Races<>(context) {
+            @Override
+            String key(Pirate one) {
+                return RaceModels.key(one.race(), one.female());
+            }
+
+            @Override
+            Outward dress(Pirate one, String key) {
+                return pirate(one, key);
+            }
+
+            @Override
+            void posed(Pirate one, RaceModel<Pirate> model, float age) {
+                float time = age * 0.5F;
+                switch (one.does()) {
+                    // Hanging from the rope.
+                    case Pirate.LEAPS -> {
+                        model.leftArm.xRot = -3;
+                        model.leftArm.zRot = 0.15F;
+                        model.rightArm.xRot = -1.2F;
+                        model.rightArm.zRot = 0.5F;
+                        model.rightLeg.xRot = -0.9F;
+                        model.leftLeg.xRot = 0.5F;
+                    }
+                    case Pirate.YIELDS -> {
+                        model.rightArm.xRot = -2.9F + (float) Math.sin(time * 0.4F) * 0.05F;
+                        model.leftArm.xRot = -2.9F - (float) Math.sin(time * 0.4F) * 0.05F;
+                        model.rightArm.zRot = 0.35F;
+                        model.leftArm.zRot = -0.35F;
+                        model.head.xRot = 0.35F;
+                    }
+                    case Pirate.AIMS -> {
+                        model.leftArm.xRot = -1.55F + model.head.xRot;
+                        model.leftArm.yRot = 0.1F + model.head.yRot;
+                        model.leftArm.zRot = 0;
+                    }
+                    case Pirate.WHIRLS -> {
+                        model.rightArm.xRot = -1.5F;
+                        model.rightArm.yRot = (float) Math.sin(time * 2) * 1.2F;
+                        model.rightArm.zRot = 1.2F;
+                    }
+                    default -> {}
+                }
+            }
+        });
     }
 
     /** How somebody looks, and the clothes of which class they wear. */
@@ -71,6 +117,19 @@ final class SeaFolkRenderers {
         return Outward.of(key, look.withColour(CharacterAppearance.CLOTH, cloths[random.nextInt(4)]).withColour(CharacterAppearance.CLOTH2, random.nextBoolean() ? 0xEDE4CE : 0x5A4630), "commoner");
     }
 
+    /** No two alike, and none of them clean. */
+    private static Outward pirate(Pirate one, String key) {
+        var random = new Random(one.getUUID().getLeastSignificantBits());
+        var look = RaceTextures.villager(one.getUUID(), key);
+        look = with(key, look, CharacterAppearance.ACCESSORY, one.captain() ? "eye_patch" : new String[]{"eye_patch", "headband", "headband", "earrings", "nose_ring"}[random.nextInt(5)]);
+        look = with(key, look, CharacterAppearance.MARKS, new String[]{"scar_eye", "scar_cheek", "war_paint", "none"}[random.nextInt(one.captain() ? 2 : 4)]);
+        look = with(key, look, CharacterAppearance.BROWS, "angry");
+        if (one.dead()) look = with(key, look, CharacterAppearance.EYES, "glow");
+        if (one.captain()) return Outward.of(key, look.withColour(CharacterAppearance.CLOTH, one.dead() ? 0x1E3A3A : 0x5A1418).withColour(CharacterAppearance.CLOTH2, 0xC89A3A), "ranger");
+        int[] cloths = one.dead() ? new int[]{0x2C3F3C, 0x3A4A44, 0x1F2C30, 0x46524A} : new int[]{0x7A1F1C, 0x24242C, 0x4A3524, 0x3C4650};
+        return Outward.of(key, look.withColour(CharacterAppearance.CLOTH, cloths[random.nextInt(4)]).withColour(CharacterAppearance.CLOTH2, random.nextBoolean() ? 0x15131A : 0x8A7A5C), new String[]{"commoner", "assassin", "ranger"}[random.nextInt(3)]);
+    }
+
     /** Draws each with the body of their race, made when first seen. */
     abstract static class Races<T extends Mob> extends EntityRenderer<T> {
         private final EntityRendererProvider.Context context;
@@ -86,7 +145,8 @@ final class SeaFolkRenderers {
 
         abstract Outward dress(T one, String key);
 
-        void pose(T one, RaceModel<T> model) {}
+        /** What they do with their body besides what everybody does. */
+        void posed(T one, RaceModel<T> model, float age) {}
 
         private Body<T> body(T one) {
             return bodies.computeIfAbsent(key(one), key -> new Body<>(context, key, this));
@@ -109,10 +169,17 @@ final class SeaFolkRenderers {
         private final Map<UUID, Outward> known = new HashMap<>();
 
         Body(EntityRendererProvider.Context context, String key, Races<T> all) {
-            super(context, new RaceModel<T>(context.bakeLayer(RaceModels.layer(key)), key).forWorld(), 0.45F);
+            super(context, new RaceModel<T>(context.bakeLayer(RaceModels.layer(key)), key) {
+                @Override
+                public void setupAnim(T one, float swing, float intensity, float age, float yaw, float pitch) {
+                    super.setupAnim(one, swing, intensity, age, yaw, pitch);
+                    all.posed(one, this, age);
+                }
+            }.forWorld(), 0.45F);
             this.key = key;
             this.all = all;
             addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+            addLayer(new HatLayer<>(this, context.getItemInHandRenderer(), one -> false));
         }
 
         private Outward outward(T one) {
@@ -128,7 +195,7 @@ final class SeaFolkRenderers {
         public void render(T one, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
             var outward = outward(one);
             getModel().setLook(outward.look(), outward.outfit());
-            all.pose(one, getModel());
+            if (!one.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()) getModel().wearing(true, false, false);
             super.render(one, yaw, partialTick, pose, buffers, light);
         }
 

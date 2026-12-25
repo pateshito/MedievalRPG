@@ -121,9 +121,90 @@ def item(name, image):
     write(f'{ASSETS}models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'medievalrpg:item/{name}'}})
 
 
+def blade(steel, guard, grip, gem=None):
+    """A short curved sword, from the grip at the lower left to its point."""
+    out = Image.new('RGBA', (16, 16))
+    # The back of the blade and its edge, which bends towards the point.
+    back = [(5, 10), (6, 9), (7, 8), (8, 7), (9, 6), (10, 5), (11, 4), (12, 3), (12, 2), (13, 1)]
+    for k, (x, y) in enumerate(back):
+        out.putpixel((x, y), shade(steel, 0.62))
+        out.putpixel((x + 1, y), shade(steel, 1.0 + 0.02 * k))
+        if x + 1 < 15:
+            out.putpixel((x + 1, y + 1), shade(steel, 1.22))
+        if 2 <= k <= 7:
+            out.putpixel((x + 2, y + 1), shade(steel, 0.8))
+    for x, y in ((3, 9), (4, 9), (4, 10), (5, 11), (6, 12), (6, 13)):
+        out.putpixel((x, y), shade(guard, 1.0 if (x + y) % 2 else 0.8))
+    # The basket over the hand.
+    for x, y in ((2, 10), (1, 11), (1, 12), (5, 14), (4, 15), (3, 15)):
+        out.putpixel((x, y), shade(guard, 0.75 if y > 12 else 1.12))
+    for x, y in ((4, 11), (3, 12), (4, 12), (3, 13), (2, 13), (2, 14)):
+        out.putpixel((x, y), shade(grip, 1.1 if x > 2 else 0.8))
+    out.putpixel((1, 14), shade(gem or guard, 1.2))
+    out.putpixel((1, 15), shade(gem or guard, 0.7))
+    return out
+
+
+def sword(name, image):
+    save(image, f'item/{name}')
+    write(f'{ASSETS}models/item/{name}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'medievalrpg:item/{name}'}})
+
+
+def felt(colour):
+    rnd, out = random.Random(7), Image.new('RGBA', (16, 16))
+    for x in range(16):
+        for y in range(16):
+            out.putpixel((x, y), shade(colour, 1 + rnd.uniform(-0.12, 0.12)))
+    return out
+
+
+def skull():
+    out = Image.new('RGBA', (16, 16))
+    rows = ('..xxxxx..', '.xxxxxxx.', '.x..x..x.', '.x..x..x.', '.xxx.xxx.', '..xxxxx..', '..x.x.x..', 'x.......x', '.xx...xx.', '...xxx...', '.xx...xx.', 'x.......x')
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            if c == 'x':
+                out.putpixel((x + 3, y + 2), shade((226, 220, 204), 1.05 - 0.02 * y))
+    return out
+
+
+def tricorne():
+    """A hat with three points, one of them ahead, with its brim turned up and a plume. A head fills from 1.6 to 14.4."""
+    parts = [box((1.2, 12.4, 1.2), (14.8, 17.6, 14.8), 'felt'), box((2.4, 17.6, 2.4), (13.6, 18.8, 13.6), 'felt'), box((1, 12.6, 1), (15, 13.8, 15), 'gold'),
+             # The brim, and behind it goes straight up.
+             box((-1.6, 11.8, 0), (17.6, 12.6, 17.6), 'felt'), box((-1.6, 12.4, 16.6), (17.6, 18.4, 17.8), 'felt'), box((-1.8, 18.2, 16.4), (17.8, 19, 18), 'gold'),
+             box((5, 11.8, -4), (11, 12.6, 0), 'felt'), box((7, 11.8, -6), (9, 12.6, -4), 'felt')]
+    for s in (-1, 1):
+        # Each side goes from a corner at the back to the point ahead.
+        turn = {'origin': [8 + s * 9, 12.4, 17], 'axis': 'y', 'angle': 22.5 * -s}
+        x = 8 + s * 9
+        parts.append(box((x - 0.6, 12.2, -6), (x + 0.6, 17.4, 17), 'felt', turn))
+        parts.append(box((x - 0.8, 17.2, -6.2), (x + 0.8, 18, 17.2), 'gold', turn))
+    emblem = {'from': [3.5, 12.6, 1.1], 'to': [12.5, 18.4, 1.1], 'faces': {'north': {'uv': [3, 2, 12, 14], 'texture': '#skull'}}}
+    parts.append(emblem)
+    for k, (y, z) in enumerate(((17, 14), (19, 15.5), (20.6, 17.5), (21.4, 20))):
+        parts.append(box((14 + k * 0.3, y, z), (16.2 + k * 0.2, y + 2.2, z + 3), 'plume'))
+    return {'render_type': 'minecraft:cutout', 'gui_light': 'side',
+            'textures': {'particle': 'medievalrpg:item/tricorne_felt', 'felt': 'medievalrpg:item/tricorne_felt', 'gold': 'medievalrpg:block/ship_brass', 'plume': 'medievalrpg:item/tricorne_plume', 'skull': 'medievalrpg:item/tricorne_skull'},
+            'display': {'gui': {'rotation': [22, 208, 0], 'translation': [0.4, -4, 0], 'scale': [0.58, 0.58, 0.58]}, 'ground': {'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]}, 'fixed': {'rotation': [0, 180, 0], 'translation': [0, -4, 0], 'scale': [0.6, 0.6, 0.6]},
+                        'thirdperson_righthand': {'rotation': [75, 45, 0], 'translation': [0, 1, 0], 'scale': [0.4, 0.4, 0.4]}, 'firstperson_righthand': {'rotation': [0, 225, 0], 'translation': [0, 1, 0], 'scale': [0.4, 0.4, 0.4]}}, 'elements': parts}
+
+
+def egg(name):
+    write(f'{ASSETS}models/item/{name}_spawn_egg.json', {'parent': 'minecraft:item/template_spawn_egg'})
+
+
 if __name__ == '__main__':
     save(iron(), 'block/ship_iron')
     save(brass(), 'block/ship_brass')
     block('ship_wheel', wheel())
     block('ship_cannon', cannon())
     item('cannonball', ball())
+    sword('cutlass', blade((188, 194, 204), (150, 112, 60), (74, 48, 32)))
+    sword('captain_sabre', blade((206, 226, 236), (226, 176, 66), (92, 24, 30), (200, 40, 50)))
+    save(felt((38, 34, 42)), 'item/tricorne_felt')
+    save(felt((168, 32, 36)), 'item/tricorne_plume')
+    save(skull(), 'item/tricorne_skull')
+    write(f'{ASSETS}models/item/tricorne.json', tricorne())
+    egg('pirate')
+    egg('pirate_captain')

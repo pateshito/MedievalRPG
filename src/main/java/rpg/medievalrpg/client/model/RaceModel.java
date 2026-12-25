@@ -316,6 +316,16 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         part.zScale *= z;
     }
 
+    /** How much larger than that of a person its head is. */
+    public float headSize() {
+        return Math.max(boxes[0], boxes[2]) / 8;
+    }
+
+    /** How high its head reaches over the neck, in blocks. */
+    public float headTop() {
+        return boxes[1] / 16;
+    }
+
     public String key() {
         return key;
     }

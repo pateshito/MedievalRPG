@@ -1319,6 +1319,77 @@ final class DevTour {
         }
     }
 
+    /** A caravel at deep sea and the pirates that come for it: the chase, the hooks, the fight on deck and how it ends. */
+    private static void corsairs(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        command(2, "gamemode survival", "effect give @s minecraft:resistance infinite 4 true", "time set 12300");
+        var ships = new rpg.medievalrpg.sea.Ship[2];
+        there(5, player -> {
+            var found = player.serverLevel().findClosestBiome3d(biome -> biome.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN), new BlockPos(-2600, 60, 3400), 6400, 64, 64);
+            log("sea at {}", found == null ? null : found.getFirst());
+            if (found != null) player.teleportTo(player.serverLevel(), found.getFirst().getX(), 64, found.getFirst().getZ(), 0, 0);
+        });
+        there(240, player -> {
+            rpg.medievalrpg.sea.Fleet.get(player.server).forget(player.getUUID());
+            ships[0] = rpg.medievalrpg.sea.SeaCommands.give(player, rpg.medievalrpg.sea.ShipKind.CARAVEL, false);
+            if (ships[0] == null) return;
+            ships[0].setSails(2);
+            var at = ships[0].toWorld(new Vec3(1.5, ships[0].shape().plan.deck() + 1.1, 1));
+            player.teleportTo(player.serverLevel(), at.x, at.y, at.z, 0, 0);
+        });
+        there(20, player -> {
+            ships[1] = ships[0] == null ? null : rpg.medievalrpg.sea.Pirates.come(player.serverLevel(), ships[0], rpg.medievalrpg.sea.ShipKind.CARAVEL, false);
+            log("pirates {}", ships[1] == null ? null : ships[1].position());
+        });
+        // Seen from a gull: whoever plays stays aboard, or there would be nobody to rob.
+        var gull = new net.minecraft.world.entity.decoration.ArmorStand[1];
+        for (int k = 0; k < 13; k++) {
+            int number = k;
+            there(k < 6 ? 40 : 30, player -> {
+                if (ships[1] == null) return;
+                // Hurt enough for them to come aboard.
+                if (number == 3) ships[0].harm(140, null);
+                log("{} | {}", player.tickCount, ships[1].isRemoved() ? "gone" : rpg.medievalrpg.sea.Pirates.tells(ships[1]));
+                player.setHealth(player.getMaxHealth());
+                if (rpg.medievalrpg.sea.Ships.under(player) == null && ships[0].solid()) {
+                    var at = ships[0].toWorld(new Vec3(1.5, ships[0].shape().plan.deck() + 1.1, 1));
+                    player.teleportTo(player.serverLevel(), at.x, at.y, at.z, 0, 0);
+                }
+                var captain = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.Pirate.class, player.getBoundingBox().inflate(120), rpg.medievalrpg.sea.Pirate::captain).stream().findFirst().orElse(null);
+                if (number == 11 && captain != null) captain.hurt(player.damageSources().playerAttack(player), 10000);
+                if (number == 12 && !ships[1].isRemoved()) ships[1].harm(10000, null);
+            });
+            for (int step = 0; step < 32; step++) then(1, () -> {
+                if (ships[1] == null) return;
+                Vec3 mine = ships[0].position(), foe = ships[1].position();
+                var middle = mine.add(foe).scale(0.5);
+                var along = foe.subtract(mine);
+                double far = Math.max(16, along.length() * 0.75);
+                var out = new Vec3(-along.z, 0, along.x).normalize().scale(number < 6 ? far : -far);
+                var eye = middle.add(out).add(0, number > 5 ? 8 : 6 + far * 0.15, 0);
+                if (number == 7 || number == 9) {
+                    // On the deck of the pirates, before their captain.
+                    var one = ships[1];
+                    eye = one.toWorld(new Vec3(number == 9 ? 2.2 : -1.8, one.shape().plan.deck() + (number == 9 ? 3 : 5.4), number == 9 ? 7 : -3.4));
+                    middle = one.toWorld(new Vec3(0, one.shape().plan.deck() + (number == 9 ? 1.5 : 5), number == 9 ? 0 : -7));
+                }
+                var way = middle.add(0, number == 7 || number == 9 ? 0 : 4, 0).subtract(eye);
+if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorStand(game.level, 0, 0, 0);
+                gull[0].setPos(eye.x, eye.y - 1.7775, eye.z);
+                gull[0].xo = gull[0].xOld = gull[0].getX();
+                gull[0].yo = gull[0].yOld = gull[0].getY();
+                gull[0].zo = gull[0].zOld = gull[0].getZ();
+                gull[0].setYRot((float) Math.toDegrees(Math.atan2(-way.x, way.z)));
+                gull[0].setXRot((float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+                gull[0].yHeadRot = gull[0].yHeadRotO = gull[0].yRotO = gull[0].getYRot();
+                gull[0].xRotO = gull[0].getXRot();
+                if (game.getCameraEntity() != gull[0]) game.setCameraEntity(gull[0]);
+            });
+            shot("corsair_" + (k < 10 ? "0" : "") + k);
+        }
+        then(1, () -> game.setCameraEntity(game.player));
+    }
+
     /** What the shipwright of the first harbour offers, and a ship bought from them. */
     private static void yard(Minecraft game) {
         camera(1, CameraType.FIRST_PERSON, true);
@@ -1465,6 +1536,7 @@ final class DevTour {
         if (only.contains("flights")) dragonMoves(game);
         if (only.contains("sea") || only.contains("deckwalk")) sea(game);
         if (only.contains("harbours")) harbours(game);
+        if (only.contains("corsair")) corsairs(game);
         if (only.contains("yard")) yard(game);
         if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);

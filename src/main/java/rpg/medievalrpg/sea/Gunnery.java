@@ -51,7 +51,7 @@ public final class Gunnery {
 
     static boolean fire(LivingEntity by, Ship ship, boolean left, @Nullable Ship target, Vec3 look) {
         if (!ship.ready(left) || !(ship.level() instanceof ServerLevel level) || ship.hull() == null) return false;
-        ship.unload(left);
+        ship.unload(left, by.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(SeaThings.TRICORNE.get()) && !ship.pirate() ? Ship.LOADS * 3 / 5 : Ship.LOADS);
         var random = level.random;
         for (var gun : ship.shape().plan.guns()) {
             if (gun.left() != left) continue;

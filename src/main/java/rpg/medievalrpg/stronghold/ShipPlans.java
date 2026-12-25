@@ -120,6 +120,11 @@ public final class ShipPlans {
         };
     }
 
+    /** Those of the pirates burn cold. */
+    private Block lamp() {
+        return look.pirate() ? Blocks.SOUL_LANTERN : Blocks.LANTERN;
+    }
+
     private Block floor() {
         return look.pirate() ? Blocks.SPRUCE_PLANKS : Blocks.OAK_PLANKS;
     }
@@ -197,7 +202,7 @@ public final class ShipPlans {
         b.put(w - 1, low, -half + 1, Blocks.CARTOGRAPHY_TABLE);
         b.put(-w + 1, low, -half + 2, Blocks.RED_WOOL);
         b.put(-w + 1, low, -half + 3, Blocks.WHITE_WOOL);
-        b.put(0, high - 1, -half + 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+        b.put(0, high - 1, -half + 2, lamp().defaultBlockState().setValue(BlockStateProperties.HANGING, true));
         hold(w - 1, low, -half + 2, Direction.WEST);
         crew.add(new BlockPos(0, low, -half + 2));
         int back = -half;
@@ -224,7 +229,7 @@ public final class ShipPlans {
             }
             hold(-2, high + 1, -half + 1, Direction.SOUTH);
             b.put(2, high + 1, -half + 1, Blocks.BOOKSHELF);
-            b.put(0, floor - 1, -half + 2, Blocks.LANTERN.defaultBlockState().setValue(BlockStateProperties.HANGING, true));
+            b.put(0, floor - 1, -half + 2, lamp().defaultBlockState().setValue(BlockStateProperties.HANGING, true));
             crew.add(new BlockPos(0, floor + 1, -half + 2));
             high = floor;
             // The forecastle: one step up.
@@ -242,7 +247,7 @@ public final class ShipPlans {
         // The lamps of the stern.
         for (int s : new int[]{-1, 1}) {
             b.put(s * w, high + 2, back, Blocks.DARK_OAK_FENCE);
-            b.put(s * w, high + 3, back, Blocks.LANTERN);
+            b.put(s * w, high + 3, back, lamp());
         }
         helm = new BlockPos(0, deck + 4, castle - 1);
         b.put(helm.getX(), helm.getY(), helm.getZ(), part(SeaThings.WHEEL).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
@@ -370,7 +375,7 @@ public final class ShipPlans {
             b.put(0, helm.getY(), helm.getZ(), part(SeaThings.WHEEL).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
             hold(0, deck + 1, 4, Direction.UP);
             b.put(0, deck + 2, -half, Blocks.SPRUCE_FENCE);
-            b.put(0, deck + 3, -half, Blocks.LANTERN);
+            b.put(0, deck + 3, -half, lamp());
         } else {
             // The grating over the hold.
             int at = kind == ShipKind.CARAVEL ? 2 : 4;
@@ -382,7 +387,7 @@ public final class ShipPlans {
         // A lamp at the bow and the anchor.
         int bow = half - 1, up = kind == ShipKind.GALLEON ? deck + 3 : deck + 2;
         b.put(0, up, bow, Blocks.DARK_OAK_FENCE);
-        b.put(0, up + 1, bow, Blocks.LANTERN);
+        b.put(0, up + 1, bow, lamp());
         int side = half - (kind == ShipKind.SLOOP ? 3 : 4), w = wide(side, deck);
         if (w > 0) {
             b.put(w + 1, deck, side, Blocks.CHAIN);

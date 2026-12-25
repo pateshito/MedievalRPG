@@ -264,17 +264,21 @@ public final class SeaTests {
 
     /** Water around a place over the platform; gives the middle of its surface. */
     static Vec3 pool(GameTestHelper helper) {
+        return pool(helper, WIDE);
+    }
+
+    static Vec3 pool(GameTestHelper helper, int wide) {
         var level = helper.getLevel();
         var at = helper.absolutePos(new BlockPos(4, 60, 4));
-        fill(level, at, true);
+        fill(level, at, true, wide);
         return new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
     }
 
-    private static void fill(ServerLevel level, BlockPos at, boolean water) {
+    private static void fill(ServerLevel level, BlockPos at, boolean water, int wide) {
         // All of it has to live, not only what is near the platform.
-        for (int x = at.getX() - WIDE - 16 >> 4; x <= at.getX() + WIDE + 16 >> 4; x++) for (int z = at.getZ() - WIDE - 16 >> 4; z <= at.getZ() + WIDE + 16 >> 4; z++) level.setChunkForced(x, z, water);
-        for (int x = -WIDE; x <= WIDE; x++) for (int z = -WIDE; z <= WIDE; z++) for (int y = -5; y <= 1; y++) {
-            boolean wall = Math.abs(x) == WIDE || Math.abs(z) == WIDE || y == -5;
+        for (int x = at.getX() - wide - 16 >> 4; x <= at.getX() + wide + 16 >> 4; x++) for (int z = at.getZ() - wide - 16 >> 4; z <= at.getZ() + wide + 16 >> 4; z++) level.setChunkForced(x, z, water);
+        for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) for (int y = -5; y <= 1; y++) {
+            boolean wall = Math.abs(x) == wide || Math.abs(z) == wide || y == -5;
             level.setBlock(at.offset(x, y, z), !water || y == 1 && !wall ? Blocks.AIR.defaultBlockState() : wall ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
     }
@@ -291,9 +295,13 @@ public final class SeaTests {
     }
 
     static void end(GameTestHelper helper, ServerPlayer owner, Vec3 middle) {
+        end(helper, owner, middle, WIDE);
+    }
+
+    static void end(GameTestHelper helper, ServerPlayer owner, Vec3 middle, int wide) {
         Fleet.get(helper.getLevel().getServer()).forget(owner.getUUID());
         TestPlayers.leave(owner);
-        fill(helper.getLevel(), BlockPos.containing(middle).below(), false);
+        fill(helper.getLevel(), BlockPos.containing(middle).below(), false, wide);
     }
 
     static void check(boolean ok, String problem) {

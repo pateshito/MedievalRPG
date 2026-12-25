@@ -33,6 +33,7 @@ public final class ShipShape {
     /** The outside of its hull below the deck: what runs aground. */
     final List<BlockPos> skin = new ArrayList<>();
     private final int[] wide;
+    @Nullable private Footing footing;
 
     private ShipShape(ShipPlans.Drawn plan) {
         this.plan = plan;
@@ -55,6 +56,12 @@ public final class ShipShape {
 
     public static ShipShape of(ShipPlans.Look look) {
         return KNOWN.computeIfAbsent(look, key -> new ShipShape(ShipPlans.draw(key)));
+    }
+
+    /** Where one walks on it. Only the server asks. */
+    Footing footing() {
+        if (footing == null) footing = new Footing(this);
+        return footing;
     }
 
     @Nullable

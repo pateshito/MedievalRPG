@@ -19,7 +19,7 @@ public final class SeaCommands {
         return literal("ships").requires(source -> source.hasPermission(2)).then(give).then(literal("port").executes(context -> {
             rpg.medievalrpg.stronghold.Foes.pointToHarbour(context.getSource().getPlayerOrException(), true);
             return 1;
-        })).then(literal("clear").executes(context -> {
+        })).then(literal("pirates").executes(context -> pirates(context, false)).then(literal("cursed").executes(context -> pirates(context, true)))).then(literal("clear").executes(context -> {
             var player = context.getSource().getPlayerOrException();
             var fleet = Fleet.get(player.server);
             int had = fleet.of(player.getUUID()).size();
@@ -27,6 +27,16 @@ public final class SeaCommands {
             context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.ships.gone", had), false);
             return had;
         }));
+    }
+
+    private static int pirates(CommandContext<CommandSourceStack> context, boolean cursed) throws CommandSyntaxException {
+        var player = context.getSource().getPlayerOrException();
+        var prey = Ships.under(player);
+        if (prey == null || prey.pirate() || Pirates.come(player.serverLevel(), prey, cursed) == null) {
+            context.getSource().sendFailure(Component.translatable("command.medievalrpg.ships.no_pirates"));
+            return 0;
+        }
+        return 1;
     }
 
     private static int give(CommandContext<CommandSourceStack> context, ShipKind kind, boolean best) throws CommandSyntaxException {

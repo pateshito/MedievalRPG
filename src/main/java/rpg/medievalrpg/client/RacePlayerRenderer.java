@@ -31,6 +31,7 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         addLayer(new ArmorLookLayer(this));
         addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, RacePlayerRenderer::bare));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        addLayer(new HatLayer<>(this, context.getItemInHandRenderer(), player -> hides(player, net.minecraft.world.entity.EquipmentSlot.HEAD)));
     }
 
     /** The first-person arm, where the vanilla arm would be, so held items line up. */

@@ -41,6 +41,8 @@ public final class Ship extends Entity {
     private static final EntityDataAccessor<Integer> SINKING = SynchedEntityData.defineId(Ship.class, EntityDataSerializers.INT);
     /** Ticks until the guns of each side are loaded: the left one, and the right one over it. */
     private static final EntityDataAccessor<Integer> LOADING = SynchedEntityData.defineId(Ship.class, EntityDataSerializers.INT);
+    /** The ship it holds on to with its hooks, or 0. */
+    private static final EntityDataAccessor<Integer> HOOKED = SynchedEntityData.defineId(Ship.class, EntityDataSerializers.INT);
     /** How long it takes to go under, and to load the guns. */
     public static final int SINKS = 200, LOADS = 80;
     /** Ticks somebody who leaves the helm is kept by it, until the server and their game agree on where that is. */
@@ -54,6 +56,10 @@ public final class Ship extends Entity {
     @Nullable Pirates.Crew crew;
 
     private float speed, rudder, backs;
+    /** Ticks it still feels the hooks of another. */
+    int dragged;
+    /** Whether whoever has the wheel without holding it wants to go back. */
+    boolean astern;
     private boolean pressed;
     private int alone, thud, held;
     private float holds;
@@ -73,7 +79,7 @@ public final class Ship extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(LOOK, 0).define(HEALTH, 1F).define(MOST, 1F).define(HEADING, 0F).define(SINKING, -1).define(LOADING, 0);
+        builder.define(LOOK, 0).define(HEALTH, 1F).define(MOST, 1F).define(HEADING, 0F).define(SINKING, -1).define(LOADING, 0).define(HOOKED, 0);
     }
 
     // ---- what it is
@@ -97,7 +103,7 @@ public final class Ship extends Entity {
         entityData.set(LOOK, look);
         entityData.set(HEALTH, hull.health);
         entityData.set(MOST, hull.most());
-        setCustomName(hull.name.isEmpty() ? null : Component.literal(hull.name));
+        setCustomName(crew != null ? crew.title() : hull.name.isEmpty() ? null : Component.literal(hull.name));
         hull.changed.run();
     }
 
@@ -152,6 +158,17 @@ public final class Ship extends Entity {
     public float loaded(boolean left) {
         int wait = left ? entityData.get(LOADING) & 0xFFFF : entityData.get(LOADING) >> 16;
         return 1 - Math.min(1, wait / (float) LOADS);
+    }
+
+    /** The ship it has its hooks on, or null. */
+    @Nullable
+    public Ship hooked() {
+        int id = entityData.get(HOOKED);
+        return id != 0 && level().getEntity(id) instanceof Ship ship ? ship : null;
+    }
+
+    void hook(@Nullable Ship other) {
+        entityData.set(HOOKED, other == null ? 0 : other.getId());
     }
 
     /** Blocks it moves ahead in a tick. */
@@ -283,6 +300,19 @@ public final class Ship extends Entity {
         speed = (float) turn(position().subtract(before), -getYRot()).z;
         yRotO = getYRot() - Mth.wrapDegrees(getYRot() - yRotO);
         if (speed > 0.06F && sinking() < 0) foam();
+        if (pirate() && sinking() < 0 && tickCount % 2 == 0) mist();
+    }
+
+    /** A cold mist goes with those who fly the black flag. */
+    private void mist() {
+        var plan = shape().plan;
+        double z = (random.nextDouble() - 0.5) * plan.length() * 2.6, x = (random.nextBoolean() ? 1 : -1) * (plan.beam() + 1 + random.nextDouble() * 4);
+        var at = toWorld(new Vec3(x, 0.2 + random.nextDouble() * 0.8, z));
+        level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, at.x, at.y, at.z, (random.nextDouble() - 0.5) * 0.02, 0.002, (random.nextDouble() - 0.5) * 0.02);
+        if (random.nextInt(12) == 0 && !plan.crew().isEmpty()) {
+            var spot = toWorld(Vec3.atLowerCornerOf(plan.crew().get(random.nextInt(plan.crew().size()))));
+            level().addParticle(ParticleTypes.SOUL, true, spot.x, spot.y + 1, spot.z, 0, 0.03, 0);
+        }
     }
 
     /** The water it parts and leaves behind. */
@@ -317,12 +347,20 @@ public final class Ship extends Entity {
             }
             back = push < 0 && sails() == 0 && backs > 0;
         } else pressed = false;
-        if (crew != null) wheel = crew.wheel(this);
+        if (crew != null) {
+            wheel = crew.wheel(this);
+            // Made fast to another, it goes where that one goes.
+            if (isRemoved() || crew.fast(this)) return;
+        }
         else if (held > 0 && wheel == 0) {
             held--;
             wheel = holds;
         }
-        float wanted = back ? -0.09F : hull.speed() * sails() / 3F;
+        float wanted = back || astern ? -0.09F : hull.speed() * sails() / 3F;
+        if (dragged > 0) {
+            dragged--;
+            wanted *= 0.25F;
+        }
         speed += Mth.clamp(wanted - speed, -0.012F, 0.007F);
         rudder += Mth.clamp(wheel - rudder, -0.08F, 0.08F);
         if (Math.abs(rudder) < 0.01F && wheel == 0) rudder = 0;
@@ -330,6 +368,7 @@ public final class Ship extends Entity {
         var ahead = turn(new Vec3(0, 0, speed), yaw);
         double y = floats();
         if (thud > 0) thud--;
+        apart();
         if (Math.abs(speed) < 1.0E-4F && yaw == getYRot() && y == getY()) return;
         int now = -1;
         // All of it, or only turning, or only going on.
@@ -350,6 +389,22 @@ public final class Ship extends Entity {
         bump();
         rudder = 0;
         setPos(getX(), y, getZ());
+    }
+
+    /** Two ships are never in one another: they slide off each other's sides. */
+    private void apart() {
+        for (var other : Ships.all(level())) {
+            if (other == this || !other.solid() || hooked() == other || other.hooked() == this || other.position().distanceToSqr(position()) > 45 * 45) continue;
+            boolean touch = false;
+            for (var one : shape().skin) if (one.getY() == 0 && other.shape().inside(other.toLocal(toWorld(Vec3.atLowerCornerOf(one)).add(0, other.getY() - getY(), 0)))) {
+                touch = true;
+                break;
+            }
+            if (!touch) continue;
+            var at = other.toLocal(position());
+            var away = position().add(turn(new Vec3(at.x < 0 ? -0.1 : 0.1, 0, at.z < 0 ? -0.03 : 0.03), other.getYRot()));
+            if (blocked(away, getYRot()) <= blocked(position(), getYRot())) setPos(away);
+        }
     }
 
     /** Holds its wheel for a while, as if somebody did. */
@@ -388,8 +443,8 @@ public final class Ship extends Entity {
         return aground(at, yaw) == 0;
     }
 
-    /** How many pieces of its hull would be inside something at a place. */
-    private int aground(Vec3 at, float yaw) {
+    /** How many pieces of its hull would be inside land at a place. */
+    private int blocked(Vec3 at, float yaw) {
         int stops = 0;
         double sin = Math.sin(yaw * Mth.DEG_TO_RAD), cos = Math.cos(yaw * Mth.DEG_TO_RAD);
         var pos = new BlockPos.MutableBlockPos();
@@ -409,7 +464,16 @@ public final class Ship extends Entity {
             }
             if (!state.getCollisionShape(level(), pos).isEmpty()) stops++;
         }
+        return stops;
+    }
+
+    /** How many pieces of its hull would be inside something at a place. */
+    private int aground(Vec3 at, float yaw) {
+        int stops = blocked(at, yaw);
+        if (stops >= 10_000) return stops;
+        double sin = Math.sin(yaw * Mth.DEG_TO_RAD), cos = Math.cos(yaw * Mth.DEG_TO_RAD);
         for (var other : Ships.all(level())) {
+            if (hooked() == other || other.hooked() == this) continue;
             if (other == this || !other.solid() || other.position().distanceToSqr(at) > 60 * 60) continue;
             for (var one : shape().skin) if (one.getY() == 0) {
                 var place = other.toLocal(new Vec3(at.x + one.getX() * cos - one.getZ() * sin, other.getY(), at.z + one.getX() * sin + one.getZ() * cos));
@@ -467,13 +531,14 @@ public final class Ship extends Entity {
 
     // ---- guns, blows and the bottom
 
-    boolean ready(boolean left) {
-        return sinking() < 0 && loads[left ? 0 : 1] == 0;
+    /** How long the guns take: whoever wears the hat of a captain hurries the hands along. */
+    void unload(boolean left, int ticks) {
+        loads[left ? 0 : 1] = ticks;
+        entityData.set(LOADING, loads[0] | loads[1] << 16);
     }
 
-    void unload(boolean left) {
-        loads[left ? 0 : 1] = LOADS;
-        entityData.set(LOADING, loads[0] | loads[1] << 16);
+    boolean ready(boolean left) {
+        return sinking() < 0 && loads[left ? 0 : 1] == 0;
     }
 
     /** Takes {@code much} from it. */

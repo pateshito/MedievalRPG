@@ -246,6 +246,44 @@ final class SeaClient {
             model.draw(pose.last(), buffers.getBuffer(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS)), time, strength, mine ? ShipModel.Part.WOOD : ShipModel.Part.ALL);
             if (mine) model.draw(pose.last(), buffers.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS)), time, strength, ShipModel.Part.CLOTH);
             pose.popPose();
+            var other = ship.hooked();
+            if (other != null && sinks < 0) ropes(ship, other, partial, pose, buffers, light);
+        }
+
+        /** The ropes with which it holds on to another, from rail to rail. */
+        private static void ropes(Ship ship, Ship other, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            var plan = ship.shape().plan;
+            var theirs = other.shape().plan;
+            Vec3 here = ship.getPosition(partial), there = other.getPosition(partial);
+            float yaw = Mth.rotLerp(partial, ship.yRotO, ship.getYRot()), turned = Mth.rotLerp(partial, other.yRotO, other.getYRot());
+            double side = Ship.turn(there.subtract(here), -yaw).x > 0 ? 1 : -1;
+            int reach = Math.min(plan.length(), theirs.length());
+            for (int k = -2; k <= 2; k++) {
+                double z = k * reach * 0.3;
+                var from = Ship.turn(new Vec3(side * (plan.beam() + 0.4), plan.deck() + 2, z), yaw);
+// To the nearest place of the other rail.
+                double along = Mth.clamp(Ship.turn(from.add(here).subtract(there), -turned).z + k % 2 * 0.8, -theirs.length() * 0.8, theirs.length() * 0.6);
+                double across = Ship.turn(here.subtract(there), -turned).x > 0 ? 1 : -1;
+                var to = Ship.turn(new Vec3(across * (theirs.beam() + 0.4), theirs.deck() + 2, along), turned).add(there).subtract(here);
+                rope(from, to, pose, buffers, light);
+            }
+        }
+
+        private static void rope(Vec3 from, Vec3 to, PoseStack pose, MultiBufferSource buffers, int light) {
+            var way = to.subtract(from);
+            var across = new Vec3(-way.z, 0, way.x).normalize().scale(0.035);
+            var matrix = pose.last().pose();
+            for (int pass = 0; pass < 2; pass++) {
+                var buffer = buffers.getBuffer(RenderType.leash());
+                for (int k = 0; k <= 12; k++) {
+                    float t = k / 12F, by = k % 2 == 0 ? 0.42F : 0.34F;
+                    var at = from.add(way.scale(t)).add(0, -1.1 * 4 * t * (1 - t) * 0.25, 0);
+                    var a = pass == 0 ? at.add(across) : at.add(0, 0.035, 0);
+                    var b = pass == 0 ? at.subtract(across) : at.subtract(0, 0.035, 0);
+                    buffer.addVertex(matrix, (float) a.x, (float) a.y, (float) a.z).setColor(by, by * 0.8F, by * 0.55F, 1).setLight(light);
+                    buffer.addVertex(matrix, (float) b.x, (float) b.y, (float) b.z).setColor(by, by * 0.8F, by * 0.55F, 1).setLight(light);
+                }
+            }
         }
 
         @Override

@@ -235,4 +235,14 @@ write("siege/conquest", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(3, 5, ite
                                                                       item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3)), pool(1, 1, item("medievalrpg:war_banner", 1), nothing(1))])
 write("siege/free", "gift", [pool(1, 1, item(GOLD, 1, 2, 4)), pool(2, 4, item("emerald", 10, 6, 16), item("diamond", 6, 2, 4), item("golden_apple", 4, 1, 2), item("medievalrpg:hearty_stew", 7, 2, 4),
                                                                   item("book", 6, 1, 1, enchanted(25, 39)), item("medievalrpg:repair_kit", 5, 1, 3))])
+# What the pirates have in their holds, more the larger the ship, and what they have on them.
+SPOILS = [item("medievalrpg:cutlass", 5, 1, 1, enchanted(8, 20)), item("gold_ingot", 9, 3, 8), item("emerald", 9, 3, 9), item(SILVER, 9, 3, 8), item("diamond", 4, 1, 3), item("golden_apple", 3), item("spyglass", 3), item("compass", 3), item("nautilus_shell", 4, 1, 2),
+          item("prismarine_crystals", 3, 3, 8), item("experience_bottle", 6, 3, 8), item("book", 5, 1, 1, enchanted(18, 34)), item("crossbow", 3, 1, 1, enchanted(15, 30))]
+STORES = [item("gunpowder", 8, 4, 12), item("cooked_cod", 8, 4, 10), item("spruce_planks", 9, 12, 32), item("arrow", 6, 8, 24), item("iron_ingot", 7, 3, 9), item("string", 5, 3, 9), item("black_wool", 4, 2, 6), item("bread", 7, 3, 8)]
+for name, goods, stores, gold in (("sloop", (4, 6), (3, 5), (1, 2)), ("caravel", (7, 10), (4, 6), (2, 4)), ("galleon", (12, 16), (6, 9), (5, 8))):
+    write("chests/sea/pirate_" + name, "chest", [pool(*goods, *SPOILS), pool(*stores, *STORES), pool(1, 1, item(GOLD, 1, *gold)), pool(1, 1, item("heart_of_the_sea", 1), nothing({"sloop": 9, "caravel": 5, "galleon": 2}[name]))])
+write("entities/pirate", "entity", [pool(1, 1, item("gunpowder", 5, 1, 2), item("bread", 4), item("arrow", 5, 2, 6), item("gold_nugget", 6, 2, 6), nothing(5)), pool(1, 1, item(COPPER, 1, 3, 9, looting(0, 3)), conditions=[PLAYER, chance(0.6, 0.1)]),
+                                    pool(1, 1, item("medievalrpg:cutlass", 1), conditions=[PLAYER, chance(0.06, 0.02)])])
+write("entities/pirate_captain", "entity", [pool(1, 1, item("diamond", 1, 2, 5, looting())), pool(1, 1, item(GOLD, 1, 1, 2)), pool(1, 1, item("medievalrpg:captain_sabre", 1), conditions=[PLAYER, chance(0.4, 0.08)]), pool(1, 1, item("medievalrpg:tricorne", 1), conditions=[PLAYER, chance(0.4, 0.08)]),
+                                            pool(1, 1, item("golden_apple", 4), item("experience_bottle", 6, 5, 12), item("book", 5, 1, 1, enchanted(25, 39)))])
 print("written", len(CHESTS), "chests,", len(TROOPS), "troops,", len(CAPTAINS), "captains and", len(LORDS), "lords")
