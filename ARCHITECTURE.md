@@ -512,6 +512,7 @@ El paquete `dragon`:
 - `DragonGear` guarda el elemento de un arma o peto en el componente `dragon_element`.
 - Las guaridas son una clase más de `StrongholdStructure` (`Kind.LAIR`), dibujadas por `LairPlans`. Su suelo no usa bloques donde crezcan árboles, para que el cráter no se cierre.
 - El salvaje y el montado comparten `DragonPose`, pero no el modelo: los salvajes usan `wild_<clase>` y el campo `wild`. Sus patas se calculan al revés, del suelo a la cadera (`legs()`): cada garra tiene su sitio y las articulaciones se doblan para llegar. `Dragon.paces` cuenta los pasos según lo que avanza o gira. Las alas (`sails()`) tienen tres tramos y una vela detrás de cada uno. Los ángulos del ala plegada salen de `old_folded()` en `tools/dragon_art.py` y se copian a mano en las constantes `OLD_*`, `MID_*` y `END_*`.
+- `DragonShow` es la exhibición de `/rpg dragons show`: un guion de actos que usa los mismos golpes que el combate. Ese dragón no odia a nadie, no se le puede herir y `Lairs` no lo conoce.
 - `client/DragonSpikes` dibuja las púas solo en el cliente; el daño lo decide `Dragon` en el servidor.
 - `mixin/SteadyRegistryMixin` marca como estables los registros de este mod, para que Minecraft no avise de ajustes experimentales. Los de otros mods no se tocan.
 - Modelos y texturas salen de `tools/dragon_art.py`; los rugidos, de `tools/sounds.py`; botín, biomas y estructuras, de `tools/dragon_data.py`.

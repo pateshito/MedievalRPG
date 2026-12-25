@@ -4999,5 +4999,22 @@
   "subtitles.medievalrpg.dragon.inhale": "Un dragón toma aire",
   "subtitles.medievalrpg.dragon.breath": "Aliento de dragón",
   "subtitles.medievalrpg.dragon.scream": "Un dragón cae en picado",
-  "subtitles.medievalrpg.dragon.slam": "Tiembla la tierra"
+  "subtitles.medievalrpg.dragon.slam": "Tiembla la tierra",
+  "command.medievalrpg.dragons.show": "Empieza la exhibición",
+  "command.medievalrpg.dragons.show_stop": "Se acabó la exhibición",
+  "dragon.medievalrpg.show.sleep": "duerme",
+  "dragon.medievalrpg.show.awake": "despierta",
+  "dragon.medievalrpg.show.walks": "camina",
+  "dragon.medievalrpg.show.stalks": "acecha",
+  "dragon.medievalrpg.show.bite": "muerde",
+  "dragon.medievalrpg.show.tail": "barre con la cola",
+  "dragon.medievalrpg.show.breath": "escupe su aliento",
+  "dragon.medievalrpg.show.gust": "golpea el suelo",
+  "dragon.medievalrpg.show.roar": "ruge",
+  "dragon.medievalrpg.show.charge": "embiste",
+  "dragon.medievalrpg.show.rise": "alza el vuelo",
+  "dragon.medievalrpg.show.air": "vuela en círculos",
+  "dragon.medievalrpg.show.dive": "cae en picado",
+  "dragon.medievalrpg.show.stunned": "queda aturdido",
+  "dragon.medievalrpg.show.dies": "muere"
 }

@@ -784,6 +784,9 @@ No probado: la historia seguida de principio a fin en una partida real, ni con v
 - `MEDIEVALRPG_DEVTOUR=flights` fotografía a uno andando, muriendo y volando, por instantes.
 - `LairTests.noWorldIsExperimental` comprueba que el mod no provoca el aviso de ajustes experimentales.
 - `MEDIEVALRPG_DEVSTRONGHOLDS=lair_fire,lair_ice` visita las guaridas del mundo.
+- `/rpg dragons show` repite todas las animaciones; `MEDIEVALRPG_DEVTOUR=show` lo prepara y fotografía en un mundo plano.
 - `/rpg dragons list` y `/rpg dragons raid [segundos]`.
+
+Visto el 2026-12-24: `villagesSellThem`, `theyComeAndGo` y `theSquareIsDressedAndLeftAsItWas` fallaron juntas en dos pasadas y pasaron en las cinco siguientes con el mismo código. Parece que dependen de que el terreno de la prueba ya esté activo; si vuelve a pasar, se repite la pasada y conviene hacerlas esperar.
 
 No probado: un combate completo jugado por una persona, para ajustar la dificultad, ni varios jugadores conectados.

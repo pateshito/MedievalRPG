@@ -56,7 +56,7 @@ public final class RpgCommands {
                         .then(literal("name").executes(context -> story(context, Ending.NAME)))
                         .then(literal("burn").executes(context -> story(context, Ending.BURN)))
                         .then(literal("chair").executes(context -> story(context, Ending.CHAIR)))))
-                .then(literal("dragons").requires(source -> source.hasPermission(2)).then(literal("list").executes(context -> {
+                .then(literal("dragons").requires(source -> source.hasPermission(2)).then(shows(literal("show"))).then(literal("list").executes(context -> {
                     var lairs = rpg.medievalrpg.dragon.Lairs.describe(context.getSource().getServer().overworld());
                     if (lairs.isEmpty()) context.getSource().sendFailure(Component.translatable("command.medievalrpg.dragons.none"));
                     for (var line : lairs) context.getSource().sendSuccess(() -> Component.literal(line), false);
@@ -452,6 +452,25 @@ public final class RpgCommands {
 
     /** Takes whoever asks to a step of the main story, with the ending given if it is past it. */
     /** The dragon of the nearest lair goes for the village nearest to who asks. */
+    /** One that goes through all it can do: of every kind in turn, or always of the same. */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> shows(com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> show) {
+        show.executes(context -> show(context, null));
+        for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) show.then(literal(kind.getSerializedName()).executes(context -> show(context, kind)));
+        return show.then(literal("stop").executes(context -> {
+            var source = context.getSource();
+            int gone = rpg.medievalrpg.dragon.DragonShow.stop(source.getLevel(), net.minecraft.core.BlockPos.containing(source.getPosition()));
+            source.sendSuccess(() -> Component.translatable("command.medievalrpg.dragons.show_stop"), false);
+            return gone;
+        }));
+    }
+
+    private static int show(CommandContext<CommandSourceStack> context, @org.jetbrains.annotations.Nullable rpg.medievalrpg.dragon.DragonKind kind) {
+        var source = context.getSource();
+        rpg.medievalrpg.dragon.DragonShow.begin(source.getLevel(), net.minecraft.core.BlockPos.containing(source.getPosition()), kind);
+        source.sendSuccess(() -> Component.translatable("command.medievalrpg.dragons.show"), false);
+        return 1;
+    }
+
     private static int raid(com.mojang.brigadier.context.CommandContext<net.minecraft.commands.CommandSourceStack> context, int seconds) {
         var source = context.getSource();
         var level = source.getServer().overworld();

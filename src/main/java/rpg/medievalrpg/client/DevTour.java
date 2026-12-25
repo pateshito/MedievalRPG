@@ -653,6 +653,22 @@ final class DevTour {
         });
     }
 
+    /** The world where a dragon does all it can: somebody to look at it, and pictures along the way. */
+    private static void show(Minecraft game) {
+        there(20, player -> {
+            become(player, "human", "warrior", 30);
+            player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            player.teleportTo(player.serverLevel(), 0.5, -60, 32.5, 180, -4);
+            var source = player.server.createCommandSourceStack().withPosition(new net.minecraft.world.phys.Vec3(0.5, -60, 0.5));
+            for (var command : new String[]{"gamerule logAdminCommands false", "difficulty peaceful", "gamerule doDaylightCycle false", "gamerule doWeatherCycle false", "gamerule doMobSpawning false", "gamerule mobGriefing false", "gamerule doFireTick false",
+                    "gamerule spawnRadius 0", "time set 5500", "weather clear", "setworldspawn 0 -60 32 180", "rpg dragons show"}) player.server.getCommands().performPrefixedCommand(source, command);
+        });
+        for (int k = 0; k < 44; k++) {
+            then(40, () -> {});
+            shot("show_" + (k < 10 ? "0" : "") + k);
+        }
+    }
+
     /** How a wild one walks and beats its wings, seen from its side a few instants apart. */
     private static void dragonMoves(Minecraft game) {
         var only = System.getenv("MEDIEVALRPG_MOUNTS");
@@ -1218,6 +1234,10 @@ final class DevTour {
     }
 
     private static void plan(Minecraft game) {
+        if (System.getenv("MEDIEVALRPG_DEVTOUR").equals("show")) {
+            show(game);
+            return;
+        }
         command(60, "gamemode creative", "time set noon", "weather clear", "gamerule doMobSpawning false", "gamerule doDaylightCycle false",
                 "effect give @s minecraft:resistance infinite 4 true", "tp @s " + X + " " + (Y + 1) + " " + Z + " 0 0");
         command(10, "fill 6000 219 6000 6030 219 6030 minecraft:smooth_stone", "fill 6000 220 6000 6030 230 6030 minecraft:air",

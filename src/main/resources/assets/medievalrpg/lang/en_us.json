@@ -4988,5 +4988,22 @@
   "subtitles.medievalrpg.dragon.inhale": "Dragon draws breath",
   "subtitles.medievalrpg.dragon.breath": "Dragon breathes",
   "subtitles.medievalrpg.dragon.scream": "Dragon dives",
-  "subtitles.medievalrpg.dragon.slam": "The earth shakes"
+  "subtitles.medievalrpg.dragon.slam": "The earth shakes",
+  "command.medievalrpg.dragons.show": "The show begins",
+  "command.medievalrpg.dragons.show_stop": "The show is over",
+  "dragon.medievalrpg.show.sleep": "sleeps",
+  "dragon.medievalrpg.show.awake": "awakes",
+  "dragon.medievalrpg.show.walks": "walks",
+  "dragon.medievalrpg.show.stalks": "stalks",
+  "dragon.medievalrpg.show.bite": "bites",
+  "dragon.medievalrpg.show.tail": "sweeps its tail",
+  "dragon.medievalrpg.show.breath": "breathes",
+  "dragon.medievalrpg.show.gust": "slams the ground",
+  "dragon.medievalrpg.show.roar": "roars",
+  "dragon.medievalrpg.show.charge": "charges",
+  "dragon.medievalrpg.show.rise": "takes off",
+  "dragon.medievalrpg.show.air": "circles",
+  "dragon.medievalrpg.show.dive": "dives",
+  "dragon.medievalrpg.show.stunned": "is dazed",
+  "dragon.medievalrpg.show.dies": "dies"
 }

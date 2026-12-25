@@ -110,6 +110,8 @@ public final class Dragon extends PathfinderMob implements Enemy {
     /** Who it speaks to, and who has angered it for good. */
     @Nullable private UUID listener;
     @Nullable Raids.Flight raid;
+    /** If it only acts for whoever looks at it. */
+    @Nullable DragonShow show;
     private final List<Falling> falling = new ArrayList<>();
     // On the client: how much of each posture it shows, and since when it does what it does.
     private float wings, wingsBefore, sleep = -1, sleepBefore, daze, dazeBefore, lean, leanBefore, fury, furyBefore, loom, loomBefore, paces, pacesBefore, pace, paceBefore;
@@ -241,7 +243,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
 
     /** Whether {@code victim} is somebody to fight. */
     private boolean hates(LivingEntity victim) {
-        if (!victim.isAlive() || victim == this || victim.level() != level() || victim instanceof Dragon) return false;
+        if (show != null || !victim.isAlive() || victim == this || victim.level() != level() || victim instanceof Dragon) return false;
         if (victim instanceof Player player) return !player.isCreative() && !player.isSpectator() && level().getDifficulty() != Difficulty.PEACEFUL;
         if (raid != null && victim instanceof Villager) return true;
         return victim == getLastHurtByMob() || victim instanceof OwnableEntity pet && pet.getOwnerUUID() != null || victim instanceof Mob mob && mob.getTarget() == this;
@@ -279,6 +281,13 @@ public final class Dragon extends PathfinderMob implements Enemy {
             bar.setName(getDisplayName());
         }
         fall(level);
+        if (show != null) {
+            bar.setVisible(true);
+            bar.setProgress(1);
+            bar.setName(show.title(this));
+            show.tick(level, this);
+            return;
+        }
         var state = state();
         if (state == State.SLEEP) {
             slumber(level);
@@ -318,6 +327,44 @@ public final class Dragon extends PathfinderMob implements Enemy {
             }
             default -> {}
         }
+    }
+
+    /** Something of its show begins. */
+    void play(State state, Move move, @Nullable LivingEntity at) {
+        foe = at;
+        phase = 2;
+        if (state == State.RISE) rise((ServerLevel) level());
+        else {
+            if (state != state()) become(state);
+            begin(move);
+            if (at != null) aim = at.getBoundingBox().getCenter();
+            if (move == Move.BREATH) playSound(ModSounds.DRAGON_INHALE.get(), 5, 0.9F);
+            else if (move != Move.NONE || state == State.AWAKE) playSound(ModSounds.DRAGON_GROWL.get(), 4, 0.9F);
+        }
+    }
+
+    /** It goes on with its show, without choosing anything by itself. */
+    void perform(ServerLevel level) {
+        cooldown = aloft = 1000;
+        var state = state();
+        if (state == State.GROUND) ground(level);
+        else if (state.flies()) air(level);
+        else if (state == State.STUNNED && timer >= turning) become(State.GROUND);
+        else if (state == State.SLEEP && tickCount % 38 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.WARDEN_HEARTBEAT, getSoundSource(), 2, 0.5F);
+        else if (state == State.AWAKE && level.getNearestPlayer(this, 48) instanceof Player player) {
+            face(player.position(), 3);
+            getLookControl().setLookAt(player, 10, 30);
+        }
+    }
+
+    /** It falls dead in its show: nobody has beaten it and it leaves nothing. */
+    void collapse() {
+        begin(Move.NONE);
+        become(State.GROUND);
+        falling.clear();
+        setHealth(0);
+        bar.setName(show.title(this));
+        playSound(ModSounds.DRAGON_ROAR.get(), 7, 0.7F);
     }
 
     private void slumber(ServerLevel level) {
@@ -731,7 +778,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         playSound(ModSounds.DRAGON_ROAR.get(), 7, 1.2F);
         if (raid != null) raid.burn(level, this);
         var marked = 0;
-        for (var victim : foes(middle(), leash())) {
+        for (var victim : show != null && foe != null ? List.of(foe) : foes(middle(), leash())) {
             if (victim instanceof Villager || marked++ >= 5) continue;
             falling.add(new Falling(floor(level, victim.position()), 2.7, 26));
             // Whoever runs in a straight line meets the next one.
@@ -815,7 +862,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
         var by = source.getEntity() instanceof LivingEntity one ? one : null;
-        if (by == null || by == this) return false;
+        if (by == null || by == this || show != null) return false;
         var state = state();
         if (state == State.SLEEP) amount *= 2;
         if (state == State.STUNNED) amount *= 1.5F;
@@ -890,6 +937,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (deathTime < DIES || level().isClientSide || isRemoved()) return;
         level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.POOF);
         remove(RemovalReason.KILLED);
+        if (show != null) show.next(this);
     }
 
     @Override
@@ -964,7 +1012,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
     public void tick() {
         if (!level().isClientSide && !met) {
             met = true;
-            if (raid == null && !Lairs.known(this)) {
+            if (raid == null && show == null && !Lairs.known(this)) {
                 discard();
                 return;
             }
@@ -1170,6 +1218,7 @@ public final class Dragon extends PathfinderMob implements Enemy {
         tag.putInt("Coat", coat());
         tag.putBoolean("Native", native_);
         if (home != null) tag.putLong("Home", home.asLong());
+        if (show != null) tag.putBoolean("Show", show.changes);
     }
 
     /** Whatever it was doing, after a while away it sleeps again where it lives. */
@@ -1182,5 +1231,9 @@ public final class Dragon extends PathfinderMob implements Enemy {
         if (home != null) setPos(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
         setNoGravity(false);
         noPhysics = false;
+        if (tag.contains("Show") && home != null) {
+            show = new DragonShow(home, tag.getBoolean("Show"));
+            setPos(getX() + 14, getY(), getZ());
+        }
     }
 }

@@ -12,7 +12,7 @@
 - **Cría el tuyo.** El huevo se gana venciendo a uno o con su confianza. Necesita calor, frío, humedad o cielo según la clase. La cría te sigue, crece con comida y tiempo, y de mayor es una montura que vuela de verdad y usa su aliento.
 - **Escamas:** en un yunque, cuatro dan su elemento a un arma o a un peto.
 - Ya no sale el aviso de «ajustes experimentales» por culpa de este mod al abrir un mundo.
-- Música y rugidos propios, siete logros y un capítulo del manual. Para probarlos: `/rpg dragons list` y `/rpg dragons raid [segundos]`.
+- Música y rugidos propios, siete logros y un capítulo del manual. Para probarlos: `/rpg dragons show` (uno repite todas sus animaciones sin hacer daño a nadie), `/rpg dragons list` y `/rpg dragons raid [segundos]`.
 
 ## La historia principal: La quinta fundadora
 

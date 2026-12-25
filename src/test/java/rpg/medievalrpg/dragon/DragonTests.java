@@ -394,6 +394,29 @@ public final class DragonTests {
         return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path);
     }
 
+    /** The one that only shows what it does hurts nobody, cannot be hurt, has no lair and goes away when it is told. */
+    @GameTest(template = PLATFORM, batch = "dragon_show", timeoutTicks = 420)
+    public static void itShowsWhatItDoes(GameTestHelper helper) {
+        var player = join(helper, 1, 4);
+        var level = helper.getLevel();
+        var middle = helper.absolutePos(new BlockPos(4, 2, 4));
+        DragonShow.begin(level, middle, DragonKind.STORM);
+        var dragon = level.getEntitiesOfClass(Dragon.class, new AABB(middle).inflate(40), one -> one.show != null).getFirst();
+        dragon.teleportTo(middle.getX() + 0.5, middle.getY(), middle.getZ() + 0.5);
+        helper.runAfterDelay(20, () -> {
+            check(dragon.isAlive() && dragon.state() == Dragon.State.SLEEP, "its show does not begin asleep");
+            check(!dragon.hurt(player.damageSources().playerAttack(player), 50) && !dragon.fights(player), "it can be hurt");
+            check(!Lairs.get(level).all.containsKey(middle.asLong()), "it has a lair");
+        });
+        helper.runAfterDelay(310, () -> {
+            check(dragon.move() == Dragon.Move.ROAR, "it does not roar: " + dragon.state() + " " + dragon.move());
+            check(player.getHealth() == player.getMaxHealth(), "it hurt somebody");
+            check(DragonShow.stop(level, middle) == 1 && dragon.isRemoved(), "it does not go away");
+            end(player, dragon);
+            helper.succeed();
+        });
+    }
+
     private static void check(boolean condition, String message) {
         if (!condition) throw new GameTestAssertException(message);
     }
