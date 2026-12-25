@@ -279,4 +279,5 @@ Cada jugador la ajusta en su equipo desde Mods → Medieval RPG → Configurar, 
 | `hudScale` | Tamaño de la placa de nivel, XP, maná y estamina, en porcentaje. De 50 a 150; por defecto 75. |
 | `errandMarkScale` | Tamaño de las marcas «!» y «?» sobre los aldeanos, en porcentaje. De 50 a 300; por defecto 100. |
 | `errandMarkDistance` | Distancia máxima, en bloques, a la que se dibujan esas marcas. De 8 a 64; por defecto 64. |
+| `storyTracker` | Muestra en pantalla el paso actual de la historia y hacia dónde ir. También se cambia en el libro de la historia (**I**). Por defecto, encendido. |
 | `hudCorner` | Esquina donde se dibuja: `AUTO` (por defecto), `TOP_LEFT`, `TOP_RIGHT`, `BOTTOM_LEFT` o `BOTTOM_RIGHT`. `AUTO` la pone arriba, en el lado contrario al minimapa de Xaero: a la derecha si el minimapa está arriba a la izquierda y a la izquierda en cualquier otro caso. Arriba a la derecha, la placa baja para no tapar los iconos de efectos. |

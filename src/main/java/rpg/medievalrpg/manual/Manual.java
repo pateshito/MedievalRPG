@@ -84,5 +84,6 @@ public final class Manual {
                 count, steps.size()).withStyle(ChatFormatting.GOLD));
         if (count == steps.size()) player.sendSystemMessage(Component.translatable("manual.medievalrpg.all_done").withStyle(ChatFormatting.GOLD));
         player.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1, 1);
+        rpg.medievalrpg.story.Story.lesson(player, step);
     }
 }

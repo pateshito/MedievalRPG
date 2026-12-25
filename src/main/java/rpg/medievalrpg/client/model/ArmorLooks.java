@@ -139,6 +139,17 @@ public final class ArmorLooks {
         return shown.isEmpty() ? real : shown;
     }
 
+    /** What only {@code name}, somebody of the main story, wears on {@code slot}, or null. */
+    @Nullable
+    public static Worn figure(String name, EquipmentSlot slot) {
+        load();
+        var look = looks.get(name);
+        var palette = PALETTES.get(name);
+        if (look == null || palette == null) return null;
+        var piece = look.get(slot);
+        return new Worn(name, slot, name, palette, piece.keeps(), piece.closed());
+    }
+
     /** How the look called {@code key} is worn by {@code archetype}, or null if it has none. */
     @Nullable
     public static Worn worn(String archetype, EquipmentSlot slot, String key) {

@@ -137,6 +137,13 @@ public final class LordArmor {
                 give(player, MobEffects.FIRE_RESISTANCE, 60);
                 player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 60, 1, true, false, true));
             }
+            // What he looks at is badly written: those who come at one are slow and weak.
+            case CORRECTOR -> {
+                for (var mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(9), mob -> mob.getTarget() == player)) {
+                    mob.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0, true, true), player);
+                    mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1, true, true), player);
+                }
+            }
             // That of the archmage is in VitalsService: her mana comes back twice as fast.
             case LICH, PLAGUE_KING, LOST_ARCHMAGE -> {}
         }

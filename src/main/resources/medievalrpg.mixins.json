@@ -33,7 +33,8 @@
     "VillageGolemMixin",
     "FearlessGuardMixin",
     "RobotEyesMixin",
-    "StaleUnloadMixin"
+    "StaleUnloadMixin",
+    "ServerAccessor"
   ],
   "client": [
     "ToastComponentMixin",

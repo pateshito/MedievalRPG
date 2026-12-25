@@ -37,6 +37,7 @@ public final class ModCreativeTab {
                 Gadgets.items().forEach(output::accept);
                 rpg.medievalrpg.mount.Mounts.items().forEach(output::accept);
                 rpg.medievalrpg.stronghold.GuildHalls.items().forEach(output::accept);
+                rpg.medievalrpg.story.StoryThings.items().forEach(output::accept);
                 rpg.medievalrpg.family.FamilyItems.items().forEach(output::accept);
                 rpg.medievalrpg.npc.FestivalGoods.items().forEach(output::accept);
                 for (var weapon : BossWeapon.values()) output.accept(weapon.stack(parameters.holders()));

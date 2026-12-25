@@ -178,5 +178,6 @@ public final class GuildHalls {
         player.sendSystemMessage(Component.translatable("guild_hall.medievalrpg.beaten").withStyle(ChatFormatting.GOLD));
         if (NpcGuilds.glory(player, guild.theme, GLORY)) player.sendSystemMessage(Component.translatable("guild_hall.medievalrpg.glory", GLORY).withStyle(ChatFormatting.GREEN));
         Milestones.grant(player, "beat_founder");
+        rpg.medievalrpg.story.Story.beaten(player, guild);
     }
 }

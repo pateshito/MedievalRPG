@@ -1175,6 +1175,14 @@
       }
     ]
   },
+  "music.margin": {
+    "sounds": [
+      {
+        "name": "medievalrpg:music/margin",
+        "stream": true
+      }
+    ]
+  },
   "music.festival_dark": {
     "sounds": [
       {

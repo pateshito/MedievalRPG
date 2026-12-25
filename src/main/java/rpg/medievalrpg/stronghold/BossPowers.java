@@ -100,6 +100,14 @@ final class BossPowers {
                             other.hurt(level.damageSources().indirectMagic(player, player), 9);
                         });
             }
+            // Crossed out: for a while it can neither walk nor harm anybody.
+            case RED_QUILL -> {
+                level.playSound(null, victim.blockPosition(), SoundEvents.VILLAGER_WORK_CARTOGRAPHER, player.getSoundSource(), 1.6F, 0.7F);
+                around(level, player, victim, 2.5, 5, ParticleTypes.SQUID_INK, other -> {
+                    other.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 9), player);
+                    other.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 9), player);
+                });
+            }
             default -> {}
         }
     }

@@ -60,6 +60,18 @@ public final class RenegadeRenderer extends EntityRenderer<Renegade> {
         }
     }
 
+    /** The piece of the armour of {@code attire}, a lord or somebody of the main story, as those of the class {@code job} wear it. */
+    @Nullable
+    static ArmorLooks.Worn regalia(String job, String attire, EquipmentSlot slot) {
+        var own = ArmorLooks.figure(attire, slot);
+        return own != null ? own : ArmorLooks.worn(job, slot, Medievalrpg.MODID + ":" + attire + "_" + switch (slot) {
+            case HEAD -> "helmet";
+            case CHEST -> "chestplate";
+            case LEGS -> "leggings";
+            default -> "boots";
+        });
+    }
+
     private RenegadeRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.context = context;
@@ -121,12 +133,7 @@ public final class RenegadeRenderer extends EntityRenderer<Renegade> {
         /** How a lord wears a piece of the armour that is only theirs. */
         @Nullable
         static ArmorLooks.Worn regalia(Lord lord, EquipmentSlot slot) {
-            return ArmorLooks.worn(lord.kind().job, slot, Medievalrpg.MODID + ":" + lord.kind().id() + "_" + switch (slot) {
-                case HEAD -> "helmet";
-                case CHEST -> "chestplate";
-                case LEGS -> "leggings";
-                default -> "boots";
-            });
+            return RenegadeRenderer.regalia(lord.kind().job, lord.kind().id(), slot);
         }
 
         @Override
@@ -156,6 +163,7 @@ public final class RenegadeRenderer extends EntityRenderer<Renegade> {
                     .withColour(CharacterAppearance.CLOTH, leads || role == Role.GUARD ? 0x211C1E : faction.cloth)
                     .withColour(CharacterAppearance.CLOTH2, faction.cloth2)
                     .withColour(CharacterAppearance.MARK_COLOUR, faction == Faction.DARK_ELF ? 0xB050E0 : faction == Faction.TROLL ? 0xD8D0B8 : 0xA01810);
+            if (renegade instanceof Lord lord && lord.kind() == LordKind.CORRECTOR) return StoryRenderers.corrector();
             if (renegade.free()) return (key.startsWith("beastfolk") ? RaceTextures.villager(renegade.getUUID(), key, rpg.medievalrpg.player.character.Breed.FOX) : RaceTextures.villager(renegade.getUUID(), key))
                     .withChoice(CharacterAppearance.EYE_SHAPE, GLOWING);
             if (Looks.count(key, look, CharacterAppearance.BROWS) > ANGRY) look = look.withChoice(CharacterAppearance.BROWS, ANGRY);

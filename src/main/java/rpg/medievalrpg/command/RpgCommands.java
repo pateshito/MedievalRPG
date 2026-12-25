@@ -18,6 +18,9 @@ import net.minecraft.resources.ResourceLocation;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.npc.VillagerSkinSettings;
 import rpg.medievalrpg.registry.ModAttachments;
+import rpg.medievalrpg.story.Ending;
+import rpg.medievalrpg.story.Story;
+import rpg.medievalrpg.story.StoryStep;
 
 import java.time.Instant;
 import net.minecraft.core.BlockPos;
@@ -47,6 +50,12 @@ public final class RpgCommands {
 
     public void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(literal("rpg")
+                .then(literal("story").requires(source -> source.hasPermission(2)).then(argument("step", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .suggests((context, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(java.util.Arrays.stream(StoryStep.values()).map(StoryStep::getSerializedName), builder))
+                        .executes(context -> story(context, Ending.NAME))
+                        .then(literal("name").executes(context -> story(context, Ending.NAME)))
+                        .then(literal("burn").executes(context -> story(context, Ending.BURN)))
+                        .then(literal("chair").executes(context -> story(context, Ending.CHAIR)))))
                 .then(literal("player").then(literal("info").executes(context -> {
                     var source = context.getSource();
                     var firstLogin = profiles.synchronize(source.getPlayerOrException());
@@ -433,5 +442,18 @@ public final class RpgCommands {
         }
         source.sendSuccess(() -> Component.translatable("command.medievalrpg.reload.success"), true);
         return 1;
+    }
+
+    /** Takes whoever asks to a step of the main story, with the ending given if it is past it. */
+    private static int story(CommandContext<CommandSourceStack> context, Ending ending) throws CommandSyntaxException {
+        var player = context.getSource().getPlayerOrException();
+        var id = com.mojang.brigadier.arguments.StringArgumentType.getString(context, "step");
+        for (var step : StoryStep.values()) if (step.getSerializedName().equals(id)) {
+            Story.jump(player, step, ending);
+            context.getSource().sendSuccess(() -> Component.translatable("command.medievalrpg.story", Component.translatable(step.key() + ".title")), true);
+            return 1;
+        }
+        context.getSource().sendFailure(Component.translatable("command.medievalrpg.story.unknown", id));
+        return 0;
     }
 }

@@ -37,7 +37,10 @@ public enum LordKind {
     /** The smiths': anvils, melted iron and the first hammer. */
     FORGE_MASTER(GuildHalls.Guild.SMITHS, "dwarf", 520, 15, 14, 0.26, 1.6, false, "engineer", BossWeapon.FIRST_HAMMER, BossBarColor.RED, 0xFF7A20, GuildFights.ForgeMaster::new),
     /** The mages': the whole night sky, and it falls. */
-    LOST_ARCHMAGE(GuildHalls.Guild.MAGES, "elf", 400, 13, 10, 0.29, 1.35, true, "sorcerer", BossWeapon.FIXED_STAR, BossBarColor.BLUE, 0x9A8CFF, GuildFights.Archmage::new);
+    LOST_ARCHMAGE(GuildHalls.Guild.MAGES, "elf", 400, 13, 10, 0.29, 1.35, true, "sorcerer", BossWeapon.FIXED_STAR, BossBarColor.BLUE, 0x9A8CFF, GuildFights.Archmage::new),
+    /** The one of the main story, who serves nobody and rules over nobody: he waits in the Margin, pen in hand. */
+    CORRECTOR(Faction.DARK_ELF, null, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "human"), 460, 12, 10, 0.3, 1.35, false, "sorcerer", BossWeapon.RED_QUILL,
+            BossBarColor.WHITE, 0xD02030, CorrectorFight::new);
 
     /** Of the guild bosses, only for what every {@link Renegade} must have. */
     final Faction faction;
@@ -89,7 +92,7 @@ public enum LordKind {
 
     /** The one that rules over {@code faction} alone, from its bastions. */
     public static LordKind of(Faction faction) {
-        for (var kind : values()) if (kind.faction == faction && kind != DARK_KING && !kind.founder()) return kind;
+        for (var kind : values()) if (kind.faction == faction && kind != DARK_KING && !kind.alone()) return kind;
         throw new IllegalArgumentException("Nobody rules over " + faction);
     }
 
@@ -102,6 +105,11 @@ public enum LordKind {
     /** Whether it is one of those who founded the guilds, and not a lord of the evil peoples. */
     public boolean founder() {
         return guild != null;
+    }
+
+    /** Whether they serve neither the Legion nor the Crown. */
+    public boolean alone() {
+        return founder() || this == CORRECTOR;
     }
 
     public Faction faction() {

@@ -45,7 +45,7 @@ public final class Foes {
         if (side == Side.GOOD || !inStrongholds(target)) return target;
         var id = target.startsWith("#") ? target.substring(1) : target;
         // The founders of the guilds are of neither side.
-        if (named(id) != null && named(id).founder()) return target;
+        if (named(id) != null && named(id).alone()) return target;
         return id.equals(CAPTAIN) || lord(id) ? CHAMPION : GUARD;
     }
 
@@ -84,7 +84,7 @@ public final class Foes {
 
     /** The lord {@code target} asks for, or null if it asks for no lord or for any of them. */
     private static @Nullable LordKind named(String target) {
-        for (var kind : LordKind.values()) if (target.equals(Medievalrpg.MODID + ":" + kind.id())) return kind;
+        for (var kind : LordKind.values()) if (kind != LordKind.CORRECTOR && target.equals(Medievalrpg.MODID + ":" + kind.id())) return kind;
         return null;
     }
 
@@ -122,6 +122,26 @@ public final class Foes {
     /** Tells the player where the nearest hall of {@code guild} is. */
     static void pointToHall(ServerPlayer player, GuildHalls.Guild guild) {
         if (player.serverLevel().dimension() == Level.OVERWORLD) point(player, StrongholdStructure.Kind.HALL, guild.plan(), HALL_SEARCH);
+    }
+
+    /** Works out, away from the thread of the server, where the hall of {@code guild} nearest to {@code player} is. */
+    public static void hall(ServerPlayer player, GuildHalls.Guild guild, java.util.function.Consumer<java.util.Optional<BlockPos>> then) {
+        locate(player, StrongholdStructure.Kind.HALL, guild.plan(), HALL_SEARCH, then);
+    }
+
+    /** The same with the nearest fort. */
+    public static void fort(ServerPlayer player, java.util.function.Consumer<java.util.Optional<BlockPos>> then) {
+        locate(player, StrongholdStructure.Kind.FORT, null, SEARCH, then);
+    }
+
+    private static void locate(ServerPlayer player, StrongholdStructure.Kind kind, @Nullable String plan, int cells, java.util.function.Consumer<java.util.Optional<BlockPos>> then) {
+        var level = player.serverLevel();
+        var from = player.blockPosition();
+        CompletableFuture.supplyAsync(() -> StrongholdStructure.nearest(level, from, kind, plan, cells), Util.backgroundExecutor()).thenAcceptAsync(then, level.getServer())
+                .exceptionally(failure -> {
+                    LogUtils.getLogger().warn("The nearest stronghold could not be worked out", failure);
+                    return null;
+                });
     }
 
     private static void point(ServerPlayer player, StrongholdStructure.Kind kind, @Nullable String plan, int cells) {

@@ -308,7 +308,7 @@ public final class MedievalVillagers {
         }
         if (target instanceof Villager villager && rpg.medievalrpg.king.King.is(villager)) {
             // Whatever is in the hand: nobody names, feeds or trades with the king.
-            rpg.medievalrpg.king.RoyalQuests.open(player, villager);
+            if (!rpg.medievalrpg.story.Story.audience(player, villager)) rpg.medievalrpg.king.RoyalQuests.open(player, villager);
             event.setCancellationResult(InteractionResult.SUCCESS);
             event.setCanceled(true);
             return;

@@ -65,7 +65,9 @@ public enum BossWeapon {
     FIRST_HAMMER("first_hammer", "forge_master", Items.MACE, ChatFormatting.GOLD,
             Map.of(Enchantments.DENSITY, 5, Enchantments.FIRE_ASPECT, 2, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
     FIXED_STAR("fixed_star", "lost_archmage", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
-            Map.of(Enchantments.SHARPNESS, 5, Enchantments.KNOCKBACK, 1, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1));
+            Map.of(Enchantments.SHARPNESS, 5, Enchantments.KNOCKBACK, 1, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1)),
+    RED_QUILL("red_quill", "corrector", Items.NETHERITE_SWORD, ChatFormatting.GOLD,
+            Map.of(Enchantments.SHARPNESS, 7, Enchantments.SWEEPING_EDGE, 4, Enchantments.UNBREAKING, 5, Enchantments.MENDING, 1));
 
     private final String id;
     private final String key;

@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:story_founders",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:blank_ink"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.story_corrector.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.story_corrector.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -222,9 +222,13 @@ final class DevTour {
     }
 
     private static void press(Minecraft game, String name) {
-        var text = net.minecraft.network.chat.Component.translatable("wardrobe.medievalrpg." + name).getString();
+        if (game.screen == null) {
+            log("no screen for {}", name);
+            return;
+        }
+        var text = net.minecraft.network.chat.Component.translatable((name.startsWith("talk.") ? "story" : "wardrobe") + ".medievalrpg." + name).getString();
         for (var each : game.screen.children()) {
-            if (each instanceof net.minecraft.client.gui.components.Button button && button.getMessage().getString().equals(text)) {
+            if (each instanceof net.minecraft.client.gui.components.AbstractButton button && button.getMessage().getString().equals(text)) {
                 button.onPress();
                 return;
             }
@@ -1095,6 +1099,8 @@ final class DevTour {
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);
         if (only.contains("music") || only.contains("moods")) music(game, only.contains("moods"));
+        if (all || only.contains("story")) story(game);
+        if (all || only.contains("margin")) margin(game);
         if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
@@ -1437,6 +1443,119 @@ final class DevTour {
     }
 
     /** What is worn and held: the regalia, the weapons of the bosses and every new item in a frame. */
+    /** The main story: those who are in it, what they say, the journal and the Margin. */
+    private static void story(Minecraft game) {
+        var kinds = rpg.medievalrpg.story.FigureKind.values();
+        there(20, player -> become(player, "human", "warrior", 20));
+        then(2, () -> game.setScreen(null));
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(24, player -> {
+            clear(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 6);
+            for (int i = 0; i < 6; i++) rpg.medievalrpg.story.StoryThings.show(player.serverLevel(), kinds[i], new net.minecraft.world.phys.Vec3(X + 4 - i * 1.6, Y, Z + 5.2), player);
+            for (int i = 0; i < 3; i++) mob(player, rpg.medievalrpg.story.StoryThings.blot(), X + 2 - i * 2, Z + 8);
+        });
+        shot("story_people");
+        there(24, player -> {
+            clear(player);
+            for (int i = 0; i < 3; i++) mob(player, rpg.medievalrpg.story.StoryThings.blot(), X + 1.6 - i * 1.6, Z + 3.4);
+        });
+        shot("story_blots");
+        camera(1, CameraType.FIRST_PERSON, false);
+        there(30, player -> {
+            clear(player);
+            rpg.medievalrpg.story.Story.jump(player, rpg.medievalrpg.story.StoryStep.MEET, rpg.medievalrpg.story.Ending.NAME);
+            rpg.medievalrpg.story.Story.talk(player, rpg.medievalrpg.story.StoryThings.show(player.serverLevel(), kinds[0], new net.minecraft.world.phys.Vec3(X, Y, Z + 3), player));
+        });
+        then(4, () -> game.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0));
+        shot("story_meet");
+        then(4, () -> game.setScreen(null));
+        command(24, "rpg story first_coin");
+        shot("story_hud");
+        for (var one : new String[] {"small_favour", "three", "the_chair", "done"}) {
+            command(6, "rpg story " + one + " name");
+            then(6, () -> game.setScreen(new StoryScreen()));
+            shot("story_journal_" + one);
+            then(2, () -> game.setScreen(null));
+        }
+        there(16, player -> rpg.medievalrpg.story.Story.talk(player, rpg.medievalrpg.story.StoryThings.show(player.serverLevel(), kinds[0], new net.minecraft.world.phys.Vec3(X, Y, Z + 3), player)));
+        then(6, () -> press(game, "talk.ask"));
+        shot("story_ask");
+        then(2, () -> game.setScreen(null));
+    }
+
+    /** The end of the story: the page, the Corrector fighting and the chair. */
+    private static void margin(Minecraft game) {
+        var kinds = rpg.medievalrpg.story.FigureKind.values();
+        there(20, player -> become(player, "human", "warrior", 20));
+        then(2, () -> game.setScreen(null));
+        there(50, player -> {
+            rpg.medievalrpg.story.Story.jump(player, rpg.medievalrpg.story.StoryStep.MARGIN, rpg.medievalrpg.story.Ending.NAME);
+            rpg.medievalrpg.story.StoryThings.margin(player);
+        });
+        camera(1, CameraType.FIRST_PERSON, true);
+        shot("margin_gate");
+        there(40, player -> player.teleportTo(player.serverLevel(), player.getX(), player.getY(), -11, 0, 0));
+        camera(6, CameraType.FIRST_PERSON, false);
+        then(4, () -> { if (game.screen != null) game.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0); });
+        shot("margin_meet");
+        then(30, () -> { if (game.screen != null) game.screen.onClose(); });
+        there(1, player -> {
+            player.setInvulnerable(true);
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            var lord = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.stronghold.Lord.class, player.getBoundingBox().inflate(60)).getFirst();
+            var husk = EntityType.HUSK.create(player.serverLevel());
+            husk.moveTo(lord.getX(), lord.getY(), lord.getZ() - 5, 0, 0);
+            husk.setInvulnerable(true);
+            husk.setPersistenceRequired();
+            player.serverLevel().addFreshEntity(husk);
+            lord.rehearse(husk);
+            player.teleportTo(player.serverLevel(), lord.getX() + 9, lord.getY() + 8, lord.getZ() - 9, 45, 35);
+        });
+        for (int k = 0; k < 7; k++) {
+            then(24, () -> {});
+            shot("margin_fight_" + k);
+        }
+        there(60, player -> {
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            player.teleportTo(player.serverLevel(), Math.round(player.getX() / 1024) * 1024 + 0.5, 65, 15, 0, -4);
+            for (var one : player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(80))) {
+                if (one instanceof rpg.medievalrpg.stronghold.Lord) one.hurt(player.level().damageSources().genericKill(), Float.MAX_VALUE);
+                else if (one.getType() == EntityType.HUSK) one.discard();
+            }
+        });
+        camera(1, CameraType.FIRST_PERSON, true);
+        shot("margin_chair");
+        there(12, player -> player.teleportTo(player.serverLevel(), Math.round(player.getX() / 1024) * 1024 - 14.5, 65, 6.5, 90, 0));
+        shot("margin_seat");
+        // All of it from outside: where from, seen from the middle of the page, and where to.
+        double[][] views = {{0, 100, -62, 0, 32}, {0, 122, -4, 0, 90}, {-50, 92, -30, -58, 20}, {30, 84, 8, 38, 14}, {-26, 82, 22, 70, 12}, {24, 78, -20, -110, 8}, {-22, 78, -24, 60, 10}, {0, 68, 14, 180, 2}};
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            there(14, player -> {
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                player.teleportTo(player.serverLevel(), Math.round(player.getX() / 1024) * 1024 + 0.5 + view[0], view[1], view[2], (float) view[3], (float) view[4]);
+            });
+            shot("margin_view_" + k);
+        }
+        there(4, player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+        camera(1, CameraType.FIRST_PERSON, false);
+        there(16, player -> {
+            var her = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.story.Figure.class, player.getBoundingBox().inflate(60), one -> one.kind() == kinds[0]).getFirst();
+            player.teleportTo(player.serverLevel(), her.getX(), her.getY(), her.getZ() - 3, 0, 0);
+            rpg.medievalrpg.story.Story.talk(player, her);
+        });
+        then(6, () -> press(game, "talk.skip"));
+        then(12, () -> { if (game.screen != null) game.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0); });
+        shot("margin_choice");
+        then(2, () -> game.setScreen(null));
+        there(20, player -> {
+            player.setInvulnerable(false);
+            player.teleportTo(player.server.overworld(), X, Y, Z, 0, 0);
+            rpg.medievalrpg.story.Story.jump(player, rpg.medievalrpg.story.StoryStep.MEET, rpg.medievalrpg.story.Ending.NAME);
+        });
+    }
+
     private static void dressed(Minecraft game) {
         there(10, player -> {
             clear(player);

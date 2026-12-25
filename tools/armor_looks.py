@@ -7,6 +7,9 @@ every race (client/model/ArmorLooks.java), so nothing here depends on the race. 
   assets/medievalrpg/armor_looks.json                 boxes, palettes and which armour is of which kind
   assets/medievalrpg/textures/entity/looks/<kind>.png tones, not colours: red is how light, green which colour of the palette
 
+The people of the story (FIGURES) wear looks of their own, not those of a class. What only they use has a place just in the
+pictures of their kind, so changing it leaves the pictures of every other kind alone.
+
 Run from the project root: python3 tools/armor_looks.py
 """
 import json, math, os, random, zlib
@@ -21,6 +24,8 @@ METAL, TRIM, CLOTH, LEATHER, GEM, BONE = range(6)  # The colours of a palette. T
 
 LOOKS = {}
 current = None
+# Those of the story who are not dressed as any class: their look and their kind of armour have the same name.
+FIGURES = ('corrector', 'chronicler')
 # The classes that only some races can take. Anybody can wear their looks.
 SPECIALS = ('necromancer', 'plague_alchemist', 'beast_master', 'colossus', 'rune_guardian', 'moon_dancer', 'totem_shaman', 'monster_hunter')
 
@@ -812,6 +817,99 @@ box('shin', -1, 8, -3.1, 1.8, 1, .8, 'trim')
 box('shin', -1, 8.9, -3.15, 1.8, 1, .8, 'trim')
 sabaton('leather', 'trim')
 
+# The people of the story ------------------------------------------------------------------------------------------------
+
+look('corrector', 'head')  # The tall hat of a judge, with something crossed out on it, over a coif that hides the hair.
+shell('head', -8.9, -5.8, .75, 'leather')
+box('head', -4.7, -5.8, -.4, 9.4, 6, 5.2, 'leather')
+box('head', -6.4, -9.1, -6.4, 12.8, 1, 12.8, 'leather')
+box('head', -4.6, -10.5, -4.6, 9.2, 1.6, 9.2, 'stroke')
+box('head', -4.3, -17.2, -4.3, 8.6, 6.5, 8.6, 'plate')
+box('head', -4.8, -18.2, -4.8, 9.6, 1.4, 9.6, 'leather')
+box('head', -4.4, -.7, -.4, 8.8, 1.4, .8, 'stroke', at=(0, -14, -4.6), turn=(0, 0, -26))
+pair('head', -5.3, -6.4, -3.2, .8, 6.6, 2.6, 'trim')
+
+look('corrector', 'chest')
+shell('body', -.3, 9.4, .7, 'plate')
+box('body', -2.5, .2, -3.25, 5, 8.7, .8, 'page')
+pair('body', -1, -.4, -.5, 2, 9.2, 1, 'leather', at=(-3.4, .4, -3), turn=(0, 0, -7))
+shell('body', 9.2, 10.8, .95, 'leather')
+box('body', -1.1, 9, -3.6, 2.2, 2, .8, 'trim')
+box('arm', -2.6, .8, -2.65, 4.8, 6, 5.3, 'plate')
+box('arm', -3.3, -1.5, -3, 5.4, 2.6, 6, 'plate')
+box('arm', -3.5, .9, -3.2, 5.6, .9, 6.4, 'leather')
+ring('fore', 5.8, 8, .75, 'plate')
+box('fore', -3.1, 7.4, -3.2, 5.7, 1.8, 6.4, 'trim')
+ring('fore', 8.8, 12.4, .4, 'leather')
+
+look('corrector', 'legs')
+shell('body', 10.6, 12.2, 1.35, 'plate')
+box('leg', -4.2, 0, -3.7, 1, 6.6, 7.4, 'plate')
+box('leg', -3.9, .1, -4.1, 2.4, 6.4, .9, 'plate')
+box('leg', -3.9, .1, 3.4, 5, 6.4, .9, 'plate')
+box('shin', -4.4, 6, -3.9, 1, 4.6, 7.8, 'plate')
+box('shin', -4.1, 6.1, -4.3, 2.4, 4.4, .9, 'plate')
+box('shin', -4.1, 6.1, 3.6, 5.1, 4.4, .9, 'plate')
+box('body', -1.5, 11.2, -4.6, 3, 9, .8, 'page')
+box('body', -1.9, 10.6, -4.9, 3.8, 1, 1.3, 'trim')
+box('body', -1.1, 19, -5, 2.2, 2.2, .8, 'seal')
+
+look('corrector', 'feet')
+ring('shin', 7.4, 11.2, .47, 'leather')
+box('shin', -2.8, 9.4, -2.8, 4.75, 1.6, 5.6, 'trim')
+sabaton('leather', 'leather', 10)
+box('foot', -1, 10.9, -5.7, 1.6, 1.1, 1.4, 'leather')
+
+look('chronicler', 'head')  # A hat that has seen all the roads, a little crooked, with her quill.
+for bone_, x, y, z, w, h, d, role_ in (('head', -7.6, -.9, -7.4, 15.2, 1, 14.8, 'leather'), ('head', -4.8, -5, -4.8, 9.6, 4.2, 9.6, 'leather'),
+                                       ('head', -3.9, -6.6, -3.4, 7.8, 1.8, 7.2, 'leather'), ('head', -5.1, -2.6, -5.1, 10.2, 1.8, 10.2, 'scarf')):
+    box(bone_, x, y, z, w, h, d, role_, at=(0, -6.6, 0), turn=(-5, 0, 4))
+pair('head', -2.8, -.5, -5.4, 3, 1, 10.8, 'leather', at=(-7.2, -6.9, 0), turn=(-5, 0, -24))
+box('head', -.25, -12.6, -2.5, .5, 13, 5, 'quill', at=(5.3, -7.4, .2), turn=(-46, 0, 10))
+
+look('chronicler', 'chest')
+shell('body', -.2, 9.4, .65, 'plate')
+box('body', -1.5, 1, -3, 3, 8.2, .7, 'trim')
+box('body', -.8, -5.8, -.5, 1.6, 11.2, .9, 'leather', at=(-.4, 4.8, -2.9), turn=(0, 0, -36))
+shell('body', 9, 10.6, .95, 'leather')
+box('body', -1.1, 8.8, -3.4, 2.2, 2, .8, 'trim')
+box('body', -5, -1.5, -3.5, 10, 2.4, 7, 'scarf')
+box('body', -1.1, 0, -.4, 2.2, 6.6, .9, 'scarf', at=(-2, .2, -3.7), turn=(-3, 0, 8))
+box('body', -1.5, -.9, -.6, 3, 2, 1.2, 'scarf', at=(-2, .4, -3.7), turn=(0, 0, 8))
+# The book: two covers, the leaves between them and the back, on two straps.
+for x, y, z, w, h, d, role_ in ((-4.4, -5.4, -1.7, 8.8, 10.8, .9, 'cover'), (-4.4, -5.4, 1.1, 8.8, 10.8, .9, 'cover'), (-3.8, -4.9, -.9, 7.8, 9.8, 2.2, 'leaves'),
+                                (3.7, -5.4, -.9, .9, 10.8, 2.1, 'leather'), (-4.7, -3.4, -1.9, 9.6, 1.2, 4.1, 'leather'), (-4.7, 2.4, -1.9, 9.6, 1.2, 4.1, 'leather')):
+    box('body', x, y, z, w, h, d, role_, at=(0, 6.8, 4.7), turn=(0, 0, 7))
+for x, long_, lean, back in ((-3.6, 6.4, -20, 6), (-1.6, 5, -5, 10), (3.2, 5.6, 16, 7)):
+    box('body', -.8, -long_, -.8, 1.6, long_, 1.6, 'page', at=(x, 1.8, 4.6), turn=(-back, 0, lean))
+    box('body', -1, -long_ + 1.6, -1, 2, .9, 2, 'scarf', at=(x, 1.8, 4.6), turn=(-back, 0, lean))
+box('body', .9, 9.2, -5.1, 4.4, 4.2, 2.2, 'leather')
+box('body', .7, 8.9, -5.4, 4.8, 2.2, 2.8, 'cover')
+box('body', 2.5, 10.6, -5.8, 1.2, 1.4, .8, 'trim')
+box('body', 1.6, 7, -4.4, 2.8, 2.6, .8, 'page')
+box('arm', -2.6, -.7, -2.7, 4.8, 7.4, 5.4, 'plate')
+box('arm', -3, -1.1, -2.9, 5, 2, 5.8, 'leather')
+box('fore', -2.55, 5.4, -2.6, 4.9, 1.8, 5.2, 'plate')
+box('fore', -2.9, 7, -2.9, 5.5, 1.6, 5.8, 'trim')
+ring('fore', 9.2, 12.1, .15, 'stain')
+
+look('chronicler', 'legs')
+shell('body', 10.3, 12.2, 1.05, 'plate')
+box('body', -1.8, 11.6, 2.2, 3.6, 7.6, .9, 'plate')
+box('leg', -3.5, 0, -3.1, 1, 6.6, 6.2, 'plate')
+box('leg', -3.2, .1, -3.4, 2.8, 6.4, .9, 'plate')
+box('leg', -3.2, .1, 2.6, 5, 6.4, .9, 'plate')
+box('shin', -3.8, 6, -3.3, 1, 3.4, 6.6, 'plate')
+box('shin', -3.4, 6.1, -3.6, 2.8, 3.2, .9, 'plate')
+box('shin', -3.4, 6.1, 2.8, 5.1, 3.2, .9, 'plate')
+box('leg', -3.8, 1.4, -2, .8, 4, 4, 'patch')
+box('leg', -3.1, 2.6, -3.7, 2.6, 3, .8, 'patch', side='left')
+
+look('chronicler', 'feet')
+ring('shin', 7, 11.2, .55, 'leather')
+box('shin', -2.8, 8.4, -2.8, 4.75, 1.4, 5.6, 'cover')
+sabaton('leather', 'cover')
+
 # Kinds of armour --------------------------------------------------------------------------------------------------------
 # What each one adds to the head and the chest of every class.
 
@@ -1096,6 +1194,27 @@ ornament('lost_archmage', 'legs')
 box('leg', -3, 0, -2.8, 1, 7.6, 5.6, 'cloth')
 box('leg', -2.6, 0, 2.2, 4.4, 7.6, .9, 'cloth')
 
+# The one who crosses people out: whoever wears his armour carries his ruff, his collar, his quills and his seal.
+
+ornament('corrector', 'head')
+box('head', -4.2, -6.5, -5, 8.4, 3.9, 1, 'mask', face=True)
+ornament('corrector', 'chest')
+box('body', -5.2, -1.7, -3.6, 10.4, 1.8, 7.2, 'pleat')
+box('body', -5.6, -7.8, 0, 11.2, 8.4, .9, 'plate', at=(0, 0, 4), turn=(-10, 0, 0))
+box('body', -5.2, -7.3, -.5, 10.4, 7.4, .8, 'page', at=(0, 0, 4), turn=(-10, 0, 0))
+pair('body', -.5, -6.6, -6.4, .9, 7, 6.8, 'plate', at=(-5.6, .2, 4.4), turn=(-8, -10, -16))
+pair('body', .1, -6.1, -5.9, .8, 6, 6.2, 'page', at=(-5.6, .2, 4.4), turn=(-8, -10, -16))
+for i, (x, long_, lean) in enumerate(((-2.6, 14, -56), (-1.6, 15, -34), (1.6, 15, 34), (2.6, 14, 56))):
+    box('body', -2.5, -long_, -.25, 5, long_, .5, 'quill' if i % 3 else 'plume', at=(x, 4.4, 5.4 + (i % 3 > 0) * .6), turn=(-8, 0, lean))
+for y in (3, 5.2):
+    box('body', -4.6, y, 3, 9.2, 2, 2.6, 'page')
+pair('body', -3.2, 2.8, 2.8, 1.2, 4.6, 3, 'stroke')
+box('body', -1.5, -1.5, -.5, 3, 3, 1, 'stroke', at=(2.9, 3.6, -3.9), turn=(0, 0, 45))
+box('body', -1.3, -1.3, -.8, 2.6, 2.6, 1.4, 'seal', at=(2.9, 3.6, -3.9), turn=(0, 0, 8))
+ornament('corrector', 'legs')
+pair('body', -4.5, 10.4, 4.4, 4.2, 6.4, .9, 'plate')
+pair('body', -4.8, 16.4, 4.65, 4.2, 6, .9, 'plate')
+
 # The colours: metal, trim, leather and gem. The cloth is dyed by the player and the bone is always bone.
 PALETTES = {
     'plain': ('9A9CA4', '6E7078', '6A4A32', '9FC0D8'),
@@ -1122,13 +1241,15 @@ PALETTES = {
     'smuggler_queen': ('3A5A5E', 'F0C24A', '4A2A34', 'FFD84A'),
     'forge_master': ('5A4A44', 'C8743A', '4A2E20', 'FF6A1E'),
     'lost_archmage': ('3E3A78', 'E8DCA0', '2A2450', '8A7CFF'),
+    'corrector': ('34303C', 'E6D9BC', '201C24', 'C8202A'),
+    'chronicler': ('B98848', 'E8D8B0', '6E4628', '5F88B0'),
 }
 KINDS = {
     'minecraft:leather': 'leather', 'minecraft:chainmail': 'chain', 'minecraft:iron': 'iron', 'minecraft:gold': 'gold', 'minecraft:diamond': 'diamond',
     'minecraft:netherite': 'netherite', 'minecraft:turtle': 'turtle', 'medievalrpg:scrap': 'scrap', 'medievalrpg:hunter': 'bone', 'medievalrpg:royal': 'royal',
 }
 LORDS = ('warlord', 'bomb_king', 'night_matron', 'mountain_eater', 'lich', 'plague_king', 'tide_lord', 'archdemon', 'dark_king',
-         'fallen_champion', 'smuggler_queen', 'forge_master', 'lost_archmage')
+         'fallen_champion', 'smuggler_queen', 'forge_master', 'lost_archmage', 'corrector')
 KINDS.update({'medievalrpg:' + lord: lord for lord in LORDS})
 
 # Paint ------------------------------------------------------------------------------------------------------------------
@@ -1236,6 +1357,19 @@ def worked(kind, x, y, w, h, rng):
         if inside and star == 0:
             return .98, TRIM
         return (.75, GEM) if inside and star == 1 else (tone - .05 + .12 * math.sin((x + y) * .8), METAL)
+    if kind == 'corrector':  # Black cloth written all over, line by line, and here and there a word crossed out in red.
+        if inside and w > 3 and h > 3 and y % 3 == 2:
+            word = (x + zlib.crc32(b'%d %d' % (y, w))) // 4
+            if zlib.crc32(b'red %d %d %d' % (word, y, w)) % 3 == 0:
+                return .6, GEM
+            if (x + zlib.crc32(b'%d %d' % (y, w))) % 4 and zlib.crc32(b'ink %d %d' % (word, y)) % 4:
+                return .66 + rng.uniform(-.06, .06), METAL
+        return tone - .06, METAL
+    if kind == 'chronicler':  # Homespun, with patches of whatever there was, sewn on the road.
+        sewn = zlib.crc32(b'%d %d %d' % (x // 4, y // 4, w)) % 7
+        if w > 5 and h > 5 and sewn == 0:
+            return (.34, METAL) if x % 4 in (0, 3) and y % 2 or y % 4 in (0, 3) and x % 2 else (.5 + rng.uniform(-.04, .04), TRIM if zlib.crc32(b'%d' % (x // 4)) % 2 else LEATHER)
+        return tone + (.03 if (x + y) % 2 else -.02) + rng.uniform(-.03, .03), METAL
     if kind == 'iron' and inside and w > 4 and h > 3 and x in (1, w - 2) and y in (1, h - 2):
         return .95, METAL
     return tone, METAL
@@ -1281,6 +1415,55 @@ def texel(kind, role, face, x, y, w, h, rng):
         return (.78 if vein else .5) + edge * .5, METAL if kind != 'leather' else TRIM
     if role == 'blade':
         return (.95 if x == 0 else .6) if y < h - 2 else .3, METAL if y < h - 2 else LEATHER
+    # Only on the people of the story.
+    if role == 'page':  # Written on, and corrected.
+        written = 0 < x < w - 1 and 0 < y < h - 1 and y % 2 == 1
+        if written and zlib.crc32(b'%s %d %d' % (kind.encode(), y, h)) % 3 == 1:
+            return .6, GEM
+        if written and zlib.crc32(b'%d %d %d' % (x, y, w)) % 5:
+            return .3, TRIM
+        return .66 + edge * .5 + rng.uniform(-.03, .03), TRIM
+    if role == 'leaves':  # The edge of a book.
+        return (.7 if (y if face in ('top', 'bottom') else x) % 2 else .46) + rng.uniform(-.03, .03), TRIM
+    if role == 'cover':
+        far = min(x, w - 1 - x) + min(y, h - 1 - y)
+        if w > 5 and h > 5:
+            if far < 2:
+                return .8, TRIM
+            if w > 7 and h > 7 and abs(y - (h - 1) / 2) < 2 and 1 < x < w - 2:  # Whose book it is, crossed out.
+                return (.25, LEATHER) if y == h // 2 and 2 < x < w - 3 else (.72, TRIM)
+            if min(x, w - 1 - x) == 1 or min(y, h - 1 - y) == 1:
+                return .3, LEATHER
+        return .62 + edge * .6 + rng.uniform(-.04, .04), LEATHER
+    if role == 'patch':
+        return (.8 if (x + y) % 2 and (x in (0, w - 1) or y in (0, h - 1)) else .46 + rng.uniform(-.04, .04)), GEM
+    if role in ('quill', 'plume'):  # Round at the tip, open here and there, and at the end only the shaft.
+        off, last = x - w // 2 if w > 1 else 2, round(h * .66)
+        wide = 0 if y == 0 or y >= last + 2 else 1 if y == 1 or y >= last else 2
+        if face in ('top', 'bottom') or abs(off) > wide or w > 1 and (y, off) in ((5, 2), (7, -2), (last - 1, 2)):
+            return None
+        if not off:
+            return .8 - .2 * y / h, TRIM
+        colour = TRIM if role == 'plume' or kind == 'chronicler' and y > h * .3 else GEM
+        return ((.5, .64, .4)[(y + abs(off)) % 3] + (.06 if off < 0 else -.04)) if colour == GEM else (.68, .75, .58)[(y + abs(off)) % 3], colour
+    if role == 'seal':  # Wax, with something stamped on it.
+        return (.34 if (x, y) == (w // 2, h // 2) else .64 + edge * .8), GEM
+    if role == 'mask':
+        if face == 'front' and y == 2 and min(x, w - 1 - x) in (1, 2):
+            return .02, METAL
+        if face == 'front' and x == 5 and y != 2:
+            return .55, GEM
+        return .74 + edge * .5, TRIM
+    if role == 'pleat':
+        return (.8 if x % 2 else .46) + edge * .4, TRIM
+    if role == 'stroke':
+        return .58 + rng.uniform(-.14, .14), GEM
+    if role == 'scarf':
+        return .56 + edge * .6 + (.1 if (x + 2 * y) % 5 == 0 else -.08 if (x + 2 * y) % 5 == 2 else 0), GEM
+    if role == 'stain':  # Ink that no soap takes away.
+        if face in ('top', 'bottom'):
+            return None
+        return (.02, METAL) if y >= h - 1 - rng.randrange(3) and rng.random() < .6 else None
     raise ValueError(role)
 
 
@@ -1325,17 +1508,38 @@ def pack(pieces, late=()):
     return places, max(y + k[2] + k[3] for k, (x, y) in places.items())
 
 
+def own_places(boxes, taken):
+    """A place for each of the {boxes} of one kind, that nobody else uses, in the holes that {taken} leaves."""
+    places, rows = dict(taken), [0] * HEIGHT
+    for (role, w, h, d), (x, y) in taken.items():
+        for row in range(y, y + h + d):
+            rows[row] |= ((1 << 2 * (w + d)) - 1) << x
+    for each in sorted({p['key'] for p in boxes} - set(places), key=lambda k: (-(k[2] + k[3]), -(k[1] + k[3]), k)):
+        role, w, h, d = each
+        mask, high = (1 << 2 * (w + d)) - 1, h + d
+        places[each] = x, y = next((x, y) for y in range(HEIGHT - high + 1) for x in range(SIZE - 2 * (w + d) + 1)
+                                   if not any(row & mask << x for row in rows[y:y + high]))
+        for row in range(y, y + high):
+            rows[row] |= mask << x
+    return places
+
+
 def main():
-    pieces = [p for job, slots in LOOKS.items() if job not in SPECIALS for slot in slots.values() for p in slot['boxes']]
-    pieces += [p for kind in ORNAMENTS.values() for slot in kind.values() for p in slot]
+    pieces = [p for job, slots in LOOKS.items() if job not in SPECIALS + FIGURES for slot in slots.values() for p in slot['boxes']]
+    pieces += [p for kind, slots in ORNAMENTS.items() if kind not in FIGURES for slot in slots.values() for p in slot]
     late = [p for job in SPECIALS for slot in LOOKS[job].values() for p in slot['boxes']]
-    for p in pieces + late:
+    own = {kind: [p for slots in (LOOKS[kind], ORNAMENTS.get(kind, {})) for slot in slots.values() for p in (slot['boxes'] if 'boxes' in slot else slot)] for kind in FIGURES}
+    for p in pieces + late + sum(own.values(), []):
         p['size'] = [max(1, round(v)) for v in p['box'][3:]]
         p['key'] = (p['role'], *p['size'])
     places, used = pack(pieces, late)
+    # The classes can wear the armour of a lord of the story, but not that of the others.
+    shared = {p['key'] for job, slots in LOOKS.items() if job not in FIGURES for slot in slots.values() for p in slot['boxes']}
+    sheets = {kind: own_places(boxes, {k: at for k, at in places.items() if k in shared} if kind in LORDS else {}) for kind, boxes in own.items()}
+    where = {id(p): sheets[kind][p['key']] for kind, boxes in own.items() for p in boxes}
 
     def written(p):
-        out = {'bone': p['bone'], 'box': [round(v, 3) for v in p['box']], 'size': p['size'], 'uv': list(places[p['key']])}
+        out = {'bone': p['bone'], 'box': [round(v, 3) for v in p['box']], 'size': p['size'], 'uv': list(where.get(id(p)) or places[p['key']])}
         if p['side'] != 'both':
             out['side'] = p['side']
         if p['face']:
@@ -1351,7 +1555,7 @@ def main():
         'ornaments': {kind: {slot: [written(p) for p in boxes] for slot, boxes in slots.items()} for kind, slots in ORNAMENTS.items()},
         'palettes': PALETTES, 'kinds': KINDS,
     }
-    assert all(len(slots) == 4 for slots in LOOKS.values()) and len(LOOKS) == 11 + len(SPECIALS)
+    assert all(len(slots) == 4 for slots in LOOKS.values()) and len(LOOKS) == 11 + len(SPECIALS) + len(FIGURES)
     with open(os.path.join(ASSETS, 'armor_looks.json'), 'w') as f:
         json.dump(data, f, separators=(',', ':'))
         f.write('\n')
@@ -1360,12 +1564,15 @@ def main():
     for kind in PALETTES:
         img = Image.new("RGBA", (SIZE, HEIGHT))
         px = img.load()
-        for (role, w, h, d), (u, v) in places.items():
+        for (role, w, h, d), (u, v) in sheets.get(kind, places).items():
             for face, fu, fv, fw, fh in faces(u, v, w, h, d):
                 rng = random.Random(zlib.crc32(('%s %s %s %d %d %d' % (kind, role, face, w, h, d)).encode()))
                 for y in range(fh):
                     for x in range(fw):
-                        tone, colour = texel(kind, role, face, x, y, fw, fh, rng)
+                        painted = texel(kind, role, face, x, y, fw, fh, rng)
+                        if painted is None:
+                            continue
+                        tone, colour = painted
                         if face == 'bottom':
                             tone *= .7
                         px[fu + x, fv + y] = (round(max(0, min(1, tone)) * 255), colour * 40, 0, 255)

@@ -93,6 +93,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
         rpg.medievalrpg.mount.Mounts.register(modBus);
+        rpg.medievalrpg.story.StoryThings.register(modBus, NeoForge.EVENT_BUS);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
         rpg.medievalrpg.rune.RuneItems.register(modBus);
         rpg.medievalrpg.special.Specials.register(modBus);
@@ -124,6 +125,7 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.networking.DialoguePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.ErrandPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.LockPackets::register);
+        modBus.addListener(rpg.medievalrpg.networking.StoryPackets::register);
 
         var gameBus = NeoForge.EVENT_BUS;
         rpg.medievalrpg.item.Unusable.register(gameBus);

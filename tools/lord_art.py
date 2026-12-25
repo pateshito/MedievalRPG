@@ -55,7 +55,8 @@ def outer(kind):
         'mountain_eater': ('..mmm...', '.mmmmm.m', 'mmmmmmmm'), 'lich': ('h.h.h.hh', 'h.hhhh.h', 'hhhgghhh'), 'plague_king': ('........', 'f..hh..f', '..hhhh..'),
         'tide_lord': ('...tt...', 't..tt..t', '.t.gg.t.'), 'archdemon': ('h..gg..h', 'hh.gg.hh', '.hh..hh.'), 'dark_king': ('t..tt..t', 't.tttt.t', 'tttggttt'),
         'fallen_champion': ('...ff...', '...ff...', 'tttfgttt'), 'smuggler_queen': ('........', '.tttttt.', 'tttggttt'),
-        'forge_master': ('.m....m.', '.m....m.', 'tttttttt'), 'lost_archmage': ('g..gg..g', '.g.tt.g.', 'tttggttt')}
+        'forge_master': ('.m....m.', '.m....m.', 'tttttttt'), 'lost_archmage': ('g..gg..g', '.g.tt.g.', 'tttggttt'),
+        'corrector': ('.mmmmmm.', '.mmmmgg.', 'gggggggg')}
 
     def head(name, x, y, w, h):
         if name == 'bottom':
@@ -64,6 +65,8 @@ def outer(kind):
             return p.plate(name, x, y, w, h)
         if y > (5 if name == 'back' else 4 if name != 'front' else 7):
             return None
+        if kind == 'corrector' and name == 'front' and 3 <= y <= 5 and 0 < x < 7:  # A white mask, crossed out over one eye.
+            return p.tone(metal, .1) if y == 4 and x in (2, 5) else p.tone(gem, .6) if x == 5 else p.tone(trim, .8 - y * .02)
         if name == 'front' and y > 2:
             if x in (0, 7):
                 return p.plate(name, x, y, w, h)
@@ -85,6 +88,12 @@ def outer(kind):
     def body(name, x, y, w, h):
         if name == 'bottom' or y > 10 and name != 'top':
             return None
+        if kind == 'corrector' and (name == 'top' or y == 0):
+            return p.tone(trim, .8 if x % 2 else .5)
+        if kind == 'corrector' and name == 'front' and y < 9 and 2 <= x <= 6:  # The bib, written on, and the seal beside it.
+            if x > 4:
+                return p.tone(gem, .75 if (x, y) == (5, 3) else .55) if y in (3, 4) else p.tone(leather, .5) if x == 5 else p.plate(name, x, y, w, h)
+            return p.tone(gem, .6) if y == 5 and x < 4 else p.tone(trim, .4 if y % 2 and x < 4 - (y == 7) else .75)
         if name == 'front':
             if y == 0 and 2 <= x <= 5:
                 return None
@@ -203,6 +212,11 @@ WEAPONS = {
     # It has not moved since the night it was hung there.
     'fixed_star': [beam((0.8, 14.8), (10, 5.6), 0.7, 'm'), blob({(2, 13), (4, 11), (6, 9)}, 'g', 4), path([(8.4, 7.4), (8, 3.4), (11, 0.6)], 0.6, 'g'), path([(8.4, 7.4), (12.4, 7.8), (15.2, 5)], 0.6, 'g'),
                    ball(11.6, 4.2, 2.3, 'v'), blob({(11, 4), (12, 4), (11, 3), (12, 3)}, 'h', 4), blob({(15, 0), (14, 2), (9, 1), (14, 8)}, 'h', 4)],
+    # Whatever it crosses out has never been.
+    'red_quill': [poly([(0.4, 12.4), (1.6, 8.6), (4.4, 6), (7.4, 5.4), (8.4, 7.6), (10.6, 8.6), (10, 11.6), (7.4, 14.4), (3.6, 15.6)], 'r', 2), blob({(3, 7), (4, 6), (5, 6), (2, 9), (1, 11)}, 'r', 4),
+                  blob({(3, 10), (4, 9), (5, 8), (6, 12), (7, 11), (8, 10), (4, 13)}, 'r', 1), beam((0, 15), (8, 7), 0.45, 'b', level=4),
+                  group(poly([(7, 6.6), (9, 3.2), (12.4, 0.9), (16, -1), (14.4, 3.6), (12, 7), (9.2, 9)], 'k', 2), path([(9.4, 5.6), (13.4, 1.6)], 0.4, 'i', 4), blob({(11, 6), (12, 5), (13, 4)}, 'k', 1)),
+                  beam((6.6, 6.4), (9.4, 9.2), 0.5, 'g', level=4), blob({(15, 0), (14, 1), (13, 2)}, 'r', 4)],
 }
 MACES = {'shortfuse', 'avalanche', 'first_hammer'}
 

@@ -167,6 +167,15 @@ public final class NpcLaw {
         return true;
     }
 
+    /** Nobody in {@code village} remembers what {@code player} did there. */
+    public static void forget(ServerLevel level, ServerPlayer player, BlockPos village) {
+        var data = Data.get(level);
+        var records = data.villages.get(village.asLong());
+        if (records == null || records.remove(player.getUUID()) == null) return;
+        data.setDirty();
+        NpcGuards.clearAlert(level, village, player.getUUID());
+    }
+
     // ---- what the village built
 
     /** Blocks whose breaking is vandalism when the village built them. */

@@ -28,6 +28,7 @@ import rpg.medievalrpg.npc.War;
 import rpg.medievalrpg.player.character.Side;
 import rpg.medievalrpg.stronghold.Lord;
 import rpg.medievalrpg.stronghold.LordKind;
+import rpg.medievalrpg.story.Margin;
 import rpg.medievalrpg.stronghold.StrongholdStructure;
 import rpg.medievalrpg.village.Settlements;
 
@@ -78,6 +79,7 @@ public final class Moods {
         var pos = player.blockPosition();
         if (King.fighting(player)) return Mood.KING;
         for (var lord : level.getEntitiesOfClass(Lord.class, player.getBoundingBox().inflate(48), lord -> lord.fights(player))) return lord.kind() == LordKind.DARK_KING ? Mood.KING : Mood.BOSS;
+        if (Margin.in(level)) return Mood.MARGIN;
         if (level.dimension() == Level.OVERWORLD && (Siege.around(player) || War.around(player))) return Mood.WAR;
         if (deep(level, pos)) return Mood.DUNGEON;
         if (level.dimension() != Level.OVERWORLD) return Mood.NONE;
