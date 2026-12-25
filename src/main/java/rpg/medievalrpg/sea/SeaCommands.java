@@ -16,7 +16,10 @@ public final class SeaCommands {
     public static LiteralArgumentBuilder<CommandSourceStack> tree() {
         var give = literal("give");
         for (var kind : ShipKind.values()) give.then(literal(kind.getSerializedName()).executes(context -> give(context, kind, false)).then(literal("best").executes(context -> give(context, kind, true))));
-        return literal("ships").requires(source -> source.hasPermission(2)).then(give).then(literal("clear").executes(context -> {
+        return literal("ships").requires(source -> source.hasPermission(2)).then(give).then(literal("port").executes(context -> {
+            rpg.medievalrpg.stronghold.Foes.pointToHarbour(context.getSource().getPlayerOrException(), true);
+            return 1;
+        })).then(literal("clear").executes(context -> {
             var player = context.getSource().getPlayerOrException();
             var fleet = Fleet.get(player.server);
             int had = fleet.of(player.getUUID()).size();

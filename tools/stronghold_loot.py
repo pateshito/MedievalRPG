@@ -100,6 +100,10 @@ CHESTS = {
                    item("diamond_boots", 5, 1, 1, enchanted(25, 39)), item("bow", 4, 1, 1, enchanted(30, 39)), item("book", 9, 1, 1, enchanted(30, 39))),
               pool(1, 1, item("enchanted_golden_apple", 3), item("totem_of_undying", 4), item("netherite_ingot", 3), item("medievalrpg:scroll_of_rebirth", 4), item("music_disc_pigstep", 2), nothing(4)),
               pool(1, 1, item(GOLD, 8, 1, 3), item(SILVER, 8, 6, 14))],
+    "harbour": [pool(4, 7, item("cod", 10, 3, 9), item("salmon", 9, 2, 7), item("string", 7, 2, 8), item("oak_planks", 9, 8, 24), item("lead", 4, 1, 2), item("dried_kelp", 6, 4, 12),
+                     item("medievalrpg:honey_mead", 5, 1, 2), item("medievalrpg:field_ration", 6, 1, 3), item("gunpowder", 5, 2, 8), item("nautilus_shell", 2)),
+                pool(0, 1, item("fishing_rod", 5, 1, 1, enchanted(10, 25)), item("compass", 5), item("map", 5), item("spyglass", 4), item("name_tag", 2)),
+                pool(1, 1, item(COPPER, 10, 8, 24), item(SILVER, 4, 1, 2))],
 }
 
 # What the captain of each people keeps by their seat.

@@ -43,6 +43,8 @@ final class StrongholdChecks {
     private static boolean free(Blueprint b, BlockPos at) {
         var state = b.turned(at.getX(), at.getY(), at.getZ());
         if (state == null) return at.getY() > 0;
+        // One opens it.
+        if (state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock) return true;
         return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
     }
 

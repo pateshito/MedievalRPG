@@ -70,7 +70,7 @@ public final class StrongholdPreview {
 
     private static int colour(Blueprint b, int x, int y, int z) {
         var state = b.turned(x, y, z);
-        if (state == null || state.isAir()) return y == 0 && state == null && Blueprint.octagon(x, z) <= b.pad ? 0x808080 : 0;
+        if (state == null || state.isAir()) return y == 0 && state == null && b.land == null && Blueprint.octagon(x, z) <= b.pad ? 0x808080 : 0;
         var map = state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
         return map == MapColor.NONE ? state.getLightEmission() > 0 ? 0xFFC040 : 0xA0B0C0 : map.col;
     }
@@ -86,7 +86,7 @@ public final class StrongholdPreview {
         for (int depth = -2 * r; depth <= 2 * r; depth++) for (int x = -r; x <= r; x++) {
             int z = depth - x;
             if (z < -r || z > r || cut && z > 0 && x < z * 9) continue;
-            for (int y = cut ? b.bottom : 0; y <= b.top; y++) {
+            for (int y = cut ? b.bottom : b.land != null ? -1 : 0; y <= b.top; y++) {
                 int colour = colour(b, x, y, z);
                 if (colour == 0) continue;
                 if (colour(b, x + 1, y, z) != 0 && colour(b, x, y, z + 1) != 0 && colour(b, x, y + 1, z) != 0 && !(cut && (z == 0 || x == z * 9))) continue;

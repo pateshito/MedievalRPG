@@ -56,6 +56,11 @@ final class SeaClient {
     }
 
     @SubscribeEvent
+    static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        SeaPackets.setScreenHandler(ShipyardScreen::receive);
+    }
+
+    @SubscribeEvent
     static void models(ModelEvent.BakingCompleted event) {
         Minecraft.getInstance().execute(ShipModel::forget);
     }

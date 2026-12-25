@@ -129,6 +129,16 @@ public final class Foes {
         if (player.serverLevel().dimension() == Level.OVERWORLD) point(player, StrongholdStructure.Kind.LAIR, null, SEARCH + 1);
     }
 
+    /** The same of the nearest harbour; if there is none, that is only told if it was {@code asked}. */
+    public static void pointToHarbour(ServerPlayer player, boolean asked) {
+        if (player.serverLevel().dimension() != Level.OVERWORLD) return;
+        var from = player.blockPosition();
+        locate(player, StrongholdStructure.Kind.HARBOUR, null, HALL_SEARCH, found -> {
+            if (found.isPresent()) tell(player, from, found.get(), "harbour");
+            else if (asked && !player.hasDisconnected()) player.displayClientMessage(Component.translatable("ship.medievalrpg.no_harbour").withStyle(ChatFormatting.GRAY), false);
+        });
+    }
+
     /** Works out, away from the thread of the server, where the hall of {@code guild} nearest to {@code player} is. */
     public static void hall(ServerPlayer player, GuildHalls.Guild guild, java.util.function.Consumer<java.util.Optional<BlockPos>> then) {
         locate(player, StrongholdStructure.Kind.HALL, guild.plan(), HALL_SEARCH, then);

@@ -43,6 +43,8 @@ final class StrongholdPlans {
         if (key.plan().equals(FORTRESS)) return FortressPlan.draw(key.seed());
         for (var guild : GuildHalls.Guild.values()) if (guild.plan().equals(key.plan())) return HallPlans.draw(guild, key.seed());
         for (var kind : rpg.medievalrpg.dragon.DragonKind.values()) if (key.plan().equals(LairPlans.PREFIX + kind.getSerializedName())) return LairPlans.draw(kind, key.seed());
+        if (key.plan().equals(HarbourPlans.HARBOUR)) return HarbourPlans.harbour(key.seed());
+        if (key.plan().equals(HarbourPlans.DOCK)) return HarbourPlans.dock(key.seed());
         for (var kind : rpg.medievalrpg.sea.ShipKind.values()) if (key.plan().equals(ShipPlans.PREFIX + kind.getSerializedName())) return ShipPlans.preview(kind);
         for (var faction : Faction.values()) {
             if (faction.getSerializedName().equals(key.plan())) return FortPlans.draw(faction, key.seed());

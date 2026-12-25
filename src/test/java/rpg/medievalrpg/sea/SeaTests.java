@@ -18,7 +18,11 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.economy.Currency;
+import rpg.medievalrpg.registry.ModItems;
+import rpg.medievalrpg.economy.Wallet;
 import rpg.medievalrpg.gametest.TestPlayers;
+import rpg.medievalrpg.networking.SeaPackets;
 
 import java.util.UUID;
 
@@ -204,6 +208,53 @@ public final class SeaTests {
             var old = (Ship) EntityType.loadEntityRecursive(tag, level, one -> one);
             old.setUUID(UUID.randomUUID());
             check(!level.addFreshEntity(old) && Ships.all(level).stream().filter(one -> hull.id.equals(one.known)).count() == 1, "its old body comes back");
+            end(helper, owner, middle);
+            helper.succeed();
+        });
+    }
+
+    /** The shipwright builds, improves, raises, mends and names, for money, and leaves each ship by the pier. */
+    @GameTest(template = PLATFORM, batch = "sea_yard", timeoutTicks = 200)
+    public static void theShipwrightWorks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var middle = pool(helper);
+        var owner = join(helper);
+        var shore = BlockPos.containing(middle).offset(0, 0, -WIDE);
+        for (int x = -2; x <= 2; x++) for (int z = -3; z <= 0; z++) level.setBlockAndUpdate(shore.offset(x, -1, z), Blocks.STONE.defaultBlockState());
+        var wright = SeaFolk.settle(level, shore, true, net.minecraft.core.Direction.SOUTH);
+        owner.setPos(shore.getX() + 0.5, shore.getY(), shore.getZ() - 0.5);
+        var fleet = Fleet.get(level.getServer());
+        var nobody = new UUID(0, 0);
+        Shipyard.act(owner, new SeaPackets.Order(SeaPackets.BUY, nobody, 0, "Perla"));
+        check(fleet.of(owner.getUUID()).isEmpty(), "ships are given away");
+        owner.getInventory().add(new ItemStack(ModItems.coin(Currency.GOLD), 40));
+        long had = Wallet.funds(owner);
+        Shipyard.act(owner, new SeaPackets.Order(SeaPackets.BUY, nobody, 0, "Perla"));
+        check(fleet.of(owner.getUUID()).size() == 1, "no ship is built");
+        var hull = fleet.of(owner.getUUID()).getFirst();
+        check(Wallet.funds(owner) == had - Shipyard.price(owner, ShipKind.SLOOP.price) && hull.name.equals("Perla"), "it costs " + (had - Wallet.funds(owner)));
+        helper.runAfterDelay(3, () -> {
+            check(Fleet.live(hull) != null && Shipyard.moored(hull, wright), "it is not by the pier");
+            for (int what = 0; what < 3; what++) Shipyard.act(owner, new SeaPackets.Order(SeaPackets.IMPROVE, hull.id, what, ""));
+            check(hull.better[0] == 1 && hull.better[1] == 1 && hull.better[2] == 1 && hull.health == hull.most() && Fleet.live(hull).most() == hull.most(), "it is not improved");
+            Shipyard.act(owner, new SeaPackets.Order(SeaPackets.RENAME, hull.id, 0, "Gaviota"));
+            Shipyard.act(owner, new SeaPackets.Order(SeaPackets.PAINT, hull.id, net.minecraft.world.item.DyeColor.BLUE.getId(), ""));
+            check(Fleet.live(hull).getDisplayName().getString().equals("Gaviota") && Fleet.live(hull).cloth() == net.minecraft.world.item.DyeColor.BLUE, "it is not named nor painted");
+            Fleet.live(hull).harm(1000, null);
+            check(hull.sunk, "it does not sink");
+            Shipyard.act(owner, new SeaPackets.Order(SeaPackets.REPAIR, hull.id, 0, ""));
+            check(!hull.sunk && hull.health == hull.most(), "it is not raised");
+        });
+        helper.runAfterDelay(6, () -> {
+            check(Fleet.live(hull) != null && Shipyard.moored(hull, wright) && Ships.all(level).stream().filter(one -> hull.id.equals(one.known)).count() == 1, "it does not come back to the pier");
+            // Nobody orders anything for the ship of another.
+            var other = join(helper);
+            other.setPos(owner.position());
+            Shipyard.act(other, new SeaPackets.Order(SeaPackets.RENAME, hull.id, 0, "Robada"));
+            check(hull.name.equals("Gaviota"), "anybody renames it");
+            TestPlayers.leave(other);
+            wright.discard();
+            for (int x = -2; x <= 2; x++) for (int z = -3; z < 0; z++) level.setBlockAndUpdate(shore.offset(x, -1, z), Blocks.AIR.defaultBlockState());
             end(helper, owner, middle);
             helper.succeed();
         });

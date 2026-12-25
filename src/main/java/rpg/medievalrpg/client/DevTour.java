@@ -1278,6 +1278,127 @@ final class DevTour {
         helm(game);
     }
 
+    /** The harbours nearest to three places, from the sea and from the quay, with the shipwright; and the docks of the villages. */
+    private static void harbours(Minecraft game) {
+        command(2, "gamemode spectator", "time set 4000");
+        camera(1, CameraType.FIRST_PERSON, true);
+        int[][] from = {{0, 0}, {3000, 0}, {-2500, 2500}};
+        var at = new BlockPos[1];
+        for (int k = 0; k < from.length; k++) {
+            int[] start = from[k];
+            there(5, player -> {
+                long began = System.nanoTime();
+                at[0] = rpg.medievalrpg.stronghold.StrongholdStructure.nearest(player.serverLevel(), new BlockPos(start[0], 63, start[1]), rpg.medievalrpg.stronghold.StrongholdStructure.Kind.HARBOUR, null, 6).orElse(null);
+                log("harbour {} in {} ms", at[0], (System.nanoTime() - began) / 1_000_000);
+                if (at[0] != null) player.teleportTo(player.serverLevel(), at[0].getX(), 130, at[0].getZ(), 0, 90);
+            });
+            then(400, () -> {});
+            shot("harbour_" + k + "_above");
+            int number = k;
+            there(5, player -> {
+                var folk = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.SeaFolk.class, player.getBoundingBox().inflate(100));
+                log("folk {}", folk.stream().map(one -> one.blockPosition().toShortString() + " " + one.builds() + " " + one.race().getPath() + " " + one.sea()).toList());
+                if (folk.isEmpty()) return;
+                var sea = folk.getFirst().sea();
+                var side = sea.getClockWise();
+                var eye = Vec3.atCenterOf(at[0]).add(Vec3.atLowerCornerOf(sea.getNormal()).scale(68)).add(Vec3.atLowerCornerOf(side.getNormal()).scale(30)).add(0, 28, 0);
+                player.teleportTo(player.serverLevel(), eye.x, eye.y, eye.z, sea.getOpposite().toYRot() - 24, 20);
+            });
+            then(160, () -> {});
+            shot("harbour_" + k + "_sea");
+            there(5, player -> player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.SeaFolk.class, player.getBoundingBox().inflate(120)).stream().filter(rpg.medievalrpg.sea.SeaFolk::builds).findFirst().ifPresent(wright -> {
+                if (number == 0) {
+                    rpg.medievalrpg.sea.Fleet.get(player.server).forget(player.getUUID());
+                    player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                }
+                var look = wright.position().add(Vec3.atLowerCornerOf(wright.sea().getNormal()).scale(3.4));
+                player.teleportTo(player.serverLevel(), look.x, look.y, look.z, wright.sea().getOpposite().toYRot(), 8);
+            }));
+            then(60, () -> {});
+            shot("harbour_" + k + "_wright");
+        }
+    }
+
+    /** What the shipwright of the first harbour offers, and a ship bought from them. */
+    private static void yard(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        var at = new BlockPos[1];
+        there(5, player -> {
+            var level = player.serverLevel();
+            at[0] = rpg.medievalrpg.stronghold.StrongholdStructure.nearest(level, new BlockPos(0, 63, 0), rpg.medievalrpg.stronghold.StrongholdStructure.Kind.HARBOUR, null, 6).orElse(null);
+            if (at[0] != null) player.teleportTo(level, at[0].getX(), 66, at[0].getZ(), 0, 0);
+        });
+        then(1, () -> game.setScreen(null));
+        there(240, player -> log("yard: at {} in {} folk {}", player.position(), at[0], player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.SeaFolk.class, player.getBoundingBox().inflate(60)).size()));
+        there(5, player -> player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.sea.SeaFolk.class, player.getBoundingBox().inflate(60)).stream().filter(rpg.medievalrpg.sea.SeaFolk::builds).findFirst().ifPresent(wright -> {
+            rpg.medievalrpg.sea.Fleet.get(player.server).forget(player.getUUID());
+            player.getInventory().add(new ItemStack(rpg.medievalrpg.registry.ModItems.coin(rpg.medievalrpg.economy.Currency.GOLD), 60));
+            log("yard: funds {} screen {}", rpg.medievalrpg.economy.Wallet.funds(player), game.screen);
+            player.teleportTo(player.serverLevel(), wright.getX() + 1, wright.getY(), wright.getZ() + 1, 0, 0);
+            rpg.medievalrpg.sea.Shipyard.open(player, wright);
+        }));
+        then(20, () -> {});
+        shot("yard_offer");
+        there(2, player -> rpg.medievalrpg.sea.Shipyard.act(player, new rpg.medievalrpg.networking.SeaPackets.Order(rpg.medievalrpg.networking.SeaPackets.BUY, new java.util.UUID(0, 0), 1, "Gaviota Negra")));
+        there(20, player -> {
+            var hull = rpg.medievalrpg.sea.Fleet.get(player.server).of(player.getUUID()).getFirst();
+            hull.health *= 0.6F;
+            rpg.medievalrpg.sea.Shipyard.act(player, new rpg.medievalrpg.networking.SeaPackets.Order(rpg.medievalrpg.networking.SeaPackets.IMPROVE, hull.id, 2, ""));
+            rpg.medievalrpg.sea.Shipyard.act(player, new rpg.medievalrpg.networking.SeaPackets.Order(rpg.medievalrpg.networking.SeaPackets.PAINT, hull.id, 14, ""));
+        });
+        then(20, () -> {});
+        shot("yard_mine");
+        then(2, () -> game.setScreen(null));
+        there(5, player -> {
+            var ships = rpg.medievalrpg.sea.Ships.all(player.serverLevel());
+            log("ship at {}", ships.stream().map(one -> one.position() + " " + one.getYRot()).toList());
+            if (ships.isEmpty()) return;
+            var ship = ships.getFirst();
+            player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+            var eye = ship.toWorld(new Vec3(-24, 14, -26));
+            player.teleportTo(player.serverLevel(), eye.x, eye.y, eye.z, ship.getYRot() - 43, 20);
+        });
+        then(60, () -> {});
+        shot("harbour_ship");
+    }
+
+    /** The docks of the villages nearest to where the world begins. */
+    private static void docks(Minecraft game) {
+        command(2, "gamemode spectator", "time set 4000");
+        camera(1, CameraType.FIRST_PERSON, true);
+        // On the natural coasts beside three harbours, as if there were villages.
+        int[][] coasts = {{-736, 508}, {-640, 640}, {-2872, 3124}, {3444, -1152}};
+        for (int k = 0; k < coasts.length; k++) {
+            int[] at = coasts[k];
+            there(5, player -> player.teleportTo(player.serverLevel(), at[0], 100, at[1], 0, 90));
+            there(170, player -> {
+                long began = System.nanoTime();
+                var dock = rpg.medievalrpg.stronghold.Docks.raise(player.serverLevel(), new BlockPos(at[0], 64, at[1]), 90);
+                log("dock {} in {} ms", dock, (System.nanoTime() - began) / 1_000_000);
+                if (dock != null) player.teleportTo(player.serverLevel(), dock.getX() - 20, dock.getY() + 17, dock.getZ() - 20, -45, 32);
+            });
+            then(40, () -> {});
+            shot("coast_" + k);
+        }
+        if (!System.getenv("MEDIEVALRPG_DEVTOUR").contains("villages")) return;
+        var all = new java.util.ArrayList<rpg.medievalrpg.village.Settlement>();
+        there(5, player -> all.addAll(rpg.medievalrpg.village.Settlements.get(player.serverLevel()).all()));
+        for (int k = 0; k < 9; k++) {
+            int number = k;
+            there(5, player -> {
+                if (number < all.size()) player.teleportTo(player.serverLevel(), all.get(number).center.getX(), all.get(number).center.getY() + 40, all.get(number).center.getZ(), 0, 90);
+            });
+            there(260, player -> {
+                if (number >= all.size()) return;
+                var dock = rpg.medievalrpg.stronghold.Docks.of(player.serverLevel(), all.get(number));
+                log("village {} {} dock {}", all.get(number).race, all.get(number).center.toShortString(), dock);
+                if (dock != null) player.teleportTo(player.serverLevel(), dock.getX() - 24, dock.getY() + 20, dock.getZ() - 24, -45, 32);
+            });
+            then(50, () -> {});
+            shot("dock_" + k);
+        }
+    }
+
     private static void helm(Minecraft game) {
         // At the helm, and then along the deck while it sails on and turns.
         there(30, player -> player.startRiding(rpg.medievalrpg.sea.Ships.all(player.serverLevel()).getFirst(), true));
@@ -1343,6 +1464,9 @@ final class DevTour {
         if (only.contains("dragons")) dragons(game);
         if (only.contains("flights")) dragonMoves(game);
         if (only.contains("sea") || only.contains("deckwalk")) sea(game);
+        if (only.contains("harbours")) harbours(game);
+        if (only.contains("yard")) yard(game);
+        if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);

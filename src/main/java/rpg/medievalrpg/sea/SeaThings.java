@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -19,6 +20,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.networking.SeaPackets;
+import rpg.medievalrpg.stronghold.Docks;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +36,9 @@ public final class SeaThings {
             () -> EntityType.Builder.<Ship>of(Ship::new, MobCategory.MISC).sized(2, 2).fireImmune().clientTrackingRange(16).updateInterval(1).build("ship"));
     public static final DeferredHolder<EntityType<?>, EntityType<Cannonball>> BALL = ENTITIES.register("cannonball",
             () -> EntityType.Builder.<Cannonball>of(Cannonball::new, MobCategory.MISC).sized(0.4F, 0.4F).fireImmune().noSave().clientTrackingRange(10).updateInterval(2).build("cannonball"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<SeaFolk>> FOLK = ENTITIES.register("sea_folk",
+            () -> EntityType.Builder.<SeaFolk>of(SeaFolk::new, MobCategory.MISC).sized(0.6F, 1.9F).eyeHeight(1.65F).fireImmune().clientTrackingRange(8).build("sea_folk"));
 
     public static final DeferredBlock<ShipPartBlock> WHEEL = BLOCKS.registerBlock("ship_wheel", properties -> new ShipPartBlock(properties, Shapes.or(Block.box(5, 0, 5, 11, 9, 11), Block.box(1, 6, 4, 15, 20, 12)), Shapes.or(Block.box(5, 0, 5, 11, 9, 11), Block.box(4, 6, 1, 12, 20, 15))),
             BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_PLANKS).noOcclusion());
@@ -58,6 +63,8 @@ public final class SeaThings {
         BLOCKS.register(bus);
         ITEMS.register(bus);
         bus.addListener(SeaPackets::register);
+        bus.addListener((EntityAttributeCreationEvent event) -> event.put(FOLK.get(), SeaFolk.attributes().build()));
+        game.addListener(Docks::onTick);
         game.addListener(Ships::onTick);
         game.addListener(Fleet::onJoin);
         game.addListener(Fleet::onLeave);
@@ -70,6 +77,9 @@ public final class SeaThings {
         });
         game.addListener(Aboard::onTick);
         game.addListener(Ships::onShot);
-        game.addListener((ServerStoppedEvent event) -> Fleet.onStopped());
+        game.addListener((ServerStoppedEvent event) -> {
+            Fleet.onStopped();
+            Shipyard.onStopped();
+        });
     }
 }
