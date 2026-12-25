@@ -6,7 +6,7 @@
 - **Una cronista te guía.** Aparece en la aldea en la que estés, y puedes llamarla desde cualquier sitio. Además de contarte la historia, responde preguntas sobre dinero, gremios, monturas, la guerra, la familia y todo lo demás.
 - **Tecla I: el libro de la historia.** Dice qué hacer ahora y hacia dónde, recuerda lo que ha pasado, llama a quien te guía y **oculta la historia entera** si no la quieres. Un marcador en pantalla y otro en Xaero señalan el camino.
 - **Se cruza con lo que ya hay:** los fortines, las sedes y sus fundadores, que ahora tienen algo que contar, y el rey de cada bando. La Legión tiene su propia versión.
-- **Un lugar nuevo, el Margen,** con música propia, y un jefe nuevo con siete ataques, tres fases, arma y armadura. Allí nadie muere: si caes, vuelves a donde estabas. Tu grupo puede entrar contigo.
+- **Un lugar nuevo, el Margen:** un libro ilustrado del tamaño de una plaza, con vidrieras, cerezos, un cielo propio y otros libros abiertos alrededor con un castillo, un barco o una aldea encima. Tiene música propia y un jefe nuevo con siete ataques, tres fases, arma y armadura. Allí nadie muere: si caes, vuelves a donde estabas. Tu grupo puede entrar contigo.
 - **Tres finales, y lo eliges tú.** Cada uno cambia lo que dicen después los personajes y deja un objeto distinto, sin nada malo:
   - Una pluma que te lleva a un lugar que escribas y te trae de vuelta.
   - Media corona que te salva de la muerte cada quince minutos.

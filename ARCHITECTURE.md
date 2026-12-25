@@ -506,7 +506,7 @@ El paquete `mount` tiene un solo tipo de entidad, `Mount` (extiende `AbstractHor
 - Los pasos que enseñan son los `FirstStep` del manual: no se cuentan dos veces.
 - El servidor solo manda el nombre de la escena. Las palabras están en los archivos de idioma, `story.medievalrpg.*`: páginas `talk.<escena>.<n>`, respuestas `.choice.<k>` y `.answer.<k>`, y versiones por raza (`.<raza>`) o para la Legión (`.evil`). Al terminar, el cliente devuelve qué se eligió, y solo vale si el servidor había empezado esa charla.
 - `Figure` (la cronista, el Corrector y los ecos) no se guarda ni se puede herir. Aparece cuando la historia de alguien la pide (`Story.wants`) y se va cuando nadie cerca la necesita.
-- `Margin` es una dimensión. **Se crea por código al arrancar el servidor y no con un archivo de `data/…/dimension`,** porque con el archivo el juego trata cada mundo como experimental y avisa antes de abrirlo. Cada jugador tiene su página, a 1024 bloques de las demás; `MarginPage` la dibuja y la repara al entrar.
+- `Margin` es una dimensión. **Se crea por código al arrancar el servidor y no con un archivo de `data/…/dimension`,** porque con el archivo el juego trata cada mundo como experimental y avisa antes de abrirlo. Cada jugador tiene su página, a 1024 bloques de las demás; `MarginPage` la dibuja y la repara al entrar. El cielo lo pinta `client/MarginSky`.
 - El Corrector es un `Lord` más (`LordKind.CORRECTOR`), con sus ataques en `CorrectorFight`. `StoryThings` tiene los objetos de los finales.
 - Las imágenes salen de `tools/story_art.py`; la música, de `tools/music.py`.
 

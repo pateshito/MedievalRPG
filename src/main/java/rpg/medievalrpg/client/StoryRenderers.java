@@ -3,7 +3,6 @@ package rpg.medievalrpg.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.DimensionSpecialEffects;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,7 +14,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -63,17 +61,7 @@ final class StoryRenderers {
 
     @SubscribeEvent
     static void register(RegisterDimensionSpecialEffectsEvent event) {
-        event.register(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "margin"), new DimensionSpecialEffects(Float.NaN, false, DimensionSpecialEffects.SkyType.NONE, true, true) {
-            @Override
-            public Vec3 getBrightnessDependentFogColor(Vec3 color, float brightness) {
-                return color;
-            }
-
-            @Override
-            public boolean isFoggyAt(int x, int z) {
-                return false;
-            }
-        });
+        event.register(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "margin"), new MarginSky());
     }
 
     // ---- who is who

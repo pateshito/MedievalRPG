@@ -1528,6 +1528,17 @@ final class DevTour {
         shot("margin_chair");
         there(12, player -> player.teleportTo(player.serverLevel(), Math.round(player.getX() / 1024) * 1024 - 14.5, 65, 6.5, 90, 0));
         shot("margin_seat");
+        // All of it from outside: where from, seen from the middle of the page, and where to.
+        double[][] views = {{0, 100, -62, 0, 32}, {0, 122, -4, 0, 90}, {-50, 92, -30, -58, 20}, {30, 84, 8, 38, 14}, {-26, 82, 22, 70, 12}, {24, 78, -20, -110, 8}, {-22, 78, -24, 60, 10}, {0, 68, 14, 180, 2}};
+        for (int k = 0; k < views.length; k++) {
+            var view = views[k];
+            there(14, player -> {
+                player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+                player.teleportTo(player.serverLevel(), Math.round(player.getX() / 1024) * 1024 + 0.5 + view[0], view[1], view[2], (float) view[3], (float) view[4]);
+            });
+            shot("margin_view_" + k);
+        }
+        there(4, player -> player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
         camera(1, CameraType.FIRST_PERSON, false);
         there(16, player -> {
             var her = player.serverLevel().getEntitiesOfClass(rpg.medievalrpg.story.Figure.class, player.getBoundingBox().inflate(60), one -> one.kind() == kinds[0]).getFirst();
