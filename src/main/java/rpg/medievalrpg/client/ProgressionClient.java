@@ -130,7 +130,7 @@ public final class ProgressionClient {
         int x = right ? graphics.guiWidth() - width - 4 : 4;
         int y = bottom ? graphics.guiHeight() - height - 4 : 4;
         if (corner == HudSettings.Corner.TOP_RIGHT) {
-            y += effectRows(game) * 26; // vanilla draws status effect icons in the top right corner, 26 pixels per row
+            y += effects(game);
         }
         var pose = graphics.pose();
         pose.pushPose();
@@ -138,6 +138,11 @@ public final class ProgressionClient {
         pose.scale(scale, scale, 1);
         drawPlate(graphics, game, snapshot, game.player.getData(ModAttachments.CLIENT_VITALS).orElse(null));
         pose.popPose();
+    }
+
+    /** How far the icons of the effects reach down where the plate is: vanilla draws them in the top right corner, 26 pixels per row. */
+    static int effects(Minecraft game) {
+        return HudSettings.corner() == HudSettings.Corner.TOP_RIGHT ? effectRows(game) * 26 : 0;
     }
 
     /** Rows of status effect icons vanilla shows at the top right: one for beneficial effects, one for the rest. */

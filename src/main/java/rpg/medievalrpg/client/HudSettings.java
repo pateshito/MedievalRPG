@@ -15,6 +15,7 @@ public final class HudSettings {
     public static final ModConfigSpec.IntValue MARK_SCALE;
     public static final ModConfigSpec.IntValue MARK_DISTANCE;
     public static final ModConfigSpec.BooleanValue VILLAGE_WELCOME;
+    public static final ModConfigSpec.BooleanValue STORY_TRACKER;
 
     static {
         var builder = new ModConfigSpec.Builder();
@@ -39,6 +40,9 @@ public final class HudSettings {
         VILLAGE_WELCOME = builder.comment("Show a \"Welcome to ...\" sign with the village's name on arriving at a village.")
                 .translation("medievalrpg.configuration.villageWelcome")
                 .define("villageWelcome", true);
+        STORY_TRACKER = builder.comment("Show the present step of the main story and the way to it.")
+                .translation("medievalrpg.configuration.storyTracker")
+                .define("storyTracker", true);
         OWN_MUSIC = builder.comment("Play the music of the mod in the fights with lords and kings, the battles, the capitals, the guild vaults and the feasts. Its volume is that of the game's music.")
                 .translation("medievalrpg.configuration.ownMusic")
                 .define("ownMusic", true);
@@ -71,6 +75,10 @@ public final class HudSettings {
 
     static boolean villageWelcome() {
         return !SPEC.isLoaded() || VILLAGE_WELCOME.get();
+    }
+
+    static boolean storyTracker() {
+        return !SPEC.isLoaded() || STORY_TRACKER.get();
     }
 
     static boolean ownMusic() {

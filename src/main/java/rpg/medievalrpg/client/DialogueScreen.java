@@ -3,23 +3,17 @@ package rpg.medievalrpg.client;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
-import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.networking.DialoguePackets;
 import rpg.medievalrpg.npc.NpcVoice;
 import rpg.medievalrpg.npc.SocialTopics;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,11 +23,10 @@ import java.util.List;
  * de varias formas; la respuesta y el cambio de amistad los decide el servidor según su carácter y su ánimo.
  */
 final class DialogueScreen extends MedievalScreen {
-    private static final String VOWELS = "aeiou";
     private static final int TEXT_LINES = 4;
     private static final int BUTTONS_PER_ROW = 4;
     private final DialoguePackets.Open open;
-    private final NpcVoice voice;
+    private final Speech speech;
     private final boolean female;
     private final RandomSource random = RandomSource.create();
     private DialoguePackets.State state;
@@ -49,17 +42,12 @@ final class DialogueScreen extends MedievalScreen {
     private long changeTime;
     private String lastKey = "";
     private int lineIndex = -1;
-    private String text = "";
-    private List<String> wrapped = List.of();
-    private long[] schedule = new long[0];
-    private long start;
-    private int shown;
-    private long lastBlip;
 
     DialogueScreen(DialoguePackets.Open open) {
         super(heading(open));
         this.open = open;
-        this.voice = NpcVoice.byId(open.voice());
+        var voice = NpcVoice.byId(open.voice());
+        this.speech = new Speech(voice, open.race(), open.child() ? 1.2F : 1, open.child() ? 1.15F : 1);
         this.female = voice.female;
         this.state = open.state();
     }
@@ -235,44 +223,12 @@ final class DialogueScreen extends MedievalScreen {
     }
 
     private void say(String line) {
-        text = line;
+        speech.say(line);
         wrap();
-        schedule = new long[text.length()];
-        long time = 0;
-        long step = 1000L / Math.max(1, (int) (voice.speed * NpcVoice.raceSpeed(race()) * (open.child() ? 1.15F : 1)));
-        for (int i = 0; i < text.length(); i++) {
-            if (i > 0) {
-                char previous = text.charAt(i - 1);
-                time += step;
-                if (".!?…".indexOf(previous) >= 0 && text.charAt(i) == ' ') time += 260;
-                if (",;:".indexOf(previous) >= 0) time += 120;
-            }
-            schedule[i] = time;
-        }
-        start = Util.getMillis();
-        shown = 0;
-        lastBlip = -1;
     }
 
     private void wrap() {
-        if (font == null) return;
-        var parts = new ArrayList<String>();
-        for (var part : font.getSplitter().splitLines(text, textWidth(), net.minecraft.network.chat.Style.EMPTY)) {
-            parts.add(part.getString());
-        }
-        wrapped = parts;
-    }
-
-    private int textWidth() {
-        return panelWidth - 32;
-    }
-
-    private boolean finished() {
-        return shown >= text.length();
-    }
-
-    private void skip() {
-        shown = text.length();
+        if (font != null) speech.wrap(font, panelWidth - 32);
     }
 
     /** Al cerrarse por cualquier motivo (Adiós, Escape, alejarse), el aldeano deja de esperar al jugador. */
@@ -295,67 +251,11 @@ final class DialogueScreen extends MedievalScreen {
         }
     }
 
-    private void advance() {
-        long elapsed = Util.getMillis() - start;
-        int target = shown;
-        while (target < text.length() && schedule[target] <= elapsed) {
-            target++;
-        }
-        if (target == shown) return;
-        // Una sola sílaba por fotograma: si se revelan varias letras a la vez, suena la última.
-        for (int i = target - 1; i >= shown; i--) {
-            if (Character.isLetterOrDigit(text.charAt(i))) {
-                if (i != lastBlip) blip(i);
-                break;
-            }
-        }
-        shown = target;
-    }
-
-    /** The race whose syllables this villager speaks with. */
-    private String race() {
-        return NpcVoice.knownRace(open.race()) ? open.race() : "human";
-    }
-
-    private void blip(int index) {
-        lastBlip = index;
-        char letter = plain(text.charAt(index));
-        int vowel = VOWELS.indexOf(letter);
-        boolean consonant = vowel < 0;
-        if (consonant) vowel = Math.floorMod(letter * 7 + 3, VOWELS.length());
-        float shape = (Math.floorMod(letter * 37, 11) / 10.0F - 0.5F) * 2;
-        float pitch = voice.pitch * (1 + voice.spread * shape) + (random.nextFloat() - 0.5F) * 0.04F;
-        if (open.child()) pitch *= 1.2F;
-        if (questionEnds(index)) pitch *= 1.12F;
-        if ("hostile".equals(state.lines()) || "enemy".equals(state.lines()) || state.mood() <= -2) pitch *= 0.94F;
-        var sound = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID,
-                "voice." + race() + "." + VOWELS.charAt(vowel) + (consonant ? 1 : 0));
-        if (minecraft != null) {
-            minecraft.getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.VOICE, 0.55F,
-                    Math.clamp(pitch, 0.5F, 2.0F), random, false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
-        }
-    }
-
-    /** Las últimas letras antes de un «?» suben de tono, como una pregunta. */
-    private boolean questionEnds(int index) {
-        for (int i = index + 1; i < Math.min(text.length(), index + 5); i++) {
-            char c = text.charAt(i);
-            if (c == '?') return true;
-            if (c == ' ' || c == '.' || c == ',') return false;
-        }
-        return false;
-    }
-
-    private static char plain(char c) {
-        String base = Normalizer.normalize(String.valueOf(Character.toLowerCase(c)), Normalizer.Form.NFD);
-        return base.isEmpty() ? c : base.charAt(0);
-    }
-
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
         if (mouseX >= left && mouseX < left + panelWidth && mouseY >= top && mouseY < top + panelHeight) {
-            if (!finished()) skip();
+            if (!speech.finished()) speech.skip();
             return true;
         }
         return false;
@@ -363,8 +263,8 @@ final class DialogueScreen extends MedievalScreen {
 
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
-        if (key == GLFW.GLFW_KEY_SPACE && !finished()) {
-            skip();
+        if (key == GLFW.GLFW_KEY_SPACE && !speech.finished()) {
+            speech.skip();
             return true;
         }
         return super.keyPressed(key, scanCode, modifiers);
@@ -382,21 +282,11 @@ final class DialogueScreen extends MedievalScreen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        advance();
         super.render(graphics, mouseX, mouseY, delta);
-        int y = top + 17;
-        int cursor = 0;
-        for (int i = 0; i < Math.min(TEXT_LINES, wrapped.size()); i++) {
-            String line = wrapped.get(i);
-            int begin = Math.max(cursor, text.indexOf(line, cursor));
-            int visible = Math.min(line.length(), shown - begin);
-            if (visible <= 0) break;
-            graphics.drawString(font, line.substring(0, visible), left + 16, y, MedievalGui.INK, false);
-            cursor = begin + line.length();
-            y += 11;
-        }
+        boolean angry = "hostile".equals(state.lines()) || "enemy".equals(state.lines()) || state.mood() <= -2;
+        speech.render(graphics, font, left + 16, top + 17, TEXT_LINES, MedievalGui.INK, angry ? 0.94F : 1);
         if (open.offers(DialoguePackets.SOCIAL)) renderInfo(graphics);
-        if (finished() && (Util.getMillis() / 400) % 2 == 0) {
+        if (speech.finished() && (Util.getMillis() / 400) % 2 == 0) {
             graphics.drawString(font, "▼", left + panelWidth - 22, top + 12 + TEXT_LINES * 11 - 6, MedievalGui.CRIMSON, false);
         }
     }

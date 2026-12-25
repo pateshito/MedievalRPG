@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:story_corrector",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:chronicle_quill"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.story_end.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.story_end.description"
+    },
+    "frame": "challenge"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

@@ -295,6 +295,28 @@ def festival_dark():
     return p
 
 
+def margin():
+    """A minor waltz on a white page: a music box that somebody winds up again, a cello that remembers, and a tune of five
+    notes, E D G E A, that is only finished the last time."""
+    p = Piece(84, 3, seed=29, gain=-2)
+    p.voice('box', MUSIC_BOX, 108, 58, 100).voice('bell', CELESTA, 80, 80, 100).voice('harp', HARP, 88, 48, 90).voice('cello', CELLO, 100, 70, 80).voice('strings', SLOW_STRINGS, 80, 64, 100).voice('halo', HALO, 50, 64, 110).voice('flute', FLUTE, 84, 76, 90)
+    one, two = 'Am Em F C Dm Am E E', 'F G Em Am Dm G C E'
+    song = 'E5/2 D5/1 | G5/2 E5/1 | A5/1.5 G5/.5 F5/1 | E5/3 | F5/1 E5/1 D5/1 | C5/1 B4/1 A4/1 | B4/2 C5/1 | B4/3'
+    other = 'A4/1 C5/1 F5/1 | D5/2 B4/1 | G5/1.5 F#5/.5 G5/1 | E5/2 C5/1 | F5/1 E5/1 D5/1 | B4/1 D5/1 G5/1 | E5/2 G5/1 | G#5/3'
+    last = 'E5/2 D5/1 | G5/2 E5/1 | A5/3 | G5/1 E5/1 C5/1 | D5/1 F5/1 A5/1 | C5/1 E5/1 A4/1 | B4/1 G#4/1 B4/1 | A4/3'
+    p.line('box', 0, song, 84).figure('harp', 4, 'Dm Am E E', '0 2 4', 1, 3, 52, legato=2)
+    bar = 8
+    for part, names in enumerate((one, two, one)):
+        p.figure('harp', bar, names, '0 2 4', 1, 3, 62 + 4 * part, legato=2).chords('halo', bar, names, octave=4, force=44)
+        if part:
+            p.chords('strings', bar, names, octave=3, force=56 + 8 * part)
+        bar += 8
+    p.line('cello', 8, song, 86, -24).line('box', 8, 'r/2 A5/1 | r/2 B5/1 | r/2 C6/1 | r/2 G5/1 | r/2 A5/1 | r/2 E5/1 | r/2 G#5/1 | r/2 E5/1', 58)
+    p.line('flute', 16, other, 80).line('cello', 16, 'F3/3 | G3/3 | E3/3 | A3/3 | D3/3 | G3/3 | C3/3 | E3/3', 74)
+    p.line('box', 24, last, 90).line('bell', 24, last, 62, 12).line('cello', 24, last, 88, -24).line('flute', 24, 'C5/3 | B4/3 | C5/3 | E5/3 | F5/3 | E5/3 | D5/3 | C5/3', 62)
+    return p
+
+
 # ---- the calls: they are played once
 
 def call(tempo, voices, lines, chords=(), drums=()):
@@ -330,7 +352,7 @@ CALLS = {
                                     [({TAMBOURINE: 'x-x-x-x-x-x-xxxx', KICK: 'x-----x---x-----'}, 1)]),
     'festival/prize': lambda: call(160, [('bell', CELESTA, 120), ('trumpet', TRUMPET, 92), ('harp', HARP, 116)], [('bell', 'G5/.25 B5/.25 D6/.25 G6/1.5', 110, 0), ('trumpet', 'D5/.25 D5/.25 D5/.25 G5!/1.25', 92, 0), ('harp', 'G3/.25 B3/.25 D4/.25 G4+B4+D5+G5/1.5', 104, 0)]),
 }
-MUSIC = {'music/' + piece.__name__: piece for piece in (boss, king, war, crown, legion, dungeon, festival, festival_dark)}
+MUSIC = {'music/' + piece.__name__: piece for piece in (boss, king, war, crown, legion, dungeon, festival, festival_dark, margin)}
 
 
 def soundfont():

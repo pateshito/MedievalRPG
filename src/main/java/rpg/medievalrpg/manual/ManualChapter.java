@@ -17,6 +17,7 @@ public enum ManualChapter {
     YOU,
     /** The list of {@link FirstStep}, after its introduction. */
     STEPS(p()),
+    STORY(p("key.medievalrpg.story"), p(), p()),
     /** Only for gnomes. */
     ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p("key.medievalrpg.robot_view"),
             p("key.medievalrpg.gadget_storage"), p("key.medievalrpg.progression"), p()),

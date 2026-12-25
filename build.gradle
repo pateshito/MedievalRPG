@@ -102,6 +102,8 @@ neoForge {
                 type = "gameTestServer"
                 systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
                 systemProperty 'medievalrpg.testPart', part
+                // -PtestOnly=story keeps only the batches and tests whose name has that text.
+                systemProperty 'medievalrpg.testOnly', (project.findProperty('testOnly') ?: '').toString()
                 gameDirectory = project.file("build/gametest/${part}")
                 jvmArgument '-Xmx2G'
             }

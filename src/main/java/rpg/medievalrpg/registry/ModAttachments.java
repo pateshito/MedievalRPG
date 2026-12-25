@@ -53,6 +53,13 @@ public final class ModAttachments {
                     .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.manual.Manual.State.CODEC))
                     .copyOnDeath().build());
 
+    /** How far the player is in the main story. Kept on death; only its owner is told. */
+    public static final Supplier<AttachmentType<rpg.medievalrpg.story.StoryState>> STORY = TYPES.register("story",
+            () -> AttachmentType.builder(() -> rpg.medievalrpg.story.StoryState.EMPTY)
+                    .serialize(rpg.medievalrpg.story.StoryState.CODEC, state -> !state.equals(rpg.medievalrpg.story.StoryState.EMPTY))
+                    .sync((holder, to) -> holder == to, ByteBufCodecs.fromCodec(rpg.medievalrpg.story.StoryState.CODEC))
+                    .copyOnDeath().build());
+
     /** What a human has learned by hunting. Kept on death; only its owner is told. */
     public static final Supplier<AttachmentType<rpg.medievalrpg.hunter.HunterState>> HUNTER = TYPES.register("hunter",
             () -> AttachmentType.builder(() -> rpg.medievalrpg.hunter.HunterState.EMPTY)

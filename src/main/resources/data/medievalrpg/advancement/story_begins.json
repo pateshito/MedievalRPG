@@ -1,0 +1,25 @@
+{
+  "parent": "medievalrpg:root",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:lost_page"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.story_begins.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.story_begins.description"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

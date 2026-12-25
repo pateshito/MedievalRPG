@@ -28,6 +28,7 @@ public final class XaeroQuestMarkers {
     static final ResourceLocation ORIGIN = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "quest");
     private static SkillPackets.Snapshot appliedSnapshot;
     private static MinimapWorldContainer appliedContainer;
+    private static java.util.Optional<net.minecraft.core.BlockPos> appliedStory = java.util.Optional.empty();
     private static boolean broken;
 
     private XaeroQuestMarkers() {}
@@ -43,7 +44,7 @@ public final class XaeroQuestMarkers {
             var world = session == null ? null : session.getWorldManager().getCurrentWorld();
             var container = world == null ? null : world.getContainer();
             var snapshot = SkillClient.snapshot();
-            if (container == null || snapshot == appliedSnapshot && container == appliedContainer) {
+            if (container == null || snapshot == appliedSnapshot && StoryClient.target.equals(appliedStory) && container == appliedContainer) {
                 return;
             }
             var waypoints = container.getThirdPartyWaypointManager().get(ORIGIN);
@@ -59,6 +60,13 @@ public final class XaeroQuestMarkers {
                     waypoints.add("quest_" + index++, waypoint);
                 }
             }
+            var story = StoryClient.target;
+            story.ifPresent(pos -> {
+                var waypoint = new Waypoint(pos.getX(), pos.getY(), pos.getZ(), I18n.get("story.medievalrpg.waypoint"), "H", WaypointColor.AQUA, WaypointPurpose.DESTINATION);
+                waypoint.setVisibility(WaypointVisibilityType.LOCAL);
+                waypoints.add("story", waypoint);
+            });
+            appliedStory = story;
             appliedSnapshot = snapshot;
             appliedContainer = container;
         } catch (LinkageError | RuntimeException error) {

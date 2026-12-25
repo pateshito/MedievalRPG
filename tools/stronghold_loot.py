@@ -212,6 +212,10 @@ for name, weapon in LORDS.items():
         pool(1, 1, item(GOLD, 1, 12, 20)), pool(1, 1, item("nether_star", 1)), pool(1, 1, item("enchanted_golden_apple", 1, 1, 2)), pool(1, 1, item("medievalrpg:scroll_of_rebirth", 1))])
 for name, pools in HALLS.items():
     write("chests/stronghold/hall/" + name, "chest", pools)
+# Everybody meets the Corrector once, at the end of the story: he leaves all he has.
+write("entities/corrector", "entity", [
+    pool(1, 1, item("netherite_sword", 1, 1, 1, *named("red_quill", "gold", sharpness=7, sweeping_edge=4, unbreaking=5, mending=1))), *(pool(1, 1, item(f"medievalrpg:corrector_{piece}", 1)) for piece in ("helmet", "chestplate", "leggings", "boots")),
+    pool(1, 1, item("diamond", 1, 6, 12)), pool(1, 1, item(GOLD, 1, 3, 6)), pool(1, 1, item("netherite_ingot", 1, 1, 3))])
 for name, weapon in FOUNDERS.items():
     write("entities/" + name, "entity", [
         pool(1, 1, *(item(f"medievalrpg:{name}_{piece}", 1) for piece in ("helmet", "chestplate", "leggings", "boots"))), pool(1, 1, weapon, conditions=[chance(0.4, 0.05)]),

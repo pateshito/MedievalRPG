@@ -314,14 +314,14 @@ public final class StrongholdTests {
     public static void lordsAreAllTheirOwn(GameTestHelper helper) {
         var weapons = new java.util.HashSet<BossWeapon>();
         for (var kind : LordKind.values()) {
-            check(kind == LordKind.DARK_KING || (kind.founder() ? LordKind.of(kind.guild) : LordKind.of(kind.faction())) == kind, kind + " does not rule their people");
+            check(kind == LordKind.DARK_KING || kind.alone() || (kind.founder() ? LordKind.of(kind.guild) : LordKind.of(kind.faction())) == kind, kind + " does not rule their people");
             check(weapons.add(kind.weapon) && kind.weapon.lord() && kind.weapon.lootTable().equals("entities/" + kind.id()), kind + " has the weapon of another");
             check(LordArmor.of(kind).size() == 4, kind + " has no armour");
             var drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
             // A founder is called again and again: the weapon only comes now and then.
             for (int k = 0; k < 60 && kind.founder() && drop.stream().noneMatch(item -> BossWeapon.of(item) == kind.weapon); k++) drop = loot(helper, ResourceKey.create(Registries.LOOT_TABLE, kind.loot()), false);
             check(drop.stream().anyMatch(item -> BossWeapon.of(item) == kind.weapon), kind + " keeps the weapon: " + drop);
-            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING ? 4 : kind.founder() ? 1 : 2), kind + " leaves the wrong pieces: " + drop);
+            check(drop.stream().filter(item -> LordArmor.of(kind).contains(item.getItem())).count() == (kind == LordKind.DARK_KING || kind == LordKind.CORRECTOR ? 4 : kind.founder() ? 1 : 2), kind + " leaves the wrong pieces: " + drop);
         }
         for (var faction : Faction.values()) check(!BossWeapon.captain(faction).lord(), faction + " captains have the weapon of a lord");
         var guest = add(helper, Faction.UNDEAD, Role.SOLDIER, new BlockPos(1, 2, 1));
