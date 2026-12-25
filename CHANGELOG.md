@@ -1,5 +1,17 @@
 # Historial de cambios
 
+## El mar
+
+- **Tres barcos grandes: balandra, carabela y galeón.** Se llevan con el timón y se camina, se pelea y se salta por la cubierta mientras navegan. Disparan por el costado al que miras, sin gastar balas.
+- **Puertos en la costa,** con faro, muelles, mercado y un astillero. Allí compras, mejoras casco, velas y cañones, pintas, pones nombre y reparas. Hasta cinco barcos por jugador. Las aldeas junto al agua también tienen su muelle con un maestro de ribera.
+- **Un barco nunca se pierde.** Si se hunde, el astillero lo saca a flote pagando la reparación, con la bodega intacta. También te trae uno que dejaste lejos.
+- **Piratas en el océano profundo.** Suena una campana, sale una vela negra de la niebla y te persiguen. Disparan, se enganchan y abordan. Su capitán tiene pistola, un giro que barre a todos y un rugido que enfurece a los suyos. Sin él, los demás se rinden y se abre la bodega antes de que el barco se hunda. De noche hay más, y algunos llevan mucho tiempo muertos.
+- **Cuatro islas del tesoro, levantadas desde el fondo del mar:** un cayo con un campamento pirata, una roca con forma de calavera que tiene luz en los ojos, un arrecife de coral con un galeón partido y una montaña de fuego hueca.
+- **Los tesoros se defienden.** Al abrirlos vuelven sus dueños, se levantan los muertos o la montaña empieza a caerse encima.
+- **Mapas y botellas.** Los capitanes suelen llevar un mapa del tesoro, y otros viajan en botellas que flotan delante de tu barco. Al desplegarlo sale un mapa de verdad con su cruz roja.
+- **Armas y objetos nuevos:** alfanje, sable de capitán (cada tercer golpe seguido alcanza a todos alrededor), tricornio (tus cañones cargan antes) y cuatro reliquias que solo están en las islas.
+- Música propia para navegar y para el combate en el mar, seis logros y un capítulo del manual. Para probarlo: `/rpg ships give <sloop|caravel|galleon> [best]`, `/rpg ships pirates [cursed]` y `/rpg ships clear`.
+
 ## Dragones
 
 - **Cuatro clases de dragón:** fuego en tierras secas, hielo en la nieve, veneno en pantanos y selvas, y tormenta en las montañas. Cada uno tiene nombre propio y tres colores posibles.

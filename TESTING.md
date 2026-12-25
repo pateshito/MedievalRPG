@@ -776,6 +776,15 @@ No probado: dos personas en la misma montura en una partida real, ni el ritmo de
 
 No probado: la historia seguida de principio a fin en una partida real, ni con varios jugadores conectados.
 
+## El mar
+
+`SeaTests` comprueba que la cubierta lleva a quien va encima, el timón, las andanadas, el hundimiento, la flota, la reparación y volver a bordo. `PirateTests`, que se anda por todas las cubiertas, el abordaje, la persecución y la rendición sin capitán. `HarbourTests` e `IsleTests` dibujan los puertos, los muelles y 24 islas, y miran que haya sitio para todos y que se llegue a cada tesoro nadando y andando. `TreasureTests` prueba los mapas, las botellas, los guardianes y la montaña que se despierta. Todos juntos: `./gradlew runGameTestApart -PtestOnly=sea`.
+
+- `MEDIEVALRPG_DEVTOUR=<recorrido> ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0`, con `sea` (los barcos), `harbours`, `yard` (el astillero), `docks` (muelles de aldea), `corsair` (un abordaje entero) o `isles`. `MEDIEVALRPG_FAR=9000` hace que las islas se busquen lejos, donde el mundo de las fotos no esté ya creado.
+- `/rpg ships give`, `/rpg ships pirates [cursed]` y `/rpg ships clear`.
+
+No probado: varios jugadores en el mismo barco, ni una travesía larga jugada por una persona para ajustar precios y dificultad.
+
 ## Dragones
 
 `DragonTests` comprueba el combate en tierra y aire, que nunca mate a un vecino, el derribo, la muerte con su botín, la conversación entera, el robo, la mentira, un ataque a una aldea con su reparación, el huevo y la cría, y el equipo con escamas. `LairTests` dibuja 96 guaridas y mira que haya sitio para volar, una entrada a pie y cofres que se abran.

@@ -1,0 +1,43 @@
+{
+  "parent": "medievalrpg:enter_harbour",
+  "criteria": {
+    "inside": {
+      "conditions": {
+        "player": [
+          {
+            "condition": "minecraft:entity_properties",
+            "entity": "this",
+            "predicate": {
+              "location": {
+                "structures": [
+                  "medievalrpg:isle_palms",
+                  "medievalrpg:isle_skull",
+                  "medievalrpg:isle_reef",
+                  "medievalrpg:isle_fire"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "trigger": "minecraft:location"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:treasure_map"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.enter_isle.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.enter_isle.description"
+    }
+  },
+  "requirements": [
+    [
+      "inside"
+    ]
+  ]
+}

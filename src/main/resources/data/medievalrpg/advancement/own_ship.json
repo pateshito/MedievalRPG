@@ -1,0 +1,26 @@
+{
+  "parent": "medievalrpg:enter_harbour",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "icon": {
+      "count": 1,
+      "id": "medievalrpg:ship_wheel"
+    },
+    "title": {
+      "translate": "advancement.medievalrpg.own_ship.title"
+    },
+    "description": {
+      "translate": "advancement.medievalrpg.own_ship.description"
+    },
+    "frame": "goal"
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ]
+}

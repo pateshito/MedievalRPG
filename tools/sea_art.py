@@ -150,6 +150,43 @@ def sword(name, image):
     write(f'{ASSETS}models/item/{name}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': f'medievalrpg:item/{name}'}})
 
 
+def treasure_map():
+    """Old paper, folded, with an island, a dotted way and a red cross."""
+    rnd, out = random.Random(5), Image.new('RGBA', (16, 16))
+    for x in range(1, 15):
+        for y in range(2, 14):
+            if (x in (1, 14) and y in (2, 6, 7, 13)) or (y in (2, 13) and x in (5, 10)):
+                continue
+            by = 1.02 + rnd.uniform(-0.05, 0.05) - (0.16 if x in (5, 10) else 0) - (0.22 if x in (1, 14) or y in (2, 13) else 0)
+            out.putpixel((x, y), shade((222, 194, 138), by))
+    for x, y in ((3, 4), (4, 4), (3, 5), (4, 5), (5, 5), (4, 6), (11, 10), (12, 10), (12, 11), (11, 11)):
+        out.putpixel((x, y), shade((128, 148, 84), 1 + rnd.uniform(-0.1, 0.1)))
+    for x, y in ((4, 8), (5, 10), (7, 11), (9, 10)):
+        out.putpixel((x, y), (96, 66, 40, 255))
+    for x, y in ((9, 4), (11, 4), (10, 5), (9, 6), (11, 6)):
+        out.putpixel((x, y), (188, 34, 30, 255))
+    return out
+
+
+def message_bottle():
+    """A bottle on its side, green, with a rolled paper inside and a cork."""
+    out = Image.new('RGBA', (16, 16))
+    glass = {(x, y) for x in range(2, 11) for y in range(6, 13) if not (x in (2, 10) and y in (6, 12))} | {(11, 8), (11, 9), (11, 10), (12, 8), (12, 9), (12, 10)}
+    for x, y in glass:
+        edge = any((x + a, y + c) not in glass for a, c in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        out.putpixel((x, y), (54, 122, 104, 255) if edge else (142, 208, 186, 205))
+    for x in range(4, 10):
+        for y, by in ((8, 1.05), (9, 0.95), (10, 0.8)):
+            out.putpixel((x, y), shade((232, 212, 164), by))
+    out.putpixel((6, 8), (184, 40, 34, 255))
+    out.putpixel((6, 9), (150, 28, 26, 255))
+    for x, y in ((4, 7), (5, 7)):
+        out.putpixel((x, y), (236, 252, 246, 255))
+    for x, y, by in ((13, 8, 1.1), (13, 9, 1), (13, 10, 0.8), (14, 8, 1), (14, 9, 0.9), (14, 10, 0.7)):
+        out.putpixel((x, y), shade((168, 120, 70), by))
+    return out
+
+
 def felt(colour):
     rnd, out = random.Random(7), Image.new('RGBA', (16, 16))
     for x in range(16):
@@ -206,5 +243,7 @@ if __name__ == '__main__':
     save(felt((168, 32, 36)), 'item/tricorne_plume')
     save(skull(), 'item/tricorne_skull')
     write(f'{ASSETS}models/item/tricorne.json', tricorne())
+    item('treasure_map', treasure_map())
+    item('message_bottle', message_bottle())
     egg('pirate')
     egg('pirate_captain')

@@ -1,0 +1,30 @@
+{
+  "structures": [
+    {
+      "structure": "medievalrpg:isle_palms",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:isle_skull",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:isle_reef",
+      "weight": 3
+    },
+    {
+      "structure": "medievalrpg:isle_fire",
+      "weight": 2
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 26,
+    "separation": 9,
+    "salt": 518830417,
+    "exclusion_zone": {
+      "other_set": "minecraft:ocean_monuments",
+      "chunk_count": 8
+    }
+  }
+}

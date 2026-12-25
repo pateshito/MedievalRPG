@@ -181,7 +181,7 @@ public final class Foes {
     }
 
     /** The point of the compass, from 0 for the north and clockwise to 7 for the north-west. */
-    static int way(int x, int z) {
+    public static int way(int x, int z) {
         return Math.floorMod((int) Math.round(Math.atan2(x, -z) / (Math.PI / 4)), 8);
     }
 }

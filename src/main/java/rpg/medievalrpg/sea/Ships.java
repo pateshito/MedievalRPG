@@ -91,6 +91,12 @@ public final class Ships {
         return null;
     }
 
+    /** Whether {@code player} is on a ship that is on its way. */
+    public static boolean sailing(net.minecraft.server.level.ServerPlayer player) {
+        var ship = under(player);
+        return ship != null && Math.abs(ship.pace()) > 0.05F;
+    }
+
     /** What is left of a movement of {@code entity} once the ships near it have stopped it. */
     public static Vec3 collide(Entity entity, Vec3 way) {
         var ships = ALL.get(entity.level());

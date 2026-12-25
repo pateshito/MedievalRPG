@@ -51,6 +51,9 @@ final class Blueprint {
     /** Somebody of the sea who lives here: whether they build ships, and which way the water is. */
     record Sailor(BlockPos at, boolean builds, Direction sea) {}
 
+    /** One of the pirates who keeps a treasure. */
+    record Corsair(BlockPos at, boolean captain, boolean cursed) {}
+
     /** The ground of what is built half in the water: so far to each side, to the back and to the front. Beyond it there is only what is drawn. */
     record Land(int half, int back, int front) {}
 
@@ -70,6 +73,7 @@ final class Blueprint {
     final List<Flag> flags = new ArrayList<>();
     final List<House> houses = new ArrayList<>();
     final List<Sailor> sailors = new ArrayList<>();
+    final List<Corsair> corsairs = new ArrayList<>();
     /** Null for what stands on dry land. */
     @org.jetbrains.annotations.Nullable Land land;
     final Long2ObjectOpenHashMap<Ground> grounds = new Long2ObjectOpenHashMap<>();

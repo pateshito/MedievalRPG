@@ -340,6 +340,20 @@
           "weight": 9
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "medievalrpg:treasure_map",
+          "weight": 2
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 5
+        }
+      ]
     }
   ],
   "random_sequence": "medievalrpg:chests/sea/pirate_sloop"

@@ -36,7 +36,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -76,6 +76,8 @@ public final class Pirate extends Monster {
     /** The ship they belong to and where on it they stand. */
     @Nullable private Ship home;
     private BlockPos post = BlockPos.ZERO;
+    /** What they keep on land. */
+    @Nullable private BlockPos keeps;
     /** Crossing: how long still, from where and to where. */
     private int crossing;
     private Vec3 from = Vec3.ZERO, spot = Vec3.ZERO;
@@ -154,6 +156,23 @@ public final class Pirate extends Monster {
         if (bar != null) bar.setName(getDisplayName());
     }
 
+    /** Leaves one of them on land to keep a place. */
+    @Nullable
+    public static Pirate settle(ServerLevelAccessor level, BlockPos at, boolean captain, boolean cursed) {
+        var one = (captain ? SeaThings.PIRATE_CAPTAIN : SeaThings.PIRATE).get().create(level.getLevel());
+        if (one == null) return null;
+        one.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+        one.enlist(level.getRandom(), cursed, !captain && level.getRandom().nextInt(3) == 0);
+        one.keep(at);
+        return level.addFreshEntity(one) ? one : null;
+    }
+
+    private void keep(BlockPos at) {
+        keeps = at.immutable();
+        restrictTo(keeps, 13);
+        setPersistenceRequired();
+    }
+
     /** A place on {@code ship} from now on. */
     void sign(Ship ship, BlockPos post) {
         home = ship;
@@ -188,7 +207,8 @@ public final class Pirate extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new Aboard());
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.05, false));
+        goalSelector.addGoal(2, new Ashore());
+        goalSelector.addGoal(3, new MoveTowardsRestrictionGoal(this, 0.9));
         goalSelector.addGoal(4, new WaterAvoidingRandomStrollGoal(this, 0.7));
         goalSelector.addGoal(5, new LookAtPlayerGoal(this, Player.class, 10));
         goalSelector.addGoal(6, new RandomLookAroundGoal(this));
@@ -424,6 +444,63 @@ public final class Pirate extends Monster {
         }
     }
 
+    /** On firm ground: the same tricks, and their own feet. */
+    private final class Ashore extends Goal {
+        private int path;
+
+        Ashore() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return home == null && getTarget() != null && getTarget().isAlive() && canAttack(getTarget());
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            windup = 0;
+            mark = null;
+            if (does() == AIMS || does() == WHIRLS) entityData.set(DOES, STANDS);
+            getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            mark = getTarget();
+            if (mark == null) return;
+            if (rest > 0) rest--;
+            if (shot > 0) shot--;
+            getLookControl().setLookAt(mark, 40, 40);
+            if (captain() && tricks(null)) {
+                getNavigation().stop();
+                return;
+            }
+            boolean crossbow = getMainHandItem().is(Items.CROSSBOW);
+            if (crossbow && distanceTo(mark) > 3.5 && distanceTo(mark) < 22 && hasLineOfSight(mark)) {
+                getNavigation().stop();
+                shoot(mark, 45);
+                return;
+            }
+            if (isWithinMeleeAttackRange(mark) && hasLineOfSight(mark)) {
+                if (rest > 0) return;
+                rest = captain() ? 18 : 24 + random.nextInt(8);
+                swing(InteractionHand.MAIN_HAND);
+                if (crossbow) mark.hurt(damageSources().mobAttack(Pirate.this), 3);
+                else doHurtTarget(mark);
+                if (random.nextInt(5) == 0) shout();
+            } else if (--path <= 0) {
+                path = 8;
+                getNavigation().moveTo(mark, 1.05);
+            }
+        }
+    }
+
     /** A place on the deck of their own ship, their post if one gets there. */
     private Vec3 onDeck() {
         return Vec3.atLowerCornerOf(post);
@@ -449,8 +526,8 @@ public final class Pirate extends Monster {
         drifts = true;
     }
 
-    private boolean sees(Ship ship, Entity other) {
-        return ship.shape().hit(ship.toLocal(getEyePosition()), ship.toLocal(other.getEyePosition()), false) == null;
+    private boolean sees(@Nullable Ship ship, Entity other) {
+        return ship == null ? hasLineOfSight(other) : ship.shape().hit(ship.toLocal(getEyePosition()), ship.toLocal(other.getEyePosition()), false) == null;
     }
 
     private void shoot(LivingEntity at, int every) {
@@ -468,7 +545,7 @@ public final class Pirate extends Monster {
     // ---- what only the captain knows
 
     /** The pistol, the whirl and the roar; whether one of them is keeping them busy. */
-    private boolean tricks(Ship ship) {
+    private boolean tricks(@Nullable Ship ship) {
         var level = (ServerLevel) level();
         boolean furious = getHealth() < getMaxHealth() / 2;
         int faster = furious ? 2 : 1;
@@ -521,7 +598,7 @@ public final class Pirate extends Monster {
         return false;
     }
 
-    private void fire(ServerLevel level, Ship ship) {
+    private void fire(ServerLevel level, @Nullable Ship ship) {
         var muzzle = getEyePosition().add(Vec3.directionFromRotation(0, getYRot()).scale(0.9)).add(0, -0.2, 0);
         var way = mark.getEyePosition().add(0, -0.4, 0).subtract(muzzle);
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), getSoundSource(), 1.4F, 1.9F);
@@ -581,6 +658,12 @@ public final class Pirate extends Monster {
         return height > 12 && super.causeFallDamage(height, times, source);
     }
 
+    /** Those who died in the sea are at home in it. */
+    @Override
+    protected int decreaseAirSupply(int air) {
+        return dead() ? air : super.decreaseAirSupply(air);
+    }
+
     @Override
     public boolean isPushedByFluid() {
         return false;
@@ -595,12 +678,14 @@ public final class Pirate extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("kin", entityData.get(KIN));
+        if (keeps != null) tag.putLong("keeps", keeps.asLong());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(KIN, tag.getInt("kin"));
+        if (tag.contains("keeps")) keep(BlockPos.of(tag.getLong("keeps")));
         if (bar != null) bar.setName(getDisplayName());
     }
 

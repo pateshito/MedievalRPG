@@ -127,6 +127,10 @@ public final class StrongholdPiece extends StructurePiece {
             var at = centre.offset(sailor.at());
             if (box.isInside(at)) rpg.medievalrpg.sea.SeaFolk.settle(level, at, sailor.builds(), sailor.sea());
         }
+        for (var corsair : plan.corsairs) {
+            var at = centre.offset(corsair.at());
+            if (box.isInside(at)) rpg.medievalrpg.sea.Pirate.settle(level, at, corsair.captain(), corsair.cursed());
+        }
     }
 
     /** The height of what is on top, which a world that is already made keeps by another name. */

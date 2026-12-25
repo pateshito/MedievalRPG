@@ -76,7 +76,7 @@ public final class StrongholdStructure extends Structure {
         PIECES.register(bus);
     }
 
-    public enum Kind {FORT, BASTION, CAPITAL, HALL, LAIR, HARBOUR}
+    public enum Kind {FORT, BASTION, CAPITAL, HALL, LAIR, HARBOUR, ISLE}
 
     /** The key of its name: that of the people of a fort or a bastion, or that of the dark capital. */
     public String plan() {
@@ -84,7 +84,7 @@ public final class StrongholdStructure extends Structure {
     }
 
     public Kind kind() {
-        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.startsWith(GuildHalls.PLAN) ? Kind.HALL : plan.startsWith(LairPlans.PREFIX) ? Kind.LAIR : plan.equals(HarbourPlans.HARBOUR) ? Kind.HARBOUR : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
+        return plan.equals(StrongholdPlans.FORTRESS) ? Kind.CAPITAL : plan.startsWith(GuildHalls.PLAN) ? Kind.HALL : plan.startsWith(LairPlans.PREFIX) ? Kind.LAIR : plan.equals(HarbourPlans.HARBOUR) ? Kind.HARBOUR : plan.startsWith(IslePlans.PREFIX) ? Kind.ISLE : plan.endsWith(BastionPlan.SUFFIX) ? Kind.BASTION : Kind.FORT;
     }
 
     /** The guild of a hall, or null for a stronghold. */
@@ -106,6 +106,7 @@ public final class StrongholdStructure extends Structure {
             case HALL -> HallPlans.PAD + HallPlans.SLOPE;
             case LAIR -> LairPlans.PAD + LairPlans.SLOPE;
             case HARBOUR -> HarbourPlans.PAD + HarbourPlans.SLOPE;
+            case ISLE -> IslePlans.REACH + 1;
         };
     }
 
@@ -151,6 +152,21 @@ public final class StrongholdStructure extends Structure {
                 new BoundingBox(x - reach, sea - 40, z - reach, x + reach, sea + 50, z + reach)))));
     }
 
+    /** The open sea, deep all around and with room for a ship to go about, but not so deep that the island would hang over it. */
+    private Optional<GenerationStub> deep(GenerationContext context) {
+        int x = context.chunkPos().getBlockX(8), z = context.chunkPos().getBlockZ(8), sea = context.chunkGenerator().getSeaLevel(), reach = reach();
+        if (Math.hypot(x, z) < fromOrigin || !fits(context, context.validBiome(), x, sea, z)) return Optional.empty();
+        for (int far = 0; far <= 84; far += 42) for (int k = 0; k < (far == 0 ? 1 : 8); k++) {
+            int h = context.chunkGenerator().getFirstOccupiedHeight(x + (int) (Math.cos(k * Math.PI / 4) * far), z + (int) (Math.sin(k * Math.PI / 4) * far),
+                    Heightmap.Types.OCEAN_FLOOR_WG, context.heightAccessor(), context.randomState()) - sea;
+            if (h > (far > 60 ? -6 : -9) || h < -46) return Optional.empty();
+        }
+        var centre = new BlockPos(x, sea, z);
+        long seed = context.random().nextLong();
+        return Optional.of(new GenerationStub(centre, pieces -> pieces.addPiece(new StrongholdPiece(new StrongholdPlans.Key(plan, seed), centre,
+                new BoundingBox(x - reach, sea - 50, z - reach, x + reach, sea + 40, z + reach)))));
+    }
+
     /** How bad a coast is with the sea towards ({@code ax}, {@code az}), or the greatest number there is if it will not do. {@code height} is over the water. */
     static int coast(java.util.function.IntBinaryOperator height, int x, int z, int ax, int az) {
         int score = 0;
@@ -169,6 +185,7 @@ public final class StrongholdStructure extends Structure {
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         if (kind() == Kind.HARBOUR) return coast(context);
+        if (kind() == Kind.ISLE) return deep(context);
         // In the middle of its chunk, so that it reaches as far as a structure may on every side.
         int x = context.chunkPos().getBlockX(8), z = context.chunkPos().getBlockZ(8);
         int y = suits(context, context.validBiome(), x, z);
@@ -309,12 +326,34 @@ public final class StrongholdStructure extends Structure {
         return false;
     }
 
+    /** An island with a treasure: its plan and its middle. */
+    public record Isle(String plan, BlockPos at) {}
+
+    /** The nearest island that {@code wanted} lets through, like {@link #nearest}. */
+    public static Optional<Isle> isle(ServerLevel level, BlockPos from, int cells, Predicate<BlockPos> wanted) {
+        return search(level, from, Kind.ISLE, found -> wanted.test(found.at), cells).map(found -> new Isle(found.structure.plan, found.at));
+    }
+
+    /** The island that {@code pos} is on. */
+    public static Optional<Isle> isleAt(ServerLevel level, BlockPos pos) {
+        var structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (var start : level.structureManager().startsForStructure(new ChunkPos(pos), structure -> structures.wrapAsHolder(structure).is(TAG))) {
+            if (!start.getBoundingBox().isInside(pos) || !(start.getStructure() instanceof StrongholdStructure stronghold) || stronghold.kind() != Kind.ISLE) continue;
+            for (var piece : start.getPieces()) if (piece instanceof StrongholdPiece found) return Optional.of(new Isle(stronghold.plan, found.centre()));
+        }
+        return Optional.empty();
+    }
+
     /**
      * The nearest stronghold of a kind, that of {@code plan} if it is not null, among those of the map cells up to
      * {@code cells} away. Like {@link #near}, it needs no chunk and may run in any thread.
      */
     public static Optional<BlockPos> nearest(ServerLevel level, BlockPos from, Kind kind, @Nullable String plan, int cells) {
-        BlockPos best = null;
+        return search(level, from, kind, found -> plan == null || found.structure.plan.equals(plan), cells).map(found -> new BlockPos(found.at.getX(), from.getY(), found.at.getZ()));
+    }
+
+    private static Optional<Found> search(ServerLevel level, BlockPos from, Kind kind, Predicate<Found> wanted, int cells) {
+        Found best = null;
         double least = Double.MAX_VALUE;
         for (var set : level.registryAccess().registryOrThrow(Registries.STRUCTURE_SET)) {
             if (!(set.placement() instanceof RandomSpreadStructurePlacement placement)
@@ -327,11 +366,11 @@ public final class StrongholdStructure extends Structure {
                     if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
                     var chunk = placement.getPotentialStructureChunk(level.getSeed(), (cx + dx) * placement.spacing(), (cz + dz) * placement.spacing());
                     if (Math.hypot(chunk.getBlockX(8) - from.getX(), chunk.getBlockZ(8) - from.getZ()) - (kind == Kind.HARBOUR ? COAST * 1.5 : 0) >= least) continue;
-                    var found = stands(level, set, placement, chunk).filter(one -> plan == null || one.structure.plan.equals(plan)).orElse(null);
+                    var found = stands(level, set, placement, chunk).filter(one -> one.structure.kind() == kind && wanted.test(one)).orElse(null);
                     double far = found == null ? least : Math.hypot(found.at.getX() - from.getX(), found.at.getZ() - from.getZ());
                     if (far >= least) continue;
                     least = far;
-                    best = new BlockPos(found.at.getX(), from.getY(), found.at.getZ());
+                    best = found;
                 }
             }
         }

@@ -122,6 +122,7 @@ public final class Shipyard {
         var hull = fleet.build(player.getUUID(), kind, name);
         var called = Component.literal(name).withStyle(ChatFormatting.GOLD);
         tell(player, name.isEmpty() ? "bought" : "bought_named", ChatFormatting.GREEN, Component.translatable("ship.medievalrpg.kind." + kind.getSerializedName()), called);
+        rpg.medievalrpg.player.Milestones.grant(player, "own_ship");
         bring(player, wright, hull);
         return hull.id;
     }

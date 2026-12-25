@@ -88,6 +88,10 @@ public final class SeaThings {
         }
     }, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
+    /** The islands of the pirates: a map that has to be unfolded, and what drifts with the tide. */
+    public static final DeferredItem<Item> MAP = ITEMS.registerItem("treasure_map", Isles.TreasureMap::new, new Item.Properties().stacksTo(16).rarity(Rarity.RARE));
+    public static final DeferredItem<Item> BOTTLE = ITEMS.registerItem("message_bottle", Isles.Bottle::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+
     static {
         ALL.add(ITEMS.registerSimpleBlockItem(WHEEL));
         ALL.add(ITEMS.registerSimpleBlockItem(CANNON));
@@ -95,6 +99,8 @@ public final class SeaThings {
         ALL.add(CUTLASS);
         ALL.add(SABRE);
         ALL.add(TRICORNE);
+        ALL.add(MAP);
+        ALL.add(BOTTLE);
         ALL.add(ITEMS.registerItem("pirate_spawn_egg", properties -> new DeferredSpawnEggItem(PIRATE, 0x2A2420, 0xA02A22, properties)));
         ALL.add(ITEMS.registerItem("pirate_captain_spawn_egg", properties -> new DeferredSpawnEggItem(PIRATE_CAPTAIN, 0x17141C, 0xD0A040, properties)));
     }
@@ -118,6 +124,9 @@ public final class SeaThings {
         game.addListener(Docks::onTick);
         game.addListener(Ships::onTick);
         game.addListener(Pirates::onTick);
+        game.addListener(Isles::onTick);
+        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Isles::onOpen);
+        game.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Isles::onBreak);
         game.addListener(Fleet::onJoin);
         game.addListener(Fleet::onLeave);
         // The ship stays where it is when who steers it leaves the game.
@@ -133,6 +142,7 @@ public final class SeaThings {
             Fleet.onStopped();
             Shipyard.onStopped();
             Pirates.onStopped();
+            Isles.onStopped();
         });
     }
 }

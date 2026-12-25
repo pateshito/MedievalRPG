@@ -1390,6 +1390,71 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         then(1, () -> game.setCameraEntity(game.player));
     }
 
+    /** Leaves a world ready to try the sea: at the first harbour, with a ship, money, maps and bottles. */
+    private static void trial(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, false);
+        command(2, "gamemode creative", "time set 1000", "weather clear");
+        there(5, player -> rpg.medievalrpg.stronghold.StrongholdStructure.nearest(player.serverLevel(), new BlockPos(0, 63, 0), rpg.medievalrpg.stronghold.StrongholdStructure.Kind.HARBOUR, null, 8)
+                .ifPresent(at -> player.teleportTo(player.serverLevel(), at.getX() + 0.5, 65, at.getZ() + 0.5, 0, 0)));
+        then(1, () -> game.setScreen(null));
+        there(300, player -> {
+            var level = player.serverLevel();
+            var folk = level.getEntitiesOfClass(rpg.medievalrpg.sea.SeaFolk.class, player.getBoundingBox().inflate(60)).stream().filter(rpg.medievalrpg.sea.SeaFolk::builds).findFirst();
+            folk.ifPresent(wright -> player.teleportTo(level, wright.getX() + 1.5, wright.getY(), wright.getZ() + 1.5, 0, 0));
+            level.setDefaultSpawnPos(player.blockPosition(), 0);
+            player.getInventory().clearContent();
+            for (var stack : new ItemStack[]{rpg.medievalrpg.sea.SeaThings.SABRE.toStack(), rpg.medievalrpg.sea.SeaThings.TRICORNE.toStack(), rpg.medievalrpg.sea.SeaThings.MAP.toStack(4), rpg.medievalrpg.sea.SeaThings.BOTTLE.toStack(6), new ItemStack(Items.DIAMOND_SHOVEL),
+                    new ItemStack(Items.COOKED_BEEF, 32), new ItemStack(Items.SPRUCE_PLANKS, 64), new ItemStack(rpg.medievalrpg.registry.ModItems.coin(rpg.medievalrpg.economy.Currency.GOLD), 64)}) player.getInventory().add(stack);
+            var ship = rpg.medievalrpg.sea.SeaCommands.give(player, rpg.medievalrpg.sea.ShipKind.CARAVEL, false);
+            log("trial: at {} shipwright {} ship {}", player.position(), folk.isPresent(), ship == null ? null : ship.position());
+        });
+        then(60, () -> {});
+        shot("trial");
+    }
+
+    /** Where nobody has been in the world of the photographs, so that the land is made anew. */
+    private static final int FAR_OUT = Integer.parseInt(System.getenv().getOrDefault("MEDIEVALRPG_FAR", "5000"));
+
+    /** The four islands: from the air, from the water, at night, and from within. */
+    private static void isles(Minecraft game) {
+        camera(1, CameraType.FIRST_PERSON, true);
+        // Distance and height of the view, and where the eye stands and looks for the view from within, from the middle of the drawing.
+        record View(String plan, double[] eye, double[] to) {}
+        for (var view : new View[]{new View("isle_palms", new double[]{9, 5, 11}, new double[]{0, 3, 2}), new View("isle_skull", new double[]{0, 6, 6}, new double[]{0, 5, -10}),
+                new View("isle_reef", new double[]{14, 4, 14}, new double[]{0, 6, -4}), new View("isle_fire", new double[]{0, 5, 9}, new double[]{0, 2, -2})}) {
+            command(2, "gamemode spectator", "time set " + (view.plan.equals("isle_skull") ? 13200 : 3000));
+            var at = new BlockPos[1];
+            there(5, player -> {
+                long began = System.nanoTime();
+                at[0] = rpg.medievalrpg.stronghold.StrongholdStructure.nearest(player.serverLevel(), new BlockPos(FAR_OUT, 63, FAR_OUT), rpg.medievalrpg.stronghold.StrongholdStructure.Kind.ISLE, view.plan, 12).orElse(null);
+                log("{} at {} in {} ms", view.plan, at[0], (System.nanoTime() - began) / 1_000_000);
+                if (at[0] != null) player.teleportTo(player.serverLevel(), at[0].getX(), 100, at[0].getZ(), 0, 40);
+            });
+            then(260, () -> {});
+            java.util.function.Consumer<double[][]> look = eyes -> there(4, player -> {
+                if (at[0] == null) return;
+                var start = player.serverLevel().structureManager().startsForStructure(new net.minecraft.world.level.ChunkPos(at[0]), one -> one instanceof rpg.medievalrpg.stronghold.StrongholdStructure).stream().findFirst().orElse(null);
+                if (start == null || !(start.getPieces().getFirst() instanceof rpg.medievalrpg.stronghold.StrongholdPiece piece)) {
+                    log("{} is not there", view.plan);
+                    return;
+                }
+                var eye = Vec3.atCenterOf(piece.place((int) eyes[0][0], (int) eyes[0][1], (int) eyes[0][2]));
+                var to = Vec3.atCenterOf(piece.place((int) eyes[1][0], (int) eyes[1][1], (int) eyes[1][2]));
+                var way = to.subtract(eye);
+                player.teleportTo(player.serverLevel(), eye.x, eye.y - player.getEyeHeight(), eye.z, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+            });
+            look.accept(new double[][]{{34, 26, 40}, {0, 4, 0}});
+            then(50, () -> {});
+            shot(view.plan + "_1");
+            look.accept(new double[][]{{-6, 3, 42}, {0, 9, 0}});
+            then(30, () -> {});
+            shot(view.plan + "_2");
+            look.accept(new double[][]{view.eye, view.to});
+            then(30, () -> {});
+            shot(view.plan + "_3");
+        }
+    }
+
     /** What the shipwright of the first harbour offers, and a ship bought from them. */
     private static void yard(Minecraft game) {
         camera(1, CameraType.FIRST_PERSON, true);
@@ -1537,6 +1602,8 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("sea") || only.contains("deckwalk")) sea(game);
         if (only.contains("harbours")) harbours(game);
         if (only.contains("corsair")) corsairs(game);
+        if (only.contains("isles")) isles(game);
+        if (only.contains("trial")) trial(game);
         if (only.contains("yard")) yard(game);
         if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);
