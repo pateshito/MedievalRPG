@@ -91,7 +91,7 @@ public final class TreasureTests {
         helper.onEachTick(() -> fell[0] |= !player.isRemoved() && !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, player.getBoundingBox().inflate(16)).isEmpty());
         helper.succeedWhen(() -> {
             check(!Isles.shaking(player), "it does not stop");
-            check(fell[0], "nothing falls");
+            check(fell[0], "nothing falls on " + helper.relativePos(player.blockPosition()) + ", alive " + player.isAlive() + ", under " + BlockPos.betweenClosedStream(player.blockPosition().offset(-3, 1, -3), player.blockPosition().offset(3, 6, 3)).filter(at -> !helper.getLevel().isEmptyBlock(at)).map(at -> helper.relativePos(at) + " " + helper.getLevel().getBlockState(at)).limit(8).toList());
             rpg.medievalrpg.gametest.TestPlayers.leave(player);
         });
     }

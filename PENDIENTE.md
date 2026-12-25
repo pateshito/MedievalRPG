@@ -3,13 +3,13 @@
 Puesto al día el 25 de diciembre de 2026, con el mar terminado. Sirve para retomar el trabajo sin tener que recordar nada más. Al terminar un punto, márcalo aquí.
 
 - **`main`**: al día hasta el mar (barcos, puertos, piratas e islas del tesoro). Lo que hace cada cosa está en [CHANGELOG.md](CHANGELOG.md).
-- **Lo siguiente**: la aldea propia del jugador, en la rama `aldea`. Las preguntas ya están respondidas más abajo.
+- **Rama `aldea`**: la aldea propia del jugador, terminada y sin mezclar todavía.
 
 Reglas del proyecto: nada se pierde para siempre, las mejoras no traen desventajas y se tienen que notar, nada depende de una parcela fija de una aldea, los lugares tienen que ser bonitos, lo que da miedo tiene que darlo de verdad, las animaciones nunca son estáticas y el manual solo informa, sin premios.
 
-## Después: la aldea propia del jugador
+## La aldea propia del jugador
 
-Es la única idea tuya grande que no está empezada.
+Está construida; queda jugarla.
 
 **Lo que pediste.** El jugador construye algo parecido a un ayuntamiento y con eso funda la aldea. Van llegando forasteros y se les puede pedir que se queden. El jugador construye las casas a su gusto y cubre lo que necesitan. Quien quiera la lleva como un juego de gestión en primera persona, y es opcional.
 
@@ -25,16 +25,10 @@ Es la única idea tuya grande que no está empezada.
 - **Crecer:** campamento, aldea, pueblo y ciudad. Cada rango pide vecinos y edificios, amplía el territorio y abre cosas nuevas. Unos 40 vecinos como mucho.
 - **Construir:** tú, a tu gusto, y el mod reconoce cada edificio. Si contratas a un constructor, levanta una casa donde le señales, con el estilo de la raza que elijas y materiales del almacén.
 
-**Pasos propuestos.** El orden es de Claude; las decisiones de arriba, tuyas:
-1. [ ] Fundar: la mesa, el nombre, el estandarte, el territorio, los ayudantes y los rangos, guardados en el mundo.
-2. [ ] Reconocer edificios: casa, almacén, granja, herrería, posada, cuartel, establo, muelle.
-3. [ ] Forasteros que llegan andando, con su raza y su oficio, y a los que se les pide que se queden. Comida y ánimo.
-4. [ ] Trabajo y ganancias: lo que produce cada oficio, impuestos, tiendas y servicios.
-5. [ ] La pantalla de gestión en la mesa, que no haga falta para disfrutar de la aldea.
-6. [ ] El constructor que levanta casas de cada raza.
-7. [ ] Guardias que te acompañan y ataques con aviso, reparación y recuperación.
-8. [ ] Títulos, encargos de gobernante, festivales y familia.
-9. [ ] Tests, fotos, manual, logros y documentos.
+**Hecho en la rama `aldea`**, con sus pruebas, fotos, manual, logros y documentos. Falta:
+- [ ] Subirla y mezclarla en `main`, cuando tú lo digas.
+- [ ] Jugarla unos días para ajustar lo que se gana, lo que cuesta y cada cuánto atacan.
+- [ ] Probarla con varios jugadores: ayudantes, y dos aldeas en el mismo mundo.
 
 ## Tus ideas anteriores: cómo está cada una
 

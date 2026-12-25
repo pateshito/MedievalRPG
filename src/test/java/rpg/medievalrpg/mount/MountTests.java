@@ -100,7 +100,8 @@ public final class MountTests {
         player.startRiding(mount, true);
         mount.hurt(helper.getLevel().damageSources().lava(), 10_000);
         check(mount.isRemoved() && !player.isPassenger() && mounts(helper) == 0, "it did not go home");
-        check(helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area(helper)).isEmpty(), "it left something");
+        var left = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, area(helper)).stream().map(one -> one.getItem() + " " + one.tickCount + " ticks ago at " + helper.relativePos(one.blockPosition())).toList();
+        check(left.isEmpty(), "it left " + left);
         Stable.call(player);
         check(mounts(helper) == 0, "it came wounded");
         var data = helper.getLevel().getServer().overworld().getLevelData();
@@ -306,7 +307,8 @@ public final class MountTests {
             check(level.getEntitiesOfClass(Mount.class, new AABB(stalls.getFirst().at).inflate(1)).size() == 1, "there is no other");
             level.getEntitiesOfClass(Mount.class, new AABB(center).inflate(24)).forEach(Mount::discard);
             TestSettlement.remove(level, center);
-            was.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS));
+            // Whatever hangs from something else would fall on its own.
+            was.forEach((pos, state) -> level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE));
             end(helper, player);
         });
     }

@@ -71,7 +71,7 @@ public final class ContentTests {
         var level = helper.getLevel();
         net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(level.enabledFeatures(), true, level.registryAccess());
         var tab = rpg.medievalrpg.registry.ModCreativeTab.TAB.get();
-        var hidden = java.util.Set.of("example_block", "example_item", "errand_parcel", "lost_keepsake", "plague_flask",
+        var hidden = java.util.Set.of("example_block", "example_item", "errand_parcel", "lost_keepsake", "plague_flask", "building_plan",
                 "royal_crown", "royal_cuirass", "royal_leggings", "royal_boots");
         for (var item : net.minecraft.core.registries.BuiltInRegistries.ITEM) {
             var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item);

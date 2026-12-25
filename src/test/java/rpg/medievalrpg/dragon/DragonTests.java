@@ -41,7 +41,7 @@ public final class DragonTests {
 
     private DragonTests() {}
 
-    /** It sleeps while people go on tiptoe; hurt, it fights, and hits who is before it but never kills a neighbour. */
+    /** It sleeps while people go on tiptoe; hurt, it fights, and hits who is before it and kills the neighbours. */
     @GameTest(template = PLATFORM, batch = "dragon_fight", timeoutTicks = 900)
     public static void itFights(GameTestHelper helper) {
         var player = join(helper, 1, 4);
@@ -81,7 +81,56 @@ public final class DragonTests {
             if (dragon.state().flies()) flown[0] = true;
             check(hits[0] >= 3, "it hit " + hits[0] + " times");
             check(flown[0], "it does not fly");
-            check(villager.isAlive(), "it killed a villager");
+            check(!villager.isAlive(), "it spares a villager");
+            end(player, dragon, villager);
+        });
+    }
+
+    /** Woken, it kills all that lives around, and talks to the player among the dead. */
+    @GameTest(template = PLATFORM, batch = "dragon_wrath", timeoutTicks = 200)
+    public static void itsWrathSparesOnlyPlayers(GameTestHelper helper) {
+        var player = join(helper, 1, 4);
+        var dragon = dragon(helper, DragonKind.FIRE, player);
+        var all = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        for (var type : java.util.List.of(EntityType.COW, EntityType.HUSK, EntityType.VILLAGER, EntityType.WOLF, EntityType.IRON_GOLEM)) {
+            var one = type.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(1 + all.size(), 2, 1)), MobSpawnType.COMMAND);
+            one.setNoAi(true);
+            all.add(one);
+        }
+        ((net.minecraft.world.entity.animal.Wolf) all.get(3)).tame(player);
+        helper.runAfterDelay(15, () -> {
+            check(dragon.state() == Dragon.State.SLEEP && all.stream().allMatch(net.minecraft.world.entity.LivingEntity::isAlive), "it kills in its sleep");
+            dragon.wake(player);
+            helper.runAfterDelay(25, () -> {
+                check(all.stream().noneMatch(net.minecraft.world.entity.LivingEntity::isAlive), "it spares " + all.stream().filter(net.minecraft.world.entity.LivingEntity::isAlive).map(one -> one.getType().toShortString()).toList());
+                check(player.getHealth() >= player.getMaxHealth(), "it hurts who it talks to");
+                check(dragon.state() == Dragon.State.AWAKE && DragonTalk.answers(player) == 7, "it does not talk: " + dragon.state());
+                end(player, dragon);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Over a village the neighbours die too. */
+    @GameTest(template = PLATFORM, batch = "dragon_village_deaths", timeoutTicks = 600)
+    public static void neighboursDieInRaids(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var player = join(helper, 1, 4);
+        var dragon = dragon(helper, DragonKind.ICE, player);
+        var center = helper.absolutePos(new BlockPos(4, 2, 4));
+        var alone = TestSettlement.alone(level);
+        TestSettlement.add(level, center, "human", 9);
+        var villager = EntityType.VILLAGER.spawn(level, helper.absolutePos(new BlockPos(1, 2, 2)), MobSpawnType.COMMAND);
+        villager.setNoAi(true);
+        dragon.raid = new Raids.Flight(level, Settlements.get(level).at(center).orElseThrow(), 1);
+        dragon.rehearse(Dragon.State.GROUND, Dragon.Move.GUST, villager);
+        helper.onEachTick(() -> {
+            if (!player.isRemoved()) player.setHealth(player.getMaxHealth());
+        });
+        helper.succeedWhen(() -> {
+            check(!villager.isAlive(), "the neighbour has " + villager.getHealth());
+            TestSettlement.remove(level, center);
+            alone.run();
             end(player, dragon, villager);
         });
     }
@@ -193,6 +242,20 @@ public final class DragonTests {
                 end(player, back);
             });
         });
+    }
+
+    /** A dragon that lives near {@code center}, and no other; what is returned leaves all as it was. For the tests of other places. */
+    public static Runnable near(net.minecraft.server.level.ServerLevel level, BlockPos center) {
+        var data = Lairs.get(level);
+        var others = java.util.Map.copyOf(data.all);
+        data.all.clear();
+        var lair = new Lairs.Lair(center.offset(300, 0, 0), DragonKind.FIRE);
+        lair.name = "Prueba";
+        data.all.put(lair.home.asLong(), lair);
+        return () -> {
+            data.all.clear();
+            data.all.putAll(others);
+        };
     }
 
     // The land around is still loading while the first ticks fly by: that is why it has so long.

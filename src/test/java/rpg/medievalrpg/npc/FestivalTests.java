@@ -134,7 +134,11 @@ public final class FestivalTests {
             for (var entry : before.entrySet()) check(after.get(entry.getKey()) == entry.getValue(), entry.getKey() + " was " + entry.getValue() + " and is " + after.get(entry.getKey()));
             level.setBlockAndUpdate(own, Blocks.AIR.defaultBlockState());
         }
-        helper.succeed();
+        helper.runAfterDelay(3, () -> {
+            var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(4, 2, 4))).inflate(40)).stream().map(one -> one.getItem() + " at " + helper.relativePos(one.blockPosition())).toList();
+            check(left.isEmpty(), "the feast leaves " + left);
+            helper.succeed();
+        });
     }
 
     /** Balls that go through a balloon burst it, and at the end there are tokens and no lent balls. */

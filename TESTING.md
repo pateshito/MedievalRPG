@@ -625,7 +625,7 @@ No probado: con otros mods de equipo instalados, los dispensadores, la maza, ni 
 
 ## Cofres con cerradura y guardias
 
-`src/test/java/rpg/medievalrpg/npc/LocksAndGuardsTests.java`: un cofre de aldea no se abre, no se rompe ni lo vacía una tolva, y el de un jugador sí; ganzúas que se parten, ángulo bueno, guardado de la cerradura forzada; testigos (también los que no están en el censo y los soldados de la capital oscura, que se giran, atacan al ladrón y paran cuando paga), notoriedad, enfado y aviso a los guardias; equipo y golpe de las nueve razas; un guardia con espada y otro con arco que matan solos a un zombi; el gnomo que monta su robot, lo pierde y lo repara; y las guarniciones, también sin cuartel. `TestSettlement` crea una aldea que solo existe durante la prueba.
+`src/test/java/rpg/medievalrpg/npc/LocksAndGuardsTests.java`: un cofre de aldea no se abre, no se rompe ni lo vacía una tolva, y el de un jugador sí; ganzúas que se parten, ángulo bueno, guardado de la cerradura forzada; testigos (también los que no están en el censo y los soldados de la capital oscura, que se giran, atacan al ladrón y paran cuando paga), notoriedad, enfado y aviso a los guardias; equipo y golpe de las nueve razas; un guardia con espada y otro con arco que matan solos a un zombi; el gnomo que monta su robot, lo pierde y lo repara; y las guarniciones, también sin cuartel. `TestSettlement` crea una aldea que solo existe durante la prueba. También que ningún guardia se queda sin arma, y que sus flechas y sus disparos pasan de largo a quien defienden y dan al enemigo de detrás.
 
 `MEDIEVALRPG_DEVGUARDS=1 ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` pone en fila a un guardia de cada raza, los hace pelear (`guards_0.png` a `guards_6.png`), viaja a la aldea más cercana, cuenta gólems y guardias en el registro y fuerza un cofre probando todos los ángulos (`lock_*.png`). **Deja a los guardias en el mundo:** conviene usar una copia.
 
@@ -784,6 +784,14 @@ No probado: la historia seguida de principio a fin en una partida real, ni con v
 - `/rpg ships give`, `/rpg ships pirates [cursed]` y `/rpg ships clear`.
 
 No probado: varios jugadores en el mismo barco, ni una travesía larga jugada por una persona para ajustar precios y dificultad.
+
+## La aldea propia
+
+`HoldTests` funda una aldea y comprueba que se niega sin techo, sin puerta o sin paredes; que se guarda; que los edificios se reconocen y dicen qué les falta; que un forastero llega andando, se queda y trabaja; que nadie muere y los guardias acompañan; que cada edificio levantado en cada uno de los nueve estilos queda completo y que dibujarlo no deja nada en el mundo; lo que cuesta una obra; ataques de ejército, de la Corona, de piratas y de un dragón, y uno perdido, con su recuperación; y la fiesta, los encargos y el paso a aldea. `LocksAndGuardsTests.guardsAreNeverUnarmed` cubre el cierre del juego por disparar sin arco. Un guardia de cada raza acompaña a su señor y gana la pelea sin soltar el arma, y un edificio al que se le quema el tejado sigue contando una sola vez.
+
+- `MEDIEVALRPG_DEVTOUR=hold,<estilo>[,flat][,screens]` levanta una aldea en un prado y la fotografía. Con `flat` hace antes un claro; con `screens` fotografía también las pantallas, el plano, la fiesta y un ataque.
+
+No probado: varios jugadores en la misma aldea, ni varios días jugados por una persona para ajustar los números.
 
 ## Dragones
 

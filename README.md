@@ -108,6 +108,12 @@ En la costa hay puertos con un astillero donde comprar un barco, mejorarlo y rep
 
 `/rpg ships give <sloop|caravel|galleon> [best]` (operadores) pone un barco en el agua más cercana, `/rpg ships pirates [cursed]` llama a unos piratas contra el barco en el que estás y `/rpg ships clear` quita los tuyos. `/locate structure medievalrpg:harbour` busca un puerto, y `isle_palms`, `isle_skull`, `isle_reef` o `isle_fire`, una isla.
 
+## Tu propia aldea
+
+Construye un edificio con techo, paredes y puerta, pon dentro una mesa de fundación y úsala para fundar tu aldea. Cuando haya una cama libre llegarán forasteros: habla con ellos para que se queden. Desde la mesa ves a los vecinos, qué le falta a cada edificio, encargas obras, nombras ayudantes, das fiestas y recoges los impuestos. Crece de campamento a ciudad. Los ataques se avisan siempre y nadie muere en ellos.
+
+`/rpg hold sample <towns|grove|camp|lodge|hold|warren|cavern|peak|workshop>` (operadores) levanta una aldea entera donde estás. `/rpg hold stranger`, `feast`, `charge`, `day`, `hurry` y `attack <army|pirates>` hacen que pasen cosas en ella, y `/rpg hold clear` la deja; lo construido se queda.
+
 ## Tu familia
 
 - **Hogar familiar** (tres tablones, cinco ladrillos y carbón): ponlo en tu casa, donde la hayas construido. Úsalo para ver el árbol, tener hijos, adoptar y dar órdenes.
