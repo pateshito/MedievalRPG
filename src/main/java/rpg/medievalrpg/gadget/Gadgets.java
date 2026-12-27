@@ -48,7 +48,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
@@ -96,7 +95,7 @@ public final class Gadgets {
     /** What is left of the piece of coal in the diving helmet or the blowtorch, in the measure of each. */
     public static final Supplier<DataComponentType<Integer>> FUEL = COMPONENTS.registerComponentType("gadget_fuel",
             builder -> builder.persistent(net.minecraft.util.ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT));
-    /** What is kept in a backpack or in pockets: see {@link GadgetStorage}. */
+    /** What was kept in a backpack or in pockets: see {@link OldStorage}. */
     public static final Supplier<DataComponentType<ItemContainerContents>> STORED = COMPONENTS.registerComponentType("stored",
             builder -> builder.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC).cacheEncoding());
 
@@ -123,9 +122,6 @@ public final class Gadgets {
     private static final DeferredItem<BlockItem> BENCH_ITEM = ITEMS.registerSimpleBlockItem(BENCH);
     public static final DeferredHolder<MenuType<?>, MenuType<GadgetMenu>> MENU = MENUS.register("gadget_bench",
             () -> new MenuType<>(GadgetMenu::new, net.minecraft.world.flag.FeatureFlags.VANILLA_SET));
-
-    public static final DeferredHolder<MenuType<?>, MenuType<StorageMenu>> STORAGE_MENU = MENUS.register("gadget_storage",
-            () -> IMenuTypeExtension.create(StorageMenu::fromNetwork));
 
     public static final DeferredItem<RivetGunItem> RIVET_GUN = ITEMS.registerItem("rivet_gun", RivetGunItem::new, new Item.Properties().durability(384));
     public static final DeferredItem<HandDrillItem> HAND_DRILL = ITEMS.registerItem("hand_drill", HandDrillItem::new,
@@ -209,7 +205,9 @@ public final class Gadgets {
         var all = new ArrayList<Item>();
         ARMOR.values().forEach(item -> all.add(item.get()));
         all.add(BENCH_ITEM.get());
-        GADGETS.values().forEach(item -> all.add(item.get()));
+        GADGETS.forEach((gadget, item) -> {
+            if (!gadget.old()) all.add(item.get());
+        });
         all.addAll(List.of(RIVET_GUN.get(), HAND_DRILL.get(), STEAM_BOMB.get(), CABLE_HOOK.get(), BLOWTORCH.get(), TONIC_INJECTOR.get(), STEAM_MINE.get(), WALKING_MINE.get(),
                 RIVET_TURRET.get(), STOVE_ITEM.get()));
         return all;
@@ -219,7 +217,7 @@ public final class Gadgets {
     @Nullable
     public static Gadget in(ItemStack stack) {
         var gadget = stack.getItem() instanceof ScrapArmorItem ? stack.get(FITTED.get()) : null;
-        return gadget != null && gadget.slot() == ((ScrapArmorItem) stack.getItem()).getEquipmentSlot() ? gadget : null;
+        return gadget != null && !gadget.old() && gadget.slot() == ((ScrapArmorItem) stack.getItem()).getEquipmentSlot() ? gadget : null;
     }
 
     /** Whether {@code wearer} wears {@code gadget}, whoever it is. Known on both sides. */
@@ -233,17 +231,17 @@ public final class Gadgets {
         return wears(player, gadget) && player.isAlive() && !player.isSpectator() && Gnomes.is(player);
     }
 
-    /** Takes a piece of coal out of {@code player}'s inventory, or else out of their backpack or pockets. */
+    /** Takes a piece of coal out of {@code player}'s inventory. */
     static boolean takeCoal(ServerPlayer player) {
         if (player.hasInfiniteMaterials()) return true;
         int slot = coal(player.getInventory());
-        if (slot < 0) return GadgetStorage.take(player, stack -> stack.is(ItemTags.COALS));
+        if (slot < 0) return false;
         player.getInventory().removeItem(slot, 1);
         return true;
     }
 
     static boolean hasCoal(ServerPlayer player) {
-        return player.hasInfiniteMaterials() || coal(player.getInventory()) >= 0 || GadgetStorage.has(player, stack -> stack.is(ItemTags.COALS));
+        return player.hasInfiniteMaterials() || coal(player.getInventory()) >= 0;
     }
 
     /** Burns a part of the coal in {@code tool}, with another piece of {@code parts} if there is none left. */
@@ -285,6 +283,8 @@ public final class Gadgets {
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
         Jetpack.tick(player);
+        SteamThrusters.tick(player);
+        OldStorage.tick(player);
         HelmetLamps.carry(player, works(player, Gadget.HELMET_LAMP));
         if (player.tickCount % 2 == 0 && !player.isShiftKeyDown() && works(player, Gadget.SCRAP_MAGNET)) attract(player);
         if (player.tickCount % 100 == 0 && works(player, Gadget.MENDING_ARM)) mend(player);
@@ -392,7 +392,6 @@ public final class Gadgets {
         game.addListener((LivingBreatheEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer diver && breathes(diver) && Gnomes.is(diver)) event.setCanBreathe(true);
         });
-        GadgetStorage.register(game);
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) HelmetLamps.carry(player, false);
         });

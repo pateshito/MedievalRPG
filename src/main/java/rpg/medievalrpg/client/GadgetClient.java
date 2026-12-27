@@ -46,7 +46,7 @@ public final class GadgetClient {
     /** Speed up a wall with the claws, and towards a hook with its cable. */
     private static final double CLAWS = 0.11;
     private static final double PULL = 0.8;
-    private static final KeyMapping STORAGE = new KeyMapping("key.medievalrpg.gadget_storage", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
+    private static final KeyMapping RUSH = new KeyMapping("key.medievalrpg.steam_rush", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_N, "key.categories.medievalrpg");
     /** The hook the player has just let go of, until it is gone. */
     private static int dropped = -1;
@@ -61,12 +61,11 @@ public final class GadgetClient {
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
         event.register(Gadgets.MENU.get(), GadgetScreen::new);
-        event.register(Gadgets.STORAGE_MENU.get(), StorageScreen::new);
     }
 
     @SubscribeEvent
     static void keys(RegisterKeyMappingsEvent event) {
-        event.register(STORAGE);
+        event.register(RUSH);
     }
 
     @SubscribeEvent
@@ -113,9 +112,14 @@ public final class GadgetClient {
     }
 
     @SubscribeEvent
-    static void open(ClientTickEvent.Post event) {
-        while (STORAGE.consumeClick()) {
-            if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new GadgetPackets.Ask(GadgetPackets.Action.OPEN_STORAGE));
+    static void rush(ClientTickEvent.Post event) {
+        while (RUSH.consumeClick()) {
+            var player = Minecraft.getInstance().player;
+            if (player == null || player.connection == null) continue;
+            // Where the player is walking, or else straight ahead.
+            float aside = player.input.leftImpulse, ahead = player.input.forwardImpulse;
+            float turn = aside == 0 && ahead == 0 ? 0 : (float) (Mth.atan2(-aside, ahead) * Mth.RAD_TO_DEG);
+            PacketDistributor.sendToServer(new GadgetPackets.Rush(player.getYRot() + turn));
         }
     }
 

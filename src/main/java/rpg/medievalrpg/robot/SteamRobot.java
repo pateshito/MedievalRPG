@@ -748,10 +748,10 @@ public final class SteamRobot extends Mob implements PlayerRideableJumping, HasC
         return true;
     }
 
-    /** One piece of scrap out of {@code inventory}, or else out of the backpack or the pockets of its owner. */
+    /** One piece of scrap out of {@code inventory}. */
     public static boolean takeScrap(Inventory inventory) {
         int slot = inventory.findSlotMatchingItem(new ItemStack(Robots.SCRAP.get()));
-        if (slot < 0) return rpg.medievalrpg.gadget.GadgetStorage.take(inventory.player, stack -> stack.is(Robots.SCRAP.get()));
+        if (slot < 0) return false;
         inventory.removeItem(slot, 1);
         return true;
     }

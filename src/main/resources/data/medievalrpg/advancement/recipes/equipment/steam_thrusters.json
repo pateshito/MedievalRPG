@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "medievalrpg:leg_pockets"
+        "recipe": "medievalrpg:steam_thrusters"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "medievalrpg:leg_pockets"
+      "medievalrpg:steam_thrusters"
     ]
   }
 }

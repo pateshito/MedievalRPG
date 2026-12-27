@@ -63,7 +63,7 @@ final class GadgetScreen extends BenchScreen<GadgetMenu> {
         var lines = new ArrayList<Component>();
         lines.add(Component.translatable(GADGET + "slot." + piece.getName()).withStyle(ChatFormatting.GOLD));
         for (var gadget : Gadget.values()) {
-            if (gadget.slot() == piece) lines.add(Component.literal("· ").append(Gadgets.item(gadget).getDescription()).withStyle(ChatFormatting.GRAY));
+            if (gadget.slot() == piece && !gadget.old()) lines.add(Component.literal("· ").append(Gadgets.item(gadget).getDescription()).withStyle(ChatFormatting.GRAY));
         }
         return lines;
     }
