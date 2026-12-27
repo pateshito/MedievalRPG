@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "s",
+    "g",
+    "r"
+  ],
+  "key": {
+    "s": {
+      "item": "minecraft:string"
+    },
+    "g": {
+      "item": "minecraft:gold_ingot"
+    },
+    "r": {
+      "item": "minecraft:rabbit_foot"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:rabbit_charm",
+    "count": 1
+  }
+}

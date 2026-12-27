@@ -426,7 +426,7 @@ public final class NpcTrade {
     private static long purchasePrice(ServerPlayer player, AbstractVillager villager, long base) {
         double factor = NpcSocial.purchaseFactor(NpcSocial.friendship(player, villager));
         long price = CharismaPricing.purchase(base, tradeBonus(player, villager));
-        return Math.max(1, Math.min(Currency.MAX_BALANCE, Math.round(price * factor)));
+        return Math.max(1, Math.min(Currency.MAX_BALANCE, Math.round(price * factor * rpg.medievalrpg.accessory.TrinketPowers.price(player))));
     }
 
     /**

@@ -1,0 +1,13 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:entities/elder_guardian"
+    },
+    {
+      "condition": "minecraft:killed_by_player"
+    }
+  ],
+  "item": "medievalrpg:pearl_necklace"
+}

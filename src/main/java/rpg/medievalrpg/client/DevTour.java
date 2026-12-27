@@ -1330,6 +1330,96 @@ final class DevTour {
         return new rpg.medievalrpg.networking.WarPackets.Place(name, race, new BlockPos(x, 70, z), state);
     }
 
+    private static void trinkets(Minecraft game) {
+        String[][] sets = {
+                {"straw_hat healing_pendant archer_bracer gardener_gloves fisher_ring miner_ring forge_apron innkeeper_spoon rabbit_charm travelers_cloak", "human archer"},
+                {"explorer_hat tooth_necklace spiked_bracelet builder_gloves giant_ring signet_ring scaffold_harness rider_belt hourglass gliding_cape", "dwarf warrior"},
+                {"flower_crown pearl_necklace festival_bracelet venom_ring frost_ring leaf_brooch runner_sash night_cloak", "elf druid"},
+                {"feathered_cap guild_medal gladiator_bracelet boxing_gloves militia_tabard champion_belt champion_relic war_cape", "human knight"},
+                {"monocle sun_amulet storm_bracelet thief_gloves ember_ring blood_ring captain_coat potion_belt lucky_coin", "gnome engineer"},
+                {"fallen_crown everflame_pendant claw_bracelet molten_gloves piglin_ring troll_hide rune_belt soul_lantern", "orc warrior"},
+                {"plague_mask bone_trophy silk_gloves fur_mantle coin_pouch goblin_firecracker", "goblin assassin"},
+                {"straw_hat moon_amulet storm_bracelet echo_charm war_cape potion_belt", "giant paladin"},
+                {"explorer_hat pearl_necklace festival_bracelet tide_conch gliding_cape", "beastfolk ranger"},
+                {"feathered_cap sun_amulet claw_bracelet cloud_feather night_cloak champion_belt", "dark_elf sorcerer"}};
+        there(4, player -> player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8));
+        command(4, "difficulty peaceful", "effect clear @s", "time set noon", "weather clear", "kill @e[type=!player]");
+        command(30, "kill @e[type=!player]");
+        then(30, () -> game.options.fov().set(38));
+        boolean few = System.getenv("MEDIEVALRPG_DEVTOUR").contains("few");
+        for (int i = few ? 3 : 0; i < (few ? 4 : sets.length); i++) for (int pass = 0; pass < (few ? 1 : 3); pass++) {
+            // As they are, with armour, and with their own skin and armour.
+            if (pass > 0 && i % 3 != 0) continue;
+            int kind = pass;
+            var set = sets[i];
+            there(6, player -> {
+                clear(player);
+                var who = set[1].split(" ");
+                become(player, who[0], who[1], 30);
+                if (kind > 0) show(player, set("minecraft:iron"));
+                else show(player);
+                adorn(player, set[0].split(" "));
+                player.getInventory().items.clear();
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+            });
+            if (kind == 2) then(6, () -> press(game, "model.game", AppearanceScreen.Tab.CHARACTER));
+            String name = "trinket_" + i + (kind == 0 ? "" : kind == 1 ? "_armour" : "_skin");
+            camera(6, CameraType.THIRD_PERSON_FRONT, true);
+            then(8, () -> {});
+            shot(name + "_front");
+            camera(1, CameraType.THIRD_PERSON_BACK, true);
+            then(3, () -> {});
+            shot(name + "_back");
+            camera(1, CameraType.FIRST_PERSON, false);
+            then(6, () -> {});
+            if (i < 5) shot(name + "_hand");
+            if (kind == 2) then(6, () -> press(game, "model.mod", AppearanceScreen.Tab.CHARACTER));
+        }
+        then(1, () -> game.options.fov().set(70));
+        // The slots and what is said of one.
+        then(4, () -> game.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(game.player)));
+        shot("trinket_inventory");
+        then(4, () -> game.setScreen(null));
+        then(4, () -> {
+            for (var key : game.options.keyMappings) if (key.getName().equals("key.curios.open.desc")) {
+                log("the accessories open with {}", key.getTranslatedKeyMessage().getString());
+                net.minecraft.client.KeyMapping.click(key.getKey());
+            }
+        });
+        then(12, () -> {});
+        shot("trinket_slots");
+        // Over the bracelet, to read what is said of it.
+        then(4, () -> point(game, 372, 285));
+        shot("trinket_said");
+        then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ACCESSORIES)));
+        shot("trinket_manual");
+        then(2, () -> game.setScreen(null));
+    }
+
+    /** Puts on what is said, and takes off the rest. */
+    private static void adorn(ServerPlayer player, String... names) {
+        var slots = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow().getCurios();
+        for (var handler : slots.values()) for (int i = 0; i < handler.getSlots(); i++) handler.getStacks().setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
+        for (var name : names) {
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("medievalrpg", name)));
+            boolean on = false;
+            for (var entry : slots.entrySet()) {
+                if (entry.getKey().equals("curio") || !stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("curios", entry.getKey())))) continue;
+                for (int i = 0; i < entry.getValue().getSlots() && !on; i++) if (entry.getValue().getStacks().getStackInSlot(i).isEmpty()) {
+                    entry.getValue().getStacks().setStackInSlot(i, stack);
+                    on = true;
+                }
+            }
+            if (!on) log("no room for {} ({})", name, stack);
+        }
+    }
+
+    private static void press(Minecraft game, String name, AppearanceScreen.Tab tab) {
+        game.setScreen(AppearanceScreen.at(tab));
+        press(game, name);
+        game.setScreen(null);
+    }
+
     private static void looks(Minecraft game) {
         String[] kinds = {"minecraft:leather", "minecraft:chainmail", "minecraft:golden", "minecraft:diamond", "minecraft:netherite", "medievalrpg:scrap", "medievalrpg:hunter"};
         camera(1, CameraType.THIRD_PERSON_FRONT, true);
@@ -1986,6 +2076,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         }
         if (all || only.contains("looks")) looks(game);
         if (all || only.contains("wardrobe")) wardrobe(game);
+        if (all || only.contains("trinkets")) trinkets(game);
         if (all || only.contains("lords")) lords(game);
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);

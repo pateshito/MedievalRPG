@@ -1,1 +1,8 @@
-{"values":["#medievalrpg:back_accessories"]}
+{
+  "values": [
+    "#medievalrpg:back_accessories",
+    "medievalrpg:gliding_cape",
+    "medievalrpg:night_cloak",
+    "medievalrpg:war_cape"
+  ]
+}

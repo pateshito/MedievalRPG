@@ -354,7 +354,8 @@ public final class VillageLocks {
             return;
         }
         boolean worn = ++attempt.slips >= attempt.tier.slips;
-        boolean broke = worn && !rpg.medievalrpg.player.character.BreedGifts.savesLockpick(player);
+        boolean broke = worn && !rpg.medievalrpg.player.character.BreedGifts.savesLockpick(player)
+                && !rpg.medievalrpg.accessory.Trinkets.wears(player, rpg.medievalrpg.accessory.Trinket.THIEF_GLOVES);
         if (worn) attempt.slips = 0;
         if (broke) {
             int slot = player.getInventory().findSlotMatchingItem(new ItemStack(ModItems.lockpick()));

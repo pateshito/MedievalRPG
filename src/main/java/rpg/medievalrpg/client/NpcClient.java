@@ -75,6 +75,7 @@ public final class NpcClient {
             if (!(event.getSkin(skin) instanceof PlayerRenderer renderer)) continue;
             renderer.addLayer(new ArmorDetailLayer<>(renderer, event.getContext().bakeLayer(ArmorDetailLayer.LAYER), RacePlayerRenderer::hides));
             renderer.addLayer(new GadgetLayer<>(renderer, event.getContext().bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, player -> 0));
+            renderer.addLayer(new TrinketLayer<>(renderer, skin == net.minecraft.client.resources.PlayerSkin.Model.SLIM, player -> 0));
         }
     }
 
@@ -141,6 +142,16 @@ public final class NpcClient {
             event.setCanceled(true);
             renderer.renderHand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPlayer(),
                     event.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+        } else if (net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(event.getPlayer()) instanceof PlayerRenderer own) {
+            // The game draws its arm afterwards. What it wears goes where that arm will be.
+            var model = own.getModel();
+            boolean right = event.getArm() == net.minecraft.world.entity.HumanoidArm.RIGHT;
+            model.attackTime = model.swimAmount = 0;
+            model.crouching = false;
+            model.setupAnim(event.getPlayer(), 0, 0, 0, 0, 0);
+            (right ? model.rightArm : model.leftArm).xRot = 0;
+            TrinketLayer.hand(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), event.getPlayer(), model,
+                    event.getPlayer().getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM, right);
         }
     }
 

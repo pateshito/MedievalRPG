@@ -92,8 +92,9 @@ public final class GadgetClient {
                 (graphics, delta) -> gauge(graphics));
     }
 
-    /** Whether the goggles of the local player outline {@code entity}. */
+    /** Whether the goggles of the local player, or an accessory, outline {@code entity}. */
     public static boolean spots(Entity entity) {
+        if (TrinketClient.hears(entity)) return true;
         return goggles && entity instanceof Enemy && last != null && entity.isAlive() && entity.distanceToSqr(last) < Gadgets.SIGHT * Gadgets.SIGHT;
     }
 

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "lrl",
+    "ogo"
+  ],
+  "key": {
+    "l": {
+      "item": "minecraft:leather"
+    },
+    "r": {
+      "item": "medievalrpg:runestone"
+    },
+    "o": {
+      "item": "minecraft:gold_ingot"
+    },
+    "g": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:rune_belt",
+    "count": 1
+  }
+}

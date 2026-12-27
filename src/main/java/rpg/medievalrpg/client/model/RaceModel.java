@@ -433,8 +433,44 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
     }
 
+    /** The widths, heights and depths of its head, its body and its arms, in that order. */
+    public float[] sizes() {
+        return boxes;
+    }
+
+    /** How much wider than its race the clothes are. */
+    public float width() {
+        return armourWidth;
+    }
+
+    /** Leaves uncovered the hair the hood of the class hides and takes away what does not fit under a hat, that hood included: call after {@link #setLook}. */
+    public void wearingHat() {
+        if (sources[0].active[Looks.OUTFIT] == hoodOutfit) {
+            underHood.forEach(part -> part.visible = visibleNow(part));
+            for (var part : sources[0].groups.get(CharacterAppearance.STYLE).get(sources[0].active[CharacterAppearance.STYLE])) part.visible = true;
+        }
+        underHelmet.forEach(part -> part.visible = false);
+        underHat.forEach(part -> part.visible = false);
+    }
+
+    private boolean visibleNow(ModelPart part) {
+        for (int category = 0; category < sources[0].groups.size(); category++) {
+            if (sources[0].groups.get(category).get(sources[0].active[category]).contains(part)) return true;
+        }
+        return false;
+    }
+
     @Override
     public void translateToHand(HumanoidArm side, PoseStack pose) {
+        translateToForearm(side, pose);
+        float grip = side == HumanoidArm.RIGHT ? motion.rightGrip : motion.leftGrip;
+        if (grip != 0) {
+            pose.rotateAround(com.mojang.math.Axis.XP.rotation(grip), 0, .56F, 0);
+        }
+    }
+
+    /** To where the hand of a person would be if their forearm were that of this race. */
+    public void translateToForearm(HumanoidArm side, PoseStack pose) {
         super.translateToHand(side, pose);
         var elbow = side == HumanoidArm.RIGHT ? rightElbow : leftElbow;
         elbow.translateAndRotate(pose);
@@ -442,10 +478,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         // about the elbow, then account for the race's arm length and palm centre.
         float offset = (boxes[6] - 4) * (side == HumanoidArm.RIGHT ? -.5F : .5F);
         pose.translate(offset / 16, extraReach - elbow.y / 16, -elbow.z / 16);
-        float grip = side == HumanoidArm.RIGHT ? motion.rightGrip : motion.leftGrip;
-        if (grip != 0) {
-            pose.rotateAround(com.mojang.math.Axis.XP.rotation(grip), 0, .56F, 0);
-        }
     }
 
     /** First-person items are positioned by the game's camera, independently of the walking cycle. */

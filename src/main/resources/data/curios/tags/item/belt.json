@@ -1,1 +1,11 @@
-{"values": ["medievalrpg:coin_pouch"]}
+{
+  "values": [
+    "medievalrpg:coin_pouch",
+    "medievalrpg:potion_belt",
+    "medievalrpg:champion_belt",
+    "medievalrpg:rider_belt",
+    "medievalrpg:runner_sash",
+    "medievalrpg:innkeeper_spoon",
+    "medievalrpg:rune_belt"
+  ]
+}

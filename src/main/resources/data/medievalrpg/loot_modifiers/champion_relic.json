@@ -1,0 +1,10 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "medievalrpg:entities/fallen_champion"
+    }
+  ],
+  "item": "medievalrpg:champion_relic"
+}

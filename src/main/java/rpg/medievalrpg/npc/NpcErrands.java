@@ -1136,6 +1136,15 @@ public final class NpcErrands {
             NpcGuilds.award(player, errand.village, NpcGuilds.HELP_REPUTATION);
             rpg.medievalrpg.player.Milestones.grant(player, "first_errand");
         }
+        long bonus = rpg.medievalrpg.accessory.TrinketPowers.errandBonus(player, errand.copper);
+        if (bonus > 0) {
+            if (!Wallet.exchange(player, stack -> false, 0, bonus)) {
+                for (long left = bonus; left > 0; left -= 64) {
+                    player.drop(new ItemStack(rpg.medievalrpg.registry.ModItems.coin(rpg.medievalrpg.economy.Currency.COPPER), (int) Math.min(64, left)), false);
+                }
+            }
+            player.sendSystemMessage(Component.translatable("accessory.medievalrpg.medal", money(bonus)));
+        }
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.3F);
         player.displayClientMessage(Component.translatable("errand.medievalrpg.completed", title(errand),
                 money(errand.copper), errand.xp), false);
