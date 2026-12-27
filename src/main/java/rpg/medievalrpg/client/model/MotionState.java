@@ -31,6 +31,9 @@ final class MotionState {
     /** Ticks a blow may take to land at most. */
     private static final float LANDING = 3.8F;
 
+    /** When the next blow hurts, in ticks, or 0 if that is on the click; and when the one being given does. */
+    float landing;
+    private float hurts;
     Move strike;
     boolean strikeOff;
     float strikeAge, strikeTicks;
@@ -53,10 +56,10 @@ final class MotionState {
 
     /** Where the blow is, from 0 to 1. The game deals the damage on the click, so the heaviest ones hurry to land too. */
     float progress() {
-        float landing = strike.lands * strikeTicks;
-        if (strike.loop || landing <= LANDING) return strikeAge / strikeTicks;
-        if (strikeAge < LANDING) return strikeAge / LANDING * strike.lands;
-        return strike.lands + (strikeAge - LANDING) / (strikeTicks - LANDING) * (1 - strike.lands);
+        float lands = strike.lands * strikeTicks, at = hurts > 0 ? hurts : LANDING;
+        if (strike.loop || hurts <= 0 && lands <= LANDING) return strikeAge / strikeTicks;
+        if (strikeAge < at) return strikeAge / at * strike.lands;
+        return strike.lands + (strikeAge - at) / (strikeTicks - at) * (1 - strike.lands);
     }
 
     /** How much of the blow shows: whole while it is given, less and less as it ends. */
@@ -148,6 +151,7 @@ final class MotionState {
         strikeAge += dt;
         if (began) {
             float since = a.ticks - lastSwing;
+            hurts = 0;
             lastSwing = a.ticks;
             var held = a.swingOff ? a.off : a.main;
             boolean weapon = held == Actor.Hold.BLADE || held == Actor.Hold.MACE || held == Actor.Hold.POLE;
@@ -162,8 +166,11 @@ final class MotionState {
                 var moves = moves(a, held, style);
                 begin(moves[combo % moves.length], a, 2.2F);
                 strikeTicks *= style.tempo;
+                hurts = Math.min(landing, 14);
+                strikeTicks = Math.max(strikeTicks, hurts + 5);
             }
         }
+        landing = 0;
         if (working) {
             if (strike != null && strikeAge >= strikeTicks) strikeAge %= strikeTicks;
             if (a.ticks - lastSwing > 6.5F) {

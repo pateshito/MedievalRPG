@@ -108,7 +108,7 @@ public final class Specials {
     private static void onIncomingDamage(LivingIncomingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer || event.getEntity() == player) return;
         boolean own = own(player, event.getSource());
-        if (own && is(player, MOON_DANCER)) event.setAmount((float) (event.getAmount() * Dance.harder(player)));
+        if (own && is(player, MOON_DANCER)) event.setAmount((float) (event.getAmount() * Dance.harder(player) * Dance.other(player)));
         if (!is(player, MONSTER_HUNTER)) return;
         double amount = event.getAmount();
         if (own || event.getSource().getDirectEntity() instanceof AbstractArrow) amount += Hunt.oil(player, event.getEntity());

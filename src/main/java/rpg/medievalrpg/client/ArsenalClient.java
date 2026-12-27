@@ -25,6 +25,7 @@ import rpg.medievalrpg.arsenal.Armed;
 import rpg.medievalrpg.arsenal.Arsenal;
 import rpg.medievalrpg.arsenal.ArsenalBow;
 import rpg.medievalrpg.arsenal.ArsenalCrossbow;
+import rpg.medievalrpg.arsenal.Fighting;
 import rpg.medievalrpg.arsenal.Kind;
 import rpg.medievalrpg.arsenal.Relic;
 import rpg.medievalrpg.arsenal.Thrown;
@@ -41,6 +42,7 @@ public final class ArsenalClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            if (Fighting.betterCombat()) BetterCombatReach.register();
             for (var item : Arsenal.weapons()) {
                 boolean cross = item instanceof ArsenalCrossbow;
                 if (!cross && !(item instanceof ArsenalBow)) continue;

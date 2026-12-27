@@ -38,6 +38,10 @@ description = '''${mod_description}'''
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
+# What touches Better Combat, only with it.
+[[mixins]]
+config = "${mod_id}.bettercombat.mixins.json"
+
 # The [[accessTransformers]] block allows you to declare where your AT file is.
 # If this block is omitted, a fallback attempt will be made to load an AT from META-INF/accesstransformer.cfg
 #[[accessTransformers]]
@@ -110,6 +114,15 @@ modId = "ctov"
 type = "optional"
 reason = "Human villages use its lamps, wells and gardens when it is installed"
 ordering = "NONE"
+side = "BOTH"
+
+# With it the weapons strike in arcs of their own and those of the moon dancer take turns; without it the mod has its own way.
+[[dependencies."${mod_id}"]]
+modId = "bettercombat"
+type = "optional"
+reason = "The weapons use its attacks when it is installed"
+versionRange = "[2.4.0,)"
+ordering = "AFTER"
 side = "BOTH"
 
 # Features are specific properties of the game environment, that you may want to declare you require. This example declares

@@ -2106,6 +2106,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (all || only.contains("wardrobe")) wardrobe(game);
         if (all || only.contains("trinkets")) trinkets(game);
         if (all || only.contains("arms")) arms(game);
+        if (all || only.contains("dancer")) dancer(game);
         if (all || only.contains("lords")) lords(game);
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
@@ -2147,6 +2148,43 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
+    }
+
+    /** A moon dancer with a weapon in each hand against a husk that stands still, and a scythe among several: what each blow takes goes to the log. */
+    private static void dancer(Minecraft game) {
+        for (var held : new String[][]{{"iron_scimitar", "iron_scimitar"}, {"steel_scythe", null}}) {
+            boolean alone = held[1] == null;
+            camera(1, CameraType.FIRST_PERSON, true);
+            command(2, "difficulty normal");
+            there(40, player -> {
+                clear(player);
+                become(player, "elf", "moon_dancer", 30);
+                player.getInventory().clearContent();
+                player.connection.teleport(X, Y, Z, 0, 6);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(BuiltInRegistries.ITEM.get(id(held[0]))));
+                if (!alone) player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(BuiltInRegistries.ITEM.get(id(held[1]))));
+                for (int i = alone ? -1 : 0; i <= (alone ? 1 : 0); i++) {
+                    var foe = mob(player, EntityType.HUSK, X + i * 1.3, Z + 2);
+                    foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                    foe.setHealth(1000);
+                }
+            });
+            // Not from aside(): what the player strikes is what the camera looks at.
+            camera(2, CameraType.THIRD_PERSON_BACK, true);
+            for (int blow = 0; blow < 6; blow++) {
+                int number = blow;
+                then(3, () -> net.minecraft.client.KeyMapping.click(game.options.keyAttack.getKey()));
+                shot("dancer_" + held[0] + "_" + blow + "a");
+                shot("dancer_" + held[0] + "_" + blow + "b");
+                then(alone ? 16 : 6, () -> {});
+                then(1, () -> log("{} hand {}", held[0], game.player.swingingArm));
+                there(1, player -> log("{} blow {}: health {}, attack {}, reach {}", held[0], number, player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                        player.getBoundingBox().inflate(8)).stream().map(LivingEntity::getHealth).toList(), player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), player.entityInteractionRange()));
+            }
+            camera(12, CameraType.FIRST_PERSON, false);
+            then(5, () -> net.minecraft.client.KeyMapping.click(game.options.keyAttack.getKey()));
+            shot("dancer_" + held[0] + "_in");
+        }
     }
 
     /** Every weapon in the hands of a row of neighbours. */

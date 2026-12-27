@@ -213,6 +213,8 @@ dependencies {
     compileOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
     // Better Combat is optional: with it the weapons use its attacks. Its licence forbids bundling it.
     compileOnly "maven.modrinth:better-combat:${better_combat_version}"
+    // Its settings, that say how much the size of somebody counts, are of this one.
+    compileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
     devMods "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
     devMods "maven.modrinth:cristel-lib:${cristel_lib_version}"
     // Only for dev runs: neither required nor bundled. The JEI jars already hold the modules they list as dependencies.
