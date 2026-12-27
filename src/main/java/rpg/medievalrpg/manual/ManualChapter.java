@@ -41,6 +41,7 @@ public enum ManualChapter {
     DANGERS(p(), p(), p(), p()),
     KING(p(), p(), p("key.medievalrpg.ultimate")),
     PARTY(p("key.medievalrpg.party"), p(), p()),
+    ARSENAL(p(), p(), p(), p(), p("key.use", "key.use"), p(), p()),
     ACCESSORIES(p("key.curios.open.desc"), p(), p(), p(), p(), p()),
     SIDES(p(), p(), p(), p(), p(), p("key.medievalrpg.war"), p());
 

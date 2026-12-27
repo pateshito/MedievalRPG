@@ -2257,6 +2257,9 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
             }
         }
         if (!does.test("rest")) return;
+        then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ARSENAL)));
+        shot("arms_manual");
+        then(2, () -> game.setScreen(null));
         there(8, player -> player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.QUARTERSTAFF, rpg.medievalrpg.arsenal.Make.STEEL))));
         aside(2, 5.5, 60);
         then(8, () -> {

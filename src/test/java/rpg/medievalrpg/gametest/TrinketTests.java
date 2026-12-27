@@ -174,8 +174,10 @@ public final class TrinketTests {
         var wrong = new ArrayList<String>();
         for (var entry : read("data/neoforge/loot_modifiers/global_loot_modifiers.json").getAsJsonArray("entries")) {
             var file = read("data/medievalrpg/loot_modifiers/" + entry.getAsString().substring(entry.getAsString().indexOf(':') + 1) + ".json");
-            var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(file.get("item").getAsString()));
-            if (!entry.getAsString().endsWith("_young")) ways.merge(BuiltInRegistries.ITEM.getKey(item).getPath(), 1, Integer::sum);
+            // Those of the arsenal leave a weapon of any sort.
+            boolean any = !file.has("item");
+            var item = any ? Items.AIR : BuiltInRegistries.ITEM.get(ResourceLocation.parse(file.get("item").getAsString()));
+            if (!any && !entry.getAsString().endsWith("_young")) ways.merge(BuiltInRegistries.ITEM.getKey(item).getPath(), 1, Integer::sum);
             for (String table : tables(file)) {
                 var key = ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(table));
                 var loot = level.getServer().reloadableRegistries().getLootTable(key);
@@ -184,8 +186,8 @@ public final class TrinketTests {
                     continue;
                 }
                 int tries = 0;
-                while (tries < 600 && loot.getRandomItems(params, level.getRandom().nextLong()).stream().noneMatch(stack -> stack.is(item))) tries++;
-                if (tries == 600) wrong.add(table + " never has " + item);
+                while (tries < 600 && loot.getRandomItems(params, level.getRandom().nextLong()).stream().noneMatch(stack -> any ? stack.getItem() instanceof rpg.medievalrpg.arsenal.Armed : stack.is(item))) tries++;
+                if (tries == 600) wrong.add(table + " never has " + (any ? entry : item));
             }
         }
         for (var trinket : Trinket.values()) if (ways.getOrDefault(trinket.id(), 0) != 1) wrong.add(trinket.id() + " is come by in " + ways.getOrDefault(trinket.id(), 0) + " ways");

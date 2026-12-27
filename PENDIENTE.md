@@ -81,7 +81,7 @@ Solo los tests del mar:
 ./gradlew runGameTestApart -PtestOnly=sea
 ```
 
-Las dos mitades de la batería completa. Hay 369 tests:
+Las dos mitades de la batería completa. Hay 395 tests:
 
 ```bash
 ./gradlew runGameTestApart

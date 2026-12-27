@@ -1,5 +1,18 @@
 # Historial de cambios
 
+## Armas
+
+- **176 armas nuevas de 16 tipos:** daga, estoque, katana, cimitarra, mandoble, hacha de guerra, martillo de guerra, lanza, alabarda, guadaña, bastón, arco largo, arco corto, ballesta pesada, cuchillo y hacha arrojadizos. Cada tipo hace algo propio: la daga apuñala por la espalda, el martillo aturde, la alabarda derriba jinetes.
+- **Metales nuevos:** bronce, acero, plata y mithril, con sus lingotes, bloques, espadas y hachas. La plata y el mithril tienen menas propias, que solo aparecen en terreno sin explorar. La plata hace más daño a los no muertos y el mithril es más rápido.
+- **44 armas con nombre propio,** cada una con un poder y una sola manera de conseguirla. La descripción dice dónde buscarla.
+- **Las armas largas son grandes de verdad:** lanzas, alabardas y guadañas se ven mucho mayores que una espada. Cada tipo tiene sus propios movimientos y se sujeta con una o dos manos.
+- **Better Combat es opcional.** Con él, cada arma golpea en su arco y **el danzante lunar alterna las dos manos**; la segunda pega más fuerte. Los personajes conservan los movimientos de su raza, y las razas pequeñas no pierden alcance. Sin él, el mod usa sus propios golpes.
+- **Maestrías nuevas** de armas de asta y de martillos.
+- Los guardias, los soldados y los enemigos llevan armas de su pueblo. Los herreros, el cuartel, el leñador, el puerto y el mercado de los elfos venden algunas, también en mundos que ya existen.
+- El armario deja lucir el aspecto de otra arma del mismo tipo.
+- El manual tiene un capítulo nuevo que las explica.
+- Cliente y servidor tienen que llevar los dos esta versión.
+
 ## Accesorios
 
 - **62 accesorios nuevos,** en todas las ranuras de Curios: sombreros, collares, capas, prendas de abrigo, brazaletes, guantes, dos anillos, cinturones, amuletos y una ranura libre. Cada uno hace algo distinto y ninguno quita nada a cambio.
