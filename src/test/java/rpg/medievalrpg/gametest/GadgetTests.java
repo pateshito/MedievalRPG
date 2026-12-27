@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -26,13 +27,12 @@ import rpg.medievalrpg.gadget.CableHook;
 import rpg.medievalrpg.gadget.CampStoveBlock;
 import rpg.medievalrpg.gadget.Gadget;
 import rpg.medievalrpg.gadget.GadgetMenu;
-import rpg.medievalrpg.gadget.GadgetStorage;
 import rpg.medievalrpg.gadget.Gadgets;
 import rpg.medievalrpg.gadget.HandDrillItem;
 import rpg.medievalrpg.gadget.Jetpack;
 import rpg.medievalrpg.gadget.RivetTurret;
 import rpg.medievalrpg.gadget.SteamMine;
-import rpg.medievalrpg.gadget.StorageMenu;
+import rpg.medievalrpg.gadget.SteamThrusters;
 import rpg.medievalrpg.player.progression.RpgAttribute;
 import rpg.medievalrpg.registry.ModAttachments;
 import rpg.medievalrpg.robot.Gnomes;
@@ -268,59 +268,66 @@ public final class GadgetTests {
         });
     }
 
-    /** What is put away stays with the gadget, wherever it goes, and the inventions use it. */
+    /** Backpacks and pockets are not made any more: whoever still has one gets back what it held and what it was made of. */
     @GameTest(template = PLATFORM)
-    public static void backpackKeepsThings(GameTestHelper helper) {
+    public static void oldBackpacksGiveEverythingBack(GameTestHelper helper) {
         var gnome = RobotTests.gnome(helper, "rpg-packer");
-        wear(gnome, Gadget.BACKPACK);
-        wear(gnome, Gadget.LEG_POCKETS);
-        var menu = openStorage(gnome);
-        check(menu.sections().size() == 2, "the backpack and the pockets did not open together");
         var bag = gnome.getInventory();
-        int first = Gadget.BACKPACK.slots() + Gadget.LEG_POCKETS.slots();
-        bag.setItem(9, new ItemStack(Items.DIAMOND, 5));
-        bag.setItem(10, new ItemStack(Robots.SCRAP.get(), 3));
-        bag.setItem(11, new ItemStack(Items.SHULKER_BOX));
-        bag.setItem(12, new ItemStack(Gadgets.item(Gadget.BACKPACK)));
-        for (int i = 0; i < 4; i++) menu.clicked(first + i, 0, ClickType.QUICK_MOVE, gnome);
-        check(bag.countItem(Items.DIAMOND) == 0 && bag.countItem(Robots.SCRAP.get()) == 0, "nothing was put away");
-        check(bag.countItem(Items.SHULKER_BOX) == 1 && bag.countItem(Gadgets.item(Gadget.BACKPACK)) == 1, "a container went into the backpack");
-        gnome.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-        check(menu.stillValid(gnome), "changing the boots closed it");
-        gnome.closeContainer();
+        wear(gnome, Gadget.BACKPACK);
         var chest = gnome.getItemBySlot(EquipmentSlot.CHEST);
-        check(GadgetStorage.holdsAnything(chest) && !chest.isRepairable(), "a full piece could be used up to mend another");
-        // The scrap in it feeds the inventions.
-        check(rpg.medievalrpg.robot.SteamRobot.takeScrap(bag) && rpg.medievalrpg.robot.SteamRobot.takeScrap(bag), "the scrap put away is of no use");
-        // Out of the armour at the bench, with everything.
-        var bench = new GadgetMenu(9, bag, ContainerLevelAccess.NULL);
-        bench.clicked(5, 0, ClickType.PICKUP, gnome);
-        var taken = bench.getCarried();
-        check(taken.is(Gadgets.item(Gadget.BACKPACK)) && GadgetStorage.holdsAnything(taken) && !GadgetStorage.holdsAnything(chest), "the things did not go with the backpack");
-        bench.clicked(5, 0, ClickType.PICKUP, gnome);
-        check(bench.getCarried().isEmpty() && GadgetStorage.holdsAnything(chest), "the things did not come back");
-        menu = openStorage(gnome);
-        int diamonds = 0, scrap = 0;
-        for (int i = 0; i < first; i++) {
-            var each = menu.getSlot(i).getItem();
-            if (each.is(Items.DIAMOND)) diamonds += each.getCount();
-            if (each.is(Robots.SCRAP.get())) scrap += each.getCount();
-        }
-        check(diamonds == 5 && scrap == 1, "there are " + diamonds + " diamonds and " + scrap + " scrap");
-        gnome.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-        check(!menu.stillValid(gnome), "it stays open without the chestplate");
-        gnome.closeContainer();
-        var human = human(helper, "rpg-porter");
-        wear(human, Gadget.BACKPACK);
-        GadgetStorage.open(human);
-        check(human.containerMenu == human.inventoryMenu, "a human opened the backpack");
-        end(helper, gnome, human);
+        chest.setDamageValue(7);
+        chest.set(Gadgets.STORED.get(), ItemContainerContents.fromItems(java.util.List.of(new ItemStack(Items.DIAMOND, 5), new ItemStack(Robots.SCRAP.get(), 60))));
+        // With no room, everything waits where it is.
+        for (int i = 0; i < bag.items.size(); i++) bag.items.set(i, new ItemStack(Items.IRON_SWORD));
+        tick(gnome, 40);
+        check(chest.get(Gadgets.FITTED.get()) == Gadget.BACKPACK && chest.get(Gadgets.STORED.get()).nonEmptyStream().mapToInt(ItemStack::getCount).sum() == 65,
+                "something was lost without room for it");
+        check(Gadgets.in(chest) == null, "the backpack still counts as a gadget");
+        for (int i = 0; i < 12; i++) bag.items.set(i, ItemStack.EMPTY);
+        var pockets = new ItemStack(Gadgets.item(Gadget.LEG_POCKETS));
+        pockets.set(Gadgets.STORED.get(), ItemContainerContents.fromItems(java.util.List.of(new ItemStack(Items.EMERALD, 3))));
+        bag.items.set(0, pockets);
+        tick(gnome, 40);
+        check(bag.countItem(Items.DIAMOND) == 5 && bag.countItem(Items.EMERALD) == 3 && bag.countItem(Robots.SCRAP.get()) == 63, "what was put away did not come back");
+        check(bag.countItem(Items.LEATHER) == 8 && bag.countItem(Robots.GEAR.get()) == 3 && bag.countItem(Items.CHEST) == 1 && bag.countItem(Items.WHITE_WOOL) == 1
+                && bag.countItem(Items.STRING) == 1, "the materials did not come back");
+        check(bag.countItem(Gadgets.item(Gadget.LEG_POCKETS)) == 0 && !chest.has(Gadgets.FITTED.get()) && !chest.has(Gadgets.STORED.get()) && chest.getDamageValue() == 7,
+                "the old gadgets are still there");
+        tick(gnome, 40);
+        check(bag.countItem(Items.LEATHER) == 8, "the materials came back twice");
+        end(helper, gnome);
     }
 
-    private static StorageMenu openStorage(ServerPlayer player) {
-        GadgetStorage.open(player);
-        check(player.containerMenu instanceof StorageMenu, "the backpack did not open");
-        return (StorageMenu) player.containerMenu;
+    /** The thrusters throw their gnome where it walks, through the enemies, three times for a piece of coal. */
+    @GameTest(template = PLATFORM)
+    public static void thrustersRush(GameTestHelper helper) {
+        var gnome = RobotTests.gnome(helper, "rpg-rusher");
+        var human = human(helper, "rpg-envious");
+        var zombie = RobotTests.zombie(helper, 4, 4);
+        gnome.setPos(zombie.position().add(-0.8, 0, 0));
+        for (var player : new ServerPlayer[]{gnome, human}) wear(player, Gadget.STEAM_THRUSTERS);
+        human.getInventory().add(new ItemStack(Items.COAL));
+        SteamThrusters.rush(human, -90);
+        check(human.getInventory().countItem(Items.COAL) == 1 && human.getDeltaMovement().horizontalDistance() < 0.1, "the thrusters work for a human");
+        SteamThrusters.rush(gnome, -90);
+        check(gnome.getDeltaMovement().horizontalDistance() < 0.1, "they work without coal");
+        gnome.getInventory().add(new ItemStack(Items.COAL, 2));
+        gnome.fallDistance = 9;
+        SteamThrusters.rush(gnome, -90);
+        check(gnome.getDeltaMovement().x > 1 && gnome.fallDistance == 0, "no rush: " + gnome.getDeltaMovement());
+        tick(gnome, 1);
+        float left = zombie.getHealth();
+        check(left < zombie.getMaxHealth() && zombie.getRemainingFireTicks() > 0, "the enemy in the way was not scalded");
+        gnome.setDeltaMovement(Vec3.ZERO);
+        SteamThrusters.rush(gnome, -90);
+        check(gnome.getDeltaMovement().equals(Vec3.ZERO), "they do not need to cool down");
+        for (int i = 0; i < 3; i++) {
+            gnome.getCooldowns().removeCooldown(Gadgets.item(Gadget.STEAM_THRUSTERS));
+            SteamThrusters.rush(gnome, 0);
+        }
+        check(gnome.getInventory().countItem(Items.COAL) == 0, "four rushes should take two pieces of coal");
+        zombie.discard();
+        end(helper, gnome, human);
     }
 
     @GameTest(template = PLATFORM)

@@ -31,7 +31,8 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         addLayer(new ArmorLookLayer(this));
         addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, RacePlayerRenderer::bare));
         addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
-        addLayer(new HatLayer<>(this, context.getItemInHandRenderer(), player -> hides(player, net.minecraft.world.entity.EquipmentSlot.HEAD)));
+        addLayer(new HatLayer<>(this, context.getItemInHandRenderer(), player -> hides(player, EquipmentSlot.HEAD) || TrinketLayer.hatted(player)));
+        addLayer(new TrinketLayer<>(this, false, RacePlayerRenderer::bare));
     }
 
     /** The first-person arm, where the vanilla arm would be, so held items line up. */
@@ -41,14 +42,17 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         model.standStill();
         var arm = model.firstPersonArm(right);
         arm.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY);
+        TrinketLayer.hand(pose, buffers, light, player, model, false, right);
     }
 
     @Override
     public void render(AbstractClientPlayer player, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         getModel().setLook(look(player), outfit(player));
         getModel().moveLikeGame(RaceLooks.look(player.getId()).filter(RaceLooks.PlayerLook::gameMotion).isPresent());
+        boolean hatted = TrinketLayer.hatted(player);
+        if (hatted) getModel().wearingHat();
         for (var slot : Wardrobe.SLOTS) {
-            var worn = ArmorLooks.shown(player.getId(), slot);
+            var worn = hatted && slot == EquipmentSlot.HEAD ? null : ArmorLooks.shown(player.getId(), slot);
             if (worn != null) getModel().wearingLook(slot, worn.keeps(), worn.closed());
         }
         super.render(player, yaw, partialTick, pose, buffers, light);

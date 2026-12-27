@@ -43,16 +43,13 @@ public final class GadgetMenu extends BenchMenu {
         public ItemStack getItem() {
             var gadget = Gadgets.in(piece());
             if (gadget == null) return ItemStack.EMPTY;
-            var stack = new ItemStack(Gadgets.item(gadget));
-            GadgetStorage.copy(piece(), stack);
-            return stack;
+            return new ItemStack(Gadgets.item(gadget));
         }
 
         @Override
         public void set(ItemStack stack) {
             var piece = piece();
             if (!takes(piece)) return;
-            GadgetStorage.copy(stack, piece);
             if (stack.getItem() instanceof GadgetItem item && item.gadget().slot() == PIECES[row]) piece.set(Gadgets.FITTED.get(), item.gadget());
             else piece.remove(Gadgets.FITTED.get());
         }
@@ -77,7 +74,7 @@ public final class GadgetMenu extends BenchMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return takes(piece()) && stack.getItem() instanceof GadgetItem item && item.gadget().slot() == PIECES[row];
+            return takes(piece()) && stack.getItem() instanceof GadgetItem item && !item.gadget().old() && item.gadget().slot() == PIECES[row];
         }
     }
 }

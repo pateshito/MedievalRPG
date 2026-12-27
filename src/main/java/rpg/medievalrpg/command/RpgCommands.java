@@ -245,7 +245,9 @@ public final class RpgCommands {
                             source.sendSuccess(() -> Component.translatable("command.medievalrpg.caravans.list", lines.size()), false);
                             for (var line : lines) source.sendSuccess(() -> Component.literal(" • " + line), false);
                             return lines.size();
-                        })))
+                        }))
+                        .then(literal("send").executes(context -> sendCaravan(context.getSource(), false))
+                                .then(literal("now").executes(context -> sendCaravan(context.getSource(), true)))))
                 .then(literal("guilds").requires(source -> source.hasPermission(2))
                         .then(literal("list").executes(context -> {
                             var source = context.getSource();
@@ -513,6 +515,13 @@ public final class RpgCommands {
             return 1;
         }
         context.getSource().sendFailure(Component.translatable("command.medievalrpg.story.unknown", id));
+        return 0;
+    }
+
+    private static int sendCaravan(CommandSourceStack source, boolean now) {
+        var why = rpg.medievalrpg.npc.NpcCaravans.send(source.getServer().overworld(), net.minecraft.core.BlockPos.containing(source.getPosition()), now);
+        if (why.isEmpty()) return 1;
+        source.sendFailure(Component.translatable("command.medievalrpg.caravans." + why));
         return 0;
     }
 }

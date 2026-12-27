@@ -1,0 +1,10 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "medievalrpg:entities/dark_king"
+    }
+  ],
+  "item": "medievalrpg:fallen_crown"
+}

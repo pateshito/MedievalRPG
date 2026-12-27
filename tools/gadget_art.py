@@ -178,8 +178,8 @@ def armour_layer(inner):
 # What each box of GadgetLayer is made of: u, v, width, height, depth, material of robot_art.
 WORN = ((0, 0, 3, 8, 3, 'pipe'), (0, 12, 2, 2, 2, 'dark'), (12, 0, 8, 1, 1, 'brass'), (12, 4, 6, 6, 1, 'armour'), (40, 0, 1, 8, 1, 'steel'),
         (46, 0, 2, 2, 3, 'brass'), (28, 4, 3, 3, 2, 'lamp'), (28, 10, 3, 3, 1, 'gauge'), (38, 10, 1, 1, 1, 'brass'),
-        (0, 18, 7, 5, 1, 'porthole'), (16, 18, 4, 4, 2, 'pipe'), (30, 18, 2, 5, 2, 'pipe'), (40, 18, 4, 4, 1, 'red'), (50, 18, 1, 4, 3, 'leather'),
-        (0, 26, 7, 9, 4, 'canvas'), (24, 26, 5, 4, 2, 'leather'), (24, 34, 8, 2, 2, 'red'))
+        (0, 18, 7, 5, 1, 'porthole'), (16, 18, 4, 4, 2, 'pipe'), (30, 18, 2, 5, 2, 'pipe'), (40, 18, 4, 4, 1, 'red'),
+        (0, 26, 2, 5, 3, 'pipe'), (12, 26, 2, 2, 2, 'dark'), (22, 26, 2, 3, 1, 'brass'), (30, 26, 1, 1, 1, 'red'))
 # The same for MachineRenderers.
 MACHINES = ((0, 0, 6, 3, 6, 'boiler'), (24, 0, 3, 2, 3, 'dark'), (36, 0, 2, 9, 2, 'steel'), (44, 0, 3, 1, 4, 'brass'),
             (0, 12, 6, 5, 8, 'red_plate'), (28, 12, 2, 2, 7, 'steel'), (46, 12, 3, 3, 2, 'brass'), (0, 26, 3, 3, 3, 'pipe'), (12, 26, 2, 4, 4, 'chest'),
@@ -261,6 +261,9 @@ ICONS = {
     'leg_pockets': ("................", ".kkkkkkkkkkkkkk.", ".kBBBBByyBBBBBk.", ".kkkkkkkkkkkkkk.", ".knnnnk..knnnnk.", "kknnnnkkkknnnnkk", "knnnnnnkknnnnnnk",
         "kkkkkkkkkkkkkkkk", "kBnnnnBkkBnnnnBk", "kBnyynBkkBnyynBk", "kBnggnBkkBnggnBk", "kBnnnnBkkBnnnnBk", "kBnnnnBkkBnnnnBk", "kBBBBBBkkBBBBBBk",
         ".kkkkkk..kkkkkk.", "................"),
+    'steam_thrusters': ("................", "..kkk......kkk..", ".kcork.kk.kcork.", ".kcworkBBkcwork.", ".kygggkBBkygggk.", ".kcoorkkkkcoork.", ".kcoork..kcoork.",
+        ".kygggk..kygggk.", ".kkkkk....kkkkk.", "..kddk....kddk..", ".kSwssk..kSwssk.", ".kkkkkk..kkkkkk.", "..wSSw....wSSw..", "...ww......ww...",
+        "..w..w....w..w..", "................"),
     'climbing_claws': ("................", "................", ".kkkkkk.........", ".kcooork........", ".kcooork........", ".kyggggk........", ".kcooorkkkkk....",
         ".kllmmmmmmmdk...", ".klmmmmmmmmdkk..", ".kkkkkkkkkkkSSk.", "..kSk.kSk.kSkSk.", "..kSk.kSk.kSkkSk", "..ksk.ksk.ksk.kk", "...kk..kk..kk...",
         "................", "................"),

@@ -79,8 +79,8 @@ public final class TreasureTests {
         });
     }
 
-    /** The mountain throws stones for a while, and then it is quiet. */
-    @GameTest(template = PLATFORM, batch = "sea_quake", timeoutTicks = 460)
+    /** The mountain throws stones for a while, and then it is quiet. Under the open sky: the usual ceiling of a test would stop them. */
+    @GameTest(template = PLATFORM, batch = "sea_quake", timeoutTicks = 460, skyAccess = true)
     public static void theMountainWakes(GameTestHelper helper) {
         var player = SeaTests.join(helper);
         player.setGameMode(GameType.CREATIVE);

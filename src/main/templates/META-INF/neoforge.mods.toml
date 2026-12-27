@@ -82,7 +82,7 @@ side = "BOTH"
 
 [[dependencies."${mod_id}"]]
 modId = "xaerominimap"
-type = "required"
+type = "optional"
 reason = "Village buildings and quest destinations are marked on Xaero's maps"
 versionRange = "[26.6.0,)"
 ordering = "NONE"
@@ -90,7 +90,7 @@ side = "CLIENT"
 
 [[dependencies."${mod_id}"]]
 modId = "xaeroworldmap"
-type = "required"
+type = "optional"
 reason = "Village buildings are shown only on the world map, never on screen"
 versionRange = "[1.47.0,)"
 ordering = "NONE"
@@ -101,6 +101,14 @@ modId = "curios"
 type = "required"
 reason = "The coin pouch is worn in the Curios belt slot and the traveler's cloak in its back slot"
 versionRange = "[9.6.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+# Its lamps, well and gardens are used when it is there; without it the mod builds its own, whatever the version.
+[[dependencies."${mod_id}"]]
+modId = "ctov"
+type = "optional"
+reason = "Human villages use its lamps, wells and gardens when it is installed"
 ordering = "NONE"
 side = "BOTH"
 

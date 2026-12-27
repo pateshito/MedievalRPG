@@ -181,7 +181,15 @@ Tras colocar una plantilla, `TemplateFurnishing.replaceMissingBlocks` lee la pal
 
 ## Accesorios
 
-Curios API es una dependencia obligatoria y el mod no añade ranuras propias al inventario. Los datos `curios/entities/player.json` dan al jugador las ranuras `back` y `belt`; `curios/tags/item/back.json` admite la etiqueta `medievalrpg:back_accessories` (la capa) y `curios/tags/item/belt.json`, la bolsa. `Accessories.onCommonSetup` registra ambos objetos con un `ICurioItem` que permite ponérselos con clic derecho. `Accessories` lee las ranuras recorriendo `getCurios()` en lugar de usar `findCurios`/`isEquipped`, porque Curios guarda esas búsquedas en caché y no ven un cambio hecho en el mismo tick. La capa da su velocidad con un modificador transitorio que se revisa en cada tick del jugador. Los attachments `equipped_pouch` y `equipped_back` de versiones anteriores solo se leen: `Accessories.migrate` mueve su contenido a la ranura de Curios correspondiente, o al inventario si está ocupada, y los borra. La API se compila como `compileOnly`, el JAR completo se carga en las ejecuciones de desarrollo (`runtimeOnly`) y nada se incluye en el mod.
+Curios API es una dependencia obligatoria y el mod no añade ranuras propias al inventario. Los datos `curios/entities/player.json` dan al jugador todas las ranuras de Curios, con dos anillos (`curios/slots/ring.json`), y las etiquetas `curios/tags/item/<ranura>.json` dicen qué cabe en cada una; `curio` admite cualquiera. `Accessories.onCommonSetup` registra ambos objetos con un `ICurioItem` que permite ponérselos con clic derecho. `Accessories` lee las ranuras recorriendo `getCurios()` en lugar de usar `findCurios`/`isEquipped`, porque Curios guarda esas búsquedas en caché y no ven un cambio hecho en el mismo tick. La capa da su velocidad con un modificador transitorio que se revisa en cada tick del jugador. Los attachments `equipped_pouch` y `equipped_back` de versiones anteriores solo se leen: `Accessories.migrate` mueve su contenido a la ranura de Curios correspondiente, o al inventario si está ocupada, y los borra. La API se compila como `compileOnly`, el JAR completo se carga en las ejecuciones de desarrollo (`runtimeOnly`) y nada se incluye en el mod.
+
+Los 62 accesorios con efecto están en el mismo paquete:
+
+- `Trinket` es la lista: ranura, rareza y pueblo. `Trinkets` registra los objetos y dice qué lleva cada jugador. `TrinketPowers` tiene todos los efectos, y lo que otras partes del mod le preguntan (precio, enfriamiento, paga de encargos y experiencia). Lo que hiere un accesorio no activa los demás (`striking`).
+- `TrinketSources` tiene lo que se vende, lo que premia una hazaña (el logro que lo dice, una sola vez por jugador), el del festival y el del mercader ambulante. `TradeCatalog.withWares` añade los que se venden a las tiendas, también a las de un `trade.json` anterior (`goods_version`). Lo que pide fabricar uno nunca supera lo que ya pedía el taller, porque `NpcLogistics` guarda en cada taller cuatro veces su receta mayor. `VillagerRoomMixin` da a los vecinos 12 huecos.
+- `tools/accessory_data.py` escribe las ranuras, las etiquetas, las recetas y los modificadores de botín (`TrinketLoot`, tipo `medievalrpg:found`) de los que se encuentran. No se tocan las tablas de Minecraft.
+- `tools/accessory_shapes.py` define con cajas cómo se ve cada uno puesto, y `tools/accessory_art.py` pinta sus texturas y sus iconos y escribe `accessories/shapes.json`. `TrinketShapes` lo lee al cargar los recursos y `TrinketLayer` lo dibuja: lleva cada esquina de la superficie de una persona a la del modelo que lo viste, sin deformar los adornos. Las capas se doblan por pliegues.
+- `TrinketClient` mueve al jugador (segundo salto y planeo), muestra lo que oye el amuleto y aparta la tecla de Curios si coincide con la del poder.
 
 ## Interfaz gráfica
 
@@ -425,7 +433,8 @@ El paquete `gadget` contiene lo que los gnomos usan sin el robot:
 - `GadgetMenu` es la mesa del inventor (ver `BenchMenu`): los huecos de gadget no guardan nada, leen y escriben ese componente.
 - `Jetpack` lleva el calor y el carbón en el servidor y dice al cliente si puede empujar (`JetpackPackets`). El empuje lo hace `GadgetClient`, porque el movimiento de un jugador es de su cliente. `FlyingTicksAccess` evita que un servidor sin vuelo expulse a quien lo usa.
 - `GogglesMixin` marca a los enemigos solo en la pantalla de quien lleva las gafas.
-- `GadgetStorage` guarda el contenido de la mochila y los bolsillos en otro componente (`STORED`) de la pieza, que `GadgetMenu` mueve con el gadget. Quien gaste carbón o chatarra debe pedirlo a `Gadgets.takeCoal` o `SteamRobot.takeScrap`, que miran también ahí. `StorageMenu` es su ventana.
+- `OldStorage` devuelve lo que guardaban la mochila y los bolsillos, que ya no existen, y sus materiales. `Gadget` conserva los dos nombres marcados como antiguos para poder leer las piezas de mundos anteriores.
+- `SteamThrusters` lleva el carbón y el enfriamiento de las toberas en el servidor; el impulso lo da el cliente.
 - `GnomeTool` es la base de las herramientas nuevas. `Steam` hace las explosiones de vapor de la bomba, la mina y la válvula, y decide a quién atacan solas las máquinas.
 - `CableHook` y las garras siguen el reparto del jetpack: el cliente mueve al jugador y el servidor olvida la caída.
 - `RivetTurret` es una entidad sin IA que busca, apunta y dispara en su propio tick. `ModAttachments.TURRET` apunta cuál es la única que funciona de cada jugador. `CampStoveBlock` y `CampStoveEntity` son la estufa.
@@ -564,6 +573,22 @@ El paquete `hold`:
 - `npc/Kinfolk` es cómo se comportan: seguir, pelear, trabajar y el efecto de cada don. Usa `GuardMarch` para caminar.
 - Un familiar no lleva las marcas de aldea. Si era vecino, su ficha en `NpcPopulation` queda con `away`: sigue en el árbol de sus padres, pero su puesto queda libre.
 - La muerte se cancela siempre: `Families.wound` retira el cuerpo y lo devuelve al hogar a los 12 000 ticks.
+
+## Mods obligatorios y opcionales
+
+`neoforge.mods.toml` declara como `required` lo que el código no puede evitar (Curios y Towns and Towers) y como `optional` lo demás (los dos mapas de Xaero y CTOV).
+
+- **Xaero:** solo cuatro clases lo tocan (`XaeroErrandTargets`, `XaeroLandmarks`, `XaeroQuestMarkers` y `XaeroMinimapPlacement`). Todas miran antes `XaeroMinimapPlacement.LOADED` y guardan el código que usa sus tipos en una clase anidada. Esto último es necesario: NeoForge recorre los métodos de las clases con `@EventBusSubscriber`, y un tipo que falta en la firma de uno de ellos, aunque sea el de una lambda, hace caer el arranque.
+- **CTOV:** `StarterSettlement.placeDecoration` usa su plantilla si existe y mide lo previsto. Si no, `VillageDecor` construye una pieza propia con el mismo nombre y la misma huella.
+- **Destinos de los encargos:** `ErrandPackets.Target` lleva el id del encargo, y `ErrandClient.way` da la distancia y el rumbo al diario.
+
+## Caravanas a la vista
+
+`NpcCaravans` guarda el viaje de cada aldea (`Caravan`): estado, cuándo acaba el tramo, carga, dinero y si a medio camino la asaltaron (`halfway`, una vez por tramo y nunca si se está viendo). `CaravanRoads` revisa cada 10 ticks las que tienen un jugador a menos de 76 bloques del punto que les corresponde de la línea entre las dos aldeas, según el tiempo transcurrido, y ahí forma un `Convoy`. Mientras existe, manda lo que se ve: `until` se recalcula con lo que le queda por andar, y el tramo acaba cuando llega la carreta. Al alejarse los jugadores más de 100 bloques se deshace y vuelve a contar el tiempo.
+
+Un `Convoy` son un `CaravanBeast`, un `CaravanCart` y dos `Carter`. Ninguno se guarda con el mundo ni recibe daño. El animal camina por etapas de unos 20 bloques con el buscador de caminos normal; si no avanza en 5 a 13 segundos salta el obstáculo, y tras tres saltos seguidos sin avanzar el convoy desaparece y el viaje sigue sin verse. La carreta no tiene física: cliente y servidor calculan por su cuenta dónde queda detrás del animal, y así rueda sin tirones. `CaravanRenderers` dibuja al animal con el modelo de su montura.
+
+`CaravanRoads.yard` busca dónde espera la carreta: al aire libre, cerca del almacén, sin pisar su parcela ni los cultivos y mejor sobre una calle. Las aldeas subterráneas no tienen.
 
 ## Guerra viva, sedes y fiestas
 

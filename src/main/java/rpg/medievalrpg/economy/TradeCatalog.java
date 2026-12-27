@@ -15,7 +15,14 @@ import java.util.Map;
  * Shops by NPC role. Prices are whole copper units. An NPC sells only what is in its real inventory and buys only up
  * to {@code limit} units, while it has capital and space.
  */
-public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
+public record TradeCatalog(int schemaVersion, int goodsVersion, Map<String, Shop> shops) {
+    /** The accessories came to the shops with the second. A file from before gets them too; one that says it has them is left as it is. */
+    private static final int GOODS_VERSION = 2;
+
+    public TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
+        this(schemaVersion, GOODS_VERSION, shops);
+    }
+
     public static final int SCHEMA_VERSION = 2;
     public static final int MAX_LIMIT = 512;
 
@@ -104,10 +111,11 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
 
     public static final Codec<TradeCatalog> CODEC = RecordCodecBuilder.<TradeCatalog>create(instance -> instance.group(
             Codec.INT.fieldOf("schema_version").forGetter(TradeCatalog::schemaVersion),
+            Codec.INT.optionalFieldOf("goods_version", 1).forGetter(TradeCatalog::goodsVersion),
             Codec.unboundedMap(Codec.STRING, Shop.CODEC).fieldOf("shops").forGetter(TradeCatalog::shops)
     ).apply(instance, TradeCatalog::new)).validate(TradeCatalog::validate);
 
-    public static final TradeCatalog DEFAULT = new TradeCatalog(SCHEMA_VERSION, with(Map.of(
+    public static final TradeCatalog DEFAULT = new TradeCatalog(SCHEMA_VERSION, withWares(with(Map.of(
             "smithy", new Shop(500,
                     List.of(offer("medievalrpg:whetstone", 40, 0), offer("medievalrpg:repair_kit", 60, 0)),
                     List.of(offer("iron_ingot", 20, 24), offer("coal", 5, 16), offer("flint", 3, 16)),
@@ -229,7 +237,30 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
                     List.of(offer("string", 3, 32), offer("stick", 1, 32), offer("kelp", 1, 64), offer("ink_sac", 4, 32)),
                     List.of(stock("cod", 16), stock("salmon", 8), stock("fishing_rod", 1), stock("oak_boat", 1), stock("compass", 1)),
                     List.of(recipe(List.of(stock("string", 1)), stock("cod", 6), 500, 32), recipe(List.of(stock("string", 1)), stock("salmon", 4), 600, 24),
-                            recipe(List.of(stock("string", 2), stock("stick", 3)), stock("fishing_rod", 1), 1_200, 2))))));
+                            recipe(List.of(stock("string", 2), stock("stick", 3)), stock("fishing_rod", 1), 1_200, 2)))))));
+
+    /** {@code shops} with the accessories each sells, where there is room for one more. */
+    private static Map<String, Shop> withWares(Map<String, Shop> shops) {
+        var all = new HashMap<>(shops);
+        // The elves have a market of their own, like that of the others but for what they make.
+        if (all.containsKey("market")) all.putIfAbsent("elf_market", all.get("market"));
+        for (var ware : rpg.medievalrpg.accessory.TrinketSources.WARES) {
+            var item = ResourceLocation.fromNamespaceAndPath("medievalrpg", ware.trinket().id());
+            var made = ware.made().entrySet().stream().sorted(Map.Entry.comparingByKey()).map(each -> stock(each.getKey(), each.getValue())).toList();
+            for (String role : ware.shops()) all.computeIfPresent(role, (name, shop) -> {
+                if (shop.sells.size() >= 8 || shop.production.size() >= 8 || shop.sells.stream().anyMatch(offer -> offer.item.equals(item))) return shop;
+                return new Shop(shop.startingCapital, and(shop.sells, new Offer(item, ware.price(), 0)), shop.buys, and(shop.startingStock, new Stock(item, 1)),
+                        and(shop.production, new Recipe(made, new Stock(item, 1), 6_000, 1)), shop.services);
+            });
+        }
+        return Map.copyOf(all);
+    }
+
+    private static <T> List<T> and(List<T> some, T another) {
+        var all = new java.util.ArrayList<>(some);
+        all.add(another);
+        return List.copyOf(all);
+    }
 
     private static Map<String, Shop> with(Map<String, Shop> some, Map<String, Shop> more) {
         var all = new HashMap<>(some);
@@ -297,12 +328,14 @@ public record TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
         return own == null ? shops.get(role) : own;
     }
 
-    /** Adds the built-in shops of roles a configuration file written by an older version does not mention. */
+    /** Adds the built-in shops of roles a configuration file written by an older version does not mention, and the accessories if it did not know them. */
     public TradeCatalog withMissingShops() {
-        if (shops.keySet().containsAll(DEFAULT.shops.keySet())) return this;
+        if (goodsVersion >= GOODS_VERSION && shops.keySet().containsAll(DEFAULT.shops.keySet())) return this;
         var merged = new HashMap<>(DEFAULT.shops);
+        // The market of the elves is that of the file, if it has one.
+        if (goodsVersion < GOODS_VERSION) merged.remove("elf_market");
         merged.putAll(shops);
-        return new TradeCatalog(schemaVersion, Map.copyOf(merged));
+        return new TradeCatalog(schemaVersion, goodsVersion >= GOODS_VERSION ? merged : withWares(merged));
     }
 
     /** Item existence can only be checked once the registries are frozen. */

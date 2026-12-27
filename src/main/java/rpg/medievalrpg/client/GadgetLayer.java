@@ -5,6 +5,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -34,7 +35,7 @@ final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
     static final ModelLayerLocation LAYER = new ModelLayerLocation(id("gadgets"), "main");
     private static final ResourceLocation TEXTURE = id("textures/entity/gadgets.png");
     private final HumanoidModel<T> figure;
-    private final List<ModelPart> pockets;
+    private final List<ModelPart> thrusters;
     private final Map<Gadget, ModelPart> shown = new EnumMap<>(Gadget.class);
     private final BiPredicate<T, EquipmentSlot> hidden;
     /** The slots with nothing but clothes on them, a bit for each: what hangs there comes nearer the body. */
@@ -46,14 +47,19 @@ final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
         this.hidden = hidden;
         this.bare = bare;
         for (var gadget : List.of(Gadget.HELMET_LAMP, Gadget.SPY_GOGGLES, Gadget.DIVING_HELMET)) shown.put(gadget, figure.head.getChild(gadget.getSerializedName()));
-        for (var gadget : List.of(Gadget.JETPACK, Gadget.REINFORCED_PLATES, Gadget.MENDING_ARM, Gadget.SAFETY_VALVE, Gadget.BACKPACK)) {
+        for (var gadget : List.of(Gadget.JETPACK, Gadget.REINFORCED_PLATES, Gadget.MENDING_ARM, Gadget.SAFETY_VALVE)) {
             shown.put(gadget, figure.body.getChild(gadget.getSerializedName()));
         }
-        pockets = List.of(figure.rightLeg.getChild("pocket"), figure.leftLeg.getChild("pocket"));
+        thrusters = List.of(figure.rightLeg.getChild("thruster"), figure.leftLeg.getChild("thruster"));
     }
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path);
+    }
+
+    private static CubeListBuilder thruster(float x) {
+        return CubeListBuilder.create().texOffs(0, 26).addBox(x, -0.6F, -2, 2, 5, 3).texOffs(12, 26).addBox(x - 0.1F, 2, 1, 2, 2, 2, new CubeDeformation(-0.1F))
+                .texOffs(22, 26).addBox(x + 0.25F, 1.75F, 2.6F, 2, 3, 1, new CubeDeformation(0.05F)).texOffs(30, 26).addBox(x + 0.5F, -1.5F, -1, 1, 1, 1);
     }
 
     static LayerDefinition create() {
@@ -66,11 +72,11 @@ final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
                 .texOffs(38, 10).addBox(-0.5F, -4.5F, -5.8F, 1, 1, 1), PartPose.ZERO);
         head.addOrReplaceChild("diving_helmet", CubeListBuilder.create().texOffs(0, 18).addBox(-3.5F, -6, -6, 7, 5, 1)
                 .texOffs(16, 18).addBox(-2, -5, 5, 4, 4, 2), PartPose.ZERO);
-        // One pocket at the side of each leg, over the knee.
+        // A little boiler at each hip, with its nozzle turned back.
         root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.ZERO)
-                .addOrReplaceChild("pocket", CubeListBuilder.create().texOffs(50, 18).addBox(-3.9F, 0.5F, -1.5F, 1, 4, 3), PartPose.ZERO);
+                .addOrReplaceChild("thruster", thruster(-4.6F), PartPose.ZERO);
         root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.ZERO)
-                .addOrReplaceChild("pocket", CubeListBuilder.create().texOffs(50, 18).addBox(2.9F, 0.5F, -1.5F, 1, 4, 3), PartPose.ZERO);
+                .addOrReplaceChild("thruster", thruster(2.6F), PartPose.ZERO);
         var body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         body.addOrReplaceChild("jetpack", CubeListBuilder.create().texOffs(0, 0).addBox(-3.5F, 1.5F, 3.1F, 3, 8, 3).addBox(0.5F, 1.5F, 3.1F, 3, 8, 3)
                 .texOffs(0, 12).addBox(-3, 9.5F, 3.6F, 2, 2, 2).addBox(1, 9.5F, 3.6F, 2, 2, 2)
@@ -80,8 +86,6 @@ final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
                 .texOffs(46, 0).addBox(2, -5.5F, 1.2F, 2, 2, 3), PartPose.ZERO);
         body.addOrReplaceChild("safety_valve", CubeListBuilder.create().texOffs(30, 18).addBox(1, 2, -4, 2, 5, 2)
                 .texOffs(40, 18).addBox(0, 0.5F, -4.4F, 4, 4, 1), PartPose.ZERO);
-        body.addOrReplaceChild("backpack", CubeListBuilder.create().texOffs(0, 26).addBox(-3.5F, 1, 3.1F, 7, 9, 4)
-                .texOffs(24, 26).addBox(-2.5F, 5, 7, 5, 4, 2).texOffs(24, 34).addBox(-4, -1.2F, 3.4F, 8, 2, 2), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 64);
     }
 
@@ -95,9 +99,9 @@ final class GadgetLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
             each.getValue().visible = worn;
             any |= worn;
         }
-        boolean pocketed = Gadgets.wears(entity, Gadget.LEG_POCKETS) && !hidden.test(entity, EquipmentSlot.LEGS);
-        for (var pocket : pockets) pocket.visible = pocketed;
-        if (!any && !pocketed) return;
+        boolean thrusting = Gadgets.wears(entity, Gadget.STEAM_THRUSTERS) && !hidden.test(entity, EquipmentSlot.LEGS);
+        for (var thruster : thrusters) thruster.visible = thrusting;
+        if (!any && !thrusting) return;
         getParentModel().copyPropertiesTo(figure);
         int near = bare.applyAsInt(entity);
         if ((near >> EquipmentSlot.HEAD.getIndex() & 1) != 0) figure.head.zScale *= .87F;

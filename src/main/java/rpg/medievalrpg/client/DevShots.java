@@ -644,7 +644,7 @@ final class DevShots {
                         gnome.teleportTo(gnome.serverLevel(), 5016.5, 220, 5015.5, 0, 25);
                         gnome.getInventory().clearOrCountMatchingItems(stack -> !(stack.getItem() instanceof net.minecraft.world.item.ArmorItem), -1, gnome.inventoryMenu.getCraftSlots());
                         gnome.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), rpg.medievalrpg.gadget.Gadget.REINFORCED_PLATES);
-                        for (var gadget : rpg.medievalrpg.gadget.Gadget.values()) gnome.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.item(gadget)));
+                        for (var gadget : rpg.medievalrpg.gadget.Gadget.values()) if (!gadget.old()) gnome.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.item(gadget)));
                         for (var slot : rpg.medievalrpg.gadget.GadgetMenu.PIECES) gnome.getInventory().add(new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(slot)));
                     });
                     case 5 -> minecraft.options.setCameraType(own);
@@ -672,8 +672,8 @@ final class DevShots {
                             "tp @s 5015.5 220 5015.5 0 0"}) player.connection.sendCommand(command);
                 }
                 case 110 -> there.accept(InWorld::engineer);
-                case 120 -> there.accept(gnome -> wear(gnome, plain ? new rpg.medievalrpg.gadget.Gadget[0] : new rpg.medievalrpg.gadget.Gadget[]{rpg.medievalrpg.gadget.Gadget.DIVING_HELMET, rpg.medievalrpg.gadget.Gadget.BACKPACK,
-                        rpg.medievalrpg.gadget.Gadget.LEG_POCKETS, rpg.medievalrpg.gadget.Gadget.CLIMBING_CLAWS}));
+                case 120 -> there.accept(gnome -> wear(gnome, plain ? new rpg.medievalrpg.gadget.Gadget[0] : new rpg.medievalrpg.gadget.Gadget[]{rpg.medievalrpg.gadget.Gadget.DIVING_HELMET, rpg.medievalrpg.gadget.Gadget.SAFETY_VALVE,
+                        rpg.medievalrpg.gadget.Gadget.STEAM_THRUSTERS, rpg.medievalrpg.gadget.Gadget.CLIMBING_CLAWS}));
                 case 130 -> {
                     minecraft.options.hideGui = true;
                     minecraft.options.setCameraType(front);
@@ -693,15 +693,8 @@ final class DevShots {
                     player.connection.sendCommand("give @s medievalrpg:scrap 20");
                     press(org.lwjgl.glfw.GLFW.GLFW_KEY_N);
                 }
-                case 195 -> {
-                    log.info("DevShots backpack: {}", minecraft.screen);
-                    if (minecraft.screen != null) for (int i = 0; i < player.containerMenu.slots.size(); i++) {
-                        if (player.containerMenu.getSlot(i).container == player.getInventory() && player.containerMenu.getSlot(i).getItem().is(net.minecraft.world.item.Items.COAL)) {
-                            minecraft.gameMode.handleInventoryMouseClick(player.containerMenu.containerId, i, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, player);
-                        }
-                    }
-                }
-                case 210 -> grab(minecraft, "gadget_2.png");
+                case 178, 181, 184, 187 -> log.info("DevShots rush {}: {}", worldTicks, player.position());
+                case 180 -> grab(minecraft, "gadget_2.png");
                 case 215 -> {
                     player.closeContainer();
                     minecraft.options.hideGui = true;

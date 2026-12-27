@@ -970,10 +970,8 @@ public final class StarterSettlement {
     /** Lamps, wells, benches and flowerbeds: graded like a plot, then placed with air kept (the well shaft is open). */
     private static void placeDecoration(ServerLevel level, BuildSite site, OrganicVillagePlan.Decoration decoration) {
         var template = level.getStructureManager().get(decoration.template());
-        if (template.isEmpty()) {
-            LogUtils.getLogger().warn("Missing village decoration {}", decoration.template());
-            return;
-        }
+        // The pieces of an optional mod: without it, or when its own are of another size, the mod builds others in their place.
+        boolean theirs = template.isPresent() && template.get().getSize().getX() == decoration.width() && template.get().getSize().getZ() == decoration.depth();
         var corner = decoration.pos();
         for (int dx = 0; dx < decoration.footprintX(); dx++) {
             for (int dz = 0; dz < decoration.footprintZ(); dz++) {
@@ -983,6 +981,11 @@ public final class StarterSettlement {
         var far = new BlockPos(decoration.width() - 1, 0, decoration.depth() - 1).rotate(decoration.rotation());
         var origin = new BlockPos(corner.getX() - Math.min(0, far.getX()), corner.getY() - decoration.sink(),
                 corner.getZ() - Math.min(0, far.getZ()));
+        if (!theirs) {
+            var path = decoration.template().getPath();
+            VillageDecor.place(level, path.substring(path.lastIndexOf('/') + 1), origin.above(decoration.sink()), decoration.rotation(), FLAGS);
+            return;
+        }
         var settings = new StructurePlaceSettings().setRotation(decoration.rotation()).setIgnoreEntities(true)
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK)
                 .addProcessor(JigsawReplacementProcessor.INSTANCE);

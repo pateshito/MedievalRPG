@@ -25,12 +25,14 @@ public enum Gadget implements StringRepresentable {
     MENDING_ARM(EquipmentSlot.CHEST),
     /** Bursts on the enemies around when its wearer is badly hurt. */
     SAFETY_VALVE(EquipmentSlot.CHEST),
-    /** More room for things: see {@link GadgetStorage}. */
-    BACKPACK(EquipmentSlot.CHEST, 18),
+    /** No longer made: see {@link OldStorage}. */
+    BACKPACK(EquipmentSlot.CHEST, true),
     /** Faster, and climbs whole blocks without jumping. */
     LEG_PISTONS(EquipmentSlot.LEGS),
-    /** A smaller backpack. */
-    LEG_POCKETS(EquipmentSlot.LEGS, 9),
+    /** No longer made either. */
+    LEG_POCKETS(EquipmentSlot.LEGS, true),
+    /** A rush of steam in any direction, on coal: see {@link SteamThrusters}. */
+    STEAM_THRUSTERS(EquipmentSlot.LEGS),
     /** Higher jumps and softer falls. */
     BOOT_SPRINGS(EquipmentSlot.FEET),
     /** Draws in what lies on the ground. */
@@ -42,24 +44,24 @@ public enum Gadget implements StringRepresentable {
     public static final StreamCodec<ByteBuf, Gadget> STREAM_CODEC = ByteBufCodecs.idMapper(
             ByIdMap.continuous(Gadget::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO), Gadget::ordinal);
     private final EquipmentSlot slot;
-    private final int slots;
+    private final boolean old;
 
     Gadget(EquipmentSlot slot) {
-        this(slot, 0);
+        this(slot, false);
     }
 
-    Gadget(EquipmentSlot slot, int slots) {
+    Gadget(EquipmentSlot slot, boolean old) {
         this.slot = slot;
-        this.slots = slots;
+        this.old = old;
     }
 
     public EquipmentSlot slot() {
         return slot;
     }
 
-    /** How many things it holds, if it is for that. */
-    public int slots() {
-        return slots;
+    /** Whether it is not made any more and only known so that those of older worlds can be given back. */
+    public boolean old() {
+        return old;
     }
 
     @Override

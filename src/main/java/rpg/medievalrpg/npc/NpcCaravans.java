@@ -8,6 +8,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,13 +26,13 @@ import java.util.Map;
 /**
  * Trade with the nearest vanilla village (master specification, section 21). Every {@value #DAYS_BETWEEN} days, by
  * day, the storehouse of each village sends a caravan with what it holds above {@value #KEEP} units of each good. The
- * journey is not walked: it takes one minute per {@value #BLOCKS_PER_MINUTE} blocks each way, between 2 and 20
- * minutes. There the goods are sold at the store's own purchase price and the money buys the recipe inputs the
+ * journey takes one minute per {@value #BLOCKS_PER_MINUTE} blocks each way, between 2 and 20 minutes; it is only walked
+ * where players see it ({@link CaravanRoads}). There the goods are sold at the store's own purchase price and the money buys the recipe inputs the
  * village's workshops are shortest of, at a quarter more; what is left comes home as money. Goods and money only
  * leave or enter the village through the caravan, never out of nothing inside it.
  *
- * <p>The road is not safe: an unescorted caravan is robbed with a chance of {@value #ROBBERY_PERCENT} % on each leg
- * and loses what it carries. When it sets off, the storekeeper offers an escort errand for the first stretch of the
+ * <p>The road is not safe: an unescorted caravan is robbed with a chance of {@value #ROBBERY_PERCENT} % on each leg,
+ * halfway and only where nobody sees it, and loses what it carries. When it sets off, the storekeeper offers an escort errand for the first stretch of the
  * road; completing it while the caravan is away keeps the road safe for the whole trip.
  *
  * <p>The destination is looked up once (villages within {@value #SEARCH_CHUNKS} chunks) and again every few days
@@ -58,6 +59,10 @@ public final class NpcCaravans {
         long until;
         long nextDeparture;
         boolean escorted;
+        /** Whether what may happen halfway has been decided for this leg, and whether it was robbed then. */
+        boolean decided, robbed;
+        /** Ticks its cart still takes to be loaded, if there is anybody to see it. */
+        int loading;
         long money;
         final List<ItemStack> cargo = new ArrayList<>();
 
@@ -69,6 +74,9 @@ public final class NpcCaravans {
             tag.putLong("until", until);
             tag.putLong("next_departure", nextDeparture);
             tag.putBoolean("escorted", escorted);
+            tag.putBoolean("decided", decided);
+            tag.putBoolean("robbed", robbed);
+            tag.putInt("loading", loading);
             tag.putLong("money", money);
             var goods = new ListTag();
             for (var stack : cargo) if (!stack.isEmpty()) goods.add(stack.save(registries));
@@ -88,6 +96,9 @@ public final class NpcCaravans {
             caravan.until = tag.getLong("until");
             caravan.nextDeparture = tag.getLong("next_departure");
             caravan.escorted = tag.getBoolean("escorted");
+            caravan.decided = tag.getBoolean("decided");
+            caravan.robbed = tag.getBoolean("robbed");
+            caravan.loading = tag.getInt("loading");
             caravan.money = Math.clamp(tag.getLong("money"), 0, Currency.MAX_BALANCE);
             for (var element : tag.getList("cargo", Tag.TAG_COMPOUND)) {
                 ItemStack.parse(registries, element).ifPresent(caravan.cargo::add);
@@ -131,6 +142,7 @@ public final class NpcCaravans {
     public static void onServerTick(ServerTickEvent.Post event) {
         var level = event.getServer().overworld();
         if (level.getGameTime() % 100 == 37) tick(level);
+        if (level.getGameTime() % CaravanRoads.EVERY == 3) CaravanRoads.tick(level);
     }
 
     static void tick(ServerLevel level) {
@@ -166,21 +178,20 @@ public final class NpcCaravans {
                 }
             }
             case OUTBOUND -> {
+                if (halfway(level, keeper.village, caravan, now)) data.setDirty();
                 if (now < caravan.until) return;
-                boolean robbed = !caravan.escorted && level.getRandom().nextInt(100) < ROBBERY_PERCENT;
-                long value = robbed ? 0 : saleValue(caravan.cargo);
+                long value = caravan.robbed ? 0 : saleValue(caravan.cargo);
                 caravan.cargo.clear();
-                if (robbed) announce(level, keeper.village, "caravan.medievalrpg.robbed_outbound", ChatFormatting.RED);
+                if (caravan.robbed) announce(level, keeper.village, "caravan.medievalrpg.robbed_outbound", ChatFormatting.RED);
                 buyReturnCargo(level, population, keeper, caravan, value);
                 caravan.state = State.RETURNING;
-                caravan.until = now + travelTicks(keeper.village, caravan.destination);
+                sets(keeper.village, caravan, now);
                 data.setDirty();
             }
             case RETURNING -> {
+                if (halfway(level, keeper.village, caravan, now)) data.setDirty();
                 if (now < caravan.until) return;
-                if (!caravan.escorted && level.getRandom().nextInt(100) < ROBBERY_PERCENT) {
-                    caravan.cargo.clear();
-                    caravan.money = 0;
+                if (caravan.robbed) {
                     announce(level, keeper.village, "caravan.medievalrpg.robbed_return", ChatFormatting.RED);
                 } else if (level.getEntity(keeper.id) instanceof Villager store && store.isAlive()) {
                     unload(level, keeper, store, caravan);
@@ -188,11 +199,30 @@ public final class NpcCaravans {
                     return;
                 }
                 caravan.state = State.HOME;
-                caravan.escorted = false;
+                caravan.escorted = caravan.robbed = false;
                 caravan.nextDeparture = now + DAY * DAYS_BETWEEN;
                 data.setDirty();
             }
         }
+    }
+
+    /** A leg of the journey begins. */
+    private static void sets(BlockPos village, Caravan caravan, long now) {
+        caravan.until = now + travelTicks(village, caravan.destination);
+        caravan.loading = CaravanRoads.LOADING;
+        caravan.decided = caravan.robbed = false;
+    }
+
+    /** What may happen to it in the middle of a leg, once; whoever sees it go by keeps the robbers away. */
+    private static boolean halfway(ServerLevel level, BlockPos village, Caravan caravan, long now) {
+        if (caravan.decided || caravan.until - now > travelTicks(village, caravan.destination) / 2) return false;
+        caravan.decided = true;
+        caravan.robbed = !caravan.escorted && !CaravanRoads.seen(village) && level.getRandom().nextInt(100) < ROBBERY_PERCENT;
+        if (caravan.robbed) {
+            caravan.cargo.clear();
+            caravan.money = 0;
+        }
+        return true;
     }
 
     private static boolean daytime(ServerLevel level) {
@@ -242,8 +272,8 @@ public final class NpcCaravans {
         }
         caravan.state = State.OUTBOUND;
         caravan.escorted = false;
-        caravan.until = now + travelTicks(keeper.village, caravan.destination);
-        announce(level, keeper.village, "caravan.medievalrpg.departed", ChatFormatting.GOLD,
+        sets(keeper.village, caravan, now);
+        announce(level, keeper.village, "caravan.medievalrpg.departed", ChatFormatting.GOLD, name(level, caravan.destination),
                 caravan.destination.getX(), caravan.destination.getZ());
         double distance = Math.max(1, horizontal(keeper.village, caravan.destination));
         double reach = Math.min(ESCORT_DISTANCE, distance);
@@ -340,6 +370,53 @@ public final class NpcCaravans {
                 player.displayClientMessage(Component.translatable(key, args).withStyle(color), false);
             }
         }
+    }
+
+    /** What those of the caravan of {@code village} say to {@code player}: where they go and with what. */
+    public static void tell(ServerPlayer player, BlockPos village) {
+        var level = player.serverLevel();
+        var caravan = Data.get(level).caravans.get(village.asLong());
+        if (caravan == null || caravan.destination == null) return;
+        var goods = Component.empty();
+        for (var stack : caravan.cargo) {
+            if (!goods.getSiblings().isEmpty()) goods.append(", ");
+            goods.append(Component.literal(stack.getCount() + " × ").append(stack.getHoverName()));
+        }
+        var place = name(level, caravan.state == State.RETURNING ? village : caravan.destination);
+        long days = Math.max(0, caravan.nextDeparture - level.getGameTime()) / DAY;
+        var text = switch (caravan.state) {
+            case HOME -> days == 0 ? Component.translatable("caravan.medievalrpg.says.soon", place) : Component.translatable("caravan.medievalrpg.says.home", place, days);
+            case OUTBOUND -> Component.translatable("caravan.medievalrpg.says." + (caravan.cargo.isEmpty() ? "robbed" : caravan.loading > 0 ? "loading" : "outbound"), place, goods);
+            case RETURNING -> Component.translatable("caravan.medievalrpg.says." + (caravan.robbed ? "robbed" : caravan.cargo.isEmpty() ? "empty" : "returning"), place, goods);
+        };
+        player.displayClientMessage(text.withStyle(ChatFormatting.YELLOW), false);
+    }
+
+    private static Component name(ServerLevel level, BlockPos village) {
+        var found = rpg.medievalrpg.village.Settlements.get(level).at(village);
+        return Component.literal(found.map(one -> rpg.medievalrpg.village.VillageWelcome.name(level, one.nameKey())).orElse(village.getX() + ", " + village.getZ())).withStyle(ChatFormatting.WHITE);
+    }
+
+    /**
+     * For trying it out: the caravan nearest to {@code pos} sets off now, with some wheat if its store has nothing to
+     * spare; {@code now}, without waiting to be loaded. The key of why not, or empty.
+     */
+    public static String send(ServerLevel level, BlockPos pos, boolean now) {
+        var data = Data.get(level);
+        var keeper = NpcPopulation.get(level).living.stream().filter(one -> one.present() && one.adult() && one.role.equals(NpcLogistics.STOREHOUSE))
+                .min(java.util.Comparator.comparingDouble(one -> horizontal(one.village, pos))).orElse(null);
+        if (keeper == null || !(level.getEntity(keeper.id) instanceof Villager store)) return "nobody";
+        var caravan = data.caravans.computeIfAbsent(keeper.village.asLong(), key -> new Caravan());
+        if (caravan.state != State.HOME) return "away";
+        if (caravan.destination == null) caravan.destination = search(level, keeper.village);
+        if (caravan.destination == null) return "nowhere";
+        if (!depart(level, keeper, store, caravan, level.getGameTime())) {
+            store.getInventory().addItem(new ItemStack(net.minecraft.world.item.Items.WHEAT, KEEP + 32));
+            if (!depart(level, keeper, store, caravan, level.getGameTime())) return "nothing";
+        }
+        if (now) caravan.loading = 0;
+        data.setDirty();
+        return "";
     }
 
     /** One line per caravan, for the debug command. */

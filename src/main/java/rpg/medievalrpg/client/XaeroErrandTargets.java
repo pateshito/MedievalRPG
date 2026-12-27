@@ -6,7 +6,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import rpg.medievalrpg.Medievalrpg;
@@ -32,7 +31,7 @@ public final class XaeroErrandTargets {
     public static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
         if (broken || game.player == null || game.level == null || game.level.dimension() != Level.OVERWORLD
-                || !ModList.get().isLoaded("xaerominimap")) {
+                || !XaeroMinimapPlacement.LOADED) {
             return;
         }
         try {

@@ -20,7 +20,7 @@ public enum ManualChapter {
     STORY(p("key.medievalrpg.story"), p(), p()),
     /** Only for gnomes. */
     ROBOT(p(), p(), p("key.use"), p("key.use"), p("key.inventory", "key.attack", "key.use", "key.jump"), p(), p("key.medievalrpg.robot_view"),
-            p("key.medievalrpg.gadget_storage"), p("key.medievalrpg.progression"), p()),
+            p("key.medievalrpg.steam_rush"), p("key.medievalrpg.progression"), p()),
     /** Only for humans. */
     HUNTER(p(), p(), p(), p(), p(), p("key.use"), p()),
     /** Only for dwarves. */
@@ -41,6 +41,7 @@ public enum ManualChapter {
     DANGERS(p(), p(), p(), p()),
     KING(p(), p(), p("key.medievalrpg.ultimate")),
     PARTY(p("key.medievalrpg.party"), p(), p()),
+    ACCESSORIES(p("key.curios.open.desc"), p(), p(), p(), p(), p()),
     SIDES(p(), p(), p(), p(), p(), p("key.medievalrpg.war"), p());
 
     private final List<String[]> paragraphs;

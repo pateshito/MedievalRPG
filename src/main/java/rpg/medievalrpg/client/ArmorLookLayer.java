@@ -27,7 +27,7 @@ final class ArmorLookLayer extends RenderLayer<AbstractClientPlayer, RaceModel<A
         int cloth = ArmorLooks.cloth(getParentModel().key(), look.appearance()), overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
         for (var slot : Wardrobe.SLOTS) {
             var worn = ArmorLooks.shown(player.getId(), slot);
-            if (worn == null) continue;
+            if (worn == null || slot == net.minecraft.world.entity.EquipmentSlot.HEAD && TrinketLayer.hatted(player)) continue;
             ArmorLooks.draw(getParentModel(), worn, pose, buffers.getBuffer(RenderType.entityCutoutNoCull(ArmorLooks.texture(worn, cloth))), light, overlay);
         }
     }

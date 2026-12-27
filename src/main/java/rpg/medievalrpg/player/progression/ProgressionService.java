@@ -78,7 +78,7 @@ public final class ProgressionService {
         if (state == null) {
             return false;
         }
-        var next = state.gainXp(amount, settings.rules());
+        var next = state.gainXp(rpg.medievalrpg.accessory.TrinketPowers.experience(player, amount), settings.rules());
         if (next == state) {
             return false;
         }

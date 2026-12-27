@@ -92,9 +92,11 @@ public final class Medievalrpg {
         rpg.medievalrpg.stronghold.Strongholds.register(modBus);
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
+        rpg.medievalrpg.accessory.Trinkets.register(modBus);
         rpg.medievalrpg.mount.Mounts.register(modBus);
         rpg.medievalrpg.dragon.Dragons.register(modBus);
         rpg.medievalrpg.sea.SeaThings.register(modBus, NeoForge.EVENT_BUS);
+        rpg.medievalrpg.caravan.CaravanThings.register(modBus);
         rpg.medievalrpg.hold.HoldThings.register(modBus, NeoForge.EVENT_BUS);
         rpg.medievalrpg.story.StoryThings.register(modBus, NeoForge.EVENT_BUS);
         rpg.medievalrpg.hunter.HunterItems.register(modBus);
@@ -270,6 +272,7 @@ public final class Medievalrpg {
         gameBus.addListener(rpg.medievalrpg.npc.NpcErrands::onServerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcLogistics::onServerTick);
         gameBus.addListener(rpg.medievalrpg.npc.NpcCaravans::onServerTick);
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> rpg.medievalrpg.npc.CaravanRoads.forget());
         gameBus.addListener(EventPriority.LOWEST, rpg.medievalrpg.npc.NpcErrands::onKill);
         gameBus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent event) -> {
             if (event.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {

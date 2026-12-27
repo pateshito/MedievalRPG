@@ -2,7 +2,7 @@
 """Writes the advancements: the hidden ones that put each recipe in the recipe book, and the tab that guides the player.
 
 Run from the project root: python3 tools/advancements.py
-Those of the tab give nothing. Their texts are in the lang files, as advancement.medievalrpg.<name>.title and .description.
+Those of the tab give nothing by themselves (a few are rewarded with an accessory: accessory/TrinketSources.java). Their texts are in the lang files, as advancement.medievalrpg.<name>.title and .description.
 The ones without a trigger here are granted by rpg.medievalrpg.player.Milestones.
 """
 import json
@@ -29,6 +29,9 @@ DEFINING = [
     ["minecraft:feather"],
     ["minecraft:copper_ingot"],
     ["minecraft:brick"],
+    ["minecraft:rabbit_foot"],
+    ["minecraft:vine"],
+    ["minecraft:spider_eye"],
     ["minecraft:diamond"],
     ["minecraft:gold_ingot"],
     ["minecraft:iron_ingot", "minecraft:leather"],

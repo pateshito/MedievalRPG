@@ -693,6 +693,11 @@ public final class Mount extends AbstractHorse {
         return Mth.lerp(partial, steerBefore, steer);
     }
 
+    /** For one that is only drawn in the place of something else: its wheels turn as if it had moved by itself. */
+    public void mimic() {
+        if (kind().made()) roll();
+    }
+
     /** On the client, what its wheels do. */
     private void roll() {
         rolledBefore = rolled;

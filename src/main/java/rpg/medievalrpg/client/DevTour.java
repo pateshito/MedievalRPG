@@ -968,6 +968,130 @@ final class DevTour {
         command(2, "gamemode survival");
     }
 
+    /** The caravan of every race, still, on the platform. */
+    private static void carts(Minecraft game) {
+        // Away from what other tours leave behind.
+        double x = X + 700;
+        command(80, "gamemode creative", "time set 4000", "tp @s " + x + " " + (Y + 2) + " " + Z);
+        command(10, "fill 6700 219 6000 6730 219 6030 minecraft:grass_block");
+        camera(1, CameraType.FIRST_PERSON, true);
+        var races = List.of("human", "elf", "dwarf", "dark_elf", "orc", "goblin", "giant", "gnome", "beastfolk");
+        for (int k = 0; k < races.size(); k++) {
+            var race = id(races.get(k));
+            var convoy = new rpg.medievalrpg.caravan.Convoy[1];
+            then(1, () -> game.setScreen(null));
+            there(20, player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                convoy[0] = rpg.medievalrpg.caravan.Convoy.form(player.serverLevel(), BlockPos.ZERO, race, BlockPos.containing(x, Y, Z), 90);
+                convoy[0].load(4);
+                player.teleportTo(player.serverLevel(), x - 1.5, Y + 0.6, Z + 6, 197, 8);
+            });
+            shot("cart_" + races.get(k));
+            if (k == 0) {
+                there(12, player -> player.teleportTo(player.serverLevel(), x + 7.5, Y + 1.6, Z - 3.5, 50, 20));
+                shot("cart_behind");
+                command(2, "time set 18000");
+                there(12, player -> player.teleportTo(player.serverLevel(), x - 3, Y + 0.8, Z - 5, -40, 6));
+                shot("cart_night");
+                command(2, "time set 4000");
+            }
+            there(5, player -> convoy[0].disband());
+        }
+    }
+
+    /** A caravan of the nearest village: by the storehouse, while it is loaded and on its way. */
+    private static void caravans(Minecraft game) {
+        command(5, "time set 1500", "weather clear", "gamemode spectator", "gamerule doDaylightCycle true");
+        camera(1, CameraType.FIRST_PERSON, true);
+        var wanted = System.getenv("MEDIEVALRPG_STABLES");
+        there(160, player -> {
+            var level = player.serverLevel();
+            var village = rpg.medievalrpg.village.Settlements.get(level).all().stream().filter(one -> !one.great() && !one.habitat.underground() && rpg.medievalrpg.npc.NpcCaravans.describe(level).stream().anyMatch(line -> line.startsWith(one.center.toShortString())) && (wanted == null || one.race.getPath().equals(wanted)))
+                    .min(java.util.Comparator.comparingDouble(one -> one.center.distSqr(player.blockPosition()))).orElse(null);
+            log("caravan of {}", village == null ? null : village.race + " " + village.center);
+            if (village != null) player.teleportTo(level, village.center.getX(), village.center.getY() + 25, village.center.getZ(), 0, 60);
+        });
+        command(20, "rpg caravans send");
+        then(1, () -> game.setScreen(null));
+        for (int k = 0; k < 10; k++) {
+            int number = k;
+            there(k == 0 ? 20 : 12, player -> {
+                var level = player.serverLevel();
+                var cart = level.getEntitiesOfClass(rpg.medievalrpg.caravan.CaravanCart.class, player.getBoundingBox().inflate(110)).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+                log("cart {} at {} {}", number, cart == null ? null : cart.position(), rpg.medievalrpg.npc.NpcCaravans.describe(level));
+                if (cart == null) return;
+                var way = net.minecraft.world.phys.Vec3.directionFromRotation(0, cart.getYRot());
+                var eye = cart.position().add(way.scale(number % 2 == 0 ? 6 : -5)).add(way.yRot(number % 4 < 2 ? 1.57F : -1.57F).scale(6)).add(0, 3.2, 0);
+                player.teleportTo(level, eye.x, eye.y - 1.62, eye.z, 0, 0);
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, cart.position().add(way).add(0, 1, 0));
+            });
+            shot("caravan_" + k);
+            then(k < 2 ? 20 : k == 2 ? 840 : 60, () -> {});
+        }
+        command(2, "gamerule doDaylightCycle false", "gamemode survival");
+    }
+
+    /** The mod's own lamps, wells and gardens, used in human villages when CTOV is not installed. */
+    private static void decor(Minecraft game) {
+        double x = X + 700;
+        command(80, "gamemode creative", "time set 4000", "tp @s " + x + " " + (Y + 2) + " " + Z);
+        command(10, "fill 6700 219 6000 6740 219 6030 minecraft:grass_block", "fill 6700 220 6000 6740 226 6030 minecraft:air");
+        camera(1, CameraType.FIRST_PERSON, true);
+        then(1, () -> game.setScreen(null));
+        there(60, player -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            var names = List.of("lamp_1", "lamp_2", "lamp_3", "lamp_4", "lamp_5", "bench", "well", "fountain", "flowerbed", "campfire_2");
+            for (int k = 0; k < names.size(); k++) {
+                var at = new BlockPos(6703 + k % 5 * 7, 220, k < 5 ? 6006 : 6012);
+                rpg.medievalrpg.village.VillageDecor.place(player.serverLevel(), names.get(k), at, net.minecraft.world.level.block.Rotation.NONE, 2);
+            }
+            player.teleportTo(player.serverLevel(), 6718.5, 224, 6023.5, 180, 22);
+        });
+        shot("decor_day");
+        there(15, player -> player.teleportTo(player.serverLevel(), 6715, 222.5, 6019, 170, 18));
+        shot("decor_near");
+        command(20, "time set 18000");
+        there(15, player -> player.teleportTo(player.serverLevel(), 6718.5, 224, 6023.5, 180, 22));
+        shot("decor_night");
+        command(2, "time set 4000");
+        then(5, () -> {
+            var ids = List.of(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+            var at = game.player.blockPosition();
+            ErrandClient.targets = new rpg.medievalrpg.networking.ErrandPackets.Targets(List.of(
+                    new rpg.medievalrpg.networking.ErrandPackets.Target(ids.get(0), at.offset(-180, 0, 160), "", 0),
+                    new rpg.medievalrpg.networking.ErrandPackets.Target(ids.get(1), at.offset(12, 0, -30), "", 1)));
+            var types = List.of("explore", "visit", "gather");
+            var labels = List.of("6500, 6200", "Berta", "item.minecraft.wheat");
+            var mine = new java.util.ArrayList<rpg.medievalrpg.networking.ErrandPackets.View>();
+            for (int k = 0; k < 3; k++) mine.add(new rpg.medievalrpg.networking.ErrandPackets.View(ids.get(k), types.get(k), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER),
+                    labels.get(k), k == 2 ? 8 : 1, 0, 120, 30, rpg.medievalrpg.npc.NpcErrands.State.IN_PROGRESS.ordinal(), 900, "Anselmo", k == 0 ? 1 : -1, k == 0 ? 10 : 0, ""));
+            game.setScreen(new ErrandScreen(new rpg.medievalrpg.networking.ErrandPackets.Journal(-1, "", List.of(), mine, 3, java.util.Optional.empty())));
+        });
+        shot("errands");
+        then(1, () -> game.setScreen(null));
+    }
+
+    /** The whole journey of a caravan, with the clock four times as fast; the log says where it is. */
+    private static void trek(Minecraft game) {
+        command(5, "time set 1500", "weather clear", "gamemode spectator");
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(120, player -> player.teleportTo(player.serverLevel(), 72, 125, 120, 0, 60));
+        command(5, "rpg caravans send now", "tick rate 80");
+        then(1, () -> game.setScreen(null));
+        for (int k = 0; k < 45; k++) {
+            there(18, player -> {
+                var level = player.serverLevel();
+                var cart = level.getEntitiesOfClass(rpg.medievalrpg.caravan.CaravanCart.class, player.getBoundingBox().inflate(110)).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+                log("trek {} load {} {}", cart == null ? null : cart.position(), cart == null ? 0 : cart.load(), rpg.medievalrpg.npc.NpcCaravans.describe(level).stream().filter(line -> !line.contains("HOME")).toList());
+                if (cart != null) player.teleportTo(level, cart.getX(), cart.getY() + 14, cart.getZ() + 9, 180, 55);
+            });
+            if (k % 5 == 4) shot("trek_" + k / 5);
+        }
+        command(2, "tick rate 20", "gamemode survival");
+    }
+
     /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
     private static void leap(Minecraft game) {
         camera(1, CameraType.THIRD_PERSON_BACK, true);
@@ -1204,6 +1328,123 @@ final class DevTour {
 
     private static rpg.medievalrpg.networking.WarPackets.Place place(String name, String race, int x, int z, int state) {
         return new rpg.medievalrpg.networking.WarPackets.Place(name, race, new BlockPos(x, 70, z), state);
+    }
+
+    private static void trinkets(Minecraft game) {
+        String[][] sets = {
+                {"straw_hat healing_pendant archer_bracer gardener_gloves fisher_ring miner_ring forge_apron innkeeper_spoon rabbit_charm travelers_cloak", "human archer"},
+                {"explorer_hat tooth_necklace spiked_bracelet builder_gloves giant_ring signet_ring scaffold_harness rider_belt hourglass gliding_cape", "dwarf warrior"},
+                {"flower_crown pearl_necklace festival_bracelet venom_ring frost_ring leaf_brooch runner_sash night_cloak", "elf druid"},
+                {"feathered_cap guild_medal gladiator_bracelet boxing_gloves militia_tabard champion_belt champion_relic war_cape", "human knight"},
+                {"monocle sun_amulet storm_bracelet thief_gloves ember_ring blood_ring captain_coat potion_belt lucky_coin", "gnome engineer"},
+                {"fallen_crown everflame_pendant claw_bracelet molten_gloves piglin_ring troll_hide rune_belt soul_lantern", "orc warrior"},
+                {"plague_mask bone_trophy silk_gloves fur_mantle coin_pouch goblin_firecracker", "goblin assassin"},
+                {"straw_hat moon_amulet storm_bracelet echo_charm war_cape potion_belt", "giant paladin"},
+                {"explorer_hat pearl_necklace festival_bracelet tide_conch gliding_cape", "beastfolk ranger"},
+                {"feathered_cap sun_amulet claw_bracelet cloud_feather night_cloak champion_belt", "dark_elf sorcerer"}};
+        there(4, player -> player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8));
+        command(4, "difficulty peaceful", "effect clear @s", "time set noon", "weather clear", "kill @e[type=!player]");
+        command(30, "kill @e[type=!player]");
+        then(30, () -> game.options.fov().set(38));
+        boolean few = System.getenv("MEDIEVALRPG_DEVTOUR").contains("few");
+        for (int i = few ? 3 : 0; i < (few ? 4 : sets.length); i++) for (int pass = 0; pass < (few ? 1 : 3); pass++) {
+            // As they are, with armour, and with their own skin and armour.
+            if (pass > 0 && i % 3 != 0) continue;
+            int kind = pass;
+            var set = sets[i];
+            there(6, player -> {
+                clear(player);
+                var who = set[1].split(" ");
+                become(player, who[0], who[1], 30);
+                if (kind > 0) show(player, set("minecraft:iron"));
+                else show(player);
+                adorn(player, set[0].split(" "));
+                player.getInventory().items.clear();
+                player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+            });
+            if (kind == 2) then(6, () -> press(game, "model.game", AppearanceScreen.Tab.CHARACTER));
+            String name = "trinket_" + i + (kind == 0 ? "" : kind == 1 ? "_armour" : "_skin");
+            camera(6, CameraType.THIRD_PERSON_FRONT, true);
+            then(8, () -> {});
+            shot(name + "_front");
+            camera(1, CameraType.THIRD_PERSON_BACK, true);
+            then(3, () -> {});
+            shot(name + "_back");
+            camera(1, CameraType.FIRST_PERSON, false);
+            then(6, () -> {});
+            if (i < 5) shot(name + "_hand");
+            if (kind == 2) then(6, () -> press(game, "model.mod", AppearanceScreen.Tab.CHARACTER));
+        }
+        then(1, () -> game.options.fov().set(70));
+        // The slots and what is said of one.
+        then(4, () -> game.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(game.player)));
+        shot("trinket_inventory");
+        then(4, () -> game.setScreen(null));
+        then(4, () -> {
+            for (var key : game.options.keyMappings) if (key.getName().equals("key.curios.open.desc")) {
+                log("the accessories open with {}", key.getTranslatedKeyMessage().getString());
+                net.minecraft.client.KeyMapping.click(key.getKey());
+            }
+        });
+        then(12, () -> {});
+        shot("trinket_slots");
+        // Over the medal, to read what is said of it.
+        then(6, () -> point(game, 270, 215));
+        shot("trinket_said");
+        then(2, () -> game.setScreen(null));
+        // Gliding, with the key of the jump held.
+        there(6, player -> {
+            become(player, "elf", "ranger", 30);
+            adorn(player, "gliding_cape", "straw_hat");
+            player.teleportTo(player.serverLevel(), X, Y + 40, Z, 0, 12);
+        });
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        then(8, () -> game.options.keyJump.setDown(true));
+        then(25, () -> log("glides at {} with {}", game.player.position(), game.player.getDeltaMovement()));
+        shot("trinket_glide");
+        camera(8, CameraType.THIRD_PERSON_FRONT, true);
+        shot("trinket_glide_front");
+        then(2, () -> game.options.keyJump.setDown(false));
+        there(4, player -> {
+            clear(player);
+            become(player, "gnome", "engineer", 30);
+            adorn(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+            var legs = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(net.minecraft.world.entity.EquipmentSlot.LEGS));
+            legs.set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), rpg.medievalrpg.gadget.Gadget.STEAM_THRUSTERS);
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, legs);
+        });
+        then(20, () -> {});
+        shot("thrusters_front");
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        shot("thrusters_back");
+        then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ACCESSORIES)));
+        shot("trinket_manual");
+        then(2, () -> game.setScreen(null));
+    }
+
+    /** Puts on what is said, and takes off the rest. */
+    private static void adorn(ServerPlayer player, String... names) {
+        var slots = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).orElseThrow().getCurios();
+        for (var handler : slots.values()) for (int i = 0; i < handler.getSlots(); i++) handler.getStacks().setStackInSlot(i, net.minecraft.world.item.ItemStack.EMPTY);
+        for (var name : names) {
+            var stack = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("medievalrpg", name)));
+            boolean on = false;
+            for (var entry : slots.entrySet()) {
+                if (entry.getKey().equals("curio") || !stack.is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("curios", entry.getKey())))) continue;
+                for (int i = 0; i < entry.getValue().getSlots() && !on; i++) if (entry.getValue().getStacks().getStackInSlot(i).isEmpty()) {
+                    entry.getValue().getStacks().setStackInSlot(i, stack);
+                    on = true;
+                }
+            }
+            if (!on) log("no room for {} ({})", name, stack);
+        }
+    }
+
+    private static void press(Minecraft game, String name, AppearanceScreen.Tab tab) {
+        game.setScreen(AppearanceScreen.at(tab));
+        press(game, name);
+        game.setScreen(null);
     }
 
     private static void looks(Minecraft game) {
@@ -1862,6 +2103,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         }
         if (all || only.contains("looks")) looks(game);
         if (all || only.contains("wardrobe")) wardrobe(game);
+        if (all || only.contains("trinkets")) trinkets(game);
         if (all || only.contains("lords")) lords(game);
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
@@ -1890,6 +2132,10 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("yard")) yard(game);
         if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);
+        if (only.contains("carts")) carts(game);
+        if (only.contains("caravans")) caravans(game);
+        if (only.contains("trek")) trek(game);
+        if (only.contains("decor")) decor(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);

@@ -16,8 +16,6 @@ public final class GadgetPackets {
     private GadgetPackets() {}
 
     public enum Action {
-        /** Open the backpack and the pockets. */
-        OPEN_STORAGE,
         /** Let go of the cable. */
         LET_GO
     }
@@ -26,10 +24,22 @@ public final class GadgetPackets {
         event.registrar(ProfileSnapshot.PROTOCOL).playToServer(Ask.TYPE, Ask.CODEC, (packet, context) -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             switch (packet.action()) {
-                case OPEN_STORAGE -> GadgetStorage.open(player);
                 case LET_GO -> CableHook.letGo(player);
             }
+        }).playToServer(Rush.TYPE, Rush.CODEC, (packet, context) -> {
+            if (context.player() instanceof ServerPlayer player) SteamThrusters.rush(player, packet.yaw());
         });
+    }
+
+    /** A rush with the thrusters towards {@code yaw}. */
+    public record Rush(float yaw) implements CustomPacketPayload {
+        static final Type<Rush> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "gadget_rush"));
+        static final StreamCodec<ByteBuf, Rush> CODEC = ByteBufCodecs.FLOAT.map(Rush::new, Rush::yaw);
+
+        @Override
+        public Type<Rush> type() {
+            return TYPE;
+        }
     }
 
     public record Ask(Action action) implements CustomPacketPayload {

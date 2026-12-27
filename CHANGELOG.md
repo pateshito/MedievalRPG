@@ -1,5 +1,41 @@
 # Historial de cambios
 
+## Accesorios
+
+- **62 accesorios nuevos,** en todas las ranuras de Curios: sombreros, collares, capas, prendas de abrigo, brazaletes, guantes, dos anillos, cinturones, amuletos y una ranura libre. Cada uno hace algo distinto y ninguno quita nada a cambio.
+- **Cada uno se consigue de una manera:** se compran a los artesanos, se fabrican, salen de cofres y tesoros de dragones, los llevan los señores y los capitanes, o premian una hazaña. La descripción de cada uno dice dónde buscarlo.
+- **Catorce son artesanía de un pueblo,** y cualquiera puede llevarlos.
+- **Se ven puestos** en todas las razas, con tu propia skin y en primera persona. Las capas ondean, lo que cuelga del cinturón se balancea y las gemas brillan. También se ven ya la capa de viajero y la bolsa de monedas. Cada ranura tiene un botón para ocultar lo suyo.
+- Quien ya hubiera hecho una de las hazañas recibe su accesorio al entrar. Las tiendas de los mundos que ya existen también los venden, cuando sus dueños los fabriquen.
+- **Las ranuras se abren con I.** Curios usaba la G, que es la del poder de tu especie, y una pulsación hacía las dos cosas. Si ya habías elegido otra tecla, se respeta.
+- Los vecinos tienen sitio para 12 cosas distintas en lugar de 8, para que sus talleres no se atasquen.
+- El manual tiene un capítulo nuevo que los explica.
+
+## El gnomo cambia la mochila por toberas
+
+- **Desaparecen la mochila y los bolsillos** de la armadura de chatarra. Si tenías uno, al entrar recuperas lo que había dentro y los materiales con que se hizo, según tengas sitio. No se pierde nada.
+- **Toberas de vapor,** para los pantalones: con la tecla N sales disparado hacia donde te mueves y golpeas a quien pilles por delante. Un carbón da para tres impulsos.
+- Cliente y servidor tienen que llevar los dos esta versión.
+
+## Obligatorio solo lo necesario
+
+- **Los mapas de Xaero dejan de ser obligatorios.** Si los tienes, siguen marcando encargos, misiones y edificios. Si no, el juego funciona igual.
+- **El diario de encargos dice adónde ir:** a cuántos bloques y hacia dónde está cada destino. Antes solo se veía en el minimapa.
+- **CTOV pasa a ser opcional de verdad.** Sin él, las aldeas humanas nuevas se quedaban sin farolas, pozo ni jardines. Ahora el mod construye los suyos: cinco farolas, pozo con tejado, fuente, banco, parterre y hoguera.
+- Siguen siendo obligatorios Curios y Towns and Towers, que a su vez exige Cristel Lib.
+- Cliente y servidor tienen que llevar los dos esta versión.
+
+## Caravanas a la vista
+
+- **Cada aldea tiene su carreta,** que espera junto al almacén con su carretero y su escolta. Tira de ella el animal de su raza: caballo, ciervo, carnero, araña, lobo, jabalí, mamut, ave corredora o el autito de vapor de los gnomos. El toldo y la ropa llevan el color de cada pueblo.
+- **Salen y entran andando.** Se cargan delante del almacén, buscan camino entre casas, cuestas y árboles, y la carreta gira, cruje y se inclina con el terreno. Se ve la mercancía que llevan, y vuelven con la que han comprado.
+- **Te las puedes cruzar por el mundo.** Si pasas cerca del camino entre dos aldeas mientras una viaja, la encuentras donde le toca estar. Si la sigues, llega de verdad.
+- **Escoltarla es ir a su lado.** Aceptas el encargo, la caravana sale en cuanto estás listo y te espera si te quedas atrás. Antes tenía que acompañarte el guarda del almacén; ahora solo lo hace si la carreta ya se ha ido.
+- **Los asaltos ocurren a medio camino y donde nadie mira:** si vas con ella, no la roban. Una asaltada vuelve vacía.
+- Haz clic derecho en cualquiera de ellos para saber adónde van y con qué. El aviso de salida dice el nombre de la aldea.
+- Las aldeas subterráneas no tienen sitio para la carreta: la suya solo se ve fuera, en el camino.
+- Para probarlo: `/rpg caravans send` hace salir a la de la aldea más cercana, y `/rpg caravans send now`, sin esperar a que cargue.
+
 ## Fases de los dragones
 
 - **Cuatro fases, de menos a más grande y fuerte.** Los salvajes aparecen en cualquiera de ellas, y las primeras son las más comunes. La fase 4 es el dragón que ya conocías. Las tres anteriores tienen modelo propio, de la misma familia: cambian los cuernos, las púas, las alas y el color según la edad.

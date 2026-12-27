@@ -196,9 +196,10 @@ public final class ErrandPackets {
         }
     }
 
-    /** A point of one of the player's errands, for map integrations: where it leads and what it is. */
-    public record Target(net.minecraft.core.BlockPos pos, String label, int kind) {
+    /** A point of one of the player's errands, for the journal and the maps: where it leads and what it is. */
+    public record Target(UUID errand, net.minecraft.core.BlockPos pos, String label, int kind) {
         static final StreamCodec<ByteBuf, Target> CODEC = StreamCodec.composite(
+                UUIDUtil.STREAM_CODEC, Target::errand,
                 net.minecraft.core.BlockPos.STREAM_CODEC, Target::pos,
                 ByteBufCodecs.stringUtf8(64), Target::label,
                 ByteBufCodecs.VAR_INT, Target::kind,

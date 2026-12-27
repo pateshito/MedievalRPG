@@ -12,16 +12,13 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.networking.MapPackets;
 import rpg.medievalrpg.registry.ModAttachments;
-import xaero.common.minimap.waypoints.Waypoint;
-import xaero.common.minimap.waypoints.WaypointVisibilityType;
-import xaero.hud.minimap.BuiltInHudModules;
-import xaero.hud.minimap.world.container.MinimapWorldContainer;
 
 import java.util.Map;
 
 /**
  * Puts the starter village's buildings on Xaero's World Map as third-party waypoints of the overworld.
  * They use the "world map only" visibility, so Xaero never draws them on screen or on the minimap.
+ * Xaero's maps are optional: without them nothing happens.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID, value = Dist.CLIENT)
 public final class XaeroLandmarks {
@@ -30,7 +27,7 @@ public final class XaeroLandmarks {
     private static final Map<String, Integer> COLORS = Map.of("plaza", 15, "town_hall", 14, "market", 10, "smithy", 6,
             "inn", 6, "barracks", 4, "farm", 10, "guild", 9, "fallen", 4, "attacked", 12);
     private static MapPackets.Landmarks appliedPacket;
-    private static MinimapWorldContainer appliedContainer;
+    private static Object appliedContainer;
     private static boolean broken;
 
     private XaeroLandmarks() {}
@@ -38,37 +35,41 @@ public final class XaeroLandmarks {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         var game = Minecraft.getInstance();
-        if (broken || game.player == null || game.level == null || game.level.dimension() != Level.OVERWORLD) {
+        if (broken || !XaeroMinimapPlacement.LOADED || game.player == null || game.level == null || game.level.dimension() != Level.OVERWORLD) {
             return;
         }
         try {
-            var session = BuiltInHudModules.MINIMAP.getCurrentSession();
+            Xaero.apply(game.player.getData(ModAttachments.CLIENT_LANDMARKS).orElse(null));
+        } catch (LinkageError | RuntimeException error) {
+            // An incompatible Xaero version must not crash the game: the map markers are simply turned off.
+            broken = true;
+            LogUtils.getLogger().error("Could not add village markers to Xaero's map; markers are disabled", error);
+        }
+    }
+
+    /** Kept apart so that Xaero's classes load only when this runs. */
+    private static final class Xaero {
+        static void apply(MapPackets.Landmarks packet) {
+            var session = xaero.hud.minimap.BuiltInHudModules.MINIMAP.getCurrentSession();
             var world = session == null ? null : session.getWorldManager().getCurrentWorld();
             var container = world == null ? null : world.getContainer();
-            var packet = game.player.getData(ModAttachments.CLIENT_LANDMARKS).orElse(null);
-            if (container == null || packet == appliedPacket && container == appliedContainer) {
-                return;
-            }
+            if (container == null || packet == appliedPacket && container == appliedContainer) return;
             var waypoints = container.getThirdPartyWaypointManager().get(ORIGIN);
             waypoints.clear();
             if (packet != null) {
                 int index = 0;
                 for (var landmark : packet.landmarks()) {
                     var pos = landmark.pos();
-                    var waypoint = new Waypoint(pos.getX(), pos.getY(), pos.getZ(),
+                    var waypoint = new xaero.common.minimap.waypoints.Waypoint(pos.getX(), pos.getY(), pos.getZ(),
                             I18n.get("map.medievalrpg.landmark." + landmark.role()),
                             I18n.get("map.medievalrpg.symbol." + landmark.role()),
                             COLORS.getOrDefault(landmark.role(), 6));
-                    waypoint.setVisibility(WaypointVisibilityType.WORLD_MAP_LOCAL);
+                    waypoint.setVisibility(xaero.common.minimap.waypoints.WaypointVisibilityType.WORLD_MAP_LOCAL);
                     waypoints.add("landmark_" + index++, waypoint);
                 }
             }
             appliedPacket = packet;
             appliedContainer = container;
-        } catch (LinkageError | RuntimeException error) {
-            // An incompatible Xaero version must not crash the game: the map markers are simply turned off.
-            broken = true;
-            LogUtils.getLogger().error("Could not add village markers to Xaero's map; markers are disabled", error);
         }
     }
 }

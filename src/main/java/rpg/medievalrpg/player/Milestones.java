@@ -17,7 +17,7 @@ import rpg.medievalrpg.rune.RuneSmith;
 import java.util.List;
 
 /**
- * The advancements of the mod's tab that no vanilla trigger can tell. They give nothing; tools/advancements.py writes
+ * The advancements of the mod's tab that no vanilla trigger can tell. They give nothing, but some are rewarded with an accessory ({@link rpg.medievalrpg.accessory.TrinketSources}); tools/advancements.py writes
  * them, and the others, which need no code.
  */
 public final class Milestones {
