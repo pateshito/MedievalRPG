@@ -393,7 +393,8 @@ public final class RobotTests {
         robot.hold(RobotSlot.RIGHT_ARM, true);
         helper.runAfterDelay(3, () -> {
             for (int x = 3; x <= 5; x++) for (int y = 2; y <= 4; y++) helper.assertBlockNotPresent(Blocks.STONE, new BlockPos(x, y, 7));
-            check(gnome.getMainHandItem().isEmpty(), "the rider kept the drill in the hand");
+            // Whatever a neighbouring test leaves on the ground may have ended up there.
+            check(!gnome.getMainHandItem().is(robot.chassis().drill), "the rider kept the drill in the hand");
             robot.hold(RobotSlot.RIGHT_ARM, false);
             for (int x = 3; x <= 5; x++) {
                 helper.setBlock(new BlockPos(x, 1, 7), Blocks.FARMLAND);

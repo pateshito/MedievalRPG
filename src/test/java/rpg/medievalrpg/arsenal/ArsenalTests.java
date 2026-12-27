@@ -103,6 +103,8 @@ public final class ArsenalTests {
             });
         }
         rested(player);
+        // Not one of the lucky blows a character gives now and then.
+        player.getRandom().setSeed(42);
         target.invulnerableTime = 0;
         float before = target.getHealth();
         player.attack(target);
