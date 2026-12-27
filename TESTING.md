@@ -645,7 +645,7 @@ No probado: una partida seguida (ritmo de los niveles y equilibrio), ni con vari
 
 `./gradlew --offline runGameTestServer` pasa los 158 casos obligatorios y `foundationChecks` también pasa. Los del robot están en `src/test/java/rpg/medievalrpg/gametest/RobotTests.java`: que un gnomo empiece sin nada, armar el robot pieza a pieza, desmontarlo, repararlo, que solo lo conduzca su gnomo, el combustible y la presión, los golpes y la avería, las armas en manos de un gnomo, el taladro, la sierra y la cosechadora, el panel con los módulos y las mejoras, el guardado, las habilidades, la luz del farol, las recetas y la herrería. `GadgetTests.java` prueba la vida inicial del gnomo, que los gadgets solo funcionen con gnomos, la mesa de trabajo, el carbón y el sobrecalentamiento del jetpack, el farol, el imán, el brazo remendón, el taladro de mano, la pistola de remaches y la bomba de vapor. `gnomeBuildingsAreNoMine` (`ProceduralBuildTests`) comprueba que las casas y los lugares de los gnomos no llevan metal ni carbón que se pueda recuperar. `everySkillIsWiredAndUsable` y `everyClassHasAnUltimate` prueban al Ingeniero con un robot. `foundationChecks` comprueba que el Ingeniero y los gnomos van siempre juntos y revisa las posturas y las proporciones del modelo.
 
-`run/mods` necesita CTOV y Lithostitched: sin ellos fallan dos pruebas de la aldea humana que no tienen que ver con esto.
+CTOV y Lithostitched los pone Gradle en la carpeta `mods` de cada ejecución, salvo con `-PonlyRequired`.
 
 Capturas en el cliente:
 
