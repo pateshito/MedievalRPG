@@ -8,18 +8,31 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 - Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
 - Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
 
-### Mods que acompañan
+### Mods obligatorios
 
-| Mod | ¿Hace falta? | Dónde | Para qué |
+Sin ellos el juego no arranca. Van en el cliente y en el servidor, en sus versiones para NeoForge 1.21.1.
+
+| Mod | Versión | Para qué |
+|---|---|---|
+| [Curios API](https://modrinth.com/mod/curios) | 9.6.1 o posterior | Las ranuras de la bolsa y la capa |
+| [Towns and Towers](https://modrinth.com/mod/towns-and-towers) | 1.13.4 o posterior; probado con 1.13.11 | Los edificios de las aldeas humanas |
+| [Cristel Lib](https://modrinth.com/mod/cristel-lib) | 3.1.7 o posterior | Lo exige Towns and Towers |
+
+### Mods opcionales recomendados
+
+El juego funciona sin ellos, pero mejora si los pones.
+
+| Mod | Versión | Dónde | Qué añade |
 |---|---|---|---|
-| [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) 9.6.1 o posterior | **Obligatorio** | Cliente y servidor | Las ranuras de la bolsa y la capa |
-| [Towns and Towers](https://modrinth.com/mod/towns-and-towers) 1.13.4 o posterior (probado con 1.13.11) | **Obligatorio** | Cliente y servidor | Los edificios de las aldeas humanas |
-| [Cristel Lib](https://modrinth.com/mod/cristel-lib) 3.1.7 o posterior | **Obligatorio** | Cliente y servidor | Lo exige Towns and Towers |
-| [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) 26.6.0 o posterior | Opcional | Cliente | Encargos y misiones marcados en el minimapa |
-| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) 1.47.0 o posterior | Opcional | Cliente | Con el minimapa, los edificios de las aldeas en el mapa del mundo |
-| [CTOV](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) 3.6.3, con [Lithostitched](https://modrinth.com/mod/lithostitched/version/cZu4cHY3) | Opcional | Servidor, o cliente si juegas solo | Sus farolas, pozos y jardines en lugar de los del mod |
+| [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | 26.6.0 o posterior | Cliente | Marca encargos, misiones y el siguiente paso de la historia en el minimapa |
+| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | 1.47.0 o posterior | Cliente | Junto con el minimapa, marca los edificios de las aldeas en el mapa del mundo |
+| [CTOV (ChoiceTheorem's Overhauled Village)](https://modrinth.com/mod/ct-overhaul-village) | Probado con [3.6.3](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) | Servidor, o cliente si juegas solo | Sus farolas, pozos y jardines en las aldeas humanas, en lugar de los del mod. Necesita [Lithostitched](https://modrinth.com/mod/lithostitched) |
+| [JEI (Just Enough Items)](https://modrinth.com/mod/jei) | Probado con 19.76.1.484 | Cliente y servidor | Consultar las recetas dentro del juego. Necesita [MezzConfig](https://modrinth.com/mod/mezzconfig) |
 
-Sin Xaero, el diario, el tablero de misiones y la historia dicen a cuántos bloques y hacia dónde está cada destino. Sin CTOV, el mod construye sus propios adornos. Un mod opcional que esté instalado debe tener la versión indicada. Ninguno viene dentro del JAR.
+- **Sin Xaero,** el diario, el tablero de misiones y la historia dicen a cuántos bloques y hacia dónde está cada destino. Si lo instalas, tiene que ser la versión indicada o una posterior: con una más antigua el juego no arranca.
+- **Sin CTOV,** el mod construye sus propias farolas, pozos y jardines.
+
+Ninguno de estos mods viene dentro del JAR: cada jugador los descarga de su página.
 
 ## Desarrollo e instalación
 
