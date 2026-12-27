@@ -49,7 +49,9 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 En Windows, usa `gradlew.bat`. Para arrancar el servidor de desarrollo por primera vez, revisa la EULA de Minecraft y, si la aceptas, establece `eula=true` en `run/eula.txt`. Tras una compilación con Gradle, el JAR se genera en `build/libs/`. Copia el JAR a la carpeta `mods/` del cliente y del servidor NeoForge. Usa la misma versión en ambos extremos.
 
-Antes de cada ejecución (`runClient`, `runServer`, `runTrialServer`, `runGameTestServer`), Gradle descarga de Modrinth Towns and Towers 1.13.11 y Cristel Lib 3.1.7, que son obligatorios, y los copia en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`), así que no hace falta copiarlos a mano. Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. CTOV y Lithostitched, opcionales, no se descargan: si quieres sus farolas, pozos y jardines, ponlos en `run/mods`. Con `-PonlyRequired`, el cliente y los tests arrancan solo con los mods obligatorios, en carpetas aparte (`run-required` y `build/gametest/required-*`).
+`./gradlew runClient` abre el juego con todos los mods obligatorios y recomendados de las listas de arriba: Gradle los descarga la primera vez, sin copiar nada a mano. Curios, los mapas de Xaero, Better Combat (con Cloth Config y playerAnimator) y JEI (con MezzConfig) se cargan directamente. Towns and Towers, Cristel Lib, CTOV y Lithostitched se copian en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`). Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. Las versiones están en `gradle.properties`.
+
+Lo mismo vale para `runServer`, `runTrialServer` y los tests. Con `-PonlyRequired`, el cliente y los tests arrancan solo con los mods obligatorios, en carpetas aparte (`run-required` y `build/gametest/required-*`).
 
 ## Comandos
 

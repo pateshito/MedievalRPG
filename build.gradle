@@ -21,7 +21,7 @@ repositories {
         url = "https://chocolateminecraft.com/maven/"
         content { includeGroupByRegex "xaero\\..*" }
     }
-    // Towns and Towers (required) and its library Cristel Lib, loaded in dev runs only, never bundled.
+    // Towns and Towers (required), CTOV and Better Combat (optional) and their libraries, loaded in dev runs only, never bundled.
     maven {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
@@ -158,14 +158,15 @@ neoForge {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 
-// Towns and Towers and Cristel Lib for dev runs. Each run gets them in its own game folder's mods/, unless a copy of
-// the same mod is already there, so a run never loads a mod twice nor goes without it.
+// Towns and Towers and CTOV, with their libraries, for dev runs. Each run gets them in its own game folder's mods/, unless
+// a copy of the same mod is already there, so a run never loads a mod twice nor goes without it.
 configurations {
     devMods { transitive = false }
 }
 
 abstract class InstallDevMods extends DefaultTask {
-    private static final Map<String, String> PREFIXES = ['towns-and-towers': 't_and_t', 'cristel-lib': 'cristellib']
+    private static final Map<String, String> PREFIXES = ['towns-and-towers': 't_and_t', 'cristel-lib': 'cristellib',
+                                                         'ct-overhaul-village': 'ctov', 'lithostitched': 'lithostitched']
 
     @InputFiles
     abstract ConfigurableFileCollection getJars()
@@ -177,6 +178,13 @@ abstract class InstallDevMods extends DefaultTask {
     void install() {
         def mods = modsDir.get().asFile
         mods.mkdirs()
+        // Copies of ours of what this run goes without (-PonlyRequired).
+        PREFIXES.findAll { entry -> !jars.files.any { it.name.startsWith(entry.key) } }.each { entry ->
+            mods.listFiles().findAll { it.name.startsWith("${entry.value}-${entry.key}-") }.each {
+                it.delete()
+                logger.lifecycle("Removed ${it.name} from ${mods}")
+            }
+        }
         jars.files.each { jar ->
             def entry = PREFIXES.find { jar.name.startsWith(it.key) }
             def prefix = entry.value
@@ -184,7 +192,7 @@ abstract class InstallDevMods extends DefaultTask {
             // mod was put there by hand and wins.
             def own = "${prefix}-${entry.key}-"
             def target = new File(mods, "${prefix}-${jar.name}")
-            def manual = mods.listFiles().any { it.name.startsWith(prefix) && !it.name.startsWith(own) }
+            def manual = mods.listFiles().any { it.name.toLowerCase().contains(prefix) && it.name.endsWith('.jar') && !it.name.startsWith(own) }
             mods.listFiles().findAll { it.name.startsWith(own) && (manual || it.name != target.name) }.each {
                 it.delete()
                 logger.lifecycle("Removed ${it.name} from ${mods}")
@@ -219,6 +227,8 @@ dependencies {
     devMods "maven.modrinth:cristel-lib:${cristel_lib_version}"
     // Only for dev runs: neither required nor bundled. The JEI jars already hold the modules they list as dependencies.
     if (!onlyRequired) {
+        devMods "maven.modrinth:ct-overhaul-village:${ctov_version}"
+        devMods "maven.modrinth:lithostitched:${lithostitched_version}"
         runtimeOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
         runtimeOnly "xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}"
         runtimeOnly "maven.modrinth:better-combat:${better_combat_version}"
