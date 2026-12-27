@@ -26,21 +26,24 @@ import java.util.Map;
 
 /** Where the accessories that are neither found nor crafted come from: the shops, a deed, the festival or a wanderer. */
 public final class TrinketSources {
-    /** One sold in the shops of a role: its price in copper and what its maker needs for another. */
+    /**
+     * One sold in the shops of a role: its price in copper and what its maker needs for another. That is never more of anything than for the rest of
+     * their work: a workshop keeps by it what its largest recipe asks for, and the others of the village would go without.
+     */
     public record Ware(Trinket trinket, List<String> shops, long price, Map<String, Integer> made) {}
 
     public static final List<Ware> WARES = List.of(
-            new Ware(Trinket.STRAW_HAT, List.of("farm"), 140, Map.of("wheat", 6)),
+            new Ware(Trinket.STRAW_HAT, List.of("farm"), 140, Map.of("wheat", 3)),
             new Ware(Trinket.EXPLORER_HAT, List.of("town_hall"), 260, Map.of("paper", 4, "feather", 1)),
-            new Ware(Trinket.INNKEEPER_SPOON, List.of("inn"), 160, Map.of("bowl", 2, "honey_bottle", 1)),
-            new Ware(Trinket.SPIKED_BRACELET, List.of("smithy", "dwarf_smithy"), 320, Map.of("iron_ingot", 3, "flint", 2)),
-            new Ware(Trinket.BOXING_GLOVES, List.of("barracks"), 240, Map.of("string", 4, "bone", 2)),
+            new Ware(Trinket.INNKEEPER_SPOON, List.of("inn"), 160, Map.of("bowl", 1, "honey_bottle", 1)),
+            new Ware(Trinket.SPIKED_BRACELET, List.of("smithy", "dwarf_smithy"), 320, Map.of("iron_ingot", 2, "flint", 2)),
+            new Ware(Trinket.BOXING_GLOVES, List.of("barracks"), 240, Map.of("iron_ingot", 1, "stick", 1)),
             new Ware(Trinket.MONOCLE, List.of("guild"), 700, Map.of("lapis_lazuli", 2, "paper", 2)),
-            new Ware(Trinket.LEAF_BROOCH, List.of("elf_market"), 420, Map.of("string", 4, "leather", 1)),
-            new Ware(Trinket.MINER_RING, List.of("mine"), 450, Map.of("torch", 4, "bread", 2)),
-            new Ware(Trinket.HEALING_PENDANT, List.of("healer"), 480, Map.of("sugar", 4, "glass_bottle", 1)),
-            new Ware(Trinket.RIDER_BELT, List.of("stable"), 380, Map.of("leather", 4)),
-            new Ware(Trinket.SCAFFOLD_HARNESS, List.of("builder"), 300, Map.of("iron_nugget", 8, "bamboo", 4)));
+            new Ware(Trinket.LEAF_BROOCH, List.of("elf_market"), 420, Map.of("string", 2, "leather", 1)),
+            new Ware(Trinket.MINER_RING, List.of("mine"), 450, Map.of("torch", 2, "bread", 1)),
+            new Ware(Trinket.HEALING_PENDANT, List.of("healer"), 480, Map.of("sugar", 1, "glass_bottle", 1)),
+            new Ware(Trinket.RIDER_BELT, List.of("stable"), 380, Map.of("leather", 3)),
+            new Ware(Trinket.SCAFFOLD_HARNESS, List.of("builder"), 300, Map.of("iron_nugget", 4, "bamboo", 4)));
 
     /** Those given once, for a deed: the advancement that tells it was done. */
     public static final Map<String, Trinket> DEEDS = Map.of(

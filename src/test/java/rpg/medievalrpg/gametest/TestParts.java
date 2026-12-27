@@ -13,7 +13,7 @@ import java.util.Collection;
 /**
  * Runs half of the tests, so that two servers at once finish sooner: {@code -Dmedievalrpg.testPart=common} takes those
  * of the common batch and {@code apart} those that have a batch of their own. Without it all of them run. {@code -Dmedievalrpg.testOnly=<text>}
- * keeps only those whose name or batch has that text.
+ * keeps only those whose name or batch has that text, or any of several separated by commas.
  */
 @EventBusSubscriber(modid = Medievalrpg.MODID)
 public final class TestParts {
@@ -29,7 +29,7 @@ public final class TestParts {
         @SuppressWarnings("unchecked") var all = (Collection<TestFunction>) field.get(server);
         int before = all.size();
         all.removeIf(test -> test.batchName().equals("defaultBatch") != PART.equals("common"));
-        if (!ONLY.isEmpty()) all.removeIf(test -> !test.batchName().contains(ONLY) && !test.testName().contains(ONLY));
+        if (!ONLY.isEmpty()) all.removeIf(test -> java.util.Arrays.stream(ONLY.split(",")).noneMatch(text -> test.batchName().contains(text) || test.testName().contains(text)));
         LogUtils.getLogger().info("Test part {}: {} of {} tests", PART, all.size(), before);
     }
 }

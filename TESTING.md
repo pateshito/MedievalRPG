@@ -656,7 +656,7 @@ Capturas en el cliente:
 
 Con ellas se vieron el gnomo, el robot averiado y en marcha, el jinete, el marcador, el panel, la aldea y la pantalla de creación, y después la armadura con gafas y jetpack, la mesa de trabajo, el robot a medio montar y el vuelo.
 
-Los inventos posteriores (mochila y bolsillos, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y la vista desde el robot tienen también sus casos en `GadgetTests` y `RobotTests`. `MEDIEVALRPG_DEVGADGETS=1` los enseña en el cliente, igual que `MEDIEVALRPG_DEVROBOT`, y guarda `gadget_0.png` a `gadget_16.png`; en el registro salen la subida con el cable y con las garras. Con `MEDIEVALRPG_DEVGADGETS=robot` solo salen las vistas desde el robot (`gadget_9.png` a `gadget_13.png`, el chat en la 15 y el panel en la 16), con un objeto en cada mano. Con `MEDIEVALRPG_DEVGADGETS=arms` pulsa el botón derecho de nueve maneras y apunta en el registro los golpes del brazo izquierdo (`DevShots arm`): 4 en las cuatro primeras, 3 con tres clics rápidos y 0 en las demás, donde el gnomo come, echa carbón y abre un barril desde las dos vistas. Se vieron todos menos el inyector, la escafandra bajo el agua y la explosión de la válvula, que solo tienen prueba automática.
+Los inventos posteriores (toberas de vapor, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y la vista desde el robot tienen también sus casos en `GadgetTests` y `RobotTests`. `MEDIEVALRPG_DEVGADGETS=1` los enseña en el cliente, igual que `MEDIEVALRPG_DEVROBOT`, y guarda `gadget_0.png` a `gadget_16.png`; en el registro salen la subida con el cable y con las garras. Con `MEDIEVALRPG_DEVGADGETS=robot` solo salen las vistas desde el robot (`gadget_9.png` a `gadget_13.png`, el chat en la 15 y el panel en la 16), con un objeto en cada mano. Con `MEDIEVALRPG_DEVGADGETS=arms` pulsa el botón derecho de nueve maneras y apunta en el registro los golpes del brazo izquierdo (`DevShots arm`): 4 en las cuatro primeras, 3 con tres clics rápidos y 0 en las demás, donde el gnomo come, echa carbón y abre un barril desde las dos vistas. Se vieron todos menos el inyector, la escafandra bajo el agua y la explosión de la válvula, que solo tienen prueba automática.
 
 No probado: una partida seguida con el robot (ritmo de gasto del combustible, dificultad de conseguir los módulos, uso del ratón con las herramientas), cómo se ven las gafas con enemigos detrás de una pared, el equilibrio de los gadgets y las herramientas nuevas, ni con varios jugadores a la vez.
 
@@ -830,3 +830,14 @@ No probado: varios jugadores en la misma aldea, ni varios días jugados por una 
 Visto el 2026-12-24: `villagesSellThem`, `theyComeAndGo` y `theSquareIsDressedAndLeftAsItWas` fallaron juntas en dos pasadas y pasaron en las cinco siguientes con el mismo código. Parece que dependen de que el terreno de la prueba ya esté activo; si vuelve a pasar, se repite la pasada y conviene hacerlas esperar.
 
 No probado: un combate completo jugado por una persona, para ajustar la dificultad, ni varios jugadores conectados.
+
+## Accesorios
+
+`TrinketTests` comprueba que cada accesorio tenga textos, icono, forma y ranura; que se consiga de una sola manera, tirando de verdad los botines hasta que salga; que haya sitio para todos; que un `trade.json` antiguo también los venda; que fabricarlos no deje sin materiales a nadie; que una hazaña se premie una vez, y una muestra de los efectos: los que dan atributos, los de los golpes, la reliquia, el farol, el sombrero de paja, los guantes de jardinero y el imán.
+
+- `MEDIEVALRPG_DEVTOUR=trinkets ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` los fotografía puestos en ocho razas, con y sin armadura, con la skin propia y en primera persona (`trinkets few`, solo un conjunto).
+- `-PtestOnly=` admite ahora varios nombres separados por comas.
+
+Visto el 27 de diciembre de 2026 en esas fotos: las ranuras, el capítulo del manual y los conjuntos puestos.
+
+No probado: todos los demás efectos jugando, ni los accesorios de otro jugador vistos en un servidor.

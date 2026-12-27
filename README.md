@@ -6,7 +6,7 @@ Sin ellos el juego no arranca. Van en el cliente y en el servidor, en sus versio
 
 | Mod | Versión | Para qué |
 |---|---|---|
-| [Curios API](https://modrinth.com/mod/curios) | 9.6.1 o posterior | Las ranuras de la bolsa y la capa |
+| [Curios API](https://modrinth.com/mod/curios) | 9.6.1 o posterior | Las ranuras de los accesorios, la bolsa y la capa |
 | [Towns and Towers](https://modrinth.com/mod/towns-and-towers) | 1.13.4 o posterior; probado con 1.13.11 | Los edificios de las aldeas humanas |
 | [Cristel Lib](https://modrinth.com/mod/cristel-lib) | 3.1.7 o posterior | Lo exige Towns and Towers |
 
@@ -217,7 +217,84 @@ Estas mercancías no tienen receta y solo se consiguen comprándolas:
 
 ## Accesorios
 
-Los accesorios usan [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios), que es obligatorio (9.6.1 o posterior, en cliente y servidor). La bolsa de monedas va en la ranura `belt` (cinturón) y la capa de viajero, con los demás objetos de la etiqueta `medievalrpg:back_accessories`, en la ranura `back` (espalda). Ambas se ponen con clic derecho, como una armadura, o desde la pestaña de Curios del inventario. El mod ya no añade ranuras propias al inventario: en mundos de versiones anteriores, lo que hubiera en ellas pasa solo a Curios al entrar, o al inventario si esa ranura de Curios ya está ocupada.
+Hay 62 accesorios, además de la bolsa de monedas y la capa de viajero. Puedes llevar a la vez un sombrero, un collar, una capa, una prenda de abrigo, un brazalete, unos guantes, dos anillos, un cinturón, un amuleto y uno más de cualquier tipo. Cada uno hace algo distinto, se consigue de una manera y no quita nada a cambio. Llevar dos iguales no sirve de más.
+
+- Las ranuras son de [Curios API](https://modrinth.com/mod/curios) y se abren con **I** o desde el inventario. Para ponerte un accesorio, haz clic derecho con él en la mano.
+- Se ven puestos sobre el modelo de cualquier raza y sobre tu propia skin. El botón de cada ranura oculta el suyo sin quitarle el efecto.
+- Catorce son artesanía de un pueblo, pero cualquiera puede llevarlos.
+- Un sombrero ocupa el sitio del aspecto del casco, que te sigue protegiendo.
+
+<details>
+<summary>Lista completa, con lo que hace cada uno y de dónde sale</summary>
+
+| Ranura | Accesorio | Qué hace | Cómo se consigue |
+|---|---|---|---|
+| Cabeza | Sombrero de paja | Los cultivos que tienes cerca crecen mucho más deprisa. | Lo vende el granjero de cualquier aldea. |
+| Cabeza | Sombrero de explorador | Los cofres cercanos brillan y una chispa te señala hacia dónde están. | Lo vende el escribano del ayuntamiento. |
+| Cabeza | Corona de flores | Los animales te siguen, las abejas no se enfadan y las crías nacen de dos en dos. | Se fabrica con flores pequeñas y enredadera. |
+| Cabeza | Gorro con pluma | Tus flechas vuelan un 30 % más rápidas: llegan más lejos y hacen más daño. | En la cámara de la sede de los aventureros. |
+| Cabeza | Monóculo | Ganas un 50 % más de experiencia de los orbes y un 25 % más para tu personaje. | Lo vende el maestro del gremio. |
+| Cabeza | Corona caída | Los enemigos que se te acercan se vuelven débiles y lentos. | La lleva el Rey Oscuro en su capital. |
+| Cabeza | Máscara de la peste | No te afectan el veneno, la descomposición, el hambre, la náusea ni la ceguera. | La lleva el Rey de la plaga. |
+| Collar | Colgante del curandero | Recuperas vida poco a poco cuando llevas 5 segundos sin recibir daño. | Lo vende el curandero de tu propio pueblo. |
+| Collar | Collar de colmillos | Cada monstruo que derrotas te da Fuerza durante 8 segundos. | Se fabrica con hueso, hilo y un ojo de araña. |
+| Collar | Collar de perlas | Respiras, ves y picas bajo el agua como en tierra. | Lo guarda el guardián anciano de los monumentos del océano. |
+| Collar | Amuleto del sol | Los no muertos que se te acercan arden, también de noche. | Enterrado en los templos del desierto: hay que buscarlo con un pincel. |
+| Collar | Amuleto de la luna | Ves en la oscuridad. | Lo sueltan a veces las brujas. |
+| Collar | Colgante de llama eterna | Ni el fuego ni la lava te hacen daño. | En el tesoro de un dragón de fuego. |
+| Collar | Medalla del gremio | Cobras un 50 % más por cada encargo que entregas. | Los gremios la dan a quien llega al rango B. |
+| Collar | Trofeo de huesos | Cuanta menos vida te queda, más daño haces: hasta un 50 % más. | Lo llevan algunos capitanes orcos. |
+| Espalda | Capa de planeo | Mantén el salto mientras caes y planeas sin hacerte daño. | En la cámara de la sede de los magos. |
+| Espalda | Capa de la noche | Al agacharte te vuelves invisible, hasta que golpeas. | La lleva la Matriarca de la noche. |
+| Espalda | Capa del conquistador | Haces un 6 % más de daño por cada enemigo que te rodea, hasta un 36 %. | La recibe quien conquista una aldea. |
+| Torso | Arnés de andamio | Puedes caer 9 bloques más sin hacerte daño. | Lo vende el constructor de tu propio pueblo. |
+| Torso | Manto de pieles | No te congelas, caminas sobre la nieve polvo y los golpes apenas te empujan. | Se fabrica con lana y cuero. |
+| Torso | Tabardo de la milicia | Dos corazones dorados te protegen. Vuelven solos tras 10 segundos sin recibir daño. | A veces lo recibe quien defiende una aldea de un asedio. |
+| Torso | Mandil de la primera fragua | Todo lo que llevas puesto o en las manos se repara solo. | Lo lleva el Maestro de la primera fragua, bajo la sede de los herreros. |
+| Torso | Casaca de capitán | Nadas el doble de rápido. | La llevan algunos capitanes piratas. |
+| Torso | Pellejo de trol | Con menos de media vida tus heridas se cierran solas, salvo que estés ardiendo. | Lo lleva el Devoramontañas. |
+| Brazalete | Muñequera de arquero | Tensas el arco mucho más deprisa. | Se fabrica con cuero, hilo y pepitas de hierro. |
+| Brazalete | Brazalete de pinchos | Quien te golpea de cerca se pincha y recibe daño. | Lo vende el herrero de casi cualquier aldea. |
+| Brazalete | Brazalete del gladiador | Atacas un 25 % más deprisa. | En las bóvedas de las cámaras de desafío. |
+| Brazalete | Pulsera de fiesta | Cada monstruo que derrotas estalla en fuegos artificiales y te hace correr más. | En el puesto de los festivales, a cambio de 10 fichas. |
+| Brazalete | Brazalete de la tormenta | Cada cinco golpes cae un rayo sobre tu enemigo y otros dos cercanos. | En el tesoro de un dragón de tormenta. |
+| Brazalete | Zarpa ancestral | Tus golpes abren heridas que sangran durante 4 segundos. | La recibe quien cría su primera montura. |
+| Manos | Guantes de jardinero | Recoges un cultivo maduro con el clic derecho y queda sembrado de nuevo. | Los recibe quien termina su primer encargo. |
+| Manos | Guantes de púgil | Con las manos vacías haces 6 puntos más de daño. | Los vende el guardia del cuartel. |
+| Manos | Guantes de ladrón | Las ganzúas no se te rompen. | Los recibe quien fuerza su primera cerradura. |
+| Manos | Guantes de fundador | Colocas y rompes bloques 2 bloques más lejos. | Los recibe quien funda su propio pueblo. |
+| Manos | Guantes ígneos | Las menas que rompes salen ya fundidas. | Los lleva el Archidemonio. |
+| Manos | Guantes de seda de araña | Cada 4 segundos, tu golpe envuelve al enemigo en seda y no puede moverse. | En los tesoros de los fuertes de los elfos oscuros. |
+| Anillos | Anillo de ascuas | Tus golpes prenden fuego al enemigo. | En los cofres de las fortalezas del Nether. |
+| Anillos | Anillo de escarcha | Tus golpes congelan al enemigo y lo dejan lento. | En el tesoro de un dragón de hielo. |
+| Anillos | Anillo de veneno | Tus golpes y tus flechas envenenan. | En el tesoro de un dragón de veneno. |
+| Anillos | Anillo de sangre | Cada golpe te devuelve parte del daño como vida. | Lo llevan algunos capitanes de los elfos oscuros. |
+| Anillos | Anillo del cantero | Picas y cavas un 40 % más deprisa. | Lo vende el cantero de tu propio pueblo. |
+| Anillos | Anillo del pescador | Sacas dos piezas en lugar de una cada vez que pescas. | Pescando, con mucha paciencia. |
+| Anillos | Anillo de los piglins | Los piglins te tratan como a uno de los suyos, vistas lo que vistas. | A veces lo dan los piglins a cambio de oro. |
+| Anillos | Sello real | Pagas un 15 % menos en todas las tiendas de las aldeas. | El rey se lo da a quien supera su duelo. |
+| Anillos | Anillo de gigante | Al caer desde alto, el suelo tiembla y derriba a los enemigos que te rodean. Aguantas 3 bloques más de caída. | En los tesoros de las aldeas de gigantes. |
+| Cinturón | Cinturón de pociones | Las pociones que bebes duran un 50 % más. | Lo trae el mercader ambulante, por esmeraldas. |
+| Cinturón | Cinturón del campeón | Tienes 4 corazones más. | Lo lleva el Señor de la guerra. |
+| Cinturón | Cinturón de jinete | Tu montura corre un 25 % más. | Lo vende el mozo de cuadra de tu propio pueblo. |
+| Cinturón | Fajín del corredor | Correr no te da hambre y subes bloques enteros sin saltar. | En los cofres de los puestos de saqueadores. |
+| Cinturón | Cucharón del tabernero | Toda la comida te alimenta un 50 % más. | Lo vende el tabernero de cualquier aldea. |
+| Cinturón | Cinturón rúnico | La mitad de las menas que rompes da el doble. | Se fabrica con una piedra rúnica, oro, cuero y un diamante. |
+| Amuleto | Pata de la suerte | Uno de cada tres monstruos suelta el doble de cosas. | Se fabrica con una pata de conejo, oro e hilo. |
+| Amuleto | Pluma de nube | Puedes dar un segundo salto en el aire. | La sueltan a veces los fantasmas de la noche. |
+| Amuleto | Reliquia del campeón | Te salva de un golpe mortal y te deja con media vida. Vuelve a servir a los 10 minutos. | La guarda el Campeón olvidado, bajo la sede de los aventureros. |
+| Amuleto | Moneda trucada | La mitad de los monstruos que derrotas suelta monedas de cobre. | La guarda la Reina de los contrabandistas, bajo la sede de los mercaderes. |
+| Amuleto | Reloj de arena | Tus habilidades se recargan un 20 % antes. | Lo guarda la Archimaga perdida, bajo la sede de los magos. |
+| Amuleto | Eco del abismo | Al agacharte distingues a todos los seres vivos cercanos a través de las paredes. | En los cofres de las ciudades antiguas. |
+| Amuleto | Broche de hoja | La mitad de las flechas que disparas vuelve a tu inventario. | Lo venden los sastres elfos en su mercado. |
+| Amuleto | Petardo goblin | A veces, cuando te hieren, estalla y lanza por los aires a los enemigos. A ti no te hace nada. | Lo lleva el Rey bombardero. |
+| Amuleto | Imán de bolsillo | Atrae lo que hay por el suelo a 6 bloques. Agáchate para que pare. | Se fabrica con chatarra, engranajes, hierro y cobre. |
+| Amuleto | Farol de ánimas | Los no muertos te dejan en paz mientras no los ataques. | Lo lleva el Liche. |
+| Amuleto | Caracola de las mareas | En el agua o bajo la lluvia recuperas vida y haces un 30 % más de daño. | La lleva el Señor de las mareas. |
+
+</details>
+
+En mundos de versiones anteriores, lo que hubiera en las ranuras propias del mod pasa solo a Curios al entrar, o al inventario si la ranura ya está ocupada.
 
 ## Oficios en la aldea
 

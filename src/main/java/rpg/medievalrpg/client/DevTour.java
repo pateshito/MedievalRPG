@@ -1388,9 +1388,36 @@ final class DevTour {
         });
         then(12, () -> {});
         shot("trinket_slots");
-        // Over the bracelet, to read what is said of it.
-        then(4, () -> point(game, 372, 285));
+        // Over the medal, to read what is said of it.
+        then(6, () -> point(game, 270, 215));
         shot("trinket_said");
+        then(2, () -> game.setScreen(null));
+        // Gliding, with the key of the jump held.
+        there(6, player -> {
+            become(player, "elf", "ranger", 30);
+            adorn(player, "gliding_cape", "straw_hat");
+            player.teleportTo(player.serverLevel(), X, Y + 40, Z, 0, 12);
+        });
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        then(8, () -> game.options.keyJump.setDown(true));
+        then(25, () -> log("glides at {} with {}", game.player.position(), game.player.getDeltaMovement()));
+        shot("trinket_glide");
+        camera(8, CameraType.THIRD_PERSON_FRONT, true);
+        shot("trinket_glide_front");
+        then(2, () -> game.options.keyJump.setDown(false));
+        there(4, player -> {
+            clear(player);
+            become(player, "gnome", "engineer", 30);
+            adorn(player);
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 8);
+            var legs = new net.minecraft.world.item.ItemStack(rpg.medievalrpg.gadget.Gadgets.armor(net.minecraft.world.entity.EquipmentSlot.LEGS));
+            legs.set(rpg.medievalrpg.gadget.Gadgets.FITTED.get(), rpg.medievalrpg.gadget.Gadget.STEAM_THRUSTERS);
+            player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, legs);
+        });
+        then(20, () -> {});
+        shot("thrusters_front");
+        camera(1, CameraType.THIRD_PERSON_BACK, true);
+        shot("thrusters_back");
         then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ACCESSORIES)));
         shot("trinket_manual");
         then(2, () -> game.setScreen(null));

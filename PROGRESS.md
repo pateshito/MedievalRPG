@@ -70,7 +70,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Verificar razas grandes en espacios estrechos y la escala tras un cambio de dimensión.
 - [x] Razas goblin y gigante, jugables y NPC (ocho razas en el catálogo).
 - [x] Raza gnomo y clase Ingeniero, exclusivas entre sí: robot de vapor con combustible, módulos, chasis, averías y panel, 20 habilidades y una definitiva, aldea propia, modelo y voz (paquete `robot`). GameTests `RobotTests`.
-- [x] Más inventos del gnomo (mochila y bolsillos, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y vista desde los ojos del robot. GameTests `GadgetTests` y `RobotTests`.
+- [x] Más inventos del gnomo (toberas de vapor, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y vista desde los ojos del robot. GameTests `GadgetTests` y `RobotTests`.
 - [ ] Ajustar jugando el daño, el gasto y las recetas de los inventos.
 - [x] Humanos cazadores de monstruos: nivel de caza 1 a 5, bestiario, cuchillo, mesa, espada, arco, bastón, armadura, 12 esencias, 10 mezclas y equipo que cambia de aspecto (paquete `hunter`). GameTests `HunterTests`.
 - [x] Cazador: esencias propias de los jefes (señores malvados, Wither y dragón).
@@ -341,6 +341,12 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Icono para las 168 habilidades nuevas, ropa y aspecto de armaduras de cada clase.
 - [ ] Ajustar jugando la fuerza de cada clase especial.
 - [ ] Probarlas con varios jugadores a la vez.
+
+### Accesorios
+
+- [x] 62 accesorios en todas las ranuras de Curios, cada uno con su efecto, su forma de conseguirlo, su icono y su aspecto puesto. GameTests `TrinketTests`.
+- [ ] Ajustar jugando la fuerza, los precios y lo raro que es cada uno.
+- [ ] Verlos con varios jugadores a la vez.
 
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 

@@ -1,5 +1,22 @@
 # Historial de cambios
 
+## Accesorios
+
+- **62 accesorios nuevos,** en todas las ranuras de Curios: sombreros, collares, capas, prendas de abrigo, brazaletes, guantes, dos anillos, cinturones, amuletos y una ranura libre. Cada uno hace algo distinto y ninguno quita nada a cambio.
+- **Cada uno se consigue de una manera:** se compran a los artesanos, se fabrican, salen de cofres y tesoros de dragones, los llevan los señores y los capitanes, o premian una hazaña. La descripción de cada uno dice dónde buscarlo.
+- **Catorce son artesanía de un pueblo,** y cualquiera puede llevarlos.
+- **Se ven puestos** en todas las razas, con tu propia skin y en primera persona. Las capas ondean, lo que cuelga del cinturón se balancea y las gemas brillan. También se ven ya la capa de viajero y la bolsa de monedas. Cada ranura tiene un botón para ocultar lo suyo.
+- Quien ya hubiera hecho una de las hazañas recibe su accesorio al entrar. Las tiendas de los mundos que ya existen también los venden, cuando sus dueños los fabriquen.
+- **Las ranuras se abren con I.** Curios usaba la G, que es la del poder de tu especie, y una pulsación hacía las dos cosas. Si ya habías elegido otra tecla, se respeta.
+- Los vecinos tienen sitio para 12 cosas distintas en lugar de 8, para que sus talleres no se atasquen.
+- El manual tiene un capítulo nuevo que los explica.
+
+## El gnomo cambia la mochila por toberas
+
+- **Desaparecen la mochila y los bolsillos** de la armadura de chatarra. Si tenías uno, al entrar recuperas lo que había dentro y los materiales con que se hizo, según tengas sitio. No se pierde nada.
+- **Toberas de vapor,** para los pantalones: con la tecla N sales disparado hacia donde te mueves y golpeas a quien pilles por delante. Un carbón da para tres impulsos.
+- Cliente y servidor tienen que llevar los dos esta versión.
+
 ## Obligatorio solo lo necesario
 
 - **Los mapas de Xaero dejan de ser obligatorios.** Si los tienes, siguen marcando encargos, misiones y edificios. Si no, el juego funciona igual.
