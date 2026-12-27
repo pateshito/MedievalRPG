@@ -1,14 +1,6 @@
 # Medieval RPG
 
-Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y la progresión RPG inicial está implementada.
-
-## Requisitos
-
-- JDK 21 de 64 bits.
-- Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
-- Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
-
-### Mods obligatorios
+## Mods obligatorios
 
 Sin ellos el juego no arranca. Van en el cliente y en el servidor, en sus versiones para NeoForge 1.21.1.
 
@@ -18,7 +10,7 @@ Sin ellos el juego no arranca. Van en el cliente y en el servidor, en sus versio
 | [Towns and Towers](https://modrinth.com/mod/towns-and-towers) | 1.13.4 o posterior; probado con 1.13.11 | Los edificios de las aldeas humanas |
 | [Cristel Lib](https://modrinth.com/mod/cristel-lib) | 3.1.7 o posterior | Lo exige Towns and Towers |
 
-### Mods opcionales recomendados
+## Mods opcionales recomendados
 
 El juego funciona sin ellos, pero mejora si los pones.
 
@@ -33,6 +25,16 @@ El juego funciona sin ellos, pero mejora si los pones.
 - **Sin CTOV,** el mod construye sus propias farolas, pozos y jardines.
 
 Ninguno de estos mods viene dentro del JAR: cada jugador los descarga de su página.
+
+## Sobre el mod
+
+Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y la progresión RPG inicial está implementada.
+
+## Requisitos
+
+- JDK 21 de 64 bits.
+- Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
+- Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
 
 ## Desarrollo e instalación
 
