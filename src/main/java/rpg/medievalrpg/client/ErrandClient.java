@@ -34,12 +34,24 @@ public final class ErrandClient {
     private static final int GOLD = 0xFFFFC23A;
     private static final int GREY = 0xFFB8B8B8;
     private static final int BLUE = 0xFF5AA9FF;
-    /** The map points of the player's own errands, for {@link XaeroErrandTargets}. */
+    /** Where the player's own errands lead, for the journal and for {@link XaeroErrandTargets}. */
     static volatile ErrandPackets.Targets targets = new ErrandPackets.Targets(java.util.List.of());
     /** Entity id → mark kind, as last sent by the server. */
     private static Map<Integer, Integer> marks = Map.of();
 
     private ErrandClient() {}
+
+    /** How far and which way an errand of the player leads, or null when it leads nowhere known; no map is needed for it. */
+    static net.minecraft.network.chat.Component way(java.util.UUID errand) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || player.level().dimension() != net.minecraft.world.level.Level.OVERWORLD) return null;
+        for (var target : targets.targets()) {
+            if (!target.errand().equals(errand)) continue;
+            double dx = target.pos().getX() + 0.5 - player.getX(), dz = target.pos().getZ() + 0.5 - player.getZ();
+            return net.minecraft.network.chat.Component.translatable("quest.medievalrpg.visit_short", (int) Math.round(Math.sqrt(dx * dx + dz * dz)), SkillText.bearing(dx, dz));
+        }
+        return null;
+    }
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {

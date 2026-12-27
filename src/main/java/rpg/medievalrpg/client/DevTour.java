@@ -1032,6 +1032,47 @@ final class DevTour {
         command(2, "gamerule doDaylightCycle false", "gamemode survival");
     }
 
+    /** The mod's own lamps, wells and gardens, used in human villages when CTOV is not installed. */
+    private static void decor(Minecraft game) {
+        double x = X + 700;
+        command(80, "gamemode creative", "time set 4000", "tp @s " + x + " " + (Y + 2) + " " + Z);
+        command(10, "fill 6700 219 6000 6740 219 6030 minecraft:grass_block", "fill 6700 220 6000 6740 226 6030 minecraft:air");
+        camera(1, CameraType.FIRST_PERSON, true);
+        then(1, () -> game.setScreen(null));
+        there(60, player -> {
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            var names = List.of("lamp_1", "lamp_2", "lamp_3", "lamp_4", "lamp_5", "bench", "well", "fountain", "flowerbed", "campfire_2");
+            for (int k = 0; k < names.size(); k++) {
+                var at = new BlockPos(6703 + k % 5 * 7, 220, k < 5 ? 6006 : 6012);
+                rpg.medievalrpg.village.VillageDecor.place(player.serverLevel(), names.get(k), at, net.minecraft.world.level.block.Rotation.NONE, 2);
+            }
+            player.teleportTo(player.serverLevel(), 6718.5, 224, 6023.5, 180, 22);
+        });
+        shot("decor_day");
+        there(15, player -> player.teleportTo(player.serverLevel(), 6715, 222.5, 6019, 170, 18));
+        shot("decor_near");
+        command(20, "time set 18000");
+        there(15, player -> player.teleportTo(player.serverLevel(), 6718.5, 224, 6023.5, 180, 22));
+        shot("decor_night");
+        command(2, "time set 4000");
+        then(5, () -> {
+            var ids = List.of(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(), java.util.UUID.randomUUID());
+            var at = game.player.blockPosition();
+            ErrandClient.targets = new rpg.medievalrpg.networking.ErrandPackets.Targets(List.of(
+                    new rpg.medievalrpg.networking.ErrandPackets.Target(ids.get(0), at.offset(-180, 0, 160), "", 0),
+                    new rpg.medievalrpg.networking.ErrandPackets.Target(ids.get(1), at.offset(12, 0, -30), "", 1)));
+            var types = List.of("explore", "visit", "gather");
+            var labels = List.of("6500, 6200", "Berta", "item.minecraft.wheat");
+            var mine = new java.util.ArrayList<rpg.medievalrpg.networking.ErrandPackets.View>();
+            for (int k = 0; k < 3; k++) mine.add(new rpg.medievalrpg.networking.ErrandPackets.View(ids.get(k), types.get(k), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER),
+                    labels.get(k), k == 2 ? 8 : 1, 0, 120, 30, rpg.medievalrpg.npc.NpcErrands.State.IN_PROGRESS.ordinal(), 900, "Anselmo", k == 0 ? 1 : -1, k == 0 ? 10 : 0, ""));
+            game.setScreen(new ErrandScreen(new rpg.medievalrpg.networking.ErrandPackets.Journal(-1, "", List.of(), mine, 3, java.util.Optional.empty())));
+        });
+        shot("errands");
+        then(1, () -> game.setScreen(null));
+    }
+
     /** The whole journey of a caravan, with the clock four times as fast; the log says where it is. */
     private static void trek(Minecraft game) {
         command(5, "time set 1500", "weather clear", "gamemode spectator");
@@ -1976,6 +2017,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("carts")) carts(game);
         if (only.contains("caravans")) caravans(game);
         if (only.contains("trek")) trek(game);
+        if (only.contains("decor")) decor(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);

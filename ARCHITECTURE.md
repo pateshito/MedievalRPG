@@ -565,6 +565,14 @@ El paquete `hold`:
 - Un familiar no lleva las marcas de aldea. Si era vecino, su ficha en `NpcPopulation` queda con `away`: sigue en el árbol de sus padres, pero su puesto queda libre.
 - La muerte se cancela siempre: `Families.wound` retira el cuerpo y lo devuelve al hogar a los 12 000 ticks.
 
+## Mods obligatorios y opcionales
+
+`neoforge.mods.toml` declara como `required` lo que el código no puede evitar (Curios y Towns and Towers) y como `optional` lo demás (los dos mapas de Xaero y CTOV).
+
+- **Xaero:** solo cuatro clases lo tocan (`XaeroErrandTargets`, `XaeroLandmarks`, `XaeroQuestMarkers` y `XaeroMinimapPlacement`). Todas miran antes `XaeroMinimapPlacement.LOADED` y guardan el código que usa sus tipos en una clase anidada. Esto último es necesario: NeoForge recorre los métodos de las clases con `@EventBusSubscriber`, y un tipo que falta en la firma de uno de ellos, aunque sea el de una lambda, hace caer el arranque.
+- **CTOV:** `StarterSettlement.placeDecoration` usa su plantilla si existe y mide lo previsto. Si no, `VillageDecor` construye una pieza propia con el mismo nombre y la misma huella.
+- **Destinos de los encargos:** `ErrandPackets.Target` lleva el id del encargo, y `ErrandClient.way` da la distancia y el rumbo al diario.
+
 ## Caravanas a la vista
 
 `NpcCaravans` guarda el viaje de cada aldea (`Caravan`): estado, cuándo acaba el tramo, carga, dinero y si a medio camino la asaltaron (`halfway`, una vez por tramo y nunca si se está viendo). `CaravanRoads` revisa cada 10 ticks las que tienen un jugador a menos de 76 bloques del punto que les corresponde de la línea entre las dos aldeas, según el tiempo transcurrido, y ahí forma un `Convoy`. Mientras existe, manda lo que se ve: `until` se recalcula con lo que le queda por andar, y el tramo acaba cuando llega la carreta. Al alejarse los jugadores más de 100 bloques se deshace y vuelve a contar el tiempo.

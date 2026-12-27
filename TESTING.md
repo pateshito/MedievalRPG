@@ -785,6 +785,16 @@ No probado: la historia seguida de principio a fin en una partida real, ni con v
 
 No probado: varios jugadores en el mismo barco, ni una travesía larga jugada por una persona para ajustar precios y dificultad.
 
+## Solo con los mods obligatorios
+
+`./gradlew build runGameTestCommon runGameTestApart -PonlyRequired` pasa toda la batería sin Xaero, JEI ni CTOV, y `./gradlew runClient -PonlyRequired` abre el juego igual. Hay que repetirlo al tocar cualquier integración: así se encontró que `XaeroQuestMarkers` impedía arrancar sin Xaero.
+
+`VillageDecorTests` comprueba que los adornos propios caben en su sitio en cualquier orientación y dan luz, y que las piezas de CTOV miden lo previsto cuando está instalado. `MEDIEVALRPG_DEVTOUR=decor` los fotografía, junto con el diario de encargos. Los dos tests de plantillas antiguas de CTOV solo miran esas plantillas si está instalado.
+
+El 27 de diciembre de 2026 pasaron los 369 tests con y sin los opcionales. `theMountainWakes` fallaba a veces porque el techo de las pruebas paraba las piedras: ahora se ejecuta a cielo abierto. `nobodyDies` y `ratsBiteAndGo` fallaron una vez cada uno, con el cliente abierto a la vez, y pasaron al repetirlos; la causa no está confirmada.
+
+No probado: generar desde cero una aldea humana entera sin CTOV y recorrerla.
+
 ## Caravanas a la vista
 
 `CaravanTests.theyLeaveAndComeBackOnFoot` hace el recorrido entero en un prado con un muro en medio: la carreta espera vacía junto al almacén, se carga, sale al llegar su escolta, la espera si se queda atrás, da por hecho el encargo pasado el primer tramo, vuelve y descarga. `robbersWaitHalfway` comprueba que solo se decide un asalto por tramo y que a las escoltadas no las roban. `./gradlew runGameTestCommon runGameTestApart -PtestOnly=caravan` lanza solo estas.

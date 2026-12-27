@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Obligatorio solo lo necesario
+
+- **Los mapas de Xaero dejan de ser obligatorios.** Si los tienes, siguen marcando encargos, misiones y edificios. Si no, el juego funciona igual.
+- **El diario de encargos dice adónde ir:** a cuántos bloques y hacia dónde está cada destino. Antes solo se veía en el minimapa.
+- **CTOV pasa a ser opcional de verdad.** Sin él, las aldeas humanas nuevas se quedaban sin farolas, pozo ni jardines. Ahora el mod construye los suyos: cinco farolas, pozo con tejado, fuente, banco, parterre y hoguera.
+- Siguen siendo obligatorios Curios y Towns and Towers, que a su vez exige Cristel Lib.
+- Cliente y servidor tienen que llevar los dos esta versión.
+
 ## Caravanas a la vista
 
 - **Cada aldea tiene su carreta,** que espera junto al almacén con su carretero y su escolta. Tira de ella el animal de su raza: caballo, ciervo, carnero, araña, lobo, jabalí, mamut, ave corredora o el autito de vapor de los gnomos. El toldo y la ropa llevan el color de cada pueblo.

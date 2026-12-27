@@ -23,10 +23,17 @@ public final class TemplateFurnishingTests {
     /** Without its entities, as the game places a template: an item frame may have nothing to hang on here. */
     private static final StructurePlaceSettings SETTINGS = new StructurePlaceSettings().setIgnoreEntities(true);
 
+    private static final boolean CTOV = net.neoforged.fml.ModList.get().isLoaded("ctov");
+
     private TemplateFurnishingTests() {}
 
     @GameTest(template = "rpg_platform", timeoutTicks = 400)
     public static void serviceBuildingsAreFurnished(GameTestHelper helper) {
+        // These are the buildings of the villages of old worlds, which only CTOV, an optional mod, brings.
+        if (!CTOV) {
+            helper.succeed();
+            return;
+        }
         var level = helper.getLevel();
         var base = helper.absolutePos(BlockPos.ZERO).above(60);
         var roles = List.of(StarterVillagePlan.Role.SMITHY, StarterVillagePlan.Role.FARM, StarterVillagePlan.Role.MARKET,
@@ -88,6 +95,7 @@ public final class TemplateFurnishingTests {
             if (role == StarterVillagePlan.Role.PLAZA) continue;
             for (int variant = 0; variant < 3; variant++) {
                 for (var definition : List.of(VillageTemplate.choose(role, variant), VillageTemplate.organic(role, variant))) {
+                    if (!CTOV && definition.id().getNamespace().equals("ctov")) continue;
                     var file = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(definition.id().getNamespace(),
                             "structure/" + definition.id().getPath() + ".nbt");
                     net.minecraft.nbt.CompoundTag root;

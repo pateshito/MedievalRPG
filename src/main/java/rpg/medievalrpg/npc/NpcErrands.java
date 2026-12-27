@@ -731,13 +731,13 @@ public final class NpcErrands {
             String label = clip(title(errand).getString());
             if (errand.state == State.READY_TO_TURN_IN) {
                 if (level.getEntity(errand.giver) instanceof Villager giver) {
-                    targets.add(new ErrandPackets.Target(rounded(giver.blockPosition()), clip(errand.giverName),
+                    targets.add(new ErrandPackets.Target(errand.id, rounded(giver.blockPosition()), clip(errand.giverName),
                             ErrandPackets.TARGET_GIVER));
                 }
             } else if (errand.place() != null) {
-                targets.add(new ErrandPackets.Target(errand.place(), label, ErrandPackets.TARGET_PLACE));
+                targets.add(new ErrandPackets.Target(errand.id, errand.place(), label, ErrandPackets.TARGET_PLACE));
             } else if (errand.person() != null && level.getEntity(errand.person()) instanceof Villager person) {
-                targets.add(new ErrandPackets.Target(rounded(person.blockPosition()), clip(errand.targetName),
+                targets.add(new ErrandPackets.Target(errand.id, rounded(person.blockPosition()), clip(errand.targetName),
                         ErrandPackets.TARGET_PERSON));
             }
         }

@@ -61,7 +61,6 @@ Hechas en la rama `caravanas` el 27 de diciembre de 2026, con sus pruebas, fotos
 ### Arte y detalles que faltan
 - [ ] Un edificio propio para la escuela.
 - [ ] Recetas y habilidades propias de cada oficio.
-- [ ] Decidir si los mapas de Xaero dejan de ser obligatorios.
 
 La lista completa, fase por fase, está en [PROGRESS.md](PROGRESS.md). Algunas casillas de allí pueden estar anticuadas porque ya se hicieron en ramas posteriores: compruébalas en el código antes de ponerte con una.
 
@@ -82,7 +81,7 @@ Solo los tests del mar:
 ./gradlew runGameTestApart -PtestOnly=sea
 ```
 
-Las dos mitades de la batería completa. Hay 367 tests:
+Las dos mitades de la batería completa. Hay 369 tests:
 
 ```bash
 ./gradlew runGameTestApart

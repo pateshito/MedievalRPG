@@ -6,9 +6,20 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 - JDK 21 de 64 bits.
 - Minecraft Java Edition 1.21.1 y NeoForge 21.1.268. El wrapper usa Gradle 8.8.
-- En cliente y servidor, [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) 9.6.1 o posterior, para las ranuras de la bolsa y la capa. En desarrollo, Gradle lo descarga y lo carga en las ejecuciones.
-- En el cliente, [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) 26.6.0 o posterior y [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) 1.47.0 o posterior. Su licencia no permite incluirlos en el mod, así que cada jugador los instala. El servidor dedicado no los necesita. En desarrollo, Gradle los descarga y los carga en las ejecuciones.
 - Para ejecutar las tareas de desarrollo, Gradle necesita acceso a sus dependencias y a los sockets locales. El cliente necesita una sesión gráfica.
+
+### Mods que acompañan
+
+| Mod | ¿Hace falta? | Dónde | Para qué |
+|---|---|---|---|
+| [Curios API](https://www.curseforge.com/minecraft/mc-mods/curios) 9.6.1 o posterior | **Obligatorio** | Cliente y servidor | Las ranuras de la bolsa y la capa |
+| [Towns and Towers](https://modrinth.com/mod/towns-and-towers) 1.13.4 o posterior (probado con 1.13.11) | **Obligatorio** | Cliente y servidor | Los edificios de las aldeas humanas |
+| [Cristel Lib](https://modrinth.com/mod/cristel-lib) 3.1.7 o posterior | **Obligatorio** | Cliente y servidor | Lo exige Towns and Towers |
+| [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) 26.6.0 o posterior | Opcional | Cliente | Encargos y misiones marcados en el minimapa |
+| [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) 1.47.0 o posterior | Opcional | Cliente | Con el minimapa, los edificios de las aldeas en el mapa del mundo |
+| [CTOV](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) 3.6.3, con [Lithostitched](https://modrinth.com/mod/lithostitched/version/cZu4cHY3) | Opcional | Servidor, o cliente si juegas solo | Sus farolas, pozos y jardines en lugar de los del mod |
+
+Sin Xaero, el diario, el tablero de misiones y la historia dicen a cuántos bloques y hacia dónde está cada destino. Sin CTOV, el mod construye sus propios adornos. Un mod opcional que esté instalado debe tener la versión indicada. Ninguno viene dentro del JAR.
 
 ## Desarrollo e instalación
 
@@ -21,7 +32,7 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 En Windows, usa `gradlew.bat`. Para arrancar el servidor de desarrollo por primera vez, revisa la EULA de Minecraft y, si la aceptas, establece `eula=true` en `run/eula.txt`. Tras una compilación con Gradle, el JAR se genera en `build/libs/`. Copia el JAR a la carpeta `mods/` del cliente y del servidor NeoForge. Usa la misma versión en ambos extremos.
 
-Antes de cada ejecución (`runClient`, `runServer`, `runTrialServer`, `runGameTestServer`), Gradle descarga de Modrinth Towns and Towers 1.13.11 y Cristel Lib 3.1.7, que son obligatorios, y los copia en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`), así que no hace falta copiarlos a mano. Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. CTOV y Lithostitched no se descargan: para las farolas, el pozo y los jardines, ponlos en `run/mods`.
+Antes de cada ejecución (`runClient`, `runServer`, `runTrialServer`, `runGameTestServer`), Gradle descarga de Modrinth Towns and Towers 1.13.11 y Cristel Lib 3.1.7, que son obligatorios, y los copia en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`), así que no hace falta copiarlos a mano. Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. CTOV y Lithostitched, opcionales, no se descargan: si quieres sus farolas, pozos y jardines, ponlos en `run/mods`. Con `-PonlyRequired`, el cliente y los tests arrancan solo con los mods obligatorios, en carpetas aparte (`run-required` y `build/gametest/required-*`).
 
 ## Comandos
 
@@ -144,7 +155,7 @@ Ponte la bolsa en la ranura de cinturón de Curios (clic derecho con ella en la 
 
 Cada 15 minutos de juego, los aldeanos de la aldea en la que estés ofrecen encargos: un «!» dorado sobre la cabeza indica que tienen uno. Habla con ellos y pulsa **Encargo** para ver qué piden, la recompensa y cuánto le queda a la oferta, que caduca a los 30 minutos. Los encargos aceptados muestran un «?» gris sobre el aldeano, y un «?» dorado cuando ya puedes entregarlos. **J** abre el diario con tus encargos. La configuración está en `errands.json` (ver [CONFIGURATION.md](CONFIGURATION.md)). `/rpg errands round` fuerza una ronda para probar.
 
-Además de traer objetos y cazar, te pueden pedir que fabriques algo, que explores un lugar lejano o que vayas a ver a un familiar o a un vecino. Con Xaero's Minimap, tus encargos en curso aparecen como puntos en el minimapa.
+Además de traer objetos y cazar, te pueden pedir que fabriques algo, que explores un lugar lejano o que vayas a ver a un familiar o a un vecino. El diario dice a cuántos bloques y hacia dónde está el destino de cada uno. Si tienes Xaero's Minimap, también aparecen como puntos en el minimapa.
 
 Cada aldea tiene un gremio. En el **tablero del gremio** (o hablando con el maestro del gremio) puedes inscribirte gratis, ver tu rango (de E a SS) y aceptar contratos más difíciles y mejor pagados, que dan reputación para subir de rango. El tablero también tiene el botón de las misiones de clase. Un «!» azul sobre el maestro indica que hay contratos publicados.
 
@@ -156,7 +167,7 @@ Prueba la **Ficha de aldeano medieval** desde la pestaña Medieval RPG del creat
 
 En un mundo nuevo, Medieval RPG intenta construir la aldea con la plaza centrada en el spawn. Si el terreno no admite el asentamiento, comprueba primero ubicaciones cercanas y sitúa al personaje en la plaza que construya. Las viviendas se apoyan a la altura del punto más alto de su parcela y los caminos del perímetro alcanzan como mínimo la superficie exterior, incluida la nieve. Las aldeas ya construidas conservan su trazado al actualizar. Tras confirmar el personaje, el primer ingreso se sitúa en la plaza de la aldea. Cada parcela se nivela a su propia altura y las calles siguen el terreno y tienen tres bloques pavimentados de ancho, con adoquín, pizarra pulida y ladrillos de pizarra profunda. Las casas, los edificios de servicio, las granjas y la plaza usan plantillas NBT de ChoiceTheorem’s Overhauled Village (CTOV). Para generar una aldea nueva, la instancia que ejecuta el mundo necesita CTOV 3.6.3 y Lithostitched 1.8.1 para NeoForge 1.21.1. Las plantillas se leen desde CTOV mediante `StructureTemplate`. Las parcelas se ajustan a las dimensiones y a la orientación de cada plantilla, y las viviendas y el mercado levantan su cimiento un bloque y sus senderos de pizarra profunda llegan al umbral con descansillos y losas de ladrillos de pizarra profunda. Los demás edificios de servicio alinean el acceso con la superficie de su parcela. La aldea usa un solo conjunto de CTOV, el de taiga, con tres variantes residenciales y edificios de servicio de la misma familia. El ayuntamiento usa la casa del cartógrafo y el gremio, la biblioteca. Los accesos del cuartel y de viviendas con puerta doble tienen cuatro bloques de ancho y los demás tienen tres. La generación natural de aldeas vanilla está desactivada. Los mundos que ya se han jugado conservan su terreno y las reapariciones posteriores siguen las reglas de Minecraft. En un mundo de tipo normal puedes crear el personaje mientras el servidor prepara la aldea. Al confirmar, el botón muestra «Preparando la aldea…» hasta que la plaza esté lista. En terreno irregular, el generador puede escalonar las parcelas según la pendiente. Si ningún sitio cumple los límites del terreno, el servidor informa del fallo y vuelve a intentarlo al abrir la partida.
 
-Las aldeas nuevas se construyen con edificios tudor y chalés suizos de Towns and Towers, que es obligatorio. Cada oficio usa un edificio tudor o uno suizo, y las viviendas mezclan cinco casas tudor y siete suizas. Instala [Towns and Towers 1.13.11](https://modrinth.com/mod/towns-and-towers) y [Cristel Lib 3.1.7](https://modrinth.com/mod/cristel-lib) para NeoForge 1.21.1. CTOV se sigue usando para las farolas, el pozo y los jardines, y para reconstruir las aldeas del formato anterior. Edificios de Towns and Towers por Kaisyn y el equipo de Towns and Towers, con licencia CC BY-NC-SA 4.0. Medieval RPG los lee del mod instalado y no los redistribuye.
+Las aldeas nuevas se construyen con edificios tudor y chalés suizos de Towns and Towers, que es obligatorio. Cada oficio usa un edificio tudor o uno suizo, y las viviendas mezclan cinco casas tudor y siete suizas. Instala [Towns and Towers 1.13.11](https://modrinth.com/mod/towns-and-towers) y [Cristel Lib 3.1.7](https://modrinth.com/mod/cristel-lib) para NeoForge 1.21.1. CTOV es opcional: si está, se usan sus farolas, pozos y jardines; si no, los del mod. En mundos muy antiguos también hace falta para que los granjeros de las aldeas del formato anterior reconozcan sus cultivos. Edificios de Towns and Towers por Kaisyn y el equipo de Towns and Towers, con licencia CC BY-NC-SA 4.0. Medieval RPG los lee del mod instalado y no los redistribuye.
 
 Plantillas por ChoiceTheorem y Vichy0623. [CTOV 3.6.3](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) · [Lithostitched 1.8.1](https://modrinth.com/mod/lithostitched/version/cZu4cHY3).
 

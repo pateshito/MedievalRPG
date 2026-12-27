@@ -21,6 +21,9 @@ import java.util.List;
 final class ErrandScreen extends MedievalScreen {
     private static final String KEY = "errand.medievalrpg.";
     private static final int ROW = 40;
+    /** With a fourth line, for where the errand leads, when the screen has room for it. */
+    private static final int ROOMY_ROW = 47;
+    private boolean roomy;
     /** Guild contracts have two more lines: the rank and reputation, and why they cannot be taken yet. */
     private static final int CONTRACT_ROW = 54;
     /** Width of the guild header's buttons, with their gaps. */
@@ -60,7 +63,8 @@ final class ErrandScreen extends MedievalScreen {
     }
 
     private int row() {
-        return journal.guild().isPresent() ? CONTRACT_ROW : ROW;
+        if (journal.guild().isPresent()) return CONTRACT_ROW;
+        return roomy ? ROOMY_ROW : ROW;
     }
 
     /** Height of the guild header, as many lines as it needs but at least as tall as its buttons. */
@@ -97,6 +101,8 @@ final class ErrandScreen extends MedievalScreen {
         int sections = (showsOffers() ? 1 : 0) + 1;
         int count = Math.max(1, offers().size()) * (showsOffers() ? 1 : 0)
                 + Math.max(1, journal.mine().size());
+        roomy = 40 + sections * 16 + count * ROOMY_ROW + 14 <= height - 8
+                && journal.mine().stream().anyMatch(view -> view.contract() || ErrandClient.way(view.id()) != null);
         int preferredWidth = journal.guild().isPresent() ? 360 : 320;
         guildButtons = journal.guild().isPresent() ? 64 + 8 + 52 + (journal.guild().get().board() ? 78 : 0) : 0;
         guildLines = journal.guild().isPresent()
@@ -232,7 +238,12 @@ final class ErrandScreen extends MedievalScreen {
         Component reward = Component.translatable(KEY + "reward", TradeScreen.money(view.copper()), view.xp());
         int lineY = y + 13;
         graphics.drawString(font, font.plainSubstrByWidth(reward.getString(), textWidth), textX, lineY, MedievalGui.INK_SOFT, false);
-        if (view.contract()) {
+        // Of a contract already taken, where it leads matters more than the rank it asked for.
+        var way = row.offer() ? null : ErrandClient.way(view.id());
+        if (way != null) {
+            lineY += 10;
+            graphics.drawString(font, font.plainSubstrByWidth(way.getString(), textWidth), textX, lineY, MedievalGui.CRIMSON, false);
+        } else if (view.contract()) {
             lineY += 10;
             var standing = Component.translatable("guild.medievalrpg.contract_rank", rank(view.rank()), view.reputation());
             graphics.drawString(font, font.plainSubstrByWidth(standing.getString(), textWidth), textX, lineY,
