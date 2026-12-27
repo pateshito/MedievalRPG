@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:item/generated",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        55
+      ],
+      "translation": [
+        -0.0,
+        8.987,
+        -0.379
+      ],
+      "scale": [
+        1.742,
+        1.742,
+        1.19
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -55
+      ],
+      "translation": [
+        0.0,
+        8.987,
+        -0.379
+      ],
+      "scale": [
+        1.742,
+        1.742,
+        1.19
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        62.0
+      ],
+      "translation": [
+        1.13,
+        5.387,
+        -2.262
+      ],
+      "scale": [
+        1.088,
+        1.088,
+        0.952
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -62.0
+      ],
+      "translation": [
+        1.13,
+        5.387,
+        -2.262
+      ],
+      "scale": [
+        1.088,
+        1.088,
+        0.952
+      ]
+    }
+  }
+}

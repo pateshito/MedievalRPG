@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "xxx",
+    "xxx",
+    "xxx"
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/bronze"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:bronze_block",
+    "count": 1
+  }
+}

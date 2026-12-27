@@ -2,6 +2,8 @@ package rpg.medievalrpg.client.model;
 
 import net.minecraft.util.Mth;
 
+import rpg.medievalrpg.arsenal.Kind;
+
 import static rpg.medievalrpg.client.model.Joints.SIZE;
 
 /**
@@ -29,6 +31,9 @@ final class MotionState {
     /** Ticks a blow may take to land at most. */
     private static final float LANDING = 3.8F;
 
+    /** When the next blow hurts, in ticks, or 0 if that is on the click; and when the one being given does. */
+    float landing;
+    private float hurts;
     Move strike;
     boolean strikeOff;
     float strikeAge, strikeTicks;
@@ -51,10 +56,10 @@ final class MotionState {
 
     /** Where the blow is, from 0 to 1. The game deals the damage on the click, so the heaviest ones hurry to land too. */
     float progress() {
-        float landing = strike.lands * strikeTicks;
-        if (strike.loop || landing <= LANDING) return strikeAge / strikeTicks;
-        if (strikeAge < LANDING) return strikeAge / LANDING * strike.lands;
-        return strike.lands + (strikeAge - LANDING) / (strikeTicks - LANDING) * (1 - strike.lands);
+        float lands = strike.lands * strikeTicks, at = hurts > 0 ? hurts : LANDING;
+        if (strike.loop || hurts <= 0 && lands <= LANDING) return strikeAge / strikeTicks;
+        if (strikeAge < at) return strikeAge / at * strike.lands;
+        return strike.lands + (strikeAge - at) / (strikeTicks - at) * (1 - strike.lands);
     }
 
     /** How much of the blow shows: whole while it is given, less and less as it ends. */
@@ -146,6 +151,7 @@ final class MotionState {
         strikeAge += dt;
         if (began) {
             float since = a.ticks - lastSwing;
+            hurts = 0;
             lastSwing = a.ticks;
             var held = a.swingOff ? a.off : a.main;
             boolean weapon = held == Actor.Hold.BLADE || held == Actor.Hold.MACE || held == Actor.Hold.POLE;
@@ -160,8 +166,11 @@ final class MotionState {
                 var moves = moves(a, held, style);
                 begin(moves[combo % moves.length], a, 2.2F);
                 strikeTicks *= style.tempo;
+                hurts = Math.min(landing, 14);
+                strikeTicks = Math.max(strikeTicks, hurts + 5);
             }
         }
+        landing = 0;
         if (working) {
             if (strike != null && strikeAge >= strikeTicks) strikeAge %= strikeTicks;
             if (a.ticks - lastSwing > 6.5F) {
@@ -184,7 +193,32 @@ final class MotionState {
 
     private static final Move[] POLE = {Move.THRUST, Move.SWEEP}, TOOL = {Move.CHOP}, PLACE = {Move.PLACE}, CRAFT = {Move.TINKER};
 
+    private static final Move[] DAGGER = {Move.STAB_LOW, Move.STAB_OVER, Move.CUT_BACK}, RAPIER = {Move.THRUST, Move.CUT_BACK, Move.FLURRY}, KATANA = {Move.CUT_DOWN, Move.CUT_RISING, Move.CUT_FLAT},
+            GREATSWORD = {Move.SWEEP, Move.UPSWING, Move.CLEAVE}, HEAVY = {Move.CLEAVE, Move.SWEEP}, HAMMER = {Move.CLEAVE, Move.UPSWING}, SPEAR = {Move.LUNGE, Move.THRUST},
+            HALBERD = {Move.SWEEP, Move.LUNGE, Move.CLEAVE}, SCYTHE = {Move.REAP, Move.UPSWING}, STAFF = {Move.TWIRL, Move.SWEEP, Move.LUNGE}, THROW = {Move.CHOP};
+
+    /** The blows of a weapon of the mod, or null for those of the race. */
+    private static Move[] own(Kind kind) {
+        return kind == null ? null : switch (kind) {
+            case DAGGER -> DAGGER;
+            case RAPIER -> RAPIER;
+            case KATANA -> KATANA;
+            case GREATSWORD -> GREATSWORD;
+            case BATTLEAXE -> HEAVY;
+            case WARHAMMER -> HAMMER;
+            case SPEAR -> SPEAR;
+            case HALBERD -> HALBERD;
+            case SCYTHE -> SCYTHE;
+            case QUARTERSTAFF -> STAFF;
+            case THROWING_KNIFE, THROWING_AXE -> THROW;
+            default -> null;
+        };
+    }
+
     private static Move[] moves(Actor a, Actor.Hold held, MotionStyle style) {
+        var kind = a.swingOff ? a.offKind : a.mainKind;
+        var own = own(kind);
+        if (own != null && (!a.placing || kind.thrown())) return own;
         if (a.placing) return PLACE;
         return switch (held) {
             case BLADE -> style.blade;

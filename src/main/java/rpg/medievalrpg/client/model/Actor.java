@@ -1,5 +1,7 @@
 package rpg.medievalrpg.client.model;
 
+import rpg.medievalrpg.arsenal.Kind;
+
 /** What {@link RaceMotion} needs to know of who it is posing, filled in again for every one drawn. */
 final class Actor {
     /** What a hand holds, as far as moving it goes. */
@@ -23,6 +25,8 @@ final class Actor {
     /** 0 to 1: lying in the water, and recoiling from a blow. */
     float swim, hurt;
     Hold main, off;
+    /** Which weapon of the mod it is, or null: each sort has blows of its own. */
+    Kind mainKind, offKind;
     Use use;
     boolean useOff;
     float useTicks;
@@ -41,6 +45,7 @@ final class Actor {
         sprinting = crouching = riding = climbing = wet = hovering = gliding = sleeping = spinning = leftHanded = child = false;
         worker = useOff = swinging = swingOff = placing = false;
         main = off = Hold.NONE;
+        mainKind = offKind = null;
         use = Use.NONE;
     }
 }

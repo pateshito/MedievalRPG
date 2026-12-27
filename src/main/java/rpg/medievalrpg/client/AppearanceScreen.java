@@ -11,6 +11,9 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import rpg.medievalrpg.arsenal.Arsenal;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Make;
 import rpg.medievalrpg.client.gui.ColourField;
 import rpg.medievalrpg.client.gui.MedievalEditBox;
 import rpg.medievalrpg.client.gui.MedievalGui;
@@ -38,7 +41,7 @@ public final class AppearanceScreen extends MedievalScreen {
     /** What the page of the wardrobe is for: to choose looks, to dye them or to keep them together. */
     public enum Mode { LOOKS, DYES, OUTFITS }
 
-    private static final int FIGURE = 86, CELL = 20, PART = 21, SWATCH = 14, ROW = 16;
+    private static final int FIGURE = 86, CELL = 20, PART = 21, PARTS = 6, SWATCH = 14, ROW = 16;
     /** Colours at hand, from the cloth and the metals of the time. */
     private static final int[] SWATCHES = {0xE8E4DA, 0xA9ADB5, 0x5C6068, 0x26242A, 0x7A2A24, 0xB83A2C, 0xC87428, 0xE0B040, 0x6A7A34, 0x2E5A38,
             0x2E7A78, 0x2C4E86, 0x5A8AC0, 0x5A3478, 0xA04A78, 0x6A4630};
@@ -96,7 +99,16 @@ public final class AppearanceScreen extends MedievalScreen {
     }
 
     private int gridX() {
-        return pageX() + 28;
+        return pageX() + 68;
+    }
+
+    /** The parts of the body and the sorts of weapon, in three columns. */
+    private int partX(Part part) {
+        return pageX() + part.ordinal() / PARTS * (CELL + 1);
+    }
+
+    private int partY(Part part) {
+        return pageTop() + part.ordinal() % PARTS * PART;
     }
 
     private int gridTop() {
@@ -104,7 +116,7 @@ public final class AppearanceScreen extends MedievalScreen {
     }
 
     private int columns() {
-        return Math.max(1, (pageWidth() - 28 - 6) / CELL);
+        return Math.max(1, (pageWidth() - 68 - 6) / CELL);
     }
 
     private int rows() {
@@ -160,13 +172,16 @@ public final class AppearanceScreen extends MedievalScreen {
         scroll = Math.min(scroll, lastScroll());
         colours = null;
         mixing = null;
-        int third = (pageX() + pageWidth() - gridX() + 3) / 3;
+        int wide = pageX() + pageWidth() - gridX() + 3, x = gridX() - 3;
         for (var each : Mode.values()) {
+            // The longest word has the widest button.
+            int width = wide * (each == Mode.DYES ? 26 : 37) / 100;
             button(Component.translatable(KEY + "mode." + each.name().toLowerCase(java.util.Locale.ROOT)), pressed -> {
                 mode = each;
                 scroll = 0;
                 rebuildWidgets();
-            }, gridX() - 3 + each.ordinal() * third, pageTop(), third - 2, 16).selected(each == mode);
+            }, x, pageTop(), width - 2, 16).selected(each == mode);
+            x += width;
         }
         if (mode == Mode.DYES && !slot.weapon()) dyes();
         if (mode == Mode.OUTFITS) outfits();
@@ -350,7 +365,7 @@ public final class AppearanceScreen extends MedievalScreen {
         figure(graphics, onTrial(mouseX, mouseY));
         Component part = null;
         for (var each : Part.values()) {
-            int x = pageX(), y = pageTop() + each.ordinal() * PART;
+            int x = partX(each), y = partY(each);
             MedievalGui.itemFrame(graphics, x, y);
             if (each == slot) graphics.renderOutline(x - 1, y - 1, 20, 20, MedievalGui.CRIMSON);
             var stack = Wardrobe.stack(shown.shown(each));
@@ -407,8 +422,16 @@ public final class AppearanceScreen extends MedievalScreen {
         }
     }
 
+    /** The sort of weapon of the mod that a part is for, or null. */
+    private static Kind sort(Part part) {
+        for (var kind : Kind.values()) if (kind.name().equals(part.name())) return kind;
+        return null;
+    }
+
     /** What stands for a part without a look. */
     private static ItemStack plain(Part part) {
+        var sort = sort(part);
+        if (sort != null) return new ItemStack(Arsenal.item(sort, Make.WOOD));
         return new ItemStack(switch (part) {
             case SWORD -> Items.WOODEN_SWORD;
             case AXE -> Items.WOODEN_AXE;
@@ -442,7 +465,7 @@ public final class AppearanceScreen extends MedievalScreen {
         var inventory = player.getInventory();
         var held = inventory.getSelected();
         boolean lend = tab == Tab.WARDROBE && slot.weapon() && Part.of(held) != slot;
-        if (lend) inventory.items.set(inventory.selected, new ItemStack(slot == Part.SWORD ? Items.IRON_SWORD : slot == Part.AXE ? Items.IRON_AXE : Items.MACE));
+        if (lend) inventory.items.set(inventory.selected, new ItemStack(sort(slot) != null ? Arsenal.item(sort(slot), Make.IRON) : slot == Part.SWORD ? Items.IRON_SWORD : slot == Part.AXE ? Items.IRON_AXE : Items.MACE));
         int x = left + 12, high = pageBottom() - pageTop();
         float body = player.yBodyRot, yaw = player.getYRot(), pitch = player.getXRot(), head = player.yHeadRot, headBefore = player.yHeadRotO;
         player.yBodyRot = 180 + turn;
@@ -475,8 +498,8 @@ public final class AppearanceScreen extends MedievalScreen {
         if (turning) return true;
         if (tab != Tab.WARDROBE) return false;
         for (var each : Part.values()) {
-            int y = pageTop() + each.ordinal() * PART;
-            if (mouseX < pageX() || mouseX >= pageX() + 18 || mouseY < y || mouseY >= y + 18) continue;
+            int x = partX(each), y = partY(each);
+            if (mouseX < x || mouseX >= x + 18 || mouseY < y || mouseY >= y + 18) continue;
             slot = each;
             scroll = 0;
             click();

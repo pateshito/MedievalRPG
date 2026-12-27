@@ -130,6 +130,16 @@ public final class NpcClient {
         return RaceLooks.look(player.getId()).filter(rpg.medievalrpg.networking.RaceLooks.PlayerLook::gameMotion).isPresent() ? null : modelKey(player);
     }
 
+    /** A blow of Better Combat that lands in {@code ticks}, given the way of the race; false for those that move like the game's own figure. */
+    public static boolean strike(AbstractClientPlayer player, boolean other, float ticks) {
+        if (motionKey(player) == null) return false;
+        player.swinging = true;
+        player.swingTime = -1;
+        player.swingingArm = other ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+        rpg.medievalrpg.client.model.FirstPersonBlow.lands(player, ticks);
+        return true;
+    }
+
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
         String key = modelKey(player);
         return key == null ? null : PLAYERS.get(key);

@@ -1,5 +1,31 @@
 {
   "values": [
-    "medievalrpg:hunter_bow"
+    "medievalrpg:hunter_bow",
+    "medievalrpg:wooden_longbow",
+    "medievalrpg:stone_longbow",
+    "medievalrpg:copper_longbow",
+    "medievalrpg:bronze_longbow",
+    "medievalrpg:iron_longbow",
+    "medievalrpg:silver_longbow",
+    "medievalrpg:steel_longbow",
+    "medievalrpg:golden_longbow",
+    "medievalrpg:diamond_longbow",
+    "medievalrpg:mithril_longbow",
+    "medievalrpg:netherite_longbow",
+    "medievalrpg:moonbow",
+    "medievalrpg:marrow_bow",
+    "medievalrpg:wooden_shortbow",
+    "medievalrpg:stone_shortbow",
+    "medievalrpg:copper_shortbow",
+    "medievalrpg:bronze_shortbow",
+    "medievalrpg:iron_shortbow",
+    "medievalrpg:silver_shortbow",
+    "medievalrpg:steel_shortbow",
+    "medievalrpg:golden_shortbow",
+    "medievalrpg:diamond_shortbow",
+    "medievalrpg:mithril_shortbow",
+    "medievalrpg:netherite_shortbow",
+    "medievalrpg:tide_bow",
+    "medievalrpg:fair_bow"
   ]
 }

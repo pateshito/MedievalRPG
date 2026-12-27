@@ -35,6 +35,14 @@ DEFINING = [
     ["minecraft:diamond"],
     ["minecraft:gold_ingot"],
     ["minecraft:iron_ingot", "minecraft:leather"],
+    # The weapons and their metals (tools/arsenal_data.py).
+    *[[f"#c:ingots/{metal}"] for metal in ("mithril", "silver", "steel", "bronze", "gold", "iron", "copper")],
+    ["#c:gems/diamond"],
+    *[[f"{MOD}:{metal}_ingot"] for metal in ("mithril", "silver", "steel", "bronze")],
+    *[[f"{MOD}:{metal}_block"] for metal in ("mithril", "silver", "steel", "bronze")],
+    ["minecraft:netherite_ingot"],
+    ["#minecraft:stone_tool_materials"],
+    ["#minecraft:planks"],
 ]
 SHOWN = {"minecraft:crafting_shaped", "minecraft:crafting_shapeless"}
 

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "xx ",
+    "xxs",
+    "xx "
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/copper"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:copper_warhammer",
+    "count": 1
+  }
+}

@@ -191,6 +191,21 @@ Los 62 accesorios con efecto están en el mismo paquete:
 - `tools/accessory_shapes.py` define con cajas cómo se ve cada uno puesto, y `tools/accessory_art.py` pinta sus texturas y sus iconos y escribe `accessories/shapes.json`. `TrinketShapes` lo lee al cargar los recursos y `TrinketLayer` lo dibuja: lleva cada esquina de la superficie de una persona a la del modelo que lo viste, sin deformar los adornos. Las capas se doblan por pliegues.
 - `TrinketClient` mueve al jugador (segundo salto y planeo), muestra lo que oye el amuleto y aparta la tecla de Curios si coincide con la del poder.
 
+## Armas
+
+Están en `arsenal`:
+
+- `Kind` son los tipos, `Make` los materiales y `Relic` las que tienen nombre. `Arsenal` registra todas las combinaciones. Un objeto que implementa `Armed` dice de qué tipo y material es, y así lo reconocen el resto del mod, los movimientos de las razas y el armario.
+- `Fighting` tiene lo que hace cada tipo. Solo lo activa el golpe que da un jugador con la mano (`AttackEntityEvent` en el mismo tick); lo que se deriva de él no activa nada más (`nested`). `RelicPowers` tiene los poderes de las que tienen nombre, y `RelicSources` y `ArsenalLoot`, de dónde salen.
+- `tools/arsenal_art.py` pinta las imágenes y escribe los modelos; los de la mano, mucho mayores en las armas largas, salen de `HELD`. `tools/arsenal_data.py` escribe recetas, etiquetas, menas, botín y los datos de Better Combat, y `tools/arsenal_words.py`, los textos. Leen los nombres de los `enum` de Java.
+
+Better Combat es opcional y se compila como `compileOnly`:
+
+- `data/medievalrpg/weapon_attributes` da a cada arma uno de los estilos de Better Combat. Con él instalado, los barridos propios de `Fighting` se apartan.
+- `medievalrpg.bettercombat.mixins.json` solo se aplica si el mod está (`OnlyWithBetterCombat`). `AttackAnimationMixin` cambia su animación por el golpe de la raza y hace que caiga cuando llega el daño (`MotionState.landing`). Quien usa los movimientos del juego conserva los de Better Combat.
+- `BothHands` dice si las dos manos se turnan y cuál golpea. `Dance` multiplica entonces el golpe de la segunda; si no se turnan, lo añade detrás del primero.
+- `BetterCombatReach` devuelve a las razas pequeñas el alcance que Better Combat les quita por su tamaño.
+
 ## Interfaz gráfica
 
 Todas las pantallas del cliente heredan de `client/gui/MedievalScreen`. La clase oscurece el mundo, centra la ventana con `layout(ancho, alto)`, dibuja el panel y pone el título en una cinta que se puede cambiar con `heading()`. Los elementos comunes están en `client/gui`:

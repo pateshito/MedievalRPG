@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/throwing_axe",
+  "textures": {
+    "layer0": "medievalrpg:item/steel_throwing_axe"
+  }
+}

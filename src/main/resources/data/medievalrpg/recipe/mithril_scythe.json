@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "xxx",
+    " s ",
+    "s  "
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/mithril"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:mithril_scythe",
+    "count": 1
+  }
+}

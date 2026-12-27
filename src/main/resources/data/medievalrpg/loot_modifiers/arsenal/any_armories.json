@@ -1,0 +1,27 @@
+{
+  "type": "medievalrpg:arsenal",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/stronghold/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/stronghold/smithy"
+        }
+      ]
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.6
+    }
+  ],
+  "makes": [
+    "iron",
+    "bronze",
+    "steel"
+  ]
+}

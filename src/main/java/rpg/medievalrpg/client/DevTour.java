@@ -59,6 +59,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Development aid: with the environment variable MEDIEVALRPG_DEVTOUR set, plays through the specialties of the engineer,
@@ -2104,6 +2105,8 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (all || only.contains("looks")) looks(game);
         if (all || only.contains("wardrobe")) wardrobe(game);
         if (all || only.contains("trinkets")) trinkets(game);
+        if (all || only.contains("arms")) arms(game);
+        if (all || only.contains("dancer")) dancer(game);
         if (all || only.contains("lords")) lords(game);
         if (all || only.contains("special")) special(game);
         if (all || only.contains("outfits")) outfits(game);
@@ -2145,6 +2148,184 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (all || only.contains("party")) party(game);
         // The next time the world opens it asks for a character: MEDIEVALRPG_DEVSHOTS shows that window.
         if (only.contains("forget")) there(20, player -> player.setData(ModAttachments.PLAYER_PROFILE, PlayerProfile.create(System.currentTimeMillis())));
+    }
+
+    /** A moon dancer with a weapon in each hand against a husk that stands still, and a scythe among several: what each blow takes goes to the log. */
+    private static void dancer(Minecraft game) {
+        for (var held : new String[][]{{"iron_scimitar", "iron_scimitar"}, {"steel_scythe", null}}) {
+            boolean alone = held[1] == null;
+            camera(1, CameraType.FIRST_PERSON, true);
+            command(2, "difficulty normal");
+            there(40, player -> {
+                clear(player);
+                become(player, "elf", "moon_dancer", 30);
+                player.getInventory().clearContent();
+                player.connection.teleport(X, Y, Z, 0, 6);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(BuiltInRegistries.ITEM.get(id(held[0]))));
+                if (!alone) player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(BuiltInRegistries.ITEM.get(id(held[1]))));
+                for (int i = alone ? -1 : 0; i <= (alone ? 1 : 0); i++) {
+                    var foe = mob(player, EntityType.HUSK, X + i * 1.3, Z + 2);
+                    foe.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+                    foe.setHealth(1000);
+                }
+            });
+            // Not from aside(): what the player strikes is what the camera looks at.
+            camera(2, CameraType.THIRD_PERSON_BACK, true);
+            for (int blow = 0; blow < 6; blow++) {
+                int number = blow;
+                then(3, () -> net.minecraft.client.KeyMapping.click(game.options.keyAttack.getKey()));
+                shot("dancer_" + held[0] + "_" + blow + "a");
+                shot("dancer_" + held[0] + "_" + blow + "b");
+                then(alone ? 16 : 6, () -> {});
+                then(1, () -> log("{} hand {}", held[0], game.player.swingingArm));
+                there(1, player -> log("{} blow {}: health {}, attack {}, reach {}", held[0], number, player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                        player.getBoundingBox().inflate(8)).stream().map(LivingEntity::getHealth).toList(), player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE), player.entityInteractionRange()));
+            }
+            camera(12, CameraType.FIRST_PERSON, false);
+            then(5, () -> net.minecraft.client.KeyMapping.click(game.options.keyAttack.getKey()));
+            shot("dancer_" + held[0] + "_in");
+        }
+    }
+
+    /** Every weapon in the hands of a row of neighbours. */
+    private static void row(ServerPlayer player, List<Item> items) {
+        clear(player);
+        player.teleportTo(player.serverLevel(), X, Y, Z, 0, 6);
+        String[] races = {"human", "elf", "orc", "dwarf", "human", "dark_elf", "human", "human"};
+        for (int i = 0; i < items.size(); i++) {
+            int place = i % 8, row = i / 8;
+            var one = villager(player, races[place], X + (place - 3.5) * -1.6, Z + 5 + row * 2.4);
+            one.moveTo(one.getX(), Y + row * 2.1, one.getZ(), 150, 0);
+            one.setNoGravity(true);
+            one.setYHeadRot(150);
+            one.setYBodyRot(150);
+            one.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(items.get(i)));
+        }
+    }
+
+    /** The weapons: at rest in every hand, in each of their blows from outside and from inside, drawn, thrown, and their metals in the ground. */
+    private static void arms(Minecraft game) {
+        // "arms" is all of it; "armsrow", "armsblows", "armsbows" and "armsrest" only that part.
+        var asked = System.getenv("MEDIEVALRPG_DEVTOUR");
+        Predicate<String> does = name -> asked.contains("arms" + name) || !asked.matches(".*arms(row|blows|bows|rest).*");
+        var kinds = rpg.medievalrpg.arsenal.Kind.values();
+        camera(1, CameraType.FIRST_PERSON, true);
+        if (does.test("row")) there(14, player -> row(player, java.util.Arrays.stream(kinds).map(kind -> rpg.medievalrpg.arsenal.Arsenal.item(kind, rpg.medievalrpg.arsenal.Make.STEEL)).toList()));
+        if (does.test("row")) shot("arms_kinds");
+        var relics = rpg.medievalrpg.arsenal.Relic.values();
+        for (int from = 0; from < relics.length && does.test("row"); from += 16) {
+            var some = java.util.Arrays.stream(relics, from, Math.min(relics.length, from + 16)).map(rpg.medievalrpg.arsenal.Arsenal::item).toList();
+            there(14, player -> row(player, some));
+            shot("arms_relics_" + from / 16);
+        }
+        there(10, player -> {
+            clear(player);
+            become(player, System.getenv("MEDIEVALRPG_DEVTOUR").contains("orc") ? "orc" : "human", "warrior", 30);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(Items.ARROW, 64));
+            player.teleportTo(player.serverLevel(), X, Y, Z, 0, 6);
+        });
+        for (var kind : kinds) {
+            if (!does.test(kind.melee() || kind.thrown() ? "blows" : "bows")) continue;
+            there(12, player -> player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(kind, rpg.medievalrpg.arsenal.Make.STEEL))));
+            camera(34, CameraType.FIRST_PERSON, false);
+            shot("arms_in_" + kind.id());
+            boolean shoots = !kind.melee() && !kind.thrown();
+            if (shoots) {
+                then(36, () -> {
+                    game.options.keyUse.setDown(true);
+                    game.gameMode.useItem(game.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                });
+                shot("arms_in_" + kind.id() + "_blow");
+                aside(2, 5.5, 90);
+                then(1, () -> game.options.hideGui = true);
+                shot("arms_out_" + kind.id() + "_blow");
+                then(1, () -> game.setCameraEntity(game.player));
+                then(4, () -> game.options.keyUse.setDown(false));
+            } else {
+                then(4, () -> game.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+                shot("arms_in_" + kind.id() + "_blow");
+                camera(1, CameraType.FIRST_PERSON, true);
+                aside(20, 5.5, 60);
+                shot("arms_out_" + kind.id());
+                for (int blow = 0; blow < 3; blow++) {
+                    then(4, () -> game.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+                    shot("arms_out_" + kind.id() + "_blow" + blow);
+                    then(9, () -> {});
+                }
+                then(1, () -> game.setCameraEntity(game.player));
+            }
+        }
+        if (!does.test("rest")) return;
+        then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ARSENAL)));
+        shot("arms_manual");
+        then(2, () -> game.setScreen(null));
+        there(8, player -> player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.QUARTERSTAFF, rpg.medievalrpg.arsenal.Make.STEEL))));
+        aside(2, 5.5, 60);
+        then(8, () -> {
+            game.options.keyUse.setDown(true);
+            game.gameMode.useItem(game.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+        });
+        shot("arms_out_quarterstaff_block");
+        then(4, () -> {
+            game.options.keyUse.setDown(false);
+            game.setCameraEntity(game.player);
+        });
+        // Knives and axes on their way, and then in a wall.
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(4, player -> {
+            clear(player);
+            for (int x = -3; x <= 3; x++) for (int y = 0; y < 4; y++) player.serverLevel().setBlockAndUpdate(BlockPos.containing(X + x, Y + y, Z + 6), Blocks.OAK_PLANKS.defaultBlockState());
+        });
+        var thrown = new Item[]{rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.THROWING_KNIFE, rpg.medievalrpg.arsenal.Make.IRON),
+                rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.THROWING_AXE, rpg.medievalrpg.arsenal.Make.IRON)};
+        for (var item : thrown) {
+            there(6, player -> {
+                player.setYRot(item == thrown[0] ? -10 : 12);
+                player.connection.teleport(X, Y, Z, item == thrown[0] ? -10 : 12, 0);
+                player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+            });
+            then(3, () -> game.options.keyUse.setDown(true));
+            then(2, () -> game.options.keyUse.setDown(false));
+            shot("arms_thrown_" + (item == thrown[0] ? 0 : 1));
+            then(12, () -> {});
+        }
+        there(8, player -> player.connection.teleport(X, Y, Z + 3, 0, 0));
+        shot("arms_stuck");
+        there(12, player -> {
+            clear(player);
+            var blocks = new String[]{"silver_ore", "deepslate_silver_ore", "mithril_ore", "silver_block", "bronze_block", "steel_block", "mithril_block"};
+            for (int x = -3; x <= 3; x++) for (int y = 0; y < 4; y++) player.serverLevel().setBlockAndUpdate(BlockPos.containing(X + x, Y + y, Z + 6),
+                    y == 1 ? BuiltInRegistries.BLOCK.get(id(blocks[x + 3])).defaultBlockState() : Blocks.STONE.defaultBlockState());
+            player.connection.teleport(X, Y, Z + 1, 0, 0);
+            player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        });
+        shot("arms_metals");
+        there(6, player -> {
+            for (int x = -3; x <= 3; x++) for (int y = 0; y < 4; y++) player.serverLevel().setBlockAndUpdate(BlockPos.containing(X + x, Y + y, Z + 6), Blocks.AIR.defaultBlockState());
+            player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Relic.SOUL_SCYTHE)));
+        });
+        for (var part : new Part[]{Part.CHEST, Part.SCYTHE}) {
+            then(8, () -> {
+                AppearanceScreen.select(part, AppearanceScreen.Mode.LOOKS);
+                game.setScreen(AppearanceScreen.at(AppearanceScreen.Tab.WARDROBE));
+            });
+            shot("arms_wardrobe_" + part.getSerializedName());
+        }
+        then(4, () -> game.setScreen(null));
+        for (var stack : new ItemStack[]{new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Relic.SOUL_SCYTHE)),
+                new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.RAPIER, rpg.medievalrpg.arsenal.Make.SILVER)),
+                new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Kind.LONGBOW, rpg.medievalrpg.arsenal.Make.MITHRIL))}) {
+            then(4, () -> game.setScreen(new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.empty()) {
+                @Override
+                public void render(net.minecraft.client.gui.GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+                    super.render(graphics, mouseX, mouseY, partialTick);
+                    graphics.renderTooltip(font, stack, 40, 60);
+                }
+            }));
+            shot("arms_tip_" + BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+        }
+        then(4, () -> game.setScreen(null));
     }
 
     private static void specialty(Minecraft game, Specialty specialty) {

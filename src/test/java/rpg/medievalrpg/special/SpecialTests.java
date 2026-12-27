@@ -226,6 +226,15 @@ public final class SpecialTests {
         });
     }
 
+    /** Which blow of Better Combat it is the turn of; only with it installed. */
+    private static void turn(ServerPlayer player, int blow) {
+        try {
+            player.getClass().getMethod("setComboCount", int.class).invoke(player, blow);
+        } catch (ReflectiveOperationException wrong) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException(wrong.toString());
+        }
+    }
+
     @GameTest(template = PLATFORM, batch = "special", timeoutTicks = 200)
     public static void dancersCountTheirSteps(GameTestHelper helper) {
         var player = join(helper, "elf", "moon_dancer", "twin_cuts", "waning_cut");
@@ -248,10 +257,18 @@ public final class SpecialTests {
         check(Dance.steps(player) == 1, "a blow is a step");
         helper.runAfterDelay(8, () -> {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
-            check(target.getHealth() < after && Dance.steps(player) == 2, "the other hand did not strike");
-            check(struck.size() == 2 && struck.get(0) == player.getMainHandItem() && struck.get(1) == player.getOffhandItem(), "a blow with the weapon of the wrong hand: " + struck);
-            check(use(player, "twin_cuts"), "no cuts");
+            if (rpg.medievalrpg.arsenal.BothHands.takeTurns(player)) {
+                // Better Combat strikes with one hand and then with the other: nothing follows a blow by itself.
+                check(struck.size() == 1 && Dance.other(player) == 1, "two blows for one: " + struck);
+                turn(player, 1);
+                check(Dance.other(player) >= 1.35, "the other hand hits " + Dance.other(player) + " times as hard");
+                turn(player, 0);
+            } else check(struck.size() == 2 && struck.get(0) == player.getMainHandItem() && struck.get(1) == player.getOffhandItem(), "a blow with the weapon of the wrong hand: " + struck);
+            if (!rpg.medievalrpg.arsenal.BothHands.takeTurns(player)) check(target.getHealth() < after && Dance.steps(player) == 2, "the other hand did not strike");
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().playerAttack(player), 4);
         });
+        helper.runAfterDelay(12, () -> check(use(player, "twin_cuts"), "no cuts"));
         helper.runAfterDelay(30, () -> {
             check(Dance.steps(player) == Dance.most(player), "the dance should be full: " + Dance.steps(player));
             check(Dance.harder(player) > 1.19, "steps do not make blows harder");

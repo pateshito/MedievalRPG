@@ -1,0 +1,14 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "minecraft:chests/buried_treasure"
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.4
+    }
+  ],
+  "item": "medievalrpg:tide_bow"
+}

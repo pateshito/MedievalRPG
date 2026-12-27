@@ -1,0 +1,14 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "medievalrpg:chests/stronghold/lair/hoard_storm"
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.5
+    }
+  ],
+  "item": "medievalrpg:stormcaller"
+}

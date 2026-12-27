@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " st",
+    "x t",
+    " st"
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/gold"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    },
+    "t": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:golden_longbow",
+    "count": 1
+  }
+}

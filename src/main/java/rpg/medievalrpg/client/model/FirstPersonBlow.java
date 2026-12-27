@@ -49,6 +49,11 @@ public final class FirstPersonBlow {
         return of(state);
     }
 
+    /** The next blow of {@code player} hurts in {@code ticks} and not on the click. */
+    public static void lands(AbstractClientPlayer player, float ticks) {
+        Actors.state(player).landing = ticks;
+    }
+
     /** How much of the game's lowering of the hand to leave: after a blow it would take the hand out of sight. */
     public static float lowering(AbstractClientPlayer player, float partialTick) {
         return Actors.state(player).struck(player.tickCount + partialTick, 16) ? .25F : 1;

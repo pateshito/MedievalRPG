@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/scythe",
+  "textures": {
+    "layer0": "medievalrpg:item/steel_scythe"
+  }
+}

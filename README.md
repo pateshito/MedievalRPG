@@ -19,9 +19,11 @@ El juego funciona sin ellos, pero mejora si los pones.
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | 26.6.0 o posterior | Cliente | Marca encargos, misiones y el siguiente paso de la historia en el minimapa |
 | [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | 1.47.0 o posterior | Cliente | Junto con el minimapa, marca los edificios de las aldeas en el mapa del mundo |
 | [CTOV (ChoiceTheorem's Overhauled Village)](https://modrinth.com/mod/ct-overhaul-village) | Probado con [3.6.3](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) | Servidor, o cliente si juegas solo | Sus farolas, pozos y jardines en las aldeas humanas, en lugar de los del mod. Necesita [Lithostitched](https://modrinth.com/mod/lithostitched) |
+| [Better Combat](https://modrinth.com/mod/better-combat) | 2.4.0 o posterior | Cliente y servidor | Cada arma golpea en su propio arco, con varios golpes seguidos, y el danzante lunar alterna las dos manos. Necesita [Cloth Config](https://modrinth.com/mod/cloth-config) y [playerAnimator](https://modrinth.com/mod/playeranimator) |
 | [JEI (Just Enough Items)](https://modrinth.com/mod/jei) | Probado con 19.76.1.484 | Cliente y servidor | Consultar las recetas dentro del juego. Necesita [MezzConfig](https://modrinth.com/mod/mezzconfig) |
 
 - **Sin Xaero,** el diario, el tablero de misiones y la historia dicen a cuántos bloques y hacia dónde está cada destino. Si lo instalas, tiene que ser la versión indicada o una posterior: con una más antigua el juego no arranca.
+- **Sin Better Combat,** las armas usan los golpes del mod: el mandoble, la alabarda y la guadaña también alcanzan a varios enemigos, y la segunda mano del danzante lunar sigue a cada golpe de la primera.
 - **Sin CTOV,** el mod construye sus propias farolas, pozos y jardines.
 
 Ninguno de estos mods viene dentro del JAR: cada jugador los descarga de su página.
@@ -214,6 +216,92 @@ Estas mercancías no tienen receta y solo se consiguen comprándolas:
 | Maestro del gremio | Pergamino de renacimiento | 10 platas. |
 | Tabernero | Estofado contundente | Comida abundante con regeneración durante 10 s. |
 | Tabernero | Hidromiel | Absorción y resistencia durante 2 minutos. |
+
+## Armas
+
+Hay 16 tipos de arma en 11 materiales, espadas y hachas de los metales nuevos y 44 armas con nombre propio. Se guardan en cofres de todo el mundo, las venden los herreros y otros artesanos, y las llevan los guardias, los soldados y los enemigos de cada pueblo.
+
+| Tipo | Familia | Qué hace |
+|---|---|---|
+| Daga | Ligera | Por la espalda hace el doble de daño. |
+| Estoque | Ligera | Atraviesa la mitad de la armadura. |
+| Katana | Ligera | El primer golpe tras 3 segundos sin atacar hace un 50 % más de daño. |
+| Cimitarra | Ligera | Sus cortes hacen sangrar. |
+| Mandoble | Pesada, a dos manos | Alcanza a todos los enemigos que tengas delante. |
+| Hacha de guerra | Pesada, a dos manos | Aparta los escudos y agrieta la armadura con cada golpe. También tala. |
+| Martillo de guerra | Pesada, a dos manos | Un golpe completo aturde un segundo. Los jefes aguantan. |
+| Lanza | De asta | La de más alcance. Si vas montado, o tu enemigo lo va, hace un 40 % más de daño. |
+| Alabarda | De asta | Mucho alcance, golpea en arco y derriba a los jinetes. |
+| Guadaña | De asta | Siega a todos los enemigos que tengas alrededor. |
+| Bastón | De asta | Empuja a cada golpe. Con el clic derecho paras más de la mitad del daño que venga de frente. |
+| Arco largo | A distancia | Tarda más en tensarse, pero dispara más lejos y más fuerte. |
+| Arco corto | A distancia | Se tensa en medio segundo. |
+| Ballesta pesada | A distancia | El virote atraviesa a un enemigo y sigue. Necesita un respiro entre disparos. |
+| Cuchillo arrojadizo | A distancia | Clic derecho para lanzarlo. Se recupera donde caiga. |
+| Hacha arrojadiza | A distancia | Clic derecho para lanzarla. Vuela menos y pega mucho más. Se recupera donde caiga. |
+
+Las armas a dos manos solo dan su golpe especial con la otra mano libre. Ninguna se rompe: al gastarse del todo queda inutilizable hasta que se repara.
+
+| Metal | Cómo se consigue |
+|---|---|
+| Bronce | Tres lingotes de cobre y un pedernal dan tres mezclas, que se funden en un horno. |
+| Acero | Lingotes de hierro en un alto horno. También lo venden los herreros. |
+| Plata | En menas entre las capas -48 y 40, más cerca de la 0. Pide un pico de hierro. Un 35 % más de daño a los no muertos. |
+| Mithril | En menas de pizarra profunda, por debajo de la capa -16. Pide un pico de diamante. Ligero: se maneja más rápido. |
+
+Las de netherita salen de mejorar las de diamante en la mesa de herrería.
+
+<details>
+<summary>Las 44 armas con nombre, con lo que hace cada una y de dónde sale</summary>
+
+| Arma | Tipo | Qué hace | Cómo se consigue |
+|---|---|---|---|
+| Beso de la viuda | Daga | Envenena, y cada golpe hace más fuerte el veneno. | En el tesoro de una fortaleza de elfos oscuros. |
+| La Ratera | Daga | A veces le saca monedas del bolsillo a quien golpea. | En el tesoro de una fortaleza goblin. |
+| Paso de sombra | Daga | Clic derecho: desapareces 5 segundos y corres más. El golpe que des entonces hace el doble de daño. | En los cofres de la sede del gremio de mercaderes. |
+| Aguja de la peste | Estoque | Envenena. Si el enemigo muere, el veneno pasa a los que tenga cerca. | En el tesoro de una fortaleza de hombres rata. |
+| Pez espada | Estoque | Hace un 60 % más de daño a quien esté mojado. En la mano, nadas como un delfín. | Pescando, muy de vez en cuando. |
+| Colmillo del End | Estoque | Clic derecho: apareces detrás del enemigo al que miras, hasta a 14 bloques. | En los cofres de las ciudades del End. |
+| Hoja del eco | Katana | Cada golpe se repite solo un segundo después, con la mitad de fuerza. | En los cofres de una ciudad antigua. |
+| Tizón infernal | Katana | Prende fuego, y hace un 30 % más de daño a quien ya arde. | En el tesoro de una fortaleza de demonios. |
+| Filo del alba | Cimitarra | De día hace un 40 % más de daño. Quema a los no muertos. | En los cofres de una pirámide del desierto. |
+| Hoja de otoño | Cimitarra | Cada enemigo que cae te cura dos corazones y deja una flor. | La venden en los mercados de los elfos. |
+| Juramento de sangre | Cimitarra | Te cura una parte del daño que haces. | A veces la lleva un evocador. |
+| Acero aprendiz | Cimitarra | Aprende contigo: cada 20 enemigos vencidos hace medio punto más de daño. | Regalo por llegar al nivel 10. |
+| Guardajuramentos | Mandoble | Un 10 % más de daño por cada aliado, mascota o vecino que tengas cerca, hasta un 50 %. | La venden en los cuarteles de las aldeas. |
+| Glaciar | Mandoble | Ralentiza, y el cuarto golpe congela al enemigo. | En el tesoro de un dragón de hielo. |
+| Matadragones | Mandoble | El doble de daño a los dragones y un 35 % más a todo lo que sea enorme. | Recompensa por matar a un dragón. |
+| Partecráneos | Hacha de guerra | Cuanta menos vida te queda, más daño hace: hasta un 80 % más. | En el tesoro de una fortaleza orca. |
+| Tajadora dorada | Hacha de guerra | Los enemigos que mata sueltan pepitas de oro. | Cambiando oro con los piglins. |
+| Hacha del verdugo | Hacha de guerra | Remata a quien le quede menos de una quinta parte de la vida. Los jefes no cuentan. | A veces la lleva un vindicador. |
+| Corazón de la montaña | Martillo de guerra | Un golpe completo levanta una onda que alcanza a todos los enemigos de alrededor. | La venden en las herrerías de los enanos. |
+| Tronco arrancado | Martillo de guerra | Un golpe completo manda al enemigo por los aires. | En el tesoro de una aldea de gigantes. |
+| Fémur de trol | Martillo de guerra | Cada golpe te hace regenerar vida unos segundos. | En el tesoro de una fortaleza de trols. |
+| Estrella caída | Martillo de guerra | Cuanto más alto caes al golpear, más daño hace. En la mano, las caídas no te hieren. Prende fuego. | En el cofre de un portal en ruinas. |
+| Lanza de colmillos | Lanza | Al golpear corres más. Si golpeas a la carrera, el enemigo sangra. | En el tesoro de una aldea del pueblo bestia. |
+| Colmillo de dragón | Lanza | Clic derecho: una línea de fuego que quema a los enemigos y a nada más. | En el tesoro de un dragón de fuego. |
+| Lanza de coral | Lanza | Un 50 % más de daño en el agua o bajo la lluvia. Atrae al enemigo hacia ti. | En el tesoro de una fortaleza de hombres lagarto. |
+| Lanza olvidada | Lanza | Atraviesa a todos los enemigos que haya en línea, hasta a 7 bloques. | Excavando con el pincel en unas ruinas del camino. |
+| Alabarda de vapor | Alabarda | Cada cuarto golpe suelta un chorro de vapor que hiere y empuja a los de alrededor. | Se fabrica con acero, engranajes y una caldera. |
+| Guja del vendaval | Alabarda | Clic derecho: el viento te lanza hacia delante y golpeas a quien pille. | En las cámaras siniestras de una sala de desafíos. |
+| Libertadora | Alabarda | Un 40 % más de daño a quien tenga más vida que tú. | Recompensa por liberar una aldea. |
+| Segadora de almas | Guadaña | Guarda el alma de cada enemigo vencido. Con cinco, el siguiente golpe las suelta contra los de alrededor y te cura. | En el tesoro de una fortaleza de no muertos. |
+| Luna de cosecha | Guadaña | De noche hace un 35 % más de daño. Los enemigos que caen dan de comer. | Regalo por celebrar un banquete en tu propia aldea. |
+| Vara ígnea | Bastón | Clic derecho: tres llamas que queman a los enemigos y no a los bloques. Al golpear, prende. | A veces la suelta un blaze. |
+| Bastón del archimago | Bastón | Cada golpe te devuelve maná. | En los cofres de la sede del gremio de magos. |
+| Bastón de espinas | Bastón | Quien te golpea mientras lo llevas se pincha y se queda enredado. | Se fabrica con rosales, bayas dulces y plata. |
+| Arco lunar | Arco largo | Las flechas se curvan solas hacia el enemigo. | En el tesoro de una aldea de elfos. |
+| Arco de tuétano | Arco largo | No necesita flechas, y las suyas ralentizan. | A veces lo suelta un esqueleto glacial. |
+| Arco de la marea | Arco corto | El agua no frena sus flechas. Un 40 % más de daño a quien esté mojado. | En un tesoro enterrado. |
+| Arco de feria | Arco corto | Cada flecha estalla en fuegos artificiales que hieren a los enemigos cercanos. | Por fichas, en un festival. |
+| Repetidora | Ballesta pesada | Con una sola flecha dispara tres virotes seguidos. | En los cofres de un puesto de saqueadores. |
+| Ballesta de asedio | Ballesta pesada | El virote explota donde da. No rompe bloques ni daña a los tuyos. | Recompensa por defender una aldea de un asedio, con suerte. |
+| Colmillo de ponzoña | Cuchillo arrojadizo | Deja una nube de veneno donde se clava y vuelve a tu mano. | En el tesoro de un dragón de veneno. |
+| Cuchillos estelares | Cuchillo arrojadizo | Salen tres a la vez, en abanico, y vuelven a tu mano. | A veces los vende el comerciante errante. |
+| Llamatormentas | Hacha arrojadiza | Un rayo salta del enemigo a los que tenga cerca. Vuelve a tu mano. | En el tesoro de un dragón de tormenta. |
+| Arpón | Hacha arrojadiza | Arrastra al enemigo hacia ti y vuelve a tu mano. El agua no lo frena. | Lo venden en los puertos. |
+
+</details>
 
 ## Accesorios
 

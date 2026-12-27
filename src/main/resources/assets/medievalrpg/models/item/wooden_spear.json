@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/spear",
+  "textures": {
+    "layer0": "medievalrpg:item/wooden_spear"
+  }
+}

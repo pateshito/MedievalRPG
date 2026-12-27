@@ -16,6 +16,8 @@ import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.neoforged.neoforge.common.ItemAbilities;
+import rpg.medievalrpg.arsenal.Armed;
+import rpg.medievalrpg.arsenal.ArsenalBow;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -68,6 +70,8 @@ final class Actors {
         }
         a.main = hold(entity, InteractionHand.MAIN_HAND);
         a.off = hold(entity, InteractionHand.OFF_HAND);
+        a.mainKind = Armed.kind(entity.getMainHandItem());
+        a.offKind = Armed.kind(entity.getOffhandItem());
         if (a.main == Actor.Hold.CROSSBOW && (entity.swinging || !CrossbowItem.isCharged(entity.getMainHandItem()))) a.main = Actor.Hold.ITEM;
         if (a.off == Actor.Hold.CROSSBOW) a.off = Actor.Hold.ITEM;
         if (entity.isUsingItem()) {
@@ -85,6 +89,8 @@ final class Actors {
             };
             a.useOff = entity.getUsedItemHand() == InteractionHand.OFF_HAND;
             a.useTicks = entity.getTicksUsingItem() + partial;
+            // A long bow bends slowly and a short one at once.
+            if (entity.getUseItem().getItem() instanceof ArsenalBow bow) a.useTicks *= 20F / bow.draw();
         }
         a.swinging = entity.swinging;
         a.swingTime = entity.swingTime;
@@ -100,6 +106,14 @@ final class Actors {
         var item = stack.getItem();
         if (item instanceof BlockItem) return Actor.Hold.BLOCK;
         if (item instanceof CrossbowItem) return Actor.Hold.CROSSBOW;
+        var kind = Armed.kind(stack);
+        if (kind != null) return switch (kind) {
+            case DAGGER, RAPIER, KATANA, SCIMITAR, GREATSWORD, THROWING_KNIFE -> Actor.Hold.BLADE;
+            case BATTLEAXE, THROWING_AXE -> Actor.Hold.AXE;
+            case WARHAMMER -> Actor.Hold.MACE;
+            case SPEAR, HALBERD, SCYTHE, QUARTERSTAFF -> Actor.Hold.POLE;
+            default -> Actor.Hold.ITEM;
+        };
         if (item instanceof ShieldItem || stack.canPerformAction(ItemAbilities.SHIELD_BLOCK)) return Actor.Hold.SHIELD;
         if (item instanceof TridentItem) return Actor.Hold.POLE;
         if (item instanceof MaceItem) return Actor.Hold.MACE;

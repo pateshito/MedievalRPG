@@ -831,6 +831,17 @@ Visto el 2026-12-24: `villagesSellThem`, `theyComeAndGo` y `theSquareIsDressedAn
 
 No probado: un combate completo jugado por una persona, para ajustar la dificultad, ni varios jugadores conectados.
 
+## Armas
+
+`ArsenalTests` comprueba que ninguna arma carezca de textos, modelo, imagen ni datos de Better Combat; que todas se puedan fabricar y ninguna receta choque con otra; que cada arma con nombre se consiga de una sola manera; que las menas estén en los biomas y salgan en su piedra; que las tiendas puedan fabricar las suyas y un `trade.json` antiguo las venda; que ninguna se rompa, y lo que hacen la mayoría de los tipos y una muestra de las que tienen nombre. `TrinketTests` tira de verdad los botines. `SpecialTests` prueba al danzante lunar con y sin Better Combat.
+
+- Las ejecuciones de desarrollo cargan Better Combat, Cloth Config y playerAnimator. Con `-PonlyRequired` arrancan sin ellos: hay que pasar la batería de las dos maneras.
+- `MEDIEVALRPG_DEVTOUR=arms ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía las armas en reposo, golpeando, los arcos, las menas y el armario. Con `dancer`, un danzante lunar golpea a un enemigo y el registro dice qué mano usa y la vida que le queda.
+
+Visto el 27 de diciembre de 2026: con Better Combat, el danzante alterna las manos y la guadaña alcanza a los tres enemigos que tiene delante; sin él, las fotos de `arms`.
+
+No probado: la mayoría de los poderes de las armas con nombre jugando, cuánta plata y mithril se encuentra de verdad en un mundo nuevo, ni varios jugadores conectados.
+
 ## Accesorios
 
 `TrinketTests` comprueba que cada accesorio tenga textos, icono, forma y ranura; que se consiga de una sola manera, tirando de verdad los botines hasta que salga; que haya sitio para todos; que un `trade.json` antiguo también los venda; que fabricarlos no deje sin materiales a nadie; que una hazaña se premie una vez, y una muestra de los efectos: los que dan atributos, los de los golpes, la reliquia, el farol, el sombrero de paja, los guantes de jardinero y el imán.

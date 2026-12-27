@@ -7,7 +7,7 @@ import net.minecraft.util.StringRepresentable;
 import java.util.Locale;
 
 public enum TrainingTrack implements StringRepresentable {
-    MINING, WOODCUTTING, SWORDS, AXES, FARMING, SMITHING, TAILORING, COOKING, TRADING, HUNTING, BOWS, SHIELDS;
+    MINING, WOODCUTTING, SWORDS, AXES, FARMING, SMITHING, TAILORING, COOKING, TRADING, HUNTING, BOWS, SHIELDS, POLEARMS, MACES;
 
     public static final Codec<TrainingTrack> CODEC = StringRepresentable.fromEnum(TrainingTrack::values);
 
@@ -18,7 +18,7 @@ public enum TrainingTrack implements StringRepresentable {
 
     /** Professions are learned from a master (at most two at a time); weapon masteries are not. */
     public boolean profession() {
-        return this != SWORDS && this != AXES && this != BOWS && this != SHIELDS;
+        return this != SWORDS && this != AXES && this != BOWS && this != SHIELDS && this != POLEARMS && this != MACES;
     }
 
     public ResourceLocation id() {

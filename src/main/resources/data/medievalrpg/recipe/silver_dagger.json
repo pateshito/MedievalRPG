@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " x",
+    "s "
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/silver"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:silver_dagger",
+    "count": 1
+  }
+}

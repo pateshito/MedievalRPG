@@ -76,7 +76,7 @@ public final class ProfessionPerks {
             case TAILORING -> new double[]{DURABILITY, EXTRA_CRAFT};
             case COOKING -> new double[]{EXTRA_CRAFT};
             case TRADING -> new double[]{TRADE_BONUS};
-            case SWORDS, AXES, BOWS -> new double[]{WEAPON_DAMAGE};
+            case SWORDS, AXES, BOWS, POLEARMS, MACES -> new double[]{WEAPON_DAMAGE};
             case SHIELDS -> new double[]{SHIELD_WEAR};
         };
         var numbers = new Object[perks.length];

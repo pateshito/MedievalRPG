@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "medievalrpg:silver_block"
+    }
+  ],
+  "result": {
+    "id": "medievalrpg:silver_ingot",
+    "count": 9
+  }
+}

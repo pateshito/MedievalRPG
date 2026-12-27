@@ -11,12 +11,16 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import rpg.medievalrpg.arsenal.BothHands;
 import rpg.medievalrpg.player.skill.SkillService;
 
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** The dance of the moon dancers: every blow in a row is a step, each step makes the next blow stronger, and the night all of them. */
+/**
+ * The dance of the moon dancers: every blow in a row is a step, each step makes the next blow stronger, and the night all of them. They
+ * strike with both hands: with Better Combat one after the other ({@link BothHands}), and without it the second follows each blow of the first.
+ */
 public final class Dance {
     private static final int STEPS = 5, KEEPS = 80, ECHO = 10;
     private static final double EACH = 0.04, SPENT = 0.2, NIGHT = 0.1, OFFHAND = 0.35;
@@ -56,6 +60,11 @@ public final class Dance {
         return (1 + EACH * steps(player) * (1 + SkillService.bonus(player, "step_damage"))) * (night(player) ? 1 + NIGHT + SkillService.bonus(player, "night") : 1);
     }
 
+    /** How many times harder the blow of the other hand hits, when both take turns. */
+    static double other(ServerPlayer player) {
+        return BothHands.other(player) ? 1 + OFFHAND + SkillService.bonus(player, "offhand") : 1;
+    }
+
     /** Ends the dance; what a finishing blow is multiplied by, counting at least {@code atLeast} steps. */
     static double finish(ServerPlayer player, int atLeast) {
         int steps = Math.max(atLeast, steps(player));
@@ -70,7 +79,7 @@ public final class Dance {
         int steps = steps(player);
         long echo = state == null ? 0 : state.echo();
         if (state == null || state.last() != now || steps == 0) steps = Math.min(most(player), steps + 1);
-        boolean other = bare && !echoing && now - echo >= ECHO && weapon(player.getOffhandItem()) > 0;
+        boolean other = bare && !echoing && !BothHands.takeTurns(player) && now - echo >= ECHO && weapon(player.getOffhandItem()) > 0;
         DANCING.put(player, new State(steps, now, other ? now : echo));
         if (other) Later.in(4, () -> echo(player, target));
     }

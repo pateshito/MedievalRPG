@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/shortbow",
+  "textures": {
+    "layer0": "medievalrpg:item/stone_shortbow_pulling_0"
+  }
+}

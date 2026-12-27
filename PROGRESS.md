@@ -348,6 +348,13 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Ajustar jugando la fuerza, los precios y lo raro que es cada uno.
 - [ ] Verlos con varios jugadores a la vez.
 
+### Armas
+
+- [x] 176 armas de 16 tipos y 11 materiales, metales y menas nuevos, y 44 armas con nombre, efecto y origen propios. GameTests `ArsenalTests`.
+- [x] Better Combat opcional, con el danzante lunar alternando las manos.
+- [ ] Ajustar jugando la fuerza, los precios y lo raras que son las menas y las armas con nombre.
+- [ ] Verlas con varios jugadores a la vez.
+
 ## Fase 14 — Integraciones y lanzamiento · En progreso
 
 - [x] Minimapas donde existe API compatible: Xaero's Minimap (encargos) y Xaero's World Map (edificios), aislados para que un fallo de su API no rompa el juego. JourneyMap queda sin adaptador: su API no está disponible sin conexión.

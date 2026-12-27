@@ -17,7 +17,9 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.ProjectileWeaponItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -26,6 +28,8 @@ import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.arsenal.Armed;
+import rpg.medievalrpg.arsenal.Kind;
 import rpg.medievalrpg.player.character.CharacterCatalog;
 import rpg.medievalrpg.player.progression.XpRewards;
 import rpg.medievalrpg.registry.ModAttachments;
@@ -186,11 +190,18 @@ public final class TrainingService {
     static TrainingTrack weaponTrack(ServerPlayer player, DamageSource source) {
         if (source.getDirectEntity() instanceof AbstractArrow arrow) {
             var bow = arrow.getWeaponItem();
-            return bow != null && bow.getItem() instanceof ProjectileWeaponItem ? TrainingTrack.BOWS : null;
+            if (bow == null) return null;
+            var kind = Armed.kind(bow);
+            if (kind != null) return kind.track;
+            return bow.getItem() instanceof ProjectileWeaponItem ? TrainingTrack.BOWS : bow.getItem() instanceof TridentItem ? TrainingTrack.POLEARMS : null;
         }
         if (!blow(player, source)) return null;
         var weapon = rpg.medievalrpg.special.Dance.striking(player);
-        return weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES : null;
+        var kind = Armed.kind(weapon);
+        // A knife to throw that is used by hand is like any other.
+        if (kind != null) return kind.melee() ? kind.track : kind.thrown() ? kind == Kind.THROWING_AXE ? TrainingTrack.AXES : TrainingTrack.SWORDS : null;
+        return weapon.is(ItemTags.SWORDS) ? TrainingTrack.SWORDS : weapon.is(ItemTags.AXES) ? TrainingTrack.AXES
+                : weapon.getItem() instanceof MaceItem ? TrainingTrack.MACES : weapon.getItem() instanceof TridentItem ? TrainingTrack.POLEARMS : null;
     }
 
     /** Monsters of the wild and the garrison of a stronghold teach something; those of a spawner do not. */
@@ -244,7 +255,7 @@ public final class TrainingService {
             // Leather armor is the dyeable kind.
             return result.is(ItemTags.DYEABLE) ? TrainingTrack.TAILORING : TrainingTrack.SMITHING;
         }
-        if (result.is(ItemTags.SWORDS) || result.is(ItemTags.AXES) || result.is(ItemTags.PICKAXES)
+        if (Armed.kind(result) != null || result.is(ItemTags.SWORDS) || result.is(ItemTags.AXES) || result.is(ItemTags.PICKAXES)
                 || result.is(ItemTags.SHOVELS) || result.is(ItemTags.HOES) || result.is(Items.SHIELD)
                 || result.is(Items.ANVIL) || result.is(Items.SHEARS)) {
             return TrainingTrack.SMITHING;

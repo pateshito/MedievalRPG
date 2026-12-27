@@ -43,6 +43,14 @@ public final class VitalsService {
         return true;
     }
 
+    /** Gives back {@code amount} of {@code resource}, never above its maximum. */
+    public void restore(ServerPlayer player, Vitals.Resource resource, double amount) {
+        var stats = progression.stats(player);
+        var vitals = current(player);
+        player.setData(ModAttachments.VITALS, vitals.with(resource, vitals.get(resource) + Math.max(0, amount)).resolve(stats.mana(), stats.stamina()));
+        synchronize(player, false);
+    }
+
     /** Empties both resources; used by the test command to watch regeneration. */
     public void drain(ServerPlayer player) {
         player.setData(ModAttachments.VITALS, new Vitals(0, 0));

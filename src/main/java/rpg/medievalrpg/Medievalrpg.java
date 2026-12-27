@@ -93,6 +93,7 @@ public final class Medievalrpg {
         rpg.medievalrpg.robot.Robots.register(modBus);
         rpg.medievalrpg.gadget.Gadgets.register(modBus);
         rpg.medievalrpg.accessory.Trinkets.register(modBus);
+        rpg.medievalrpg.arsenal.Arsenal.register(modBus);
         rpg.medievalrpg.mount.Mounts.register(modBus);
         rpg.medievalrpg.dragon.Dragons.register(modBus);
         rpg.medievalrpg.sea.SeaThings.register(modBus, NeoForge.EVENT_BUS);

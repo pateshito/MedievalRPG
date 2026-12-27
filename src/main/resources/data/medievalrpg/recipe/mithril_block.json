@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "xxx",
+    "xxx",
+    "xxx"
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/mithril"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:mithril_block",
+    "count": 1
+  }
+}

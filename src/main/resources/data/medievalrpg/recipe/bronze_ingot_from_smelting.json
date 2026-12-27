@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": {
+    "item": "medievalrpg:bronze_blend"
+  },
+  "result": {
+    "id": "medievalrpg:bronze_ingot"
+  },
+  "experience": 0.3,
+  "cookingtime": 200
+}

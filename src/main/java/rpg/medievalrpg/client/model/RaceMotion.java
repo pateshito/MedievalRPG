@@ -5,6 +5,8 @@ import net.minecraft.util.Mth;
 
 import java.util.Locale;
 
+import rpg.medievalrpg.arsenal.Kind;
+
 import static rpg.medievalrpg.client.model.Joints.*;
 
 /**
@@ -534,11 +536,28 @@ final class RaceMotion {
     private void carry(Actor a, MotionState s) {
         float free = 1 - Math.max(a.swim, Math.max(s.climb, a.sleeping || a.spinning || a.gliding ? 1 : 0));
         if (free <= 0) return;
-        hold(RIGHT_ARM, a.main, 1, free, s);
-        hold(LEFT_ARM, a.off, -1, free, s);
+        if (a.mainKind != null && a.mainKind.twoHanded && a.mainKind.melee() && a.off == Actor.Hold.NONE && !a.riding) {
+            both(a, free, s);
+            return;
+        }
+        hold(RIGHT_ARM, a.main, a.mainKind, 1, free, s);
+        hold(LEFT_ARM, a.off, a.offKind, -1, free, s);
     }
 
-    private void hold(int arm, Actor.Hold held, int side, float free, MotionState s) {
+    /** A great weapon across the body, the other hand further along the shaft. Running, only the strong one keeps it. */
+    private void both(Actor a, float free, MotionState s) {
+        System.arraycopy(p, 0, q, 0, SIZE);
+        float swing = p[RIGHT_ARM] * .18F, breath = .03F * Mth.sin((a.ticks + a.seed * 13.7F) * .06F);
+        boolean pole = a.main == Actor.Hold.POLE;
+        set(RIGHT_ARM, -.42F + swing + breath, -.16F, .06F, -.78F, -.10F, pole ? .10F : -.12F);
+        set(LEFT_ARM, -.72F + swing + breath, pole ? .30F : .42F, 0, pole ? -.95F : -.72F, .35F, 0);
+        float w = free * (1 - .6F * s.air), running = s.run * s.move;
+        blend(p, q, RIGHT_ARM, 6, w * (1 - .45F * running));
+        blend(p, q, LEFT_ARM, 6, w * (1 - .85F * running));
+        p[RIGHT_ARM + GRIP] += .55F * running * w;
+    }
+
+    private void hold(int arm, Actor.Hold held, Kind kind, int side, float free, MotionState s) {
         if (held == Actor.Hold.NONE) return;
         float w = free * (1 - .6F * s.air);
         if (held == Actor.Hold.SHIELD) {
@@ -556,6 +575,11 @@ final class RaceMotion {
         p[arm + ELBOW] += (elbow - p[arm + ELBOW]) * w;
         // Running, the point goes down and back, out of the way of the knees.
         if (blade) p[arm + GRIP] += .85F * running * w;
+        if (kind == Kind.SPEAR) {
+            // Upright, like somebody on watch, and level at a run.
+            p[arm + ELBOW] -= .30F * (1 - running) * w;
+            p[arm + GRIP] -= .72F * (1 - running) * w;
+        }
     }
 
     private void set(int arm, float x, float y, float z, float elbow, float twist, float grip) {
@@ -593,6 +617,14 @@ final class RaceMotion {
                 plant(-.35F, .45F, .15F, .30F, firm);
             }
             case BLOCK -> {
+                if ((a.useOff ? a.offKind : a.mainKind) == Kind.QUARTERSTAFF) {
+                    // The staff level in front, one hand at each side.
+                    set(RIGHT_ARM, -1.20F + .5F * Mth.clamp(pitch, -1F, .44F), .18F + .4F * yaw, 0, -.55F, 0, 1.0F);
+                    set(LEFT_ARM, -1.25F + .5F * Mth.clamp(pitch, -1F, .44F), -.10F + .4F * yaw, 0, -.55F, 0, 0);
+                    q[LEAN] = Math.max(q[LEAN], .10F);
+                    plant(-.42F, .50F, .30F, .40F, firm);
+                    break;
+                }
                 set(RIGHT_ARM, -.26F + .5F * Mth.clamp(pitch, -1.2F, .44F), -.52F + Mth.clamp(yaw, -.5F, .5F), 0, -.72F, 0, 0);
                 q[TURN] = -.40F;
                 q[LEAN] = Math.max(q[LEAN], .16F);

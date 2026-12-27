@@ -9,6 +9,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.arsenal.Arsenal;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Make;
 import rpg.medievalrpg.gadget.Gadgets;
 
 import java.util.Locale;
@@ -20,24 +23,24 @@ import java.util.function.Supplier;
  * race is big, several where it is small.
  */
 enum GuardKit {
-    /** Sword and shield, the measure of the rest. */
-    HUMAN(2, 44, 7, 1, 20, 1.7, 0.4, () -> Items.IRON_SWORD, Map.of(EquipmentSlot.OFFHAND, () -> Items.SHIELD, EquipmentSlot.HEAD, () -> Items.IRON_HELMET,
+    /** Spear and shield, the measure of the rest. */
+    HUMAN(2, 44, 7, 1, 20, 1.7, 0.4, () -> Arsenal.item(Kind.SPEAR, Make.IRON), Map.of(EquipmentSlot.OFFHAND, () -> Items.SHIELD, EquipmentSlot.HEAD, () -> Items.IRON_HELMET,
             EquipmentSlot.CHEST, () -> Items.CHAINMAIL_CHESTPLATE)),
     /** Archers: they stay where they see the enemy and shoot. */
-    ELF(2, 32, 6, 1.1, 30, 16, 0, () -> Items.BOW, Map.of(EquipmentSlot.CHEST, () -> Items.LEATHER_CHESTPLATE)),
+    ELF(2, 32, 6, 1.1, 30, 16, 0, () -> Arsenal.item(Kind.LONGBOW, Make.IRON), Map.of(EquipmentSlot.CHEST, () -> Items.LEATHER_CHESTPLATE)),
     /** Quick and with poison on the blade. */
-    DARK_ELF(2, 34, 5, 1.2, 10, 1.7, 0, () -> Items.IRON_SWORD, Map.of(EquipmentSlot.LEGS, () -> Items.LEATHER_LEGGINGS)),
+    DARK_ELF(2, 34, 5, 1.2, 10, 1.7, 0, () -> Arsenal.item(Kind.SCIMITAR, Make.IRON), Map.of(EquipmentSlot.LEGS, () -> Items.LEATHER_LEGGINGS)),
     /** Slow, and in iron from head to toe. */
     DWARF(2, 50, 8, 0.85, 20, 1.6, 0.4, () -> Items.IRON_AXE, Map.of(EquipmentSlot.OFFHAND, () -> Items.SHIELD, EquipmentSlot.HEAD, () -> Items.IRON_HELMET,
             EquipmentSlot.CHEST, () -> Items.IRON_CHESTPLATE, EquipmentSlot.LEGS, () -> Items.IRON_LEGGINGS, EquipmentSlot.FEET, () -> Items.IRON_BOOTS)),
     /** Heavy blows with a great axe. */
-    ORC(2, 56, 11, 0.95, 30, 1.9, 0.8, () -> Items.NETHERITE_AXE, Map.of(EquipmentSlot.LEGS, () -> Items.CHAINMAIL_LEGGINGS)),
+    ORC(2, 56, 11, 0.95, 30, 1.9, 0.8, () -> Arsenal.item(Kind.BATTLEAXE, Make.STEEL), Map.of(EquipmentSlot.LEGS, () -> Items.CHAINMAIL_LEGGINGS)),
     /** Runs the enemy down and keeps them at the point of a spear. */
-    BEASTFOLK(2, 38, 6, 1.25, 20, 3, 0.2, () -> Items.TRIDENT, Map.of()),
+    BEASTFOLK(2, 38, 6, 1.25, 20, 3, 0.2, () -> Arsenal.item(Kind.SPEAR, Make.BRONZE), Map.of()),
     /** Weak alone, but they come in a band. */
-    GOBLIN(4, 22, 3, 1.25, 10, 1.4, 0, () -> Items.STONE_SWORD, Map.of(EquipmentSlot.HEAD, () -> Items.LEATHER_HELMET)),
-    /** One blow of the mace sends anybody flying. */
-    GIANT(2, 90, 15, 0.8, 40, 2.2, 1.8, () -> Items.MACE, Map.of(EquipmentSlot.CHEST, () -> Items.IRON_CHESTPLATE)),
+    GOBLIN(4, 22, 3, 1.25, 10, 1.4, 0, () -> Arsenal.item(Kind.DAGGER, Make.BRONZE), Map.of(EquipmentSlot.HEAD, () -> Items.LEATHER_HELMET)),
+    /** One blow of the hammer sends anybody flying. */
+    GIANT(2, 90, 15, 0.8, 40, 2.2, 1.8, () -> Arsenal.item(Kind.WARHAMMER, Make.IRON), Map.of(EquipmentSlot.CHEST, () -> Items.IRON_CHESTPLATE)),
     /** On foot, no more than a rivet gun. Their strength is the robot ({@link GuardRobots}). */
     GNOME(2, 20, 4, 1, 20, 12, 0, () -> Gadgets.RIVET_GUN.get(), Map.of(EquipmentSlot.HEAD, () -> Items.LEATHER_HELMET));
 
