@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/shortbow",
+  "textures": {
+    "layer0": "medievalrpg:item/netherite_shortbow_pulling_2"
+  }
+}

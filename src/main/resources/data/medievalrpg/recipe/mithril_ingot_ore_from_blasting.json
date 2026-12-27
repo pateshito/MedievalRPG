@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:ores/mithril"
+  },
+  "result": {
+    "id": "medievalrpg:mithril_ingot"
+  },
+  "experience": 1.2,
+  "cookingtime": 100
+}

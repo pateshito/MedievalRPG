@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "x",
+    "x",
+    "s"
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/steel"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:steel_sword",
+    "count": 1
+  }
+}

@@ -12,6 +12,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MaceItem;
 import org.jetbrains.annotations.Nullable;
+import rpg.medievalrpg.arsenal.Armed;
 
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +22,9 @@ import java.util.Locale;
  * that whoever faces it knows what to expect.
  */
 public enum Part implements StringRepresentable {
-    HEAD(EquipmentSlot.HEAD), CHEST(EquipmentSlot.CHEST), LEGS(EquipmentSlot.LEGS), FEET(EquipmentSlot.FEET), SWORD(null), AXE(null), MACE(null);
+    HEAD(EquipmentSlot.HEAD), CHEST(EquipmentSlot.CHEST), LEGS(EquipmentSlot.LEGS), FEET(EquipmentSlot.FEET), SWORD(null), AXE(null), MACE(null),
+    // A long weapon is seen to be long, and so on: each only as another of its sort.
+    DAGGER(null), RAPIER(null), KATANA(null), SCIMITAR(null), GREATSWORD(null), BATTLEAXE(null), WARHAMMER(null), SPEAR(null), HALBERD(null), SCYTHE(null), QUARTERSTAFF(null);
 
     public static final Codec<Part> CODEC = StringRepresentable.fromEnum(Part::values);
     public static final StreamCodec<ByteBuf, Part> STREAM_CODEC = ByteBufCodecs.idMapper(
@@ -54,6 +57,8 @@ public enum Part implements StringRepresentable {
     @Nullable
     public static Part of(ItemStack stack) {
         if (stack.getItem() instanceof ArmorItem armor) return of(armor.getEquipmentSlot());
+        var kind = Armed.kind(stack);
+        if (kind != null) return kind.melee() ? valueOf(kind.name()) : null;
         return stack.is(ItemTags.SWORDS) ? SWORD : stack.is(ItemTags.AXES) ? AXE : stack.getItem() instanceof MaceItem ? MACE : null;
     }
 

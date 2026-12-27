@@ -25,7 +25,7 @@ public final class WhetstoneItem extends Item {
     }
 
     public static boolean sharpenable(ItemStack stack) {
-        return stack.getCount() == 1 && (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES));
+        return stack.getCount() == 1 && (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || rpg.medievalrpg.arsenal.Armed.kind(stack) != null && rpg.medievalrpg.arsenal.Armed.kind(stack).melee());
     }
 
     @Override

@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "st",
+    "xt"
+  ],
+  "key": {
+    "x": {
+      "tag": "c:ingots/iron"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    },
+    "t": {
+      "item": "minecraft:string"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:iron_shortbow",
+    "count": 1
+  }
+}

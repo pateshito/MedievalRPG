@@ -1,0 +1,28 @@
+{
+  "parent": "medievalrpg:item/held/longbow",
+  "textures": {
+    "layer0": "medievalrpg:item/bronze_longbow"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pulling": 1
+      },
+      "model": "medievalrpg:item/bronze_longbow_pulling_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.65
+      },
+      "model": "medievalrpg:item/bronze_longbow_pulling_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.9
+      },
+      "model": "medievalrpg:item/bronze_longbow_pulling_2"
+    }
+  ]
+}

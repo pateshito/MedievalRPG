@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  x",
+    " s ",
+    "x  "
+  ],
+  "key": {
+    "x": {
+      "tag": "minecraft:stone_tool_materials"
+    },
+    "s": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:stone_quarterstaff",
+    "count": 1
+  }
+}

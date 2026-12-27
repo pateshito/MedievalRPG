@@ -1,0 +1,14 @@
+{
+  "type": "medievalrpg:found",
+  "conditions": [
+    {
+      "condition": "neoforge:loot_table_id",
+      "loot_table_id": "medievalrpg:siege/defend"
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.3
+    }
+  ],
+  "item": "medievalrpg:siege_crossbow"
+}

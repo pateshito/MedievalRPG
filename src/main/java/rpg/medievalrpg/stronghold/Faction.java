@@ -5,6 +5,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import rpg.medievalrpg.arsenal.Arsenal;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Make;
 import rpg.medievalrpg.Medievalrpg;
 
 import java.util.Locale;
@@ -82,14 +85,14 @@ public enum Faction implements StringRepresentable {
             };
             case WARLORD, CAPTAIN -> BossWeapon.captain(this).base();
             case GUARD, SOLDIER -> switch (this) {
-                case ORC -> role == Role.GUARD ? Items.DIAMOND_AXE : Items.IRON_AXE;
-                case GOBLIN -> random.nextBoolean() ? Items.STONE_SWORD : Items.STONE_AXE;
-                case DARK_ELF -> Items.IRON_SWORD;
+                case ORC -> role == Role.GUARD ? Arsenal.item(Kind.HALBERD, Make.STEEL) : random.nextBoolean() ? Arsenal.item(Kind.GREATSWORD, Make.IRON) : Items.IRON_AXE;
+                case GOBLIN -> random.nextBoolean() ? Arsenal.item(Kind.DAGGER, Make.STEEL) : Items.STONE_AXE;
+                case DARK_ELF -> Arsenal.item(Kind.SCIMITAR, Make.STEEL);
                 case TROLL -> role == Role.GUARD || random.nextInt(3) == 0 ? Items.MACE : Items.WOODEN_AXE;
-                case UNDEAD -> role == Role.GUARD ? Items.IRON_AXE : random.nextBoolean() ? Items.IRON_SWORD : Items.STONE_AXE;
-                case RATMAN -> random.nextBoolean() ? Items.STONE_SWORD : Items.IRON_HOE;
-                case LIZARDMAN -> role == Role.GUARD || random.nextInt(3) == 0 ? Items.TRIDENT : Items.STONE_AXE;
-                case DEMON -> role == Role.GUARD ? Items.NETHERITE_SWORD : random.nextBoolean() ? Items.GOLDEN_AXE : Items.IRON_SWORD;
+                case UNDEAD -> role == Role.GUARD ? Arsenal.item(Kind.SCYTHE, Make.STEEL) : random.nextBoolean() ? Items.IRON_SWORD : Items.STONE_AXE;
+                case RATMAN -> random.nextBoolean() ? Arsenal.item(Kind.RAPIER, Make.BRONZE) : Items.IRON_HOE;
+                case LIZARDMAN -> role == Role.GUARD || random.nextInt(3) == 0 ? Items.TRIDENT : Arsenal.item(Kind.SPEAR, Make.STEEL);
+                case DEMON -> role == Role.GUARD ? Items.NETHERITE_SWORD : random.nextBoolean() ? Items.GOLDEN_AXE : Arsenal.item(Kind.KATANA, Make.IRON);
             };
         };
     }

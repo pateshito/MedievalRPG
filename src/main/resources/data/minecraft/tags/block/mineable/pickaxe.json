@@ -1,1 +1,12 @@
-{"values": ["medievalrpg:camp_stove"]}
+{
+  "values": [
+    "medievalrpg:camp_stove",
+    "medievalrpg:silver_ore",
+    "medievalrpg:deepslate_silver_ore",
+    "medievalrpg:mithril_ore",
+    "medievalrpg:silver_block",
+    "medievalrpg:bronze_block",
+    "medievalrpg:steel_block",
+    "medievalrpg:mithril_block"
+  ]
+}

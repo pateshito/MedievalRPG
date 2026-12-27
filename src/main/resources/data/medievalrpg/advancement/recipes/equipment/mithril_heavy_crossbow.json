@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingots/mithril": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#c:ingots/mithril"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "medievalrpg:mithril_heavy_crossbow"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_ingots/mithril"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "medievalrpg:mithril_heavy_crossbow"
+    ]
+  }
+}

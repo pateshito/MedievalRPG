@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  r",
+    " wb",
+    "r  "
+  ],
+  "key": {
+    "r": {
+      "item": "minecraft:rose_bush"
+    },
+    "w": {
+      "tag": "c:ingots/silver"
+    },
+    "b": {
+      "item": "minecraft:sweet_berries"
+    }
+  },
+  "result": {
+    "id": "medievalrpg:thorn_staff",
+    "count": 1
+  }
+}

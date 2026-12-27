@@ -2,6 +2,8 @@ package rpg.medievalrpg.client.model;
 
 import net.minecraft.util.Mth;
 
+import rpg.medievalrpg.arsenal.Kind;
+
 import static rpg.medievalrpg.client.model.Joints.SIZE;
 
 /**
@@ -184,7 +186,32 @@ final class MotionState {
 
     private static final Move[] POLE = {Move.THRUST, Move.SWEEP}, TOOL = {Move.CHOP}, PLACE = {Move.PLACE}, CRAFT = {Move.TINKER};
 
+    private static final Move[] DAGGER = {Move.STAB_LOW, Move.STAB_OVER, Move.CUT_BACK}, RAPIER = {Move.THRUST, Move.CUT_BACK, Move.FLURRY}, KATANA = {Move.CUT_DOWN, Move.CUT_RISING, Move.CUT_FLAT},
+            GREATSWORD = {Move.SWEEP, Move.UPSWING, Move.CLEAVE}, HEAVY = {Move.CLEAVE, Move.SWEEP}, HAMMER = {Move.CLEAVE, Move.UPSWING}, SPEAR = {Move.LUNGE, Move.THRUST},
+            HALBERD = {Move.SWEEP, Move.LUNGE, Move.CLEAVE}, SCYTHE = {Move.REAP, Move.UPSWING}, STAFF = {Move.TWIRL, Move.SWEEP, Move.LUNGE}, THROW = {Move.CHOP};
+
+    /** The blows of a weapon of the mod, or null for those of the race. */
+    private static Move[] own(Kind kind) {
+        return kind == null ? null : switch (kind) {
+            case DAGGER -> DAGGER;
+            case RAPIER -> RAPIER;
+            case KATANA -> KATANA;
+            case GREATSWORD -> GREATSWORD;
+            case BATTLEAXE -> HEAVY;
+            case WARHAMMER -> HAMMER;
+            case SPEAR -> SPEAR;
+            case HALBERD -> HALBERD;
+            case SCYTHE -> SCYTHE;
+            case QUARTERSTAFF -> STAFF;
+            case THROWING_KNIFE, THROWING_AXE -> THROW;
+            default -> null;
+        };
+    }
+
     private static Move[] moves(Actor a, Actor.Hold held, MotionStyle style) {
+        var kind = a.swingOff ? a.offKind : a.mainKind;
+        var own = own(kind);
+        if (own != null && (!a.placing || kind.thrown())) return own;
         if (a.placing) return PLACE;
         return switch (held) {
             case BLADE -> style.blade;

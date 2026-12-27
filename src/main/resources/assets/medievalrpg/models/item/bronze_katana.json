@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/katana",
+  "textures": {
+    "layer0": "medievalrpg:item/bronze_katana"
+  }
+}

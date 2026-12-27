@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/greatsword",
+  "textures": {
+    "layer0": "medievalrpg:item/stone_greatsword"
+  }
+}

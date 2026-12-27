@@ -1,0 +1,30 @@
+{
+  "type": "medievalrpg:arsenal",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "minecraft:chests/pillager_outpost"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/stronghold/barracks"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/stronghold/harbour"
+        }
+      ]
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.4
+    }
+  ],
+  "makes": [
+    "iron",
+    "steel"
+  ]
+}

@@ -23,7 +23,7 @@
     "ReplacedGenerationMixin",
     "VillageSetsMixin",
     "VillageGenerationMixin",
-    "FlyingTicksAccess", "ProjectileAccess",
+    "FlyingTicksAccess", "ProjectileAccess", "ArrowAccess",
     "ItemStackWearMixin",
     "SunHelmetMixin",
     "WolfArmorMixin",

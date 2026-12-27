@@ -1,0 +1,6 @@
+{
+  "parent": "medievalrpg:item/held/longbow",
+  "textures": {
+    "layer0": "medievalrpg:item/moonbow_pulling_0"
+  }
+}

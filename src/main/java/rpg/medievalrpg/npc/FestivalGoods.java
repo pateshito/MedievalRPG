@@ -267,6 +267,7 @@ public final class FestivalGoods {
         offers.add(offer(3, new ItemStack(ModItems.repairKit())));
         offers.add(offer(4, new ItemStack(Items.GOLDEN_APPLE, 2)));
         offers.add(offer(rpg.medievalrpg.accessory.TrinketSources.FESTIVAL_TOKENS, new ItemStack(rpg.medievalrpg.accessory.Trinkets.item(rpg.medievalrpg.accessory.Trinket.FESTIVAL_BRACELET))));
+        offers.add(offer(rpg.medievalrpg.arsenal.RelicSources.FESTIVAL_TOKENS, new ItemStack(rpg.medievalrpg.arsenal.Arsenal.item(rpg.medievalrpg.arsenal.Relic.FAIR_BOW))));
         // The same book all day long, so that nobody opens the stall again and again for a better one.
         var random = net.minecraft.util.RandomSource.create(village.center.asLong() ^ day * 0x9E3779B97F4A7C15L);
         var book = EnchantmentHelper.enchantItem(random, new ItemStack(Items.BOOK), 30, level.registryAccess().registryOrThrow(Registries.ENCHANTMENT)

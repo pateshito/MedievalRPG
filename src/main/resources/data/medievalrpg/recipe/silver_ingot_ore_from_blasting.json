@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "ingredient": {
+    "tag": "c:ores/silver"
+  },
+  "result": {
+    "id": "medievalrpg:silver_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 100
+}

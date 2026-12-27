@@ -1,0 +1,95 @@
+{
+  "type": "medievalrpg:arsenal",
+  "conditions": [
+    {
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "minecraft:chests/village/village_weaponsmith"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/camp/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/camp/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/cavern/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/cavern/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/grove/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/grove/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/hold/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/hold/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/lodge/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/lodge/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/peak/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/peak/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/towns/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/towns/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/warren/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/warren/smithy"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/workshop/armory"
+        },
+        {
+          "condition": "neoforge:loot_table_id",
+          "loot_table_id": "medievalrpg:chests/village/workshop/smithy"
+        }
+      ]
+    },
+    {
+      "condition": "minecraft:random_chance",
+      "chance": 0.5
+    }
+  ],
+  "makes": [
+    "copper",
+    "bronze",
+    "iron"
+  ]
+}

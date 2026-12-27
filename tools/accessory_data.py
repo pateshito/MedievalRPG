@@ -8,6 +8,8 @@ import json
 import pathlib
 import re
 
+import loot_index
+
 MOD = "medievalrpg"
 DATA = pathlib.Path("src/main/resources/data")
 OURS = DATA / MOD
@@ -84,7 +86,6 @@ def modifier(name, what, tables, chance, killed=False, replace=False):
     if replace:
         value["replace"] = True
     write(OURS / "loot_modifiers" / f"{name}.json", value)
-    return f"{MOD}:{name}"
 
 
 def main():
@@ -98,9 +99,11 @@ def main():
             write(OURS / "curios/slots" / f"{slot}.json", {"size": size})
     for old in (OURS / "loot_modifiers").glob("*.json"):
         old.unlink()
-    names = [modifier(what, what, *how) for what, how in FOUND.items()]
-    names += [modifier(what + "_young", what, YOUNG(kind), 0.3) for what, kind in YOUNG_ONES.items()]
-    write(DATA / "neoforge/loot_modifiers/global_loot_modifiers.json", {"replace": False, "entries": names})
+    for what, how in FOUND.items():
+        modifier(what, what, *how)
+    for what, kind in YOUNG_ONES.items():
+        modifier(what + "_young", what, YOUNG(kind), 0.3)
+    loot_index.write()
     for what, (pattern, key) in CRAFTED.items():
         full = lambda i: {"tag": i[1:]} if i[0] == "#" else {"item": i if ":" in i else "minecraft:" + i}
         write(OURS / "recipe" / f"{what}.json", {"type": "minecraft:crafting_shaped", "category": "equipment", "pattern": pattern,

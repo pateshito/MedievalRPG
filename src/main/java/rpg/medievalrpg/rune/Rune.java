@@ -56,6 +56,9 @@ public enum Rune implements StringRepresentable {
         var item = stack.getItem();
         if (stack.isEmpty() || item instanceof HunterGear) return kinds;
         if (item instanceof ArmorItem) kinds.add(Kind.ARMOR);
+        var kind = rpg.medievalrpg.arsenal.Armed.kind(stack);
+        // What is thrown by the handful takes none.
+        if (kind != null && stack.getMaxStackSize() == 1) kinds.add(Kind.WEAPON);
         if (stack.is(ItemTags.SWORDS) || stack.is(ItemTags.AXES) || item instanceof ProjectileWeaponItem || item instanceof TridentItem || item instanceof MaceItem) kinds.add(Kind.WEAPON);
         if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.AXES) || stack.is(ItemTags.SHOVELS)) kinds.add(Kind.TOOL);
         return kinds;
