@@ -42,7 +42,8 @@ Los comandos ejecutados, los resultados y los casos de aceptación pendientes se
 - [ ] Probar en el cliente el menú del personaje: arrastrar a las teclas, vaciarlas, activar y desactivar pasivas, el Resumen con el personaje en el marco y los textos en los dos idiomas.
 - [ ] Probar en el cliente las habilidades de cada clase, la pantalla de misiones, el tablero y el instructor en una aldea nueva y en una ya construida, y el destino en el mapa.
 - [x] Completar el catálogo hasta 10 activas y 10 pasivas por clase: la cuarta tanda añade 100 habilidades, 10 por clase, de los niveles 31 a 49. GameTest `everySkillIsWiredAndUsable` y `FoundationChecks` (200 habilidades, 20 por clase con 10 activas).
-- [ ] Iconos propios para las 200 habilidades (ahora usan objetos vanilla) y probar en el cliente el texto de las pasivas nuevas de velocidad de ataque y caída segura.
+- [x] Iconos propios para todas las habilidades.
+- [ ] Probar en el cliente el texto de las pasivas nuevas de velocidad de ataque y caída segura.
 - [x] Comercio solo con monedas: sin pantalla vanilla de esmeraldas, tienda del mod para aldeanos de otras aldeas y el mercader ambulante. GameTest `outsidersTradeForCoinsNeverEmeralds`.
 - [x] Interfaz medieval nueva (nogal, hierro y pergamino), pestañas de marcapáginas, tienda y libro del personaje más explicativos, HUD compacto con tamaño y esquina configurables.
 - [ ] Revisar en el cliente todas las pantallas con el estilo nuevo, el HUD al 50, 75 y 150 % y el botón «Configurar» de la lista de mods.
@@ -72,7 +73,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Más inventos del gnomo (mochila y bolsillos, escafandra, válvula, garras, gancho, soplete, inyector, mina, torreta y estufa) y vista desde los ojos del robot. GameTests `GadgetTests` y `RobotTests`.
 - [ ] Ajustar jugando el daño, el gasto y las recetas de los inventos.
 - [x] Humanos cazadores de monstruos: nivel de caza 1 a 5, bestiario, cuchillo, mesa, espada, arco, bastón, armadura, 12 esencias, 10 mezclas y equipo que cambia de aspecto (paquete `hunter`). GameTests `HunterTests`.
-- [ ] Cazador: esencias propias de los jefes (caudillo, Wither, dragón).
+- [x] Cazador: esencias propias de los jefes (señores malvados, Wither y dragón).
 - [ ] Ajustar jugando los puntos, la experiencia, el daño y la probabilidad de los materiales del cazador.
 - [ ] Jugar una partida con el robot para ajustar el gasto de combustible, el daño y el precio de los módulos.
 
@@ -209,7 +210,8 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Probar en el cliente la pestaña «Servicios», la recogida a la bolsa y el reparto del almacén durante un día.
 - [x] Porteador: de día el guarda del almacén recorre a pie los talleres que tienen algo que recoger o recibir y hace el intercambio al llegar. Si no llega en un minuto, o de noche, se liquida sin caminar.
 - [x] Caravanas a la aldea vanilla más cercana (64 chunks, a más de 160 bloques): cada 3 días el almacén manda lo que tiene por encima de 16 de cada cosa, lo vende al precio de compra del almacén y vuelve con lo que más falta a los talleres (un 25 % más caro) y el dinero sobrante. El viaje no se camina: 1 minuto por cada 120 bloques, de 2 a 20 por tramo. Sin escolta hay un 20 % de asalto en cada tramo; el guarda del almacén pide escolta para el primer tramo del camino y, si se completa, el viaje es seguro. Comando `/rpg caravans list`. GameTest `caravanTradesWithAnotherVillage`.
-- [ ] Caravana visible (carreta y animales) que salga y entre caminando, y probar en el cliente la búsqueda de destino en semillas reales.
+- [x] Caravana visible: carreta, animal de la raza, carretero y escolta que esperan junto al almacén, salen y entran caminando y se encuentran por el camino (paquete `caravan` y `CaravanRoads`). GameTests `CaravanTests`; un viaje entero visto en el cliente entre dos aldeas de una semilla real.
+- [ ] Escoltar una caravana en una partida normal, y ver las de las aldeas que no son humanas saliendo de su almacén.
 
 ## Fase 12 — Misiones dinámicas · Implementación inicial probada
 
@@ -237,7 +239,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [ ] Probar en el cliente la pantalla del tablero y el «!» azul.
 - [x] Gremios temáticos en edificios existentes: mercaderes en el mercado, herreros en la herrería y magos con el instructor de clase. Cada uno tiene inscripción, reputación, rangos, tesorería y 4 contratos propios, y ventajas por rango (mejor precio en la aldea, mejor precio en la herrería y recarga de habilidades más corta). GameTest `themedGuildsPostTheirOwnContractsAndGivePerks`.
 - [x] Contratos cooperativos: cacerías compartidas por hasta tres miembros, con progreso común, entrega por cualquiera y recompensa repartida (`coop` en `guilds.json`). GameTest `sharedHuntsSplitTheWork`. Migración de `guilds.json` v1 a v2 con copia `guilds.v1.json` (GameTest `guildCatalogVersionOneGainsThemedContracts`).
-- [ ] Edificio propio para cada gremio temático (sede, emblema y mobiliario), con jefes y mazmorras propios: pendiente de arte.
+- [x] Sede propia de cada gremio, con su mazmorra y su fundador (`GuildHalls`).
 - [ ] Probar en el cliente el nombre del gremio temático en el diario y el contador de grupo de las cacerías compartidas.
 
 ## Robos y guardias · Implementación jugable probada

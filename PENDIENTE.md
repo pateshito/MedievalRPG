@@ -50,14 +50,16 @@ Todas estas ya están hechas y en `main`. Lo que queda es sobre todo jugarlas y 
 | Dragones enormes que dan miedo, con cuatro fases | Ajustar fuerza y botín de cada fase, cada cuánto atacan y si las 5 a 10 horas de crecimiento se hacen largas |
 | El mar: barcos, puertos, piratas e islas del tesoro | Jugar una travesía entera, ajustar precios y piratas, y probar varios jugadores en un barco |
 
+### Caravanas a la vista
+Hechas en la rama `caravanas` el 27 de diciembre de 2026, con sus pruebas, fotos, manual y documentos. Falta:
+- [ ] Escoltar una en una partida normal, y decidir si asaltarla a la vista del jugador, con bandidos, añadiría algo.
+
 ### Pendiente común a todas
 - [ ] Una partida larga de verdad, desde crear el personaje, para ajustar la dificultad y los precios.
 - [ ] Una sesión con varios jugadores. Casi nada se ha probado así.
 
 ### Arte y detalles que faltan
-- [ ] Iconos propios para las habilidades que todavía usan objetos de Minecraft.
 - [ ] Un edificio propio para la escuela.
-- [ ] Caravanas visibles, con carreta y animales, que entren y salgan andando.
 - [ ] Recetas y habilidades propias de cada oficio.
 - [ ] Decidir si los mapas de Xaero dejan de ser obligatorios.
 
@@ -80,7 +82,7 @@ Solo los tests del mar:
 ./gradlew runGameTestApart -PtestOnly=sea
 ```
 
-Las dos mitades de la batería completa. Había 326 tests antes del mar:
+Las dos mitades de la batería completa. Hay 367 tests:
 
 ```bash
 ./gradlew runGameTestApart

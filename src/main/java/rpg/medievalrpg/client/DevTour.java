@@ -968,6 +968,89 @@ final class DevTour {
         command(2, "gamemode survival");
     }
 
+    /** The caravan of every race, still, on the platform. */
+    private static void carts(Minecraft game) {
+        // Away from what other tours leave behind.
+        double x = X + 700;
+        command(80, "gamemode creative", "time set 4000", "tp @s " + x + " " + (Y + 2) + " " + Z);
+        command(10, "fill 6700 219 6000 6730 219 6030 minecraft:grass_block");
+        camera(1, CameraType.FIRST_PERSON, true);
+        var races = List.of("human", "elf", "dwarf", "dark_elf", "orc", "goblin", "giant", "gnome", "beastfolk");
+        for (int k = 0; k < races.size(); k++) {
+            var race = id(races.get(k));
+            var convoy = new rpg.medievalrpg.caravan.Convoy[1];
+            then(1, () -> game.setScreen(null));
+            there(20, player -> {
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                convoy[0] = rpg.medievalrpg.caravan.Convoy.form(player.serverLevel(), BlockPos.ZERO, race, BlockPos.containing(x, Y, Z), 90);
+                convoy[0].load(4);
+                player.teleportTo(player.serverLevel(), x - 1.5, Y + 0.6, Z + 6, 197, 8);
+            });
+            shot("cart_" + races.get(k));
+            if (k == 0) {
+                there(12, player -> player.teleportTo(player.serverLevel(), x + 7.5, Y + 1.6, Z - 3.5, 50, 20));
+                shot("cart_behind");
+                command(2, "time set 18000");
+                there(12, player -> player.teleportTo(player.serverLevel(), x - 3, Y + 0.8, Z - 5, -40, 6));
+                shot("cart_night");
+                command(2, "time set 4000");
+            }
+            there(5, player -> convoy[0].disband());
+        }
+    }
+
+    /** A caravan of the nearest village: by the storehouse, while it is loaded and on its way. */
+    private static void caravans(Minecraft game) {
+        command(5, "time set 1500", "weather clear", "gamemode spectator", "gamerule doDaylightCycle true");
+        camera(1, CameraType.FIRST_PERSON, true);
+        var wanted = System.getenv("MEDIEVALRPG_STABLES");
+        there(160, player -> {
+            var level = player.serverLevel();
+            var village = rpg.medievalrpg.village.Settlements.get(level).all().stream().filter(one -> !one.great() && !one.habitat.underground() && rpg.medievalrpg.npc.NpcCaravans.describe(level).stream().anyMatch(line -> line.startsWith(one.center.toShortString())) && (wanted == null || one.race.getPath().equals(wanted)))
+                    .min(java.util.Comparator.comparingDouble(one -> one.center.distSqr(player.blockPosition()))).orElse(null);
+            log("caravan of {}", village == null ? null : village.race + " " + village.center);
+            if (village != null) player.teleportTo(level, village.center.getX(), village.center.getY() + 25, village.center.getZ(), 0, 60);
+        });
+        command(20, "rpg caravans send");
+        then(1, () -> game.setScreen(null));
+        for (int k = 0; k < 10; k++) {
+            int number = k;
+            there(k == 0 ? 20 : 12, player -> {
+                var level = player.serverLevel();
+                var cart = level.getEntitiesOfClass(rpg.medievalrpg.caravan.CaravanCart.class, player.getBoundingBox().inflate(110)).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+                log("cart {} at {} {}", number, cart == null ? null : cart.position(), rpg.medievalrpg.npc.NpcCaravans.describe(level));
+                if (cart == null) return;
+                var way = net.minecraft.world.phys.Vec3.directionFromRotation(0, cart.getYRot());
+                var eye = cart.position().add(way.scale(number % 2 == 0 ? 6 : -5)).add(way.yRot(number % 4 < 2 ? 1.57F : -1.57F).scale(6)).add(0, 3.2, 0);
+                player.teleportTo(level, eye.x, eye.y - 1.62, eye.z, 0, 0);
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, cart.position().add(way).add(0, 1, 0));
+            });
+            shot("caravan_" + k);
+            then(k < 2 ? 20 : k == 2 ? 840 : 60, () -> {});
+        }
+        command(2, "gamerule doDaylightCycle false", "gamemode survival");
+    }
+
+    /** The whole journey of a caravan, with the clock four times as fast; the log says where it is. */
+    private static void trek(Minecraft game) {
+        command(5, "time set 1500", "weather clear", "gamemode spectator");
+        camera(1, CameraType.FIRST_PERSON, true);
+        there(120, player -> player.teleportTo(player.serverLevel(), 72, 125, 120, 0, 60));
+        command(5, "rpg caravans send now", "tick rate 80");
+        then(1, () -> game.setScreen(null));
+        for (int k = 0; k < 45; k++) {
+            there(18, player -> {
+                var level = player.serverLevel();
+                var cart = level.getEntitiesOfClass(rpg.medievalrpg.caravan.CaravanCart.class, player.getBoundingBox().inflate(110)).stream().min(java.util.Comparator.comparingDouble(player::distanceToSqr)).orElse(null);
+                log("trek {} load {} {}", cart == null ? null : cart.position(), cart == null ? 0 : cart.load(), rpg.medievalrpg.npc.NpcCaravans.describe(level).stream().filter(line -> !line.contains("HOME")).toList());
+                if (cart != null) player.teleportTo(level, cart.getX(), cart.getY() + 14, cart.getZ() + 9, 180, 55);
+            });
+            if (k % 5 == 4) shot("trek_" + k / 5);
+        }
+        command(2, "tick rate 20", "gamemode survival");
+    }
+
     /** A rabbit leaping, first alone and then onto a husk; the log says how far each went. */
     private static void leap(Minecraft game) {
         camera(1, CameraType.THIRD_PERSON_BACK, true);
@@ -1890,6 +1973,9 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
         if (only.contains("yard")) yard(game);
         if (only.contains("docks")) docks(game);
         if (only.contains("stables")) stables(game);
+        if (only.contains("carts")) carts(game);
+        if (only.contains("caravans")) caravans(game);
+        if (only.contains("trek")) trek(game);
         if (all || only.contains("war")) war(game);
         if (all || only.contains("festival")) festival(game);
         if (only.contains("feasts")) feasts(game);

@@ -785,6 +785,17 @@ No probado: la historia seguida de principio a fin en una partida real, ni con v
 
 No probado: varios jugadores en el mismo barco, ni una travesía larga jugada por una persona para ajustar precios y dificultad.
 
+## Caravanas a la vista
+
+`CaravanTests.theyLeaveAndComeBackOnFoot` hace el recorrido entero en un prado con un muro en medio: la carreta espera vacía junto al almacén, se carga, sale al llegar su escolta, la espera si se queda atrás, da por hecho el encargo pasado el primer tramo, vuelve y descarga. `robbersWaitHalfway` comprueba que solo se decide un asalto por tramo y que a las escoltadas no las roban. `./gradlew runGameTestCommon runGameTestApart -PtestOnly=caravan` lanza solo estas.
+
+- `MEDIEVALRPG_DEVTOUR=<recorrido> ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0`, con `carts` (la de cada raza), `caravans` (la carga y la salida de una aldea) o `trek` (un viaje entero con el reloj acelerado; el registro dice por dónde va).
+- `/rpg caravans list` y `/rpg caravans send [now]`.
+
+Visto el 27 de diciembre de 2026: ida de una aldea humana a otra enana subiendo una montaña de 60 bloques, y buena parte de la vuelta.
+
+No probado: escoltarla a mano en una partida normal, con varios jugadores, ni la salida desde el almacén en aldeas que no sean humanas.
+
 ## La aldea propia
 
 `HoldTests` funda una aldea y comprueba que se niega sin techo, sin puerta o sin paredes; que se guarda; que los edificios se reconocen y dicen qué les falta; que un forastero llega andando, se queda y trabaja; que nadie muere y los guardias acompañan; que cada edificio levantado en cada uno de los nueve estilos queda completo y que dibujarlo no deja nada en el mundo; lo que cuesta una obra; ataques de ejército, de la Corona, de piratas y de un dragón, y uno perdido, con su recuperación; y la fiesta, los encargos y el paso a aldea. `LocksAndGuardsTests.guardsAreNeverUnarmed` cubre el cierre del juego por disparar sin arco. Un guardia de cada raza acompaña a su señor y gana la pelea sin soltar el arma, y un edificio al que se le quema el tejado sigue contando una sola vez.

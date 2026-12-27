@@ -565,6 +565,14 @@ El paquete `hold`:
 - Un familiar no lleva las marcas de aldea. Si era vecino, su ficha en `NpcPopulation` queda con `away`: sigue en el árbol de sus padres, pero su puesto queda libre.
 - La muerte se cancela siempre: `Families.wound` retira el cuerpo y lo devuelve al hogar a los 12 000 ticks.
 
+## Caravanas a la vista
+
+`NpcCaravans` guarda el viaje de cada aldea (`Caravan`): estado, cuándo acaba el tramo, carga, dinero y si a medio camino la asaltaron (`halfway`, una vez por tramo y nunca si se está viendo). `CaravanRoads` revisa cada 10 ticks las que tienen un jugador a menos de 76 bloques del punto que les corresponde de la línea entre las dos aldeas, según el tiempo transcurrido, y ahí forma un `Convoy`. Mientras existe, manda lo que se ve: `until` se recalcula con lo que le queda por andar, y el tramo acaba cuando llega la carreta. Al alejarse los jugadores más de 100 bloques se deshace y vuelve a contar el tiempo.
+
+Un `Convoy` son un `CaravanBeast`, un `CaravanCart` y dos `Carter`. Ninguno se guarda con el mundo ni recibe daño. El animal camina por etapas de unos 20 bloques con el buscador de caminos normal; si no avanza en 5 a 13 segundos salta el obstáculo, y tras tres saltos seguidos sin avanzar el convoy desaparece y el viaje sigue sin verse. La carreta no tiene física: cliente y servidor calculan por su cuenta dónde queda detrás del animal, y así rueda sin tirones. `CaravanRenderers` dibuja al animal con el modelo de su montura.
+
+`CaravanRoads.yard` busca dónde espera la carreta: al aire libre, cerca del almacén, sin pisar su parcela ni los cultivos y mejor sobre una calle. Las aldeas subterráneas no tienen.
+
 ## Guerra viva, sedes y fiestas
 
 - `War` guarda la campaña en curso y elige la aldea entre las cinco más cercanas a un jugador. Con jugadores cerca crea una `Battle` (tres oleadas y un corazón que baja si hay más atacantes que defensores en la plaza); sin ellos sortea el resultado con `odds`. Nunca coincide con un asedio (`Siege`). `Conquest` hace caer y recupera la aldea en ambos casos.

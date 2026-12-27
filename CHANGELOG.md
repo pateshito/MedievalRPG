@@ -1,5 +1,16 @@
 # Historial de cambios
 
+## Caravanas a la vista
+
+- **Cada aldea tiene su carreta,** que espera junto al almacén con su carretero y su escolta. Tira de ella el animal de su raza: caballo, ciervo, carnero, araña, lobo, jabalí, mamut, ave corredora o el autito de vapor de los gnomos. El toldo y la ropa llevan el color de cada pueblo.
+- **Salen y entran andando.** Se cargan delante del almacén, buscan camino entre casas, cuestas y árboles, y la carreta gira, cruje y se inclina con el terreno. Se ve la mercancía que llevan, y vuelven con la que han comprado.
+- **Te las puedes cruzar por el mundo.** Si pasas cerca del camino entre dos aldeas mientras una viaja, la encuentras donde le toca estar. Si la sigues, llega de verdad.
+- **Escoltarla es ir a su lado.** Aceptas el encargo, la caravana sale en cuanto estás listo y te espera si te quedas atrás. Antes tenía que acompañarte el guarda del almacén; ahora solo lo hace si la carreta ya se ha ido.
+- **Los asaltos ocurren a medio camino y donde nadie mira:** si vas con ella, no la roban. Una asaltada vuelve vacía.
+- Haz clic derecho en cualquiera de ellos para saber adónde van y con qué. El aviso de salida dice el nombre de la aldea.
+- Las aldeas subterráneas no tienen sitio para la carreta: la suya solo se ve fuera, en el camino.
+- Para probarlo: `/rpg caravans send` hace salir a la de la aldea más cercana, y `/rpg caravans send now`, sin esperar a que cargue.
+
 ## Fases de los dragones
 
 - **Cuatro fases, de menos a más grande y fuerte.** Los salvajes aparecen en cualquiera de ellas, y las primeras son las más comunes. La fase 4 es el dragón que ya conocías. Las tres anteriores tienen modelo propio, de la misma familia: cambian los cuernos, las púas, las alas y el color según la edad.

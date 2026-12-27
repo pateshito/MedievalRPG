@@ -149,6 +149,15 @@ public enum MountKind {
                 || (this == DIRE_WOLF || dragon()) && stack.is(net.minecraft.tags.ItemTags.WOLF_FOOD) || dragon() && stack.is(DragonFood.FEAST);
     }
 
+    /** How it sounds when nothing happens to it, and how deep. */
+    public SoundEvent call() {
+        return ambient.get();
+    }
+
+    public float voice() {
+        return pitch;
+    }
+
     /** Those that rear up like a horse. */
     boolean rears() {
         return this == WAR_HORSE || this == STAG || this == GOAT || this == SPECTRAL_STEED;

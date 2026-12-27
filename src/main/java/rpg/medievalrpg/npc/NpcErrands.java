@@ -622,12 +622,14 @@ public final class NpcErrands {
                         errand.giverName), false);
             }
         } else if (errand.is(ErrandCatalog.ESCORT)) {
-            if (errand.progress < errand.count && level.getEntity(errand.giver) instanceof Villager giver
-                    && near(giver.blockPosition(), errand.place(), 8) && owner.distanceToSqr(giver) <= 16 * 16) {
+            // A caravan that is seen is escorted itself; otherwise the storekeeper goes ahead of it to look at the road.
+            if (errand.progress < errand.count && (NpcCaravans.ESCORT_ERRAND.equals(errand.definition) && CaravanRoads.brought(errand.village, owner)
+                    || level.getEntity(errand.giver) instanceof Villager giver
+                    && near(giver.blockPosition(), errand.place(), 8) && owner.distanceToSqr(giver) <= 16 * 16)) {
                 errand.progress = errand.count;
                 errand.state = State.READY_TO_TURN_IN;
                 data.setDirty();
-                owner.displayClientMessage(Component.translatable("errand.medievalrpg.escorted", errand.giverName), false);
+                owner.displayClientMessage(Component.translatable("errand.medievalrpg.escorted" + (NpcCaravans.ESCORT_ERRAND.equals(errand.definition) ? ".caravan" : ""), errand.giverName), false);
             }
         } else {
             boolean carried = carries(owner, errand);
@@ -678,9 +680,20 @@ public final class NpcErrands {
         for (var errand : data.errands.values()) {
             if (errand.is(ErrandCatalog.ESCORT) && errand.state.taken() && villager.equals(errand.giver)
                     && errand.player != null) {
+                if (NpcCaravans.ESCORT_ERRAND.equals(errand.definition) && (errand.progress >= errand.count || CaravanRoads.walks(errand.village))) return null;
                 var player = level.getServer().getPlayerList().getPlayer(errand.player);
                 return player != null && player.level() == level && !player.isSpectator() ? player : null;
             }
+        }
+        return null;
+    }
+
+    /** Who has undertaken to escort the caravan of {@code village} and has not done it yet, if they are there. */
+    static ServerPlayer caravanEscort(ServerLevel level, BlockPos village) {
+        for (var errand : Data.get(level.getServer()).errands.values()) {
+            if (!NpcCaravans.ESCORT_ERRAND.equals(errand.definition) || !errand.village.equals(village) || !errand.state.taken() || errand.progress >= errand.count || errand.player == null) continue;
+            var player = level.getServer().getPlayerList().getPlayer(errand.player);
+            return player != null && player.level() == level && !player.isSpectator() ? player : null;
         }
         return null;
     }
@@ -1217,7 +1230,7 @@ public final class NpcErrands {
 
     /** «Bring 6 × Iron Ingot» or «Hunt 4 × Zombie». */
     static Component title(Errand errand) {
-        return Component.translatable("errand.medievalrpg.title." + errand.type, errand.count,
+        return Component.translatable("errand.medievalrpg.title." + (NpcCaravans.ESCORT_ERRAND.equals(errand.definition) ? "caravan" : errand.type), errand.count,
                 errand.travel() ? Component.literal(errand.targetName) : Component.translatable(errand.label()));
     }
 
