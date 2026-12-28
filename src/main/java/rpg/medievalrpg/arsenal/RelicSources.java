@@ -38,7 +38,7 @@ public final class RelicSources {
             new Ware("iron_throwing_knife", List.of("smithy"), 35, Map.of("iron_ingot", 1)),
             new Ware("iron_spear", List.of("smithy"), 120, Map.of("iron_ingot", 1, "flint", 1)),
             new Ware("iron_battleaxe", List.of("smithy"), 250, Map.of("iron_ingot", 2, "coal", 1)),
-            new Ware("steel_warhammer", List.of("dwarf_smithy"), 480, Map.of("iron_ingot", 2, "coal", 1)),
+            new Ware("steel_warhammer", List.of("dwarf_smithy"), 650, Map.of("iron_ingot", 2, "coal", 1)),
             new Ware("copper_heavy_crossbow", List.of("gnome_smithy"), 170, Map.of("copper_ingot", 6, "iron_ingot", 1)),
             new Ware("iron_halberd", List.of("barracks"), 260, Map.of("iron_ingot", 2, "stick", 1)),
             new Ware("iron_heavy_crossbow", List.of("barracks"), 230, Map.of("iron_ingot", 2, "stick", 1)),

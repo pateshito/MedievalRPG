@@ -26,6 +26,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import rpg.medievalrpg.Medievalrpg;
+import rpg.medievalrpg.arsenal.Arsenal;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Make;
+import rpg.medievalrpg.client.model.Staged;
 import rpg.medievalrpg.networking.RaceLooks;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
@@ -59,6 +63,9 @@ final class DevMotion {
     /** With {@code only}, the scene is of the real player as that race; otherwise, of the whole cast. */
     private record Scene(String name, boolean female, double speed, Item item, boolean armor, boolean front, String only, int strikes, int... shots) {}
 
+    /** The scenes "arms": the same person with a weapon of each sort, all striking at once. */
+    private static final Kind[] ARMS = {Kind.DAGGER, Kind.RAPIER, Kind.KATANA, Kind.GREATSWORD, Kind.WARHAMMER, Kind.SPEAR, Kind.HALBERD, Kind.SCYTHE};
+
     private DevMotion() {}
 
     /** Not from a tick: the game runs more ticks while it opens the world, and would stay waiting inside this one. */
@@ -81,7 +88,7 @@ final class DevMotion {
         if (game.screen != null) game.setScreen(null);
         if (++ticks == 1) script();
         if (ticks == 40) {
-            for (String command : new String[] {"time set noon", "weather clear", "gamerule doDaylightCycle false",
+            for (String command : new String[] {"time set noon", "weather clear", "gamerule doDaylightCycle false", "tick rate 40",
                     "fill -25 99 -12 45 99 10 grass_block"}) game.player.connection.sendCommand(command);
         }
         if (ticks < 100) return;
@@ -121,14 +128,56 @@ final class DevMotion {
         scenes.add(new Scene("sizes_m", false, 0, null, false, false, null, 0, 40));
         scenes.add(new Scene("sizes_f", true, 0, null, false, false, null, 0, 40));
         scenes.add(new Scene("axe_m", false, WALK, Items.IRON_AXE, false, false, null, 2, 42, 44, 46, 54, 56, 58));
+        // The strikes of each weapon: as a human, as the game's own figure to compare, and at a run; then those of one weapon as each race.
+        int[] three = {38, 42, 44, 46, 48, 50, 53, 56, 62, 64, 66, 68, 70, 73, 76, 82, 84, 86, 88, 90, 93, 96};
+        for (String who : new String[] {"arms", "armsgame"}) {
+            scenes.add(new Scene(who + "_side", false, 0, null, false, false, null, 3, three));
+            scenes.add(new Scene(who + "_front", false, 0, null, false, true, null, 3, three));
+        }
+        scenes.add(new Scene("arms_run", false, RUN, null, false, false, null, 3, three));
+        for (Kind kind : new Kind[] {Kind.GREATSWORD, Kind.HALBERD, Kind.KATANA, Kind.RAPIER}) {
+            scenes.add(new Scene("each_" + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, false, null, 3, three));
+            scenes.add(new Scene("eachfront_" + kind.id(), true, 0, Arsenal.item(kind, Make.IRON), false, true, null, 3, three));
+        }
         for (String race : new String[] {"human", "orc", "goblin", "giant"}) {
             scenes.add(new Scene("in_sword_" + race, false, 0, Items.IRON_SWORD, false, false, race, 3, 38, 41, 43, 45, 47, 53, 55, 57, 59, 65, 67, 69, 71));
             scenes.add(new Scene("in_fists_" + race, false, 0, null, false, false, race, 3, 38, 41, 43, 45, 47, 53, 55, 57, 59, 65, 67, 69, 71));
         }
         scenes.add(new Scene("own_walk", false, WALK, null, false, true, "human", 0, 40, 43, 46));
         scenes.add(new Scene("own_run", false, RUN, null, false, true, "human", 0, 40, 43, 46));
+        // The real player with the attacks of Better Combat, if it is there: from behind, from inside, as other races and with the left hand.
+        int[] two = {38, 42, 44, 46, 48, 50, 54, 58, 62, 64, 66, 68, 70, 74, 78};
+        for (Kind kind : new Kind[] {Kind.GREATSWORD, Kind.SPEAR, Kind.RAPIER}) {
+            scenes.add(new Scene("bc_out_" + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, true, "human", 2, two));
+            scenes.add(new Scene("bc_in_" + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, false, "human", 2, two));
+        }
+        for (String race : new String[] {"orc", "goblin", "giant"}) scenes.add(new Scene("bc_in_" + race, false, 0, Arsenal.item(Kind.GREATSWORD, Make.IRON), false, false, race, 2, two));
+        scenes.add(new Scene("bc_left_in", false, 0, Arsenal.item(Kind.GREATSWORD, Make.IRON), false, false, "human", 2, two));
+        scenes.add(new Scene("bc_left_out", false, 0, Arsenal.item(Kind.GREATSWORD, Make.IRON), false, true, "human", 2, two));
+        // Every blow from inside, three times slower: "blade_..." and "fist_...", and how each weapon rests.
+        for (String move : Staged.blades()) scenes.add(new Scene("blade_" + move, false, 0, weapon(move), false, false, "human", 0, SLOW));
+        for (String move : Staged.fists()) scenes.add(new Scene("fist_" + move, false, 0, null, false, false, "human", 0, SLOW));
+        for (Kind kind : Kind.values()) if (kind.melee()) scenes.add(new Scene("rest_" + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, false, "human", 0, 34));
+        scenes.add(new Scene("rest_sword", false, 0, Items.IRON_SWORD, false, false, "human", 0, 34));
+        scenes.add(new Scene("rest_pick", false, 0, Items.IRON_PICKAXE, false, false, "human", 0, 34));
+        scenes.add(new Scene("rest_fist", false, 0, null, false, false, "human", 0, 34));
         String only = System.getenv("MEDIEVALRPG_DEVMOTION");
-        if (!only.equals("1")) scenes.removeIf(scene -> !scene.name.startsWith(only));
+        if (!only.equals("1")) scenes.removeIf(scene -> java.util.Arrays.stream(only.split(",")).noneMatch(scene.name::startsWith));
+    }
+
+    private static final int[] SLOW = {26, 28, 30, 32, 34, 36, 38, 40, 42, 46, 50, 54};
+
+    private static Item weapon(String move) {
+        return switch (move) {
+            case "CLEAVE", "SWEEP", "UPSWING" -> Arsenal.item(Kind.GREATSWORD, Make.IRON);
+            case "LUNGE" -> Arsenal.item(Kind.SPEAR, Make.IRON);
+            case "REAP" -> Arsenal.item(Kind.SCYTHE, Make.IRON);
+            case "TWIRL" -> Arsenal.item(Kind.QUARTERSTAFF, Make.IRON);
+            case "STAB_LOW", "STAB_OVER" -> Arsenal.item(Kind.DAGGER, Make.IRON);
+            case "FLURRY" -> Arsenal.item(Kind.RAPIER, Make.IRON);
+            case "CHOP" -> Items.IRON_AXE;
+            default -> Items.IRON_SWORD;
+        };
     }
 
     /** One of each race side by side, seen from the side or from ahead; the camera goes along with them. */
@@ -141,17 +190,18 @@ final class DevMotion {
             }
             var catalog = rpg.medievalrpg.player.character.CharacterCatalog.loadBuiltIn();
             for (int i = 0; i < RACES.length; i++) {
-                String race = sizes ? SIZES[i] : RACES[i];
+                String race = sizes ? SIZES[i] : arms(now) ? "human" : RACES[i];
                 int height = sizes ? HEIGHTS[i] : 2;
                 var player = new RemotePlayer(game.level, new GameProfile(UUID.randomUUID(), race));
                 player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(catalog.races()
                         .get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, race)).scale(height));
                 player.setId(-1000 - scene * 10 - i);
-                dress(player.getId(), race, now.female, height);
+                if (!now.name.startsWith("armsgame")) dress(player.getId(), race, now.female, height);
                 player.setPos(place(now, i)[0], GROUND, place(now, i)[1]);
                 player.setYRot(-90);
                 player.yBodyRot = player.yHeadRot = -90;
                 player.setOldPosAndRot();
+                if (arms(now)) player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Arsenal.item(ARMS[i], Make.IRON)));
                 if (now.item != null) player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(now.item));
                 if (now.armor) {
                     player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
@@ -169,7 +219,10 @@ final class DevMotion {
             player.setSprinting(now.speed == RUN);
             player.lerpTo(place(now, i)[0], GROUND, place(now, i)[1], -90, 0, 1);
             player.lerpHeadTo(-90, 1);
-            if (age >= 40 && (age - 40) % 12 == 0 && (age - 40) / 12 < now.strikes) player.swing(InteractionHand.MAIN_HAND);
+            boolean slow = arms(now) || now.name.startsWith("each");
+            int every = slow ? 20 : 12;
+            if (age < 40 || (age - 40) % every != 0 || (age - 40) / every >= now.strikes) continue;
+            if (!slow || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - 40) / every, 16)) player.swing(InteractionHand.MAIN_HAND);
         }
         game.options.setCameraType(CameraType.FIRST_PERSON);
         game.player.getAbilities().flying = true;
@@ -182,8 +235,12 @@ final class DevMotion {
         else look(game, at, GROUND + .05, 9.5, 180, 6);
     }
 
+    private static boolean arms(Scene now) {
+        return now.name.startsWith("arms");
+    }
+
     private static double[] place(Scene now, int i) {
-        double along = (i - 3.5) * 1.75;
+        double along = (i - 3.5) * (arms(now) ? 2.1 : 1.75);
         return now.front ? new double[] {x, along} : new double[] {x + along, 0};
     }
 
@@ -200,7 +257,14 @@ final class DevMotion {
         game.options.setCameraType(now.front ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
         game.options.keyUp.setDown(now.speed > 0);
         game.options.keySprint.setDown(now.speed == RUN);
-        if (age >= 39 && (age - 39) % 12 == 0 && (age - 39) / 12 < now.strikes) player.swing(InteractionHand.MAIN_HAND);
+        boolean attack = now.name.startsWith("bc");
+        if (attack) player.setMainArm(now.name.startsWith("bc_left") ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT);
+        int every = attack ? 20 : 12, first = attack ? 40 : 39;
+        if (age >= first && (age - first) % every == 0 && (age - first) / every < now.strikes
+                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, 16))) player.swing(InteractionHand.MAIN_HAND);
+        game.gui.getChat().clearMessages(true);
+        game.getToasts().clear();
+        if (age == 24 && now.name.matches("(blade|fist)_.*")) Staged.strike(player, now.name.substring(now.name.indexOf('_') + 1), 3);
         if (now.speed > 0 && age == 40) {
             LogUtils.getLogger().info("DevMotion {} speed {} intensity {}", now.name, player.position().distanceTo(new net.minecraft.world.phys.Vec3(player.xo, player.yo, player.zo)),
                     player.walkAnimation.speed());

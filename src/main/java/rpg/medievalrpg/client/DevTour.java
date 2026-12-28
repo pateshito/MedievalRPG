@@ -2205,9 +2205,9 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
 
     /** The weapons: at rest in every hand, in each of their blows from outside and from inside, drawn, thrown, and their metals in the ground. */
     private static void arms(Minecraft game) {
-        // "arms" is all of it; "armsrow", "armsblows", "armsbows" and "armsrest" only that part.
+        // "arms" is all of it; "armsrow", "armsblows", "armsbows", "armsrest" and "armstable" only that part.
         var asked = System.getenv("MEDIEVALRPG_DEVTOUR");
-        Predicate<String> does = name -> asked.contains("arms" + name) || !asked.matches(".*arms(row|blows|bows|rest).*");
+        Predicate<String> does = name -> asked.contains("arms" + name) || !asked.matches(".*arms(row|blows|bows|rest|table).*");
         var kinds = rpg.medievalrpg.arsenal.Kind.values();
         camera(1, CameraType.FIRST_PERSON, true);
         if (does.test("row")) there(14, player -> row(player, java.util.Arrays.stream(kinds).map(kind -> rpg.medievalrpg.arsenal.Arsenal.item(kind, rpg.medievalrpg.arsenal.Make.STEEL)).toList()));
@@ -2255,6 +2255,39 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
                 }
                 then(1, () -> game.setCameraEntity(game.player));
             }
+        }
+        if (asked.contains("armstable")) {
+            // The table on the ground, and then what it shows with a few things in the bag and with none.
+            there(10, player -> {
+                clear(player);
+                player.getInventory().clearContent();
+                player.serverLevel().setBlockAndUpdate(BlockPos.containing(X, Y, Z + 2), rpg.medievalrpg.arsenal.Arsenal.TABLE.get().defaultBlockState());
+                // From a step, to see what is on it.
+                player.serverLevel().setBlockAndUpdate(BlockPos.containing(X, Y, Z), Blocks.STONE.defaultBlockState());
+                player.connection.teleport(X, Y + 1, Z, 0, 40);
+                for (var item : new ItemStack[]{new ItemStack(rpg.medievalrpg.arsenal.Arsenal.TABLE.get()), new ItemStack(BuiltInRegistries.ITEM.get(id("steel_ingot")), 9), new ItemStack(Items.STICK, 3), new ItemStack(Items.LEATHER, 2), new ItemStack(Items.STRING, 1),
+                        new ItemStack(rpg.medievalrpg.arsenal.Arsenal.fitting(rpg.medievalrpg.arsenal.Make.STEEL))}) player.getInventory().add(item);
+            });
+            camera(4, CameraType.FIRST_PERSON, true);
+            then(6, () -> game.player.setXRot(38));
+            shot("arms_table_block");
+            for (var look : new Object[][]{{rpg.medievalrpg.arsenal.Kind.GREATSWORD, rpg.medievalrpg.arsenal.Make.STEEL}, {rpg.medievalrpg.arsenal.Kind.HEAVY_CROSSBOW, rpg.medievalrpg.arsenal.Make.DIAMOND},
+                    {rpg.medievalrpg.arsenal.Kind.WARHAMMER, rpg.medievalrpg.arsenal.Make.NETHERITE}}) {
+                there(4, player -> player.openMenu(rpg.medievalrpg.arsenal.Arsenal.TABLE.get().defaultBlockState().getMenuProvider(player.level(), BlockPos.containing(X, Y, Z + 2))));
+                then(6, () -> {
+                    if (game.screen instanceof WeaponTableScreen screen) screen.choose((rpg.medievalrpg.arsenal.Kind) look[0], (rpg.medievalrpg.arsenal.Make) look[1]);
+                });
+                shot("arms_table_" + ((rpg.medievalrpg.arsenal.Kind) look[0]).id());
+                // With JEI: how to make what is under the mouse, in the middle of the window, and what it is for.
+                if (look[0] != rpg.medievalrpg.arsenal.Kind.GREATSWORD || !net.neoforged.fml.ModList.get().isLoaded("jei")) continue;
+                for (int key : new int[]{org.lwjgl.glfw.GLFW.GLFW_KEY_R, org.lwjgl.glfw.GLFW.GLFW_KEY_U}) {
+                    then(10, () -> game.keyboardHandler.keyPress(game.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+                    shot("arms_table_jei_" + (char) key);
+                    then(6, () -> game.keyboardHandler.keyPress(game.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+                }
+            }
+            then(4, () -> game.player.closeContainer());
+            there(4, player -> player.serverLevel().setBlockAndUpdate(BlockPos.containing(X, Y, Z), Blocks.AIR.defaultBlockState()));
         }
         if (!does.test("rest")) return;
         then(4, () -> game.setScreen(ManualScreen.at(rpg.medievalrpg.manual.ManualChapter.ARSENAL)));

@@ -199,10 +199,13 @@ Están en `arsenal`:
 - `Fighting` tiene lo que hace cada tipo. Solo lo activa el golpe que da un jugador con la mano (`AttackEntityEvent` en el mismo tick); lo que se deriva de él no activa nada más (`nested`). `RelicPowers` tiene los poderes de las que tienen nombre, y `RelicSources` y `ArsenalLoot`, de dónde salen.
 - `tools/arsenal_art.py` pinta las imágenes y escribe los modelos; los de la mano, mucho mayores en las armas largas, salen de `HELD`. `tools/arsenal_data.py` escribe recetas, etiquetas, menas, botín y los datos de Better Combat, y `tools/arsenal_words.py`, los textos. Leen los nombres de los `enum` de Java.
 
+`Forging` tiene todo lo que se hace en la mesa de armero: `works(tipo, metal)` da los pasos de un arma, con lo que pide cada uno, y el último es el arma. No son recetas de Minecraft, así que no salen en el libro de recetas. En JEI las enseña `client/jei` con lo que da `Forging.all()`; JEI es opcional (`compileOnly`) y es él quien busca y carga `JeiRecipes`, así que nada más del mod puede nombrar esas clases. `WeaponTableMenu` no guarda nada: cada botón lleva el arma y el paso, y el servidor los vuelve a calcular antes de gastar lo que lleva el jugador. El coste en metal de cada tipo está en `Forging.metal`. Las piezas se dibujan solas con los trazos de cada arma (`head`, en `tools/arsenal_art.py`).
+
 Better Combat es opcional y se compila como `compileOnly`:
 
 - `data/medievalrpg/weapon_attributes` da a cada arma uno de los estilos de Better Combat. Con él instalado, los barridos propios de `Fighting` se apartan.
-- `medievalrpg.bettercombat.mixins.json` solo se aplica si el mod está (`OnlyWithBetterCombat`). `AttackAnimationMixin` cambia su animación por el golpe de la raza y hace que caiga cuando llega el daño (`MotionState.landing`). Quien usa los movimientos del juego conserva los de Better Combat.
+- `medievalrpg.bettercombat.mixins.json` solo se aplica si el mod está (`OnlyWithBetterCombat`). `AttackAnimationMixin` avisa de cada golpe a `NpcClient.strike`: con las manos vacías lo da la raza a su manera, y cae cuando llega el daño (`MotionState.landing`); con un arma, el cuerpo de la raza hace el movimiento de Better Combat.
+- `BetterCombatMotion` lee esos movimientos de playerAnimator, la biblioteca que los reproduce, por la interfaz `Borrowed`. `Lent` los pasa a los huesos de la raza: respeta sus medidas, dobla un poco codos y rodillas sin cambiar adónde apunta el arma, y pone los pies en el suelo. Sus golpes se ven enteros y sus guardias solo al estar quieto (`MotionState.lending`); al andar, correr o saltar las piernas siguen siendo las de la raza. No se copia ningún archivo suyo.
 - `BothHands` dice si las dos manos se turnan y cuál golpea. `Dance` multiplica entonces el golpe de la segunda; si no se turnan, lo añade detrás del primero.
 - `BetterCombatReach` devuelve a las razas pequeñas el alcance que Better Combat les quita por su tamaño.
 
@@ -272,7 +275,9 @@ Una postura es un `float[30]` (`Joints`: brazos con codo, giro del antebrazo y m
 - `MotionState` guarda, por entidad y con claves débiles, lo que una postura no puede deducir de un instante: el combo, el golpe en curso, el tiempo en el aire y la última postura. Si la mano se mueve sin pausa (picar, talar, cavar) pasa a un movimiento continuo.
 - `Actor` es la entrada del cálculo y no depende del mundo; `Actors` la rellena desde la entidad. Las pruebas usan `Actor` directamente.
 
-En primera persona, `FirstPersonBlowMixin` sustituye el balanceo del juego por `FirstPersonBlow`: compara la mano del golpe con la mano en guardia y mueve lo que dibuja el juego en esa proporción, con topes para que no salga de la vista. Los golpes que usan los dos puños dibujan también el otro brazo. Sin raza conocida, o al usar un objeto o un mapa, no interviene.
+Las armas a dos manos se sujetan con las dos: `Helper` busca el punto del asta más cercano a la otra mano y dobla el brazo hasta él con `Reach`, que resuelve hombro, codo y puño. `Grip` dice dónde va esa mano en cada tipo. Los golpes con arma de `Move` pasan por sus posturas con una curva continua (`Curve`); los de puños y las faenas conservan sus pausas. Para pasar un giro a los ángulos de un hueso se usa `Reach.angles`: la función de JOML 1.10.5 da ángulos equivocados cuando hay giro en varios ejes.
+
+En primera persona, `FirstPersonArmsMixin` deja a `FirstPersonArms` los puños, las armas y las herramientas; bloques, comida, arcos, mapas y objetos en uso siguen siendo del juego. Los brazos son los de la raza y se doblan con `Reach` hasta el puño. `InsideMove` tiene las posturas de cada golpe pensadas para esa vista. Con Better Combat se elige la que más se parece a su ataque, y su dibujo del cuerpo entero dentro de la vista se desactiva para las razas.
 
 `MotionChecks` prueba las combinaciones de cuerpo y clase sobre las mismas piezas que se usan al dibujar.
 

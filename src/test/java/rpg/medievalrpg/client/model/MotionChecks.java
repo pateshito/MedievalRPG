@@ -185,37 +185,41 @@ final class MotionChecks {
         if (state.strike != null || state.working) throw new AssertionError(key + " keeps mining");
     }
 
-    /** In first person every blow moves the hand, and keeps it in the picture. */
+    /** In first person every blow moves the hand, smoothly, and keeps it in the picture. */
     private static void inside(String key) {
-        for (var held : new Actor.Hold[]{Actor.Hold.NONE, Actor.Hold.BLADE, Actor.Hold.AXE}) {
+        for (var held : new Actor.Hold[]{Actor.Hold.NONE, Actor.Hold.BLADE, Actor.Hold.AXE, Actor.Hold.POLE}) {
             var actor = new Actor();
             actor.main = held;
             var state = new MotionState();
             var style = MotionStyle.of(key);
             state.update(actor, style);
-            float turned = 0;
-            for (int blow = 0; blow < 4; blow++) {
-                for (int tick = 0; tick < 40; tick++) {
-                    actor.ticks += .5F;
-                    actor.swinging = tick < 12;
-                    actor.swingTime = tick / 2;
-                    state.update(actor, style);
-                    var seen = FirstPersonBlow.of(state);
-                    if (seen == null) continue;
-                    for (boolean other : new boolean[]{false, true}) {
-                        var pose = new com.mojang.blaze3d.vertex.PoseStack();
-                        seen.apply(pose, other, other, held == Actor.Hold.NONE);
-                        // The point the game holds things at, which is on the right unless it is the other hand.
-                        float side = other ? -1 : 1;
-                        var at = pose.last().pose().transformPosition(new org.joml.Vector3f(side * .56F, -.52F, -.72F));
-                        if (!at.isFinite() || Math.abs(at.x - side * .56F) > .61F || at.y < -.73F || at.y > -.21F || at.z > -.61F || at.z < -1.23F) {
-                            throw new AssertionError(key + " blow out of sight from inside: " + state.strike + " " + at);
-                        }
-                        turned = Math.max(turned, at.distance(side * .56F, -.52F, -.72F));
-                    }
+            FirstPersonArms.see(state, held, null, 0, true);
+            float reached = 0;
+            var rest = new org.joml.Vector3f();
+            var before = new org.joml.Vector3f();
+            for (int tick = 0; tick < 1000; tick++) {
+                actor.ticks += .25F;
+                boolean striking = tick >= 100 && tick < 640;
+                actor.swinging = striking && tick % 80 < 24;
+                actor.swingTime = tick % 80 / 4;
+                state.update(actor, style);
+                var seen = FirstPersonArms.see(state, held, null, actor.ticks, false);
+                if (tick == 99) rest.set(seen.fist);
+                if (tick >= 100) {
+                    if (!seen.fist.isFinite() || seen.fist.z > -.3F || seen.fist.distance(before) > .34F) throw new AssertionError(key + " " + state.strike + " jumps from inside: " + before + " " + seen.fist);
+                    float near = -seen.fist.z;
+                    // Half the height and half the width of what is seen at that distance, and a little more.
+                    if (Math.abs(seen.fist.y) > near * 1.25F || Math.abs(seen.fist.x) > near * 1.7F) throw new AssertionError(key + " blow out of sight from inside: " + state.strike + " " + seen.fist);
+                    reached = Math.max(reached, Math.max(seen.fist.distance(rest), seen.helped ? seen.helper.distance(rest) : 0));
                 }
+                before.set(seen.fist);
             }
-            if (turned < .15F) throw new AssertionError(key + " blow with " + held + " not seen from inside");
+            if (reached < .35F) throw new AssertionError(key + " blow with " + held + " not seen from inside");
+            if (before.distance(rest) > .06F) throw new AssertionError(key + " hand does not go back to rest: " + before);
+        }
+        // Each blow is drawn for the eyes, and none is left without.
+        for (var move : Move.values()) for (var curve : new Curve[]{InsideMove.blade(move), InsideMove.fists(move)}) {
+            if (curve == null) throw new AssertionError(move + " not seen from inside");
         }
     }
 

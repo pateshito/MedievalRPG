@@ -261,6 +261,8 @@ enum Move {
     /** When it lands for the first time, from 0 to 1. */
     final float lands;
     private final Key[] keys;
+    /** The blows of a weapon go through their poses in one stroke; the others stop a little at each. */
+    private final Curve stroke;
 
     Move(int ticks, boolean both, Key... keys) {
         this(ticks, false, both, keys);
@@ -274,6 +276,14 @@ enum Move {
         float first = 0;
         for (int i = keys.length - 1; i >= 0; i--) if (keys[i].ease == HIT) first = keys[i].at;
         this.lands = first;
+        // Up to the axe: from there on, claws, fists and work.
+        stroke = ordinal() > 11 ? null : new Curve(times(keys), java.util.Arrays.stream(keys).map(Key::pose).toArray(float[][]::new), false);
+    }
+
+    private static float[] times(Key[] keys) {
+        var times = new float[keys.length];
+        for (int i = 0; i < times.length; i++) times[i] = keys[i].at;
+        return times;
     }
 
     private static final int COLUMNS = 22;
@@ -294,6 +304,10 @@ enum Move {
 
     /** The pose at {@code at}, from 0 to 1. The one-off moves hold their first and last poses outside their keys. */
     void pose(float at, float[] out) {
+        if (stroke != null) {
+            stroke.sample(at, out);
+            return;
+        }
         int next = 0;
         while (next < keys.length && keys[next].at <= at) next++;
         Key from, to;

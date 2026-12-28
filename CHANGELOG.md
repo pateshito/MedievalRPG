@@ -1,12 +1,29 @@
 # Historial de cambios
 
+## Mesa de armero
+
+- **Las armas de metal y diamante se hacen por piezas** en una mesa nueva: la hoja o la cabeza, la guarnición y el mango, y al final el arma. La mesa enseña lo que pide cada paso y lo que te falta, y usa lo que llevas encima.
+- **Las armas fuertes cuestan más:** una daga, 3 lingotes; una katana, 6; un mandoble, 10; un martillo de guerra, 12. Las de diamante piden además una vara de blaze y las de mithril, una lágrima de ghast.
+- **La netherita también se pone en esa mesa,** con una plantilla de mejora y una escama de dragón. El arma conserva sus encantamientos.
+- **Con JEI** se consulta cómo se hace cada pieza y para qué sirve, también señalándola en la mesa.
+- Las armas de madera y de piedra, y las espadas y hachas corrientes de cada metal, siguen en la mesa de trabajo.
+- La alabarda de vapor y el bastón de espinas se hacen a partir de una alabarda de acero y de un bastón de plata.
+- Las armas que ya tenías no cambian. El martillo de acero sube a 650 monedas de cobre en los mundos nuevos.
+
+## Animaciones de combate
+
+- **Pelear en primera persona es otra cosa.** Se ven los brazos de tu raza, que se doblan por el codo, vuelven a la guardia y siguen cada golpe. La patada enseña la pierna, y las armas largas se llevan con las dos manos.
+- **Las razas hacen los ataques de Better Combat con su propio cuerpo,** si está instalado. Antes el arma giraba y los brazos no la seguían. Doblan codos y rodillas, y al correr no pierden el paso. Con las manos vacías conservan los golpes de su raza.
+- **Sin Better Combat,** los golpes con arma son más fluidos.
+- La segunda mano se cierra sobre el asta o la empuñadura de las armas a dos manos.
+
 ## Armas
 
 - **176 armas nuevas de 16 tipos:** daga, estoque, katana, cimitarra, mandoble, hacha de guerra, martillo de guerra, lanza, alabarda, guadaña, bastón, arco largo, arco corto, ballesta pesada, cuchillo y hacha arrojadizos. Cada tipo hace algo propio: la daga apuñala por la espalda, el martillo aturde, la alabarda derriba jinetes.
 - **Metales nuevos:** bronce, acero, plata y mithril, con sus lingotes, bloques, espadas y hachas. La plata y el mithril tienen menas propias, que solo aparecen en terreno sin explorar. La plata hace más daño a los no muertos y el mithril es más rápido.
 - **44 armas con nombre propio,** cada una con un poder y una sola manera de conseguirla. La descripción dice dónde buscarla.
 - **Las armas largas son grandes de verdad:** lanzas, alabardas y guadañas se ven mucho mayores que una espada. Cada tipo tiene sus propios movimientos y se sujeta con una o dos manos.
-- **Better Combat es opcional.** Con él, cada arma golpea en su arco y **el danzante lunar alterna las dos manos**; la segunda pega más fuerte. Los personajes conservan los movimientos de su raza, y las razas pequeñas no pierden alcance. Sin él, el mod usa sus propios golpes.
+- **Better Combat es opcional.** Con él, cada arma golpea en su arco y **el danzante lunar alterna las dos manos**; la segunda pega más fuerte. Las razas pequeñas no pierden alcance. Sin él, el mod usa sus propios golpes.
 - **Maestrías nuevas** de armas de asta y de martillos.
 - Los guardias, los soldados y los enemigos llevan armas de su pueblo. Los herreros, el cuartel, el leñador, el puerto y el mercado de los elfos venden algunas, también en mundos que ya existen.
 - El armario deja lucir el aspecto de otra arma del mismo tipo.

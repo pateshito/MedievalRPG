@@ -176,6 +176,12 @@ public final class ArsenalTests {
         for (var recipe : manager.getRecipes()) made.add(recipe.value().getResultItem(level.registryAccess()).getItem());
         var wrong = new ArrayList<String>();
         for (var kind : Kind.values()) for (var make : Make.values()) {
+            if (!Forging.here(make)) continue;
+            // There is one way to make each, and it is not the cheap one.
+            if (made.contains(Arsenal.item(kind, make))) wrong.add("a recipe besides the table for " + make.id() + "_" + kind.id());
+        }
+        for (var kind : Kind.values()) for (var make : Make.values()) for (var work : Forging.works(kind, make)) made.add(work.result().getItem());
+        for (var kind : Kind.values()) for (var make : Make.values()) {
             if (make != Make.RELIC && !made.contains(Arsenal.item(kind, make))) wrong.add("nobody makes " + make.id() + "_" + kind.id());
         }
         var ours = new HashSet<>(Arsenal.items());
@@ -191,6 +197,63 @@ public final class ArsenalTests {
             if (fits.size() != 1 || !fits.getFirst().id().equals(holder.id())) wrong.add(holder.id() + " makes " + fits.stream().map(other -> other.id().toString()).toList());
         }
         check(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** From ingots to the weapon at its table, step by step, with nothing left over and nothing for free. */
+    @GameTest(template = PLATFORM, timeoutTicks = 200)
+    public static void weaponsAreMadeFromParts(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var bag = player.getInventory();
+        var menu = new WeaponTableMenu(1, bag, net.minecraft.world.inventory.ContainerLevelAccess.NULL);
+        for (var kind : Kind.values()) for (var make : Make.values()) {
+            var works = Forging.works(kind, make);
+            String what = make.id() + "_" + kind.id();
+            check(works.isEmpty() != Forging.here(make) && works.size() <= Forging.STEPS, what + " in " + works.size() + " steps");
+            if (works.isEmpty()) continue;
+            bag.clearContent();
+            for (int step = 0; step < works.size(); step++) check(!menu.clickMenuButton(player, WeaponTableMenu.button(kind, make, step)), what + " out of nothing");
+            var last = works.getLast();
+            // Only what no step before makes.
+            for (int step = 0; step < works.size(); step++) {
+                var work = works.get(step);
+                int times = step == works.size() - 1 ? 1 : last.needs().stream().filter(need -> need.what().test(work.result())).findFirst().orElseThrow().count();
+                for (var need : work.needs()) {
+                    var asked = need.what().getItems();
+                    check(asked.length > 0 && !asked[0].is(Items.BARRIER), what + " asks for something that does not exist");
+                    if (works.stream().noneMatch(other -> other != work && need.what().test(other.result()))) bag.add(asked[0].copyWithCount(need.count() * times));
+                }
+                for (int i = 0; i < times; i++) check(menu.clickMenuButton(player, WeaponTableMenu.button(kind, make, step)), what + " stops at step " + step);
+            }
+            check(bag.countItem(Arsenal.item(kind, make)) == last.result().getCount(), what + " is not made");
+            check(bag.items.stream().allMatch(stack -> stack.isEmpty() || stack.is(Arsenal.item(kind, make))), what + " leaves something over");
+        }
+        // What is told to JEI: every thing that is made there, once.
+        var all = Forging.all().stream().map(work -> work.result().getItem()).toList();
+        check(new HashSet<>(all).size() == all.size() && all.containsAll(List.of(Arsenal.GRIP.get(), Arsenal.SHAFT.get(), Arsenal.BOWSTRING.get())), "a work is told twice or not at all");
+        check(all.size() == 3 + 8 + Kind.values().length * (8 + 9), "there are " + all.size() + " works");
+        check(!menu.clickMenuButton(player, -1) && !menu.clickMenuButton(player, 1_000_000), "a button that is not there");
+        helper.succeed();
+    }
+
+    /** Bettering a weapon with netherite keeps its enchantments and its wear. */
+    @GameTest(template = PLATFORM)
+    public static void netheriteKeepsWhatWasOnTheWeapon(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var sharp = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        var old = new ItemStack(Arsenal.item(Kind.GREATSWORD, Make.DIAMOND));
+        old.enchant(sharp, 4);
+        old.setDamageValue(100);
+        // As a master smith leaves it.
+        old.set(net.minecraft.core.component.DataComponents.MAX_DAMAGE, 1_700);
+        var bag = player.getInventory();
+        for (var stack : List.of(old, new ItemStack(Items.NETHERITE_INGOT, 2), new ItemStack(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE),
+                new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "ice_dragon_scale"))))) bag.add(stack);
+        var work = Forging.works(Kind.GREATSWORD, Make.NETHERITE).getFirst();
+        check(Forging.make(player, work), "it cannot be bettered");
+        var made = bag.items.stream().filter(stack -> stack.is(Arsenal.item(Kind.GREATSWORD, Make.NETHERITE))).findFirst().orElseThrow();
+        check(net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, made) == 4 && made.getDamageValue() == 100, "it forgets what was on it");
+        check(made.getMaxDamage() >= made.getItem().getDefaultInstance().getMaxDamage(), "it lasts as little as diamond: " + made.getMaxDamage());
         helper.succeed();
     }
 

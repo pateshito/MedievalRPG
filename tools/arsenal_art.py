@@ -654,6 +654,68 @@ RELIC_CROSSBOWS = {
 
 # ---- the metals
 
+def head(kind, make):
+    """What is left of a weapon without what it is held by: only its metal. In the middle of the picture."""
+    i, other = Art(16 if kind in SMALL else 32), "red"
+    if kind in BOWS:
+        bow(i, make, BOWS[kind], stave=make, grip=make, string=other)
+    elif kind == "heavy_crossbow":
+        crossbow(i, make, stock=other, string=other, plate=other)
+    else:
+        whole = ("band", "tie") if kind in ("battleaxe", "warhammer", "halberd") else ()
+        KINDS[kind](i, make, **{part: (make if part in whole else other) if isinstance(what, str) else what for part, what in plain(kind, make).items()})
+    left = {p for p, c in i.cells.items() if c[0] in TONES[make]}
+    # Without the knobs and rings that are left alone.
+    pieces = []
+    while left:
+        piece, edge = set(), [left.pop()]
+        while edge:
+            x, y = edge.pop()
+            piece.add((x, y))
+            near = {(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1)} & left
+            left -= near
+            edge += near
+        pieces.append(piece)
+    kept = {p for piece in pieces if len(piece) * 4 >= max(map(len, pieces)) for p in piece}
+    i.cells = {p: c for p, c in i.cells.items() if p in kept}
+    if kind == "quarterstaff":  # Its two ends, side by side.
+        i.cells = {(x - 8, y + 5) if x > 16 else (x + 8, y - 5): c for (x, y), c in i.cells.items()}
+    dx, dy = (round((i.size - 1 - min(p[axis] for p in i.cells) - max(p[axis] for p in i.cells)) / 2) for axis in (0, 1))
+    i.cells = {(x + dx, y + dy): c for (x, y), c in i.cells.items()}
+    # The small ones fill the picture too.
+    return i.image().crop((8, 8, 24, 24)) if i.size == 32 and all(9 <= n < 23 for p in i.cells for n in p) else i.image()
+
+
+def fitting(make):
+    i = Art(16)
+    i.guard(8.5, 5, make, .5)
+    for across in (-5, 5):
+        i.disc(8.5, across, 1.3, make)
+    i.paint(make, lambda a, b: 6.5 <= a <= 10 and abs(b) <= 1.1, lambda a, b: 4 if b < 0 else 2.4)
+    i.paint("black", lambda a, b: 7.5 <= a <= 9 and abs(b) <= .3, 1)
+    return i.image()
+
+
+def grip():
+    i = Art(16)
+    i.shaft(3.5, 12, "wood", .8, "leather", 3)
+    return i.image()
+
+
+def shaft():
+    i = Art(16)
+    i.shaft(1, 14.5, "wood", .5)
+    i.shaft(6, 9.5, "leather", .5)
+    return i.image()
+
+
+def bowstring():
+    i = Art(16)
+    i.paint("string", lambda a, b: 3.2 <= math.hypot(a - 7.5, (b) * 1.25) * 1.414 <= 6.6 and (round(a + b) + round(a - b)) % 5, lambda a, b: 4 if b < 0 else 2.6)
+    i.paint("leather", lambda a, b: abs(a - 7.5) <= 1 and 1.5 <= b <= 5.5, 3)
+    return i.image()
+
+
 def ingot(name):
     """A bar seen from a corner: the top slants, the front is the long side and the end is in the shade."""
     i = Art(16)
@@ -925,6 +987,18 @@ def main():
             globals()[name](i)
             named.append(save(i.image(), "item", name))
             item_model(name, f"medievalrpg:item/held/{kind}")
+
+    parts = [save(image(), "item", name) for name, image in dict(weapon_grip=grip, weapon_shaft=shaft, bowstring=bowstring).items()]
+    names = ["weapon_grip", "weapon_shaft", "bowstring"]
+    for make in makes:
+        if make in ("wooden", "stone", "netherite"):
+            continue
+        for name, image in [(f"{make}_fitting", fitting(make))] + [(f"{make}_{kind}_head", head(kind, make)) for kind in kinds]:
+            parts.append(save(image, "item", name))
+            names.append(name)
+    for name in names:
+        item_model(name, "minecraft:item/generated")
+    sheet(parts, 17, pathlib.Path("art/blockbench/previews/weapon_parts.png"), 2)
 
     metals = []
     for make in ("copper", "bronze", "silver", "steel", "mithril"):

@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_ingots/silver": {
+    "has_silver_quarterstaff": {
       "conditions": {
         "items": [
           {
-            "items": "#c:ingots/silver"
+            "items": "medievalrpg:silver_quarterstaff"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_ingots/silver"
+      "has_silver_quarterstaff"
     ]
   ],
   "rewards": {

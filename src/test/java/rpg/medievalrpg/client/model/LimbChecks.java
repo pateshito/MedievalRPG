@@ -15,6 +15,7 @@ public final class LimbChecks {
     private LimbChecks() {}
 
     public static void check() {
+        LentChecks.angles();
         for (String key : RaceModelLayers.PIVOTS.keySet()) {
             var root = RaceModelLayers.create(key).bakeRoot();
             var model = new RaceModel<LivingEntity>(root, key);
@@ -22,6 +23,7 @@ public final class LimbChecks {
             var outer = armour(model, false);
             var look = CharacterAppearance.DEFAULT.withFemale(key.endsWith("_female"));
             MotionChecks.check(model, look, outer);
+            LentChecks.check(model);
             ArmorLookChecks.check(model);
             BakedPartsChecks.check(model);
             BakedPartsChecks.checkFarSides(model.withSolid((u0, v0, u1, v1) -> true));
@@ -64,8 +66,11 @@ public final class LimbChecks {
                     throw new AssertionError(key + " stale joints");
                 }
                 model.standStill();
-                model.firstPersonArm(true);
-                if (right.xRot != 0 || left.xRot != rest) throw new AssertionError(key + " first-person arm");
+                // Seen from inside, the fist has to be where it is asked for, and the other arm is left alone.
+                var reach = new Reach();
+                var to = new org.joml.Vector3f(-1, 2, -15);
+                model.bendArm(true, reach, new org.joml.Vector3f(-7, 9, 0), to, new org.joml.Vector3f(-.5F, 1, .2F), .4F, 0);
+                if (reach.missed > .3F || right.xRot > 0 || left.xRot != rest) throw new AssertionError(key + " first-person arm " + reach.missed);
             }
         }
     }

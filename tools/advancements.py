@@ -20,6 +20,7 @@ OUT = DATA / "advancement"
 DEFINING = [
     [f"{MOD}:rivet_gun", f"{MOD}:wrench"],
     [f"{MOD}:boiler"],
+    [f"{MOD}:silver_quarterstaff"],
     [f"{MOD}:chitin", f"{MOD}:dense_bone", f"{MOD}:tough_hide", f"{MOD}:volatile_gland"],
     [f"{MOD}:runestone"],
     ["minecraft:black_banner"],

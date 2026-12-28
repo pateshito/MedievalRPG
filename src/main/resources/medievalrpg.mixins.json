@@ -41,7 +41,7 @@
     "ToastComponentMixin",
     "LegacySkinAccess",
     "NpcRendererMixin",
-    "FirstPersonBlowMixin",
+    "FirstPersonArmsMixin",
     "HiddenArmorMixin",
     "WeaponLookMixin",
     "GogglesMixin",

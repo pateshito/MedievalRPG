@@ -352,6 +352,9 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 
 - [x] 176 armas de 16 tipos y 11 materiales, metales y menas nuevos, y 44 armas con nombre, efecto y origen propios. GameTests `ArsenalTests`.
 - [x] Better Combat opcional, con el danzante lunar alternando las manos.
+- [x] Las razas hacen los ataques de Better Combat con su cuerpo, y la primera persona tiene brazos y golpes propios. `MotionChecks` y `LentChecks`.
+- [x] Mesa de armero: las armas se hacen por piezas y las fuertes cuestan más. GameTests `weaponsAreMadeFromParts` y `netheriteKeepsWhatWasOnTheWeapon`.
+- [x] Recetas de la mesa de armero en JEI, que sigue siendo opcional.
 - [ ] Ajustar jugando la fuerza, los precios y lo raras que son las menas y las armas con nombre.
 - [ ] Verlas con varios jugadores a la vez.
 

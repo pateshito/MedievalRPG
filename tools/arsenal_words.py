@@ -12,6 +12,13 @@ KIND = {"dagger": ("Daga", "Dagger"), "rapier": ("Estoque", "Rapier"), "katana":
 MAKE = {"wooden": ("madera", "Wooden"), "stone": ("piedra", "Stone"), "copper": ("cobre", "Copper"), "bronze": ("bronce", "Bronze"), "iron": ("hierro", "Iron"), "silver": ("plata", "Silver"),
         "steel": ("acero", "Steel"), "golden": ("oro", "Golden"), "diamond": ("diamante", "Diamond"), "mithril": ("mithril", "Mithril"), "netherite": ("netherita", "Netherite")}
 
+# The part of each that is made of metal.
+HEAD = {"dagger": ("Hoja de daga", "Dagger Blade"), "rapier": ("Hoja de estoque", "Rapier Blade"), "katana": ("Hoja de katana", "Katana Blade"), "scimitar": ("Hoja de cimitarra", "Scimitar Blade"),
+        "greatsword": ("Hoja de mandoble", "Greatsword Blade"), "battleaxe": ("Cabeza de hacha de guerra", "Battleaxe Head"), "warhammer": ("Cabeza de martillo de guerra", "Warhammer Head"),
+        "spear": ("Punta de lanza", "Spearhead"), "halberd": ("Cabeza de alabarda", "Halberd Head"), "scythe": ("Hoja de guadaña", "Scythe Blade"), "quarterstaff": ("Conteras de bastón", "Quarterstaff Caps"),
+        "longbow": ("Palas de arco largo", "Longbow Limbs"), "shortbow": ("Palas de arco corto", "Shortbow Limbs"), "heavy_crossbow": ("Palas de ballesta pesada", "Heavy Crossbow Limbs"),
+        "throwing_knife": ("Hojas de cuchillo arrojadizo", "Throwing Knife Blades"), "throwing_axe": ("Cabezas de hacha arrojadiza", "Throwing Axe Heads")}
+
 DOES = {
     "dagger": ("Por la espalda hace el doble de daño.", "Strikes twice as hard from behind."),
     "rapier": ("Atraviesa la mitad de la armadura.", "Goes through half of the armour."),
@@ -85,8 +92,8 @@ RELIC = {
                     ("Coral Spear", "50% more damage in water or rain. Pulls the enemy towards you.", "In the treasure of a lizardman stronghold.")),
     "forgotten_spear": (("Lanza olvidada", "Atraviesa a todos los enemigos que haya en línea, hasta a 7 bloques.", "Excavando con el pincel en unas ruinas del camino."),
                         ("Forgotten Spear", "Goes through every enemy in line, up to 7 blocks away.", "Digging with a brush in trail ruins.")),
-    "steam_halberd": (("Alabarda de vapor", "Cada cuarto golpe suelta un chorro de vapor que hiere y empuja a los de alrededor.", "Se fabrica con acero, engranajes y una caldera."),
-                      ("Steam Halberd", "Every fourth blow lets out a blast of steam that hurts and pushes those around.", "Crafted with steel, gears and a boiler.")),
+    "steam_halberd": (("Alabarda de vapor", "Cada cuarto golpe suelta un chorro de vapor que hiere y empuja a los de alrededor.", "Se fabrica con una alabarda de acero, engranajes y una caldera."),
+                      ("Steam Halberd", "Every fourth blow lets out a blast of steam that hurts and pushes those around.", "Crafted with a steel halberd, gears and a boiler.")),
     "gale_glaive": (("Guja del vendaval", "Clic derecho: el viento te lanza hacia delante y golpeas a quien pille.", "En las cámaras siniestras de una sala de desafíos."),
                     ("Gale Glaive", "Right click: the wind throws you forward and you strike whoever is in the way.", "In the ominous vaults of a trial chamber.")),
     "liberator": (("Libertadora", "Un 40 % más de daño a quien tenga más vida que tú.", "Recompensa por liberar una aldea."),
@@ -99,8 +106,8 @@ RELIC = {
                     ("Blazing Staff", "Right click: three flames that burn enemies and not blocks. Its blows set on fire.", "Sometimes dropped by a blaze.")),
     "archmage_staff": (("Bastón del archimago", "Cada golpe te devuelve maná.", "En los cofres de la sede del gremio de magos."),
                        ("Archmage's Staff", "Each blow gives you back mana.", "In the chests of the mages' guild hall.")),
-    "thorn_staff": (("Bastón de espinas", "Quien te golpea mientras lo llevas se pincha y se queda enredado.", "Se fabrica con rosales, bayas dulces y plata."),
-                    ("Staff of Thorns", "Whoever hits you while you hold it gets pricked and tangled up.", "Crafted with rose bushes, sweet berries and silver.")),
+    "thorn_staff": (("Bastón de espinas", "Quien te golpea mientras lo llevas se pincha y se queda enredado.", "Se fabrica con un bastón de plata, rosales y bayas dulces."),
+                    ("Staff of Thorns", "Whoever hits you while you hold it gets pricked and tangled up.", "Crafted with a silver quarterstaff, rose bushes and sweet berries.")),
     "moonbow": (("Arco lunar", "Las flechas se curvan solas hacia el enemigo.", "En el tesoro de una aldea de elfos."),
                 ("Moonbow", "Its arrows bend towards the enemy by themselves.", "In the treasure of an elven village.")),
     "marrow_bow": (("Arco de tuétano", "No necesita flechas, y las suyas ralentizan.", "A veces lo suelta un esqueleto glacial."),
@@ -128,6 +135,8 @@ MORE = {
     "item.medievalrpg.raw_mithril": ("Mithril en bruto", "Raw Mithril"), "item.medievalrpg.mithril_ingot": ("Lingote de mithril", "Mithril Ingot"),
     "item.medievalrpg.bronze_blend": ("Mezcla de bronce", "Bronze Blend"), "item.medievalrpg.bronze_ingot": ("Lingote de bronce", "Bronze Ingot"),
     "item.medievalrpg.steel_ingot": ("Lingote de acero", "Steel Ingot"),
+    "block.medievalrpg.weapon_table": ("Mesa de armero", "Weaponsmith's Table"), "item.medievalrpg.weapon_grip": ("Empuñadura", "Weapon Grip"), "item.medievalrpg.weapon_shaft": ("Asta", "Weapon Shaft"),
+    "item.medievalrpg.bowstring": ("Cuerda de arco", "Bowstring"), "arsenal.medievalrpg.table.make": ("Hacer", "Make"), "arsenal.medievalrpg.table.carried": ("Llevas %s de %s", "You carry %s of %s"),
     "block.medievalrpg.silver_ore": ("Mena de plata", "Silver Ore"), "block.medievalrpg.deepslate_silver_ore": ("Mena de plata de pizarra profunda", "Deepslate Silver Ore"),
     "block.medievalrpg.mithril_ore": ("Mena de mithril", "Mithril Ore"), "block.medievalrpg.silver_block": ("Bloque de plata", "Block of Silver"),
     "block.medievalrpg.bronze_block": ("Bloque de bronce", "Block of Bronze"), "block.medievalrpg.steel_block": ("Bloque de acero", "Block of Steel"),
@@ -148,7 +157,7 @@ MORE = {
 }
 
 
-def words(kinds, makes, own, relics, language):
+def words(kinds, makes, forged, own, relics, language):
     """All of them in one language: 0 is Spanish and 1 English."""
     assert set(relics) == set(RELIC), set(relics) ^ set(RELIC)
     found = {key: value[language] for key, value in MORE.items()}
@@ -159,15 +168,19 @@ def words(kinds, makes, own, relics, language):
     for kind in kinds + ["sword", "axe"]:
         for make in own if kind in ("sword", "axe") else makes:
             found[f"item.medievalrpg.{make}_{kind}"] = f"{KIND[kind][0]} de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} {KIND[kind][1]}"
+    for make in forged:
+        found[f"item.medievalrpg.{make}_fitting"] = f"Guarnición de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} Fitting"
+        for kind in kinds:
+            found[f"item.medievalrpg.{make}_{kind}_head"] = f"{HEAD[kind][0]} de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} {HEAD[kind][1]}"
     for relic, told in RELIC.items():
         name, does, source = told[language]
         found.update({f"item.medievalrpg.{relic}": name, f"item.medievalrpg.{relic}.tooltip": does, f"item.medievalrpg.{relic}.source": source})
     return found
 
 
-def write(kinds, makes, own, relics):
+def write(kinds, makes, forged, own, relics):
     for language, file in enumerate(("es_es.json", "en_us.json")):
         path = LANG / file
         known = json.loads(path.read_text(encoding="utf-8"))
-        known.update(words(kinds, makes, own, relics, language))
+        known.update(words(kinds, makes, forged, own, relics, language))
         path.write_text(json.dumps(known, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

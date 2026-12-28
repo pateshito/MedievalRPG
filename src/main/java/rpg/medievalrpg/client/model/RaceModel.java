@@ -10,6 +10,9 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,7 +61,12 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private float armourWidth = 1;
     private boolean gameMotion;
     /** Where the game leaves the bones of a person at rest, in the order of {@link #parts}. */
-    private static final float[][] PERSON = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
+    static final float[][] PERSON = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
+    /** What another mod moves the game's own figure with, or null; and whether it moves the one being posed. */
+    private static Borrowed borrowed;
+    private boolean lending;
+    private final Lent lent = new Lent();
+    private final Helper helper = new Helper();
     /** The place of every outfit among this model's own. */
     private final int[] wardrobe;
     private final Cut[] cuts;
@@ -206,6 +214,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), (BakedParts.Solid) null);
     }
 
+    /** From now on the characters of players also move as {@code other} says. */
+    public static void borrow(Borrowed other) {
+        borrowed = other;
+    }
+
     /** From now on, drawn in the world without the sides nobody can see. For models that wear their race's skins. */
     public RaceModel<T> forWorld() {
         return withSolid(RaceTextures.solid(key));
@@ -262,6 +275,14 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Whether to move with the animations of the game instead of those of the race. */
     public void moveLikeGame(boolean value) {
         gameMotion = value;
+    }
+
+    Lent lent() {
+        return lent;
+    }
+
+    RaceMotion motion() {
+        return motion;
     }
 
     float jaw() {
@@ -397,6 +418,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         riding = false;
         attackTime = 0;
         motion.resetDetails();
+        lent.items = false;
         for (int i = 0; i < parts.length; i++) {
             parts[i].resetPose();
             parts[i].setPos(pivots[i][0], pivots[i][1], pivots[i][2]);
@@ -469,6 +491,15 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
     }
 
+    /** What a borrowed movement does with what is held, once the game has put it in the hand. */
+    public void turnHeld(HumanoidArm side, PoseStack pose) {
+        if (!lent.items) return;
+        int which = side == HumanoidArm.RIGHT ? 0 : 1;
+        var at = lent.itemAt[which];
+        pose.translate(at.x / 16, at.y / 16, at.z / 16);
+        pose.mulPose(lent.itemTurn[which]);
+    }
+
     /** To where the hand of a person would be if their forearm were that of this race. */
     public void translateToForearm(HumanoidArm side, PoseStack pose) {
         super.translateToHand(side, pose);
@@ -480,14 +511,51 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         pose.translate(offset / 16, extraReach - elbow.y / 16, -elbow.z / 16);
     }
 
-    /** First-person items are positioned by the game's camera, independently of the walking cycle. */
-    public ModelPart firstPersonArm(boolean right) {
-        var arm = right ? rightArm : leftArm;
-        (right ? rightElbow : leftElbow).setRotation(0, 0, 0);
-        arm.xScale = arm.zScale = 1;
-        arm.setPos(right ? -6 : 6, 2, 0);
-        arm.setRotation(0, 0, 0);
-        return arm;
+    /** Bends an arm so that its fist is at {@code to}, out of the body's pose and at its natural thickness: see {@link FirstPersonArms}. */
+    void bendArm(boolean right, Reach reach, Vector3f from, Vector3f to, Vector3f pole, float turn, float fold) {
+        var arm = arm(right);
+        var elbow = right ? rightElbow : leftElbow;
+        reach.solve(from, to, pole, new Vector3f(elbow.x, elbow.y, elbow.z), palm(right), true, fold);
+        arm.xScale = arm.yScale = arm.zScale = 1;
+        lay(right, reach);
+        // The forearm turns about itself.
+        var angles = Reach.angles(new Quaternionf().rotationX(reach.bend).rotateY(turn), new Vector3f());
+        elbow.setRotation(angles.x, angles.y, angles.z);
+        (right ? rightHand : leftHand).setRotation(0, 0, 0);
+    }
+
+    /** Puts the bones of an arm as {@code reach} found. */
+    void lay(boolean right, Reach reach) {
+        var arm = arm(right);
+        var angles = Reach.angles(reach.turn, new Vector3f());
+        arm.setPos(reach.shoulder.x, reach.shoulder.y, reach.shoulder.z);
+        arm.setRotation(angles.x, angles.y, angles.z);
+        (right ? rightElbow : leftElbow).setRotation(reach.bend, 0, 0);
+    }
+
+    /** The same with a leg and its foot, whose knee folds the other way. */
+    void bendLeg(boolean right, Reach reach, Vector3f from, Vector3f to, Vector3f pole) {
+        var leg = right ? rightLeg : leftLeg;
+        var knee = right ? rightKnee : leftKnee;
+        reach.solve(from, to, pole, new Vector3f(knee.x, knee.y, knee.z), new Vector3f(0, boxes[10] - 1, 0), true, .1F);
+        var angles = Reach.angles(new Quaternionf(reach.turn).rotateY(net.minecraft.util.Mth.PI), new Vector3f());
+        leg.xScale = leg.yScale = leg.zScale = 1;
+        leg.setPos(reach.shoulder.x, reach.shoulder.y, reach.shoulder.z);
+        leg.setRotation(angles.x, angles.y, angles.z);
+        knee.setRotation(-reach.bend, 0, 0);
+    }
+
+    public ModelPart leg(boolean right) {
+        return right ? rightLeg : leftLeg;
+    }
+
+    public ModelPart arm(boolean right) {
+        return right ? rightArm : leftArm;
+    }
+
+    /** The middle of the closed hand, from the shoulder of an arm at rest. */
+    Vector3f palm(boolean right) {
+        return new Vector3f((boxes[6] - 2) * (right ? -.5F : .5F), boxes[7] - 2, 0);
     }
 
     @Override
@@ -505,7 +573,9 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
         attackTime = 0;
         Actors.read(actor, entity, swing, intensity, age, yaw, pitch, swimAmount, riding);
+        lending = borrowed != null && borrowed.ready(entity, age - entity.tickCount);
         pose(actor, Actors.state(entity));
+        lending = false;
         // Items of other mods may bring a pose of their own for the arm that holds them.
         for (var hand : InteractionHand.values()) {
             var stack = entity.getItemInHand(hand);
@@ -530,6 +600,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
         for (var joint : new ModelPart[]{rightElbow, leftElbow, rightKnee, leftKnee}) joint.setRotation(0, 0, 0);
         applyBuild();
+        lent.items = false;
+        if (borrowed != null && borrowed.ready(entity, age - entity.tickCount)) {
+            for (int i = 0; i < parts.length; i++) lent.rest[i].set(pivots[i][0], pivots[i][1], pivots[i][2]);
+            lent.apply(this, parts, borrowed, 1, riding ? 0 : 1, boxes[4], boxes[10], motion);
+        }
         hat.copyFrom(head);
     }
 
@@ -537,7 +612,11 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     void pose(Actor who, MotionState state) {
         for (int i = 0; i < parts.length; i++) parts[i].setPos(pivots[i][0], pivots[i][1], pivots[i][2]);
         applyBuild();
+        for (int i = 0; i < parts.length; i++) lent.rest[i].set(parts[i].x, parts[i].y, parts[i].z);
         motion.animate(who, state);
+        lent.items = false;
+        if (lending) lent.apply(this, parts, borrowed, state.lending(), state.firm(who), boxes[4], boxes[10], motion);
+        helper.help(this, who, state);
         hat.copyFrom(head);
     }
 

@@ -6,6 +6,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
+import rpg.medievalrpg.arsenal.Arsenal;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Make;
 import rpg.medievalrpg.client.gui.MedievalGui;
 import rpg.medievalrpg.client.gui.MedievalScreen;
 import rpg.medievalrpg.manual.FirstStep;
@@ -159,6 +162,10 @@ final class ManualScreen extends MedievalScreen {
             items(new ItemStack(rpg.medievalrpg.hunter.HunterItems.KNIFE.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.TABLE.get()),
                     new ItemStack(rpg.medievalrpg.hunter.HunterItems.BESTIARY.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.SWORD.get()),
                     new ItemStack(rpg.medievalrpg.hunter.HunterItems.BOW.get()), new ItemStack(rpg.medievalrpg.hunter.HunterItems.STAFF.get()));
+        }
+        if (open == ManualChapter.ARSENAL) {
+            items(new ItemStack(Arsenal.TABLE.get()), new ItemStack(Arsenal.head(Kind.GREATSWORD, Make.STEEL)), new ItemStack(Arsenal.fitting(Make.STEEL)), new ItemStack(Arsenal.GRIP.get(), 2),
+                    new ItemStack(Arsenal.item(Kind.GREATSWORD, Make.STEEL)));
         }
         if (open == ManualChapter.RUNES) {
             items(new ItemStack(RuneItems.RUNESTONE.get()), new ItemStack(RuneItems.FORGE.get()), new ItemStack(RuneItems.rune(Rune.TEMPER)), new ItemStack(RuneItems.rune(Rune.FURY)),
