@@ -33,10 +33,14 @@ abstract class FirstPersonArmsMixin {
         }
         boolean left = main == (player.getMainArm() == HumanoidArm.LEFT);
         pose.pushPose();
+        var whole = new PoseStack();
+        whole.last().pose().set(pose.last().pose());
+        whole.last().normal().set(pose.last().normal());
         if (used && Armed.kind(stack) == Kind.QUARTERSTAFF && stack.getUseAnimation() == UseAnim.BLOCK) {
             FirstPersonCut.guard(pose, (player.getTicksUsingItem() + partialTick) / 4, left);
         } else if (key != null && !used && FirstPersonCut.cuts(stack) && FirstPersonCut.apply(pose, player, key, partialTick, stack, !main, left)) {
             swing = 0;
+            NpcClient.renderGrip(player, key, !main, whole, buffers, light);
         }
         original.call(player, partialTick, pitch, hand, swing, stack, equip, pose, buffers, light);
         pose.popPose();

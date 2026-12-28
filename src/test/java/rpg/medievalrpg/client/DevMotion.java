@@ -159,7 +159,16 @@ final class DevMotion {
             scenes.add(new Scene("film_sword_" + who, false, 0, Items.IRON_SWORD, false, false, who, 2, 39, 74));
             scenes.add(new Scene("film_fists_" + who, false, 0, null, false, false, who, 3, 39, 74));
         }
+        // Every weapon at its own pace, three blows, from inside and from behind.
+        for (boolean out : new boolean[] {false, true}) {
+            String where = out ? "film_out_" : "film_all_";
+            for (Kind kind : Kind.values()) if (kind.melee()) scenes.add(new Scene(where + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, out, "human", 3, 39, 40 + 3 * pace(Arsenal.item(kind, Make.IRON)) + 4));
+            scenes.add(new Scene(where + "sword", false, 0, Items.IRON_SWORD, false, out, "human", 3, 39, 40 + 3 * pace(Items.IRON_SWORD) + 4));
+            scenes.add(new Scene(where + "axe", false, 0, Items.IRON_AXE, false, out, "human", 3, 39, 40 + 3 * pace(Items.IRON_AXE) + 4));
+        }
         scenes.add(new Scene("film_combo", false, 0, Items.IRON_SWORD, false, false, "human", 4, 39, 98));
+        scenes.add(new Scene("film_lefty", false, 0, Arsenal.item(Kind.GREATSWORD, Make.IRON), false, false, "orc", 3, 39, 100));
+        scenes.add(new Scene("film_dual", false, 0, Arsenal.item(Kind.DAGGER, Make.IRON), false, false, "elf", 4, 39, 98));
         scenes.add(new Scene("film_guard", false, 0, Arsenal.item(Kind.QUARTERSTAFF, Make.IRON), false, false, "human", 0, 39, 50));
         scenes.add(new Scene("film_left", false, 0, null, false, false, "orc", 2, 39, 64));
         String only = System.getenv("MEDIEVALRPG_DEVMOTION");
@@ -232,6 +241,15 @@ final class DevMotion {
 
     private static int filmed;
 
+    /** Ticks between one blow and the next, as fast as the weapon lets. */
+    private static int pace(Item item) {
+        double[] speed = {4};
+        new ItemStack(item).forEachModifier(EquipmentSlot.MAINHAND, (attribute, change) -> {
+            if (attribute.is(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED)) speed[0] += change.amount();
+        });
+        return (int) Math.ceil(20 / speed[0]);
+    }
+
     /** Three pictures a tick, with the ticks slowed down for them all to be drawn. */
     @SubscribeEvent
     static void film(RenderFrameEvent.Post event) {
@@ -249,23 +267,25 @@ final class DevMotion {
         var player = game.player;
         boolean film = now.name.startsWith("film_");
         dress(player.getId(), now.only.equals("game") ? null : now.only, now.female, 2);
-        if (age == START || film && age == 36) player.connection.sendCommand("tick rate " + (film && age == 36 ? 6 : 40));
+        if (age == START || film && age == 36) player.connection.sendCommand("tick rate " + (film && age == 36 ? now.name.matches("film_(all|out)_.*") ? 12 : 6 : 40));
         player.setInvisible(false);
         player.getAbilities().flying = false;
         if (age == START) {
             look(game, 0, GROUND, 0, -90, 5);
             player.setItemInHand(InteractionHand.MAIN_HAND, now.item == null ? ItemStack.EMPTY : new ItemStack(now.item));
+            player.setItemInHand(InteractionHand.OFF_HAND, now.name.equals("film_dual") ? new ItemStack(now.item) : ItemStack.EMPTY);
         }
         game.options.setCameraType(now.front ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
         game.options.keyUp.setDown(now.speed > 0);
         game.options.keySprint.setDown(now.speed == RUN);
         boolean attack = now.name.startsWith("bc") || film && now.item != null;
         game.options.keyUse.setDown(now.name.equals("film_guard") && age > 40);
-        if (attack || film) player.setMainArm(now.name.startsWith("bc_left") || now.name.equals("film_left") ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT);
-        boolean combo = now.name.equals("film_combo");
-        int every = combo ? 13 : attack ? 20 : 12, first = attack ? 40 : 39;
+        if (attack || film) player.setMainArm(now.name.startsWith("bc_left") || now.name.startsWith("film_left") ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT);
+        boolean combo = now.name.equals("film_combo") || now.name.equals("film_dual");
+        boolean paced = now.name.startsWith("film_all_") || now.name.startsWith("film_out_");
+        int every = paced ? pace(now.item) : combo ? 13 : attack ? 20 : 12, first = attack ? 40 : 39;
         if (age >= first && (age - first) % every == 0 && (age - first) / every < now.strikes
-                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, combo ? 12 : 16))) player.swing(InteractionHand.MAIN_HAND);
+                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, paced ? every - 1 : combo ? 12 : 16))) player.swing(InteractionHand.MAIN_HAND);
         game.gui.getChat().clearMessages(true);
         game.getToasts().clear();
         if (now.speed > 0 && age == 40) {

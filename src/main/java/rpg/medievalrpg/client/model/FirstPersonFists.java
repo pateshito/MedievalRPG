@@ -136,9 +136,8 @@ public final class FirstPersonFists {
     /** How big the arms are drawn, for them not to fill the picture. */
     private static final float SIZE = .88F;
 
-    /** Draws nothing: puts an arm of {@code model} where {@code fist} says and readies {@code pose}. {@code left}: the player is left-handed. */
-    public static void pose(com.mojang.blaze3d.vertex.PoseStack pose, RaceModel<?> model, Fist fist, boolean left) {
-        boolean right = (fist == STRONG) != left;
+    /** Draws nothing: puts an arm of {@code model} where {@code fist} says and readies {@code pose}. {@code right}: it is the right one; {@code left}: the player is left-handed. */
+    public static void pose(com.mojang.blaze3d.vertex.PoseStack pose, RaceModel<?> model, Fist fist, boolean right, boolean left) {
         float side = left ? -1 : 1;
         // All the races have arms as long as a human's before their own eyes, and no thicker than they fit.
         float size = SIZE * Math.min(12 / model.sizes()[7], 4.6F / model.sizes()[6]);

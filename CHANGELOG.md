@@ -12,7 +12,7 @@
 
 ## Animaciones de combate
 
-- **Pelear en primera persona es más limpio.** Con las manos vacías, los brazos de tu raza golpean izquierda y derecha, cada uno a su ritmo. Las armas cruzan la pantalla de lado a lado con el filo por delante, sin desaparecer ni dar saltos, y cada tajo sale de donde acabó el anterior. Es igual con Better Combat y sin él.
+- **Pelear en primera persona es más limpio.** Con las manos vacías, los brazos de tu raza golpean izquierda y derecha, cada uno a su ritmo. Las armas las empuña el brazo de tu raza: toman impulso, cruzan la pantalla en arco con el filo por delante, frenan y vuelven, siempre a la vista, y cada tajo sale de donde acabó el anterior. Es igual con Better Combat y sin él.
 - **Sin remates de adorno.** Los puños y las espadas alternan dos golpes. Con Better Combat, solo cierran el combo de otra manera las armas cuyo último golpe hace más daño, como el mandoble.
 - **Las razas hacen los ataques de Better Combat con su propio cuerpo,** si está instalado. Antes el arma giraba y los brazos no la seguían. Doblan codos y rodillas, y al correr no pierden el paso. Con las manos vacías conservan los golpes de su raza.
 - **Sin Better Combat,** los golpes con arma son más fluidos.

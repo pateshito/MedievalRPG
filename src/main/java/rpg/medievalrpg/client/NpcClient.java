@@ -153,6 +153,13 @@ public final class NpcClient {
         PLAYERS.get(key).renderFists(pose, buffers, light, player);
     }
 
+    /** The arms that hold the weapon while a blow lasts. {@code off}: it is the one of the weaker hand. */
+    public static void renderGrip(AbstractClientPlayer player, String key, boolean off, com.mojang.blaze3d.vertex.PoseStack pose,
+                                  net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        var arms = rpg.medievalrpg.client.model.FirstPersonCut.arms(off);
+        if (arms != null) PLAYERS.get(key).arms(pose, buffers, light, player, arms[0], arms[1], off != (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT));
+    }
+
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
         String key = modelKey(player);
         return key == null ? null : PLAYERS.get(key);

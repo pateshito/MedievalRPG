@@ -12,37 +12,60 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import rpg.medievalrpg.arsenal.Armed;
+import rpg.medievalrpg.arsenal.Kind;
 
 /**
- * The blows of a weapon before the player's own eyes. The game draws the weapon as always and this takes it by the grip: the blade goes
- * from one side of the picture to the other without ever leaving it, with its edge always towards where it moves. It starts from
+ * The blows of a weapon before the player's own eyes. The game draws the weapon as always and this takes it by the grip, with the arm that
+ * holds it: it is drawn back, whips round in an arc with its edge always towards where it moves, slows down and comes home. It starts from
  * wherever the blow before left it, so nothing jumps.
  */
 public final class FirstPersonCut {
-    /**
-     * For a right hand, with x to the right, y upwards and -z ahead: where the grip is, in blocks from the eyes, and where the blade
-     * points, wound up, as it lands and once through. Then where the grip goes by on the way home.
-     */
+    /** An arc for a right hand, with x to the right, y upwards and -z ahead, in blocks from the eyes. */
     enum Cut {
-        /** From the strong side to the other, a little downwards. */
-        GOING(.46F, -.24F, -.64F, .52F, .82F, .20F, .16F, -.26F, -.70F, -.36F, .66F, -.66F, -.30F, -.36F, -.64F, -.94F, -.02F, -.34F, .12F, -.60F, -.70F),
-        /** And back again. */
-        BACK(-.16F, -.34F, -.64F, -.86F, .46F, -.22F, .04F, -.28F, -.70F, -.02F, .52F, -.85F, .44F, -.28F, -.64F, .88F, .42F, -.22F, .58F, -.48F, -.72F),
+        /** From the strong side to the other, downwards. */
+        GOING(new Vector3f(-.92F, -.39F, 0), new Vector3f(-.39F, .92F, 0), 28, -72, 60, .48F, -.34F, -.72F, .10F, -.34F, -.82F, -.20F, -.34F, -.74F),
+        /** And back again, upwards. */
+        BACK(new Vector3f(.96F, .28F, 0), new Vector3f(-.28F, .96F, 0), 26, -62, 62, -.22F, -.36F, -.72F, .12F, -.36F, -.82F, .48F, -.33F, -.72F),
         /** From above. */
-        DOWN(.36F, -.12F, -.62F, .20F, .86F, .46F, .18F, -.22F, -.72F, -.24F, .62F, -.75F, .06F, -.42F, -.72F, -.44F, -.14F, -.89F, .32F, -.62F, -.74F),
-        /** With the point: the edge does not lead, it looks down. */
-        POINT(.52F, -.36F, -.36F, -.30F, .30F, -.90F, .20F, -.22F, -1.02F, -.16F, .14F, -.98F, .19F, -.22F, -1.06F, -.16F, .14F, -.98F, .46F, -.44F, -.74F);
+        DOWN(new Vector3f(-.17F, -.98F, 0), new Vector3f(-.98F, .17F, 0), 13, -84, 14, .36F, -.24F, -.62F, .30F, -.32F, -.82F, .24F, -.37F, -.84F),
+        /** With the point: the hand goes out, and the edge looks down. */
+        POINT(new Vector3f(0, -1, 0), new Vector3f(-1, 0, 0), 14, -14, -8, .46F, -.42F, -.32F, .32F, -.33F, -.72F, .22F, -.29F, -1.06F);
 
-        private final float[] at;
+        private static final Vector3f AHEAD = new Vector3f(0, 0, -1);
+        /** Where the edge goes, and to what side of its way the blade leans. */
+        private final Vector3f way, side;
+        /** How much it leans, and the turn from ahead at both ends. */
+        private final float lean, from, to;
+        /** The hand, at the start, halfway and at the end. */
+        private final float[] hand;
 
-        Cut(float... at) {
-            this.at = at;
+        Cut(Vector3f way, Vector3f side, float lean, float from, float to, float... hand) {
+            this.way = way.normalize();
+            this.side = side.normalize();
+            this.lean = lean * Mth.DEG_TO_RAD;
+            this.from = from * Mth.DEG_TO_RAD;
+            this.to = to * Mth.DEG_TO_RAD;
+            this.hand = hand;
+        }
+
+        /** Both from -1, drawn back, to 1. */
+        void hold(float hand, float blade, Held out) {
+            float turn = Mth.lerp((blade + 1) / 2, from, to), ahead = Mth.cos(turn), along = Mth.sin(turn);
+            out.blade.set(AHEAD).mul(ahead * Mth.cos(lean)).fma(along * Mth.cos(lean), way).fma(Mth.sin(lean), side).normalize();
+            out.edge.set(AHEAD).mul(-along).fma(ahead, way).normalize();
+            grip(hand, out.grip);
+        }
+
+        void grip(float s, Vector3f out) {
+            float a = s * (s - 1) / 2, b = 1 - s * s, c = s * (s + 1) / 2;
+            out.set(a * hand[0] + b * hand[3] + c * hand[6], a * hand[1] + b * hand[4] + c * hand[7], a * hand[2] + b * hand[5] + c * hand[8]);
         }
 
         static Cut of(Move move) {
             return switch (move) {
                 case CUT_BACK, CUT_RISING, UPSWING -> BACK;
-                case CLEAVE, CHOP, CUT_DOWN, STAB_OVER -> DOWN;
+                case CLEAVE, CHOP -> DOWN;
                 case THRUST, LUNGE, STAB_LOW, FLURRY -> POINT;
                 default -> GOING;
             };
@@ -70,69 +93,60 @@ public final class FirstPersonCut {
         }
     }
 
-    /** A blow from beginning to end: wound up, across, and home. */
+    /** A blow from beginning to end: drawn back, across, and home. */
     static final class Swing {
-        private static final float THROUGH = 1.6F, HOME = 9;
+        /** Ticks to stop once it has landed, and to come home. */
+        private static final float STOP = 2.4F, HOME = 8;
+        /** The blade comes this many ticks behind the hand, like a whip. */
+        private static final float WHIP = .45F;
         private final Cut cut;
-        private final Curve grip, blade;
-        private final float wound, through;
+        private final Curve going;
+        private final float drawn, leaves, stops;
         final float length;
-        private final Quaternionf from, ready, done, rest;
-        private final float[] to = new float[3];
-        private final Vector3f before = new Vector3f(), after = new Vector3f();
+        private final Vector3f start = new Vector3f(), home = new Vector3f(), end = new Vector3f();
+        private final Quaternionf from, done, rest;
+        private final float[] to = new float[1];
 
         /** Lands {@code hit} ticks after it leaves {@code from}, and ends at {@code rest}. */
         Swing(Cut cut, float hit, Held from, Held rest) {
             this.cut = cut;
-            wound = .5F * hit;
-            through = hit + THROUGH;
-            length = through + HOME;
-            float[] at = cut.at;
-            grip = new Curve(new float[] {0, wound, hit, through, through + .4F * HOME, length}, new float[][] {row(from.grip), row(at, 0), row(at, 6), row(at, 12), row(at, 18), row(rest.grip)}, false);
-            blade = new Curve(new float[] {wound, hit, through}, new float[][] {row(at, 3), row(at, 9), row(at, 15)}, false);
+            // However slow the weapon is to draw back, it cuts fast.
+            leaves = hit - Mth.clamp(.4F * hit, 1.2F, 2.6F);
+            drawn = .9F * leaves;
+            stops = hit + STOP;
+            length = stops + HOME;
+            going = new Curve(new float[] {leaves - WHIP, hit, hit + .9F, stops}, new float[][] {{-1}, {.1F}, {.74F}, {1}}, false);
             this.from = from.turn();
             this.rest = rest.turn();
+            start.set(from.grip);
+            home.set(rest.grip);
             var held = new Held();
-            stroke(wound, held);
-            ready = held.turn();
-            stroke(through, held);
+            cut.hold(1, 1, held);
             done = held.turn();
+            end.set(held.grip);
         }
 
-        private static float[] row(Vector3f v) {
-            return new float[] {v.x, v.y, v.z};
-        }
-
-        private static float[] row(float[] at, int i) {
-            return java.util.Arrays.copyOfRange(at, i, i + 3);
-        }
-
-        private Vector3f blade(float age, Vector3f out) {
-            blade.sample(age, to);
-            return out.set(to).normalize();
-        }
-
-        /** The edge looks where the blade goes; at both ends of the stroke, where it goes just inside it. */
-        private void stroke(float age, Held out) {
-            float inside = Mth.clamp(age, wound + .15F * (through - wound), through - .15F * (through - wound));
-            blade(inside + .05F, after).sub(blade(inside - .05F, before));
-            blade(age, out.blade);
-            if (cut == Cut.POINT) out.edge.set(0, -.98F, -.18F);
-            else out.edge.set(after);
-            out.edge.fma(-out.edge.dot(out.blade), out.blade).normalize();
+        private float gone(float age) {
+            if (age <= leaves - WHIP) return -1;
+            if (age >= stops) return 1;
+            going.sample(age, to);
+            return to[0];
         }
 
         void at(float age, Held out) {
-            if (age > through) {
+            if (age < stops) {
+                cut.hold(gone(age + WHIP), gone(age), out);
+                float t = soft(age / drawn);
+                if (t < 1) {
+                    out.turned(new Quaternionf(from).slerp(out.turn(), t));
+                    start.lerp(out.grip, t, out.grip);
+                }
+            } else {
                 // It lingers where the cut ended, for the next one to leave from there.
-                float t = Math.min(1, (age - through) / HOME);
-                age = through + HOME * t * (float) Math.pow(t, .8);
+                float t = soft((float) Math.pow(Math.min(1, (age - stops) / HOME), 1.4));
+                out.turned(new Quaternionf(done).slerp(rest, t));
+                end.lerp(home, t, out.grip);
             }
-            if (age < wound) out.turned(new Quaternionf(from).slerp(ready, soft(age / wound)));
-            else if (age < through) stroke(age, out);
-            else out.turned(new Quaternionf(done).slerp(rest, soft((age - through) / HOME)));
-            grip.sample(age, to);
-            out.grip.set(to);
         }
 
         private static float soft(float t) {
@@ -148,8 +162,14 @@ public final class FirstPersonCut {
         private float age, ticks;
         private int blows;
         private Object weapon;
+        /** The arm that holds the weapon and the one that helps it, and how much they are in the picture. */
+        private final FirstPersonFists.Fist fist = new FirstPersonFists.Fist(), help = new FirstPersonFists.Fist();
+        private float shown, reach;
+        private boolean both;
     }
 
+    /** Where the arms come from. */
+    private static final Vector3f SHOULDER = new Vector3f(.52F, -1.05F, -.02F), OTHER_SHOULDER = new Vector3f(-.34F, -1.05F, -.02F);
     private static final Hand MAIN = new Hand(), OFF = new Hand();
     /** Where the game puts the hand. */
     private static final Vector3f PLACE = new Vector3f(.56F, -.52F, -.72F);
@@ -188,6 +208,7 @@ public final class FirstPersonCut {
         if (hand.weapon != stack.getItem() || dt < 0 || dt > 20) {
             hand.weapon = stack.getItem();
             hand.swing = null;
+            hand.shown = 0;
             hand.blows = state.blows;
         }
         hand.age += dt;
@@ -195,7 +216,12 @@ public final class FirstPersonCut {
             hand.blows = state.blows;
             boolean block = !state.lentBlow && minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK;
             if (state.strike != null && !state.working && state.strikeOff == off && !block) {
-                rest(minecraft.getItemRenderer().getModel(stack, player.level(), player, player.getId()).getTransforms().firstPersonRightHand, Actors.hold(stack) == Actor.Hold.POLE ? .36F : .22F, hand.rest);
+                var shown = minecraft.getItemRenderer().getModel(stack, player.level(), player, player.getId()).getTransforms().firstPersonRightHand;
+                rest(shown, along(stack), hand.rest);
+                var kind = Armed.kind(stack);
+                hand.both = !off && kind != null && (kind.twoHanded || kind == Kind.SPEAR) && player.getOffhandItem().isEmpty();
+                // The other hand goes lower on the handle.
+                hand.reach = (Actors.hold(stack) == Actor.Hold.BLADE ? -.10F : -.24F) * shown.scale.x() * Mth.SQRT_OF_TWO;
                 if (hand.swing == null) hand.now.set(hand.rest);
                 hand.swing = new Swing(Cut.of(state.strike), Math.max(2.2F, state.lands()), hand.now, hand.rest);
                 hand.age = 0;
@@ -207,12 +233,44 @@ public final class FirstPersonCut {
             return false;
         }
         hand.swing.at(hand.age, hand.now);
+        hand.shown = Mth.clamp(hand.shown + (hand.age < hand.swing.length - 4 ? dt / 1.6F : -dt / 3), 0, 1);
+        arms(hand);
         float side = left ? -1 : 1;
         var turn = hand.now.turn().mul(hand.rest.turn().conjugate());
         pose.translate(side * hand.now.grip.x, hand.now.grip.y, hand.now.grip.z);
         pose.mulPose(new Quaternionf(turn.x, side * turn.y, side * turn.z, turn.w));
         pose.translate(-side * hand.rest.grip.x, -hand.rest.grip.y, -hand.rest.grip.z);
         return true;
+    }
+
+    /** Where on the picture of a weapon the hand is, from the grip to the point. */
+    private static float along(ItemStack stack) {
+        return switch (Actors.hold(stack)) {
+            case POLE -> .38F;
+            case MACE -> .30F;
+            case AXE -> .26F;
+            default -> .17F;
+        };
+    }
+
+    private static void arms(Hand hand) {
+        float down = 1 - Swing.soft(hand.shown);
+        arm(hand.fist, hand.now.grip, SHOULDER, down);
+        hand.help.seen = hand.both;
+        if (hand.both) arm(hand.help, new Vector3f(hand.now.grip).fma(hand.reach, hand.now.blade), OTHER_SHOULDER, down);
+    }
+
+    private static void arm(FirstPersonFists.Fist fist, Vector3f grip, Vector3f shoulder, float down) {
+        fist.seen = true;
+        fist.at.set(grip).sub(0, .4F * down, 0);
+        fist.way.set(grip).sub(shoulder).normalize();
+        fist.roll = .35F;
+    }
+
+    /** The arms that hold the weapon in the blow being given: the one of that hand and, if it takes both, the other. Null if there is none. */
+    public static FirstPersonFists.@Nullable Fist[] arms(boolean off) {
+        var hand = off ? OFF : MAIN;
+        return hand.swing == null || hand.shown <= 0 ? null : new FirstPersonFists.Fist[] {hand.fist, hand.help};
     }
 
     /** How the game holds something at ease. The pictures of all weapons go from the grip, below on the left, to the point; {@code along}: where the hand is. */
