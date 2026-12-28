@@ -928,6 +928,10 @@ def main():
     makes = [dict(wood="wooden").get(name.lower(), name.lower()) for name in re.findall(r"^    ([A-Z]+)\((?:Tiers|BlockTags)", (SOURCE / "Make.java").read_text(), re.M) if name != "RELIC"]
     relics = [(name.lower(), kind.lower()) for name, kind in re.findall(r"^    ([A-Z_]+)\(([A-Z_]+), (?:UNCOMMON|RARE|EPIC)", (SOURCE / "Relic.java").read_text(), re.M)]
     assert len(kinds) == 16 and len(makes) == 11 and len(relics) == 44, (len(kinds), len(makes), len(relics))
+    source = (SOURCE / "Kind.java").read_text()
+    simple = re.search(r"boolean simple\(\) \{.*?case ([A-Z_, ]+) ->", source, re.S).group(1).lower().split(", ")
+    least = makes.index(re.search(r"Make LEAST = Make\.([A-Z]+);", source).group(1).lower())
+    comes = lambda kind, make: kind in simple or makes.index(make) >= least
     for kind in kinds:
         write(ROOT / "models/item/held" / f"{kind}.json", held(kind))
 
@@ -935,6 +939,9 @@ def main():
     for kind in kinds:
         for make in makes:
             name = f"{make}_{kind}"
+            if not comes(kind, make):
+                generic.append(Image.new("RGBA", (32, 32)))
+                continue
             wood = dict(wooden="bark", stone="bark", golden="pale_wood", diamond="dark_wood", mithril="pale_wood", netherite="black", silver="dark_wood", steel="dark_wood").get(make, "wood")
             if kind in BOWS:
                 def draw(pull):
@@ -993,7 +1000,7 @@ def main():
     for make in makes:
         if make in ("wooden", "stone", "netherite"):
             continue
-        for name, image in [(f"{make}_fitting", fitting(make))] + [(f"{make}_{kind}_head", head(kind, make)) for kind in kinds]:
+        for name, image in [(f"{make}_fitting", fitting(make))] + [(f"{make}_{kind}_head", head(kind, make)) for kind in kinds if comes(kind, make)]:
             parts.append(save(image, "item", name))
             names.append(name)
     for name in names:
@@ -1030,7 +1037,7 @@ def main():
     sheet(generic, len(makes), pathlib.Path("art/blockbench/previews/arsenal.png"), 2)
     sheet(named, 9, pathlib.Path("art/blockbench/previews/relics.png"), 4)
     sheet(metals, 9, pathlib.Path("art/blockbench/previews/metals.png"), 3)
-    print(len(generic), "weapons,", len(named), "with a name and", len(metals), "metals and icons")
+    print(sum(comes(kind, make) for kind in kinds for make in makes), "weapons,", len(named), "with a name and", len(metals), "metals and icons")
 
 
 if __name__ == "__main__":

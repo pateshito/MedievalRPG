@@ -24,8 +24,9 @@ import java.util.List;
 public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTableMenu> {
     private static final int LEFT = 14, KINDS_Y = 21, MAKES_Y = 97, CELL = 18, COLUMNS = 5;
     private static final int ROWS_X = 112, ROWS_Y = 34, ROW = 20, BUTTON = 40;
-    private static final int CHOSEN = 0x90D5A85E, HAVE = 0xFFFFFFFF, LACK = 0xFFFF6B5E;
+    private static final int CHOSEN = 0x90D5A85E, HAVE = 0xFFFFFFFF, LACK = 0xFFFF6B5E, SHADE = 0xB0C9B48A;
     private static final List<Make> MAKES = Arrays.stream(Make.values()).filter(Forging::here).toList();
+    private static final Component AT_LEAST = Component.translatable("arsenal.medievalrpg.table.at_least").withStyle(ChatFormatting.RED);
     /** What was last looked at, for the next time the table is opened. */
     private static Kind kind = Kind.DAGGER;
     private static Make make = Make.IRON;
@@ -44,6 +45,11 @@ public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTable
         super.init();
         topPos = Math.max(9, topPos + 3);
         choose(kind, make);
+    }
+
+    /** The sort as it is of the chosen metal or, if it does not come in it, of the first it does. */
+    private static ItemStack sample(Kind sort) {
+        return new ItemStack(Arsenal.item(sort, sort.comesIn(make) ? make : Kind.LEAST));
     }
 
     void choose(Kind sort, Make metal) {
@@ -76,14 +82,25 @@ public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTable
         graphics.renderItem(stack, x + 1, y + 1);
     }
 
+    /** Over what does not go with the choice. */
+    private static void shade(GuiGraphics graphics, int x, int y) {
+        graphics.fill(x + 1, y + 1, x + CELL - 1, y + CELL - 1, 200, SHADE);
+    }
+
     @Override
     protected void renderBg(GuiGraphics graphics, float partial, int mouseX, int mouseY) {
         int x = leftPos, y = topPos;
         MedievalGui.window(graphics, font, title, x, y, imageWidth, imageHeight);
         for (var sort : Kind.values()) {
-            cell(graphics, new ItemStack(Arsenal.item(sort, make)), x + LEFT + sort.ordinal() % COLUMNS * CELL, y + KINDS_Y + sort.ordinal() / COLUMNS * CELL, sort == kind);
+            int left = x + LEFT + sort.ordinal() % COLUMNS * CELL, top = y + KINDS_Y + sort.ordinal() / COLUMNS * CELL;
+            cell(graphics, sample(sort), left, top, sort == kind);
+            if (!sort.comesIn(make)) shade(graphics, left, top);
         }
-        for (int i = 0; i < MAKES.size(); i++) cell(graphics, icon(MAKES.get(i)), x + LEFT + i % COLUMNS * CELL, y + MAKES_Y + i / COLUMNS * CELL, MAKES.get(i) == make);
+        for (int i = 0; i < MAKES.size(); i++) {
+            int left = x + LEFT + i % COLUMNS * CELL, top = y + MAKES_Y + i / COLUMNS * CELL;
+            cell(graphics, icon(MAKES.get(i)), left, top, MAKES.get(i) == make);
+            if (!kind.comesIn(MAKES.get(i))) shade(graphics, left, top);
+        }
 
         MedievalGui.centered(graphics, font, Arsenal.item(kind, make).getDescription(), x + (ROWS_X + imageWidth - 12) / 2, y + KINDS_Y + 2, MedievalGui.CRIMSON);
         for (int i = 0; i < works.size(); i++) {
@@ -135,7 +152,7 @@ public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTable
     @Nullable
     public Seen seen(double mouseX, double mouseY) {
         int sort = cell(mouseX, mouseY, KINDS_Y, Kind.values().length), metal = cell(mouseX, mouseY, MAKES_Y, MAKES.size());
-        if (sort >= 0) return seen(new ItemStack(Arsenal.item(Kind.values()[sort], make)), LEFT + 1 + sort % COLUMNS * CELL, KINDS_Y + 1 + sort / COLUMNS * CELL);
+        if (sort >= 0) return seen(sample(Kind.values()[sort]), LEFT + 1 + sort % COLUMNS * CELL, KINDS_Y + 1 + sort / COLUMNS * CELL);
         if (metal >= 0) return seen(icon(MAKES.get(metal)), LEFT + 1 + metal % COLUMNS * CELL, MAKES_Y + 1 + metal / COLUMNS * CELL);
         for (int i = 0; i < works.size(); i++) {
             int top = ROWS_Y + i * ROW + 1;
@@ -156,7 +173,9 @@ public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTable
         int sort = cell(mouseX, mouseY, KINDS_Y, Kind.values().length), metal = cell(mouseX, mouseY, MAKES_Y, MAKES.size());
         if (sort < 0 && metal < 0) return super.mouseClicked(mouseX, mouseY, button);
         minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1));
-        choose(sort < 0 ? kind : Kind.values()[sort], metal < 0 ? make : MAKES.get(metal));
+        // What was just chosen stays, and the other gives way.
+        if (sort >= 0) choose(Kind.values()[sort], Kind.values()[sort].comesIn(make) ? make : Kind.LEAST);
+        else choose(kind.comesIn(MAKES.get(metal)) ? kind : Kind.DAGGER, MAKES.get(metal));
         return true;
     }
 
@@ -165,9 +184,12 @@ public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTable
         super.render(graphics, mouseX, mouseY, partial);
         int sort = cell(mouseX, mouseY, KINDS_Y, Kind.values().length), metal = cell(mouseX, mouseY, MAKES_Y, MAKES.size());
         if (sort >= 0) {
-            graphics.renderTooltip(font, new ItemStack(Arsenal.item(Kind.values()[sort], make)), mouseX, mouseY);
+            var stack = sample(Kind.values()[sort]);
+            if (Kind.values()[sort].comesIn(make)) graphics.renderTooltip(font, stack, mouseX, mouseY);
+            else graphics.renderComponentTooltip(font, List.of(stack.getHoverName(), AT_LEAST), mouseX, mouseY);
         } else if (metal >= 0) {
-            graphics.renderTooltip(font, icon(MAKES.get(metal)).getHoverName(), mouseX, mouseY);
+            var name = icon(MAKES.get(metal)).getHoverName();
+            graphics.renderComponentTooltip(font, kind.comesIn(MAKES.get(metal)) ? List.of(name) : List.of(name, AT_LEAST), mouseX, mouseY);
         } else if (!needs(graphics, mouseX, mouseY)) {
             renderTooltip(graphics, mouseX, mouseY);
         }

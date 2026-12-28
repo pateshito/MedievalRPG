@@ -431,7 +431,7 @@ public final class AppearanceScreen extends MedievalScreen {
     /** What stands for a part without a look. */
     private static ItemStack plain(Part part) {
         var sort = sort(part);
-        if (sort != null) return new ItemStack(Arsenal.item(sort, Make.WOOD));
+        if (sort != null) return new ItemStack(Arsenal.item(sort, Make.IRON));
         return new ItemStack(switch (part) {
             case SWORD -> Items.WOODEN_SWORD;
             case AXE -> Items.WOODEN_AXE;
