@@ -163,10 +163,17 @@ public final class Strangers {
         return !level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty() && level.getFluidState(at).isEmpty() && level.noCollision(one, one.getDimensions(one.getPose()).makeBoundingBox(spot));
     }
 
-    /** Somewhere to stand by {@code pos}, or null. */
+    /** Somewhere to stand by {@code pos}, under the same roof or, for one too tall for it, outside; or null. */
     @Nullable
     static Vec3 beside(ServerLevel level, BlockPos pos, Villager one) {
-        for (var at : BlockPos.withinManhattan(pos, 4, 2, 4)) if (level.isLoaded(at) && Rooms.roof(level, at) > 0 == Rooms.roof(level, pos) > 0 && fits(level, at, one)) return Vec3.atBottomCenterOf(at);
+        boolean inside = Rooms.roof(level, pos) > 0;
+        for (var at : BlockPos.withinManhattan(pos, 4, 2, 4)) if (level.isLoaded(at) && Rooms.roof(level, at) > 0 == inside && fits(level, at, one)) return Vec3.atBottomCenterOf(at);
+        if (inside) for (var column : BlockPos.withinManhattan(pos, 10, 0, 10)) {
+            if (!level.isLoaded(column)) continue;
+            var at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            // Not on top of the house.
+            if (at.getY() <= pos.getY() + 1 && pos.getY() - at.getY() <= 14 && fits(level, at, one)) return Vec3.atBottomCenterOf(at);
+        }
         return null;
     }
 
