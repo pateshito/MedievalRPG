@@ -15,7 +15,7 @@ public final class WeaponEffects {
                 || !source.is(DamageTypes.PLAYER_ATTACK)) {
             return;
         }
-        var weapon = rpg.medievalrpg.special.Dance.striking(player);
+        var weapon = player.getMainHandItem();
         Long until = weapon.get(ModComponents.SHARPENED_UNTIL.get());
         if (until != null && until > player.level().getGameTime() && !Unusable.is(weapon)) {
             event.setAmount(event.getAmount() + WhetstoneItem.BONUS_DAMAGE);

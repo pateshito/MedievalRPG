@@ -196,7 +196,7 @@ public final class TrainingService {
             return bow.getItem() instanceof ProjectileWeaponItem ? TrainingTrack.BOWS : bow.getItem() instanceof TridentItem ? TrainingTrack.POLEARMS : null;
         }
         if (!blow(player, source)) return null;
-        var weapon = rpg.medievalrpg.special.Dance.striking(player);
+        var weapon = player.getMainHandItem();
         var kind = Armed.kind(weapon);
         // A knife to throw that is used by hand is like any other.
         if (kind != null) return kind.melee() ? kind.track : kind.thrown() ? kind == Kind.THROWING_AXE ? TrainingTrack.AXES : TrainingTrack.SWORDS : null;

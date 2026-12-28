@@ -124,7 +124,7 @@ public final class Specials {
     private static void onDamaged(LivingDamageEvent.Post event) {
         if (event.getNewDamage() > 0 && event.getSource().getEntity() instanceof ServerPlayer player && !(player instanceof FakePlayer) && event.getEntity() != player
                 && own(player, event.getSource()) && is(player, MOON_DANCER)) {
-            Dance.step(player, event.getEntity(), !SkillService.striking());
+            Dance.step(player);
         }
     }
 

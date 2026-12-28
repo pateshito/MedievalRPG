@@ -144,7 +144,7 @@ final class DevMotion {
         }
         scenes.add(new Scene("own_walk", false, WALK, null, false, true, "human", 0, 40, 43, 46));
         scenes.add(new Scene("own_run", false, RUN, null, false, true, "human", 0, 40, 43, 46));
-        // The real player with the attacks of Better Combat, if it is there: from behind, from inside, as other races and with the left hand.
+        // The real player striking: from behind, from inside, as other races and with the left hand.
         int[] two = {38, 42, 44, 46, 48, 50, 54, 58, 62, 64, 66, 68, 70, 74, 78};
         for (Kind kind : new Kind[] {Kind.GREATSWORD, Kind.SPEAR, Kind.RAPIER}) {
             scenes.add(new Scene("bc_out_" + kind.id(), false, 0, Arsenal.item(kind, Make.IRON), false, true, "human", 2, two));
@@ -217,7 +217,7 @@ final class DevMotion {
             boolean slow = arms(now) || now.name.startsWith("each");
             int every = slow ? 20 : 12;
             if (age < 40 || (age - 40) % every != 0 || (age - 40) / every >= now.strikes) continue;
-            if (!slow || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - 40) / every, 16)) player.swing(InteractionHand.MAIN_HAND);
+            swing(player, (age - 40) / every);
         }
         game.options.setCameraType(CameraType.FIRST_PERSON);
         game.player.getAbilities().flying = true;
@@ -284,14 +284,19 @@ final class DevMotion {
         boolean combo = now.name.equals("film_combo") || now.name.equals("film_dual");
         boolean paced = now.name.startsWith("film_all_") || now.name.startsWith("film_out_");
         int every = paced ? pace(now.item) : combo ? 13 : attack ? 20 : 12, first = attack ? 40 : 39;
-        if (age >= first && (age - first) % every == 0 && (age - first) / every < now.strikes
-                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, paced ? every - 1 : combo ? 12 : 16))) player.swing(InteractionHand.MAIN_HAND);
+        if (age >= first && (age - first) % every == 0 && (age - first) / every < now.strikes) swing(player, (age - first) / every);
         game.gui.getChat().clearMessages(true);
         game.getToasts().clear();
         if (now.speed > 0 && age == 40) {
             LogUtils.getLogger().info("DevMotion {} speed {} intensity {}", now.name, player.position().distanceTo(new net.minecraft.world.phys.Vec3(player.xo, player.yo, player.zo)),
                     player.walkAnimation.speed());
         }
+    }
+
+    /** The blow that comes after {@code before} others: that of the weapon, or whatever the hand does. */
+    private static void swing(net.minecraft.client.player.AbstractClientPlayer player, int before) {
+        if (rpg.medievalrpg.arsenal.Style.of(player.getMainHandItem()) == null) player.swing(InteractionHand.MAIN_HAND);
+        else StrikeClient.give(player, before);
     }
 
     private static void look(Minecraft game, double x, double y, double z, float yaw, float pitch) {

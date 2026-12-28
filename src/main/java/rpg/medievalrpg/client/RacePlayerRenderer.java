@@ -12,8 +12,6 @@ import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.item.ItemDisplayContext;
-import net.minecraft.world.item.ItemStack;
 import rpg.medievalrpg.client.model.ArmorLooks;
 import rpg.medievalrpg.client.model.FirstPersonFists;
 import rpg.medievalrpg.client.model.RaceModel;
@@ -33,37 +31,9 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         this.key = key;
         addLayer(new ArmorLookLayer(this));
         addLayer(new GadgetLayer<>(this, context.bakeLayer(GadgetLayer.LAYER), RacePlayerRenderer::hides, RacePlayerRenderer::bare));
-        addLayer(new Held(this, context.getItemInHandRenderer()));
+        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
         addLayer(new HatLayer<>(this, context.getItemInHandRenderer(), player -> hides(player, EquipmentSlot.HEAD) || TrinketLayer.hatted(player)));
         addLayer(new TrinketLayer<>(this, false, RacePlayerRenderer::bare));
-    }
-
-    /**
-     * What the hands hold, as the game draws it. The library of Better Combat turns it there for its own figure; this one turns it
-     * only as far as the arms are making its movement.
-     */
-    private static final class Held extends ItemInHandLayer<AbstractClientPlayer, RaceModel<AbstractClientPlayer>> {
-        private final net.minecraft.client.renderer.ItemInHandRenderer items;
-
-        Held(RacePlayerRenderer renderer, net.minecraft.client.renderer.ItemInHandRenderer items) {
-            super(renderer, items);
-            this.items = items;
-        }
-
-        @Override
-        protected void renderArmWithItem(net.minecraft.world.entity.LivingEntity player, ItemStack stack, ItemDisplayContext shown, net.minecraft.world.entity.HumanoidArm arm, PoseStack pose,
-                                         MultiBufferSource buffers, int light) {
-            if (stack.isEmpty()) return;
-            boolean left = arm == net.minecraft.world.entity.HumanoidArm.LEFT;
-            pose.pushPose();
-            getParentModel().translateToHand(arm, pose);
-            pose.mulPose(Axis.XP.rotationDegrees(-90));
-            pose.mulPose(Axis.YP.rotationDegrees(180));
-            pose.translate((left ? -1 : 1) / 16F, .125F, -.625F);
-            getParentModel().turnHeld(arm, pose);
-            items.renderItem(player, stack, shown, left, pose, buffers, light);
-            pose.popPose();
-        }
     }
 
     /** The arm the game draws before the eyes: only for what asks for it by itself, as with a map. The pose is that of the shoulders. */

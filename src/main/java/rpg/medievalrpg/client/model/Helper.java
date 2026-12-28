@@ -19,7 +19,7 @@ final class Helper {
     void help(RaceModel<?> model, Actor a, MotionState s) {
         float other = Grip.other(a.mainKind);
         if (other == 0 || a.off != Actor.Hold.NONE || a.use != Actor.Use.NONE || a.sleeping || a.gliding || a.spinning || a.swim > 0) return;
-        float w = Math.max(s.lending(), Math.max(1 - 1.4F * s.run * s.move, s.strike != null && s.strike.both ? s.weight() : 0));
+        float w = Math.max(1 - 1.4F * s.run * s.move, s.strike != null && s.strike.both ? s.weight() : 0);
         w *= 1 - Math.max(s.climb, a.riding ? 1 : 0);
         if (w <= 0) return;
         boolean right = a.leftHanded;
@@ -59,11 +59,10 @@ final class Helper {
         float in = right ? 1 / 16F : -1 / 16F;
         var pose = new PoseStack();
         model.translateToHand(side, pose);
-        // As the game puts things in the hand, and back once they have been turned.
+        // As the game puts things in the hand, and back.
         pose.mulPose(Axis.XP.rotationDegrees(-90));
         pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.translate(in, .125F, -.625F);
-        model.turnHeld(side, pose);
         pose.translate(-in, -.125F, .625F);
         pose.mulPose(Axis.YP.rotationDegrees(-180));
         pose.mulPose(Axis.XP.rotationDegrees(90));

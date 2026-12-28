@@ -7,7 +7,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.block.model.ItemTransform;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.HitResult;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
@@ -16,19 +15,20 @@ import rpg.medievalrpg.arsenal.Armed;
 import rpg.medievalrpg.arsenal.Kind;
 
 /**
- * The blows of a weapon before the player's own eyes. The game draws the weapon as always and this takes it by the grip, with the arm that
- * holds it: it is drawn back, whips round in an arc with its edge always towards where it moves, slows down and comes home. It starts from
- * wherever the blow before left it, so nothing jumps.
+ * The blows of a weapon before the player's own eyes. The game draws the weapon as always and this
+ * takes it by the grip, with the arm that holds it: it is drawn back, whips round in an arc with its edge always towards where it moves, and
+ * goes out of the picture, dragged by its weight, to be raised again from below. It starts from wherever the blow before left it, so
+ * nothing jumps.
  */
 public final class FirstPersonCut {
     /** An arc for a right hand, with x to the right, y upwards and -z ahead, in blocks from the eyes. */
     enum Cut {
-        /** From the strong side to the other, downwards. */
-        GOING(new Vector3f(-.92F, -.39F, 0), new Vector3f(-.39F, .92F, 0), 28, -72, 60, .48F, -.34F, -.72F, .10F, -.34F, -.82F, -.20F, -.34F, -.74F),
-        /** And back again, upwards. */
-        BACK(new Vector3f(.96F, .28F, 0), new Vector3f(-.28F, .96F, 0), 26, -62, 62, -.22F, -.36F, -.72F, .12F, -.36F, -.82F, .48F, -.33F, -.72F),
+        /** From the strong side to the other, level but for its weight. */
+        GOING(new Vector3f(-.97F, -.24F, 0), new Vector3f(-.24F, .97F, 0), 22, -72, 84, .48F, -.34F, -.72F, .10F, -.34F, -.82F, -.40F, -.48F, -.66F),
+        /** And back again. */
+        BACK(new Vector3f(.99F, .12F, 0), new Vector3f(-.12F, .99F, 0), 20, -66, 82, -.24F, -.38F, -.72F, .12F, -.36F, -.82F, .70F, -.36F, -.64F),
         /** From above. */
-        DOWN(new Vector3f(-.17F, -.98F, 0), new Vector3f(-.98F, .17F, 0), 13, -84, 14, .36F, -.24F, -.62F, .30F, -.32F, -.82F, .24F, -.37F, -.84F),
+        DOWN(new Vector3f(-.17F, -.98F, 0), new Vector3f(-.98F, .17F, 0), 13, -92, 48, .36F, -.22F, -.62F, .30F, -.32F, -.82F, .22F, -.62F, -.76F),
         /** With the point: the hand goes out, and the edge looks down. */
         POINT(new Vector3f(0, -1, 0), new Vector3f(-1, 0, 0), 14, -14, -8, .46F, -.42F, -.32F, .32F, -.33F, -.72F, .22F, -.29F, -1.06F);
 
@@ -64,7 +64,7 @@ public final class FirstPersonCut {
 
         static Cut of(Move move) {
             return switch (move) {
-                case CUT_BACK, CUT_RISING, UPSWING -> BACK;
+                case CUT_BACK, CUT_HOME, CUT_RISING, UPSWING, SWEEP_BACK -> BACK;
                 case CLEAVE, CHOP -> DOWN;
                 case THRUST, LUNGE, STAB_LOW, FLURRY -> POINT;
                 default -> GOING;
@@ -96,31 +96,35 @@ public final class FirstPersonCut {
     /** A blow from beginning to end: drawn back, across, and home. */
     static final class Swing {
         /** Ticks to stop once it has landed, and to come home. */
-        private static final float STOP = 2.4F, HOME = 8;
+        private static final float STOP = 2.4F, HOME = 7;
         /** The blade comes this many ticks behind the hand, like a whip. */
         private static final float WHIP = .45F;
         private final Cut cut;
         private final Curve going;
-        private final float drawn, leaves, stops;
+        private final float drawn, leaves, stops, raise, sink;
         final float length;
         private final Vector3f start = new Vector3f(), home = new Vector3f(), end = new Vector3f();
-        private final Quaternionf from, done, rest;
+        private final Quaternionf from, back, done, rest;
         private final float[] to = new float[1];
 
-        /** Lands {@code hit} ticks after it leaves {@code from}, and ends at {@code rest}. */
-        Swing(Cut cut, float hit, Held from, Held rest) {
+        /** Lands {@code hit} ticks after it leaves {@code from}, and ends at {@code rest}. {@code weight}: from 0 to 1. */
+        Swing(Cut cut, float hit, float weight, Held from, Held rest) {
             this.cut = cut;
             // However slow the weapon is to draw back, it cuts fast.
             leaves = hit - Mth.clamp(.4F * hit, 1.2F, 2.6F);
             drawn = .9F * leaves;
             stops = hit + STOP;
-            length = stops + HOME;
+            raise = HOME + 6 * weight;
+            sink = cut == Cut.POINT ? .10F + .10F * weight : .22F + .22F * weight;
+            length = stops + raise;
             going = new Curve(new float[] {leaves - WHIP, hit, hit + .9F, stops}, new float[][] {{-1}, {.1F}, {.74F}, {1}}, false);
             this.from = from.turn();
             this.rest = rest.turn();
             start.set(from.grip);
             home.set(rest.grip);
             var held = new Held();
+            cut.hold(-1, -1, held);
+            back = held.turn();
             cut.hold(1, 1, held);
             done = held.turn();
             end.set(held.grip);
@@ -138,14 +142,15 @@ public final class FirstPersonCut {
                 cut.hold(gone(age + WHIP), gone(age), out);
                 float t = soft(age / drawn);
                 if (t < 1) {
-                    out.turned(new Quaternionf(from).slerp(out.turn(), t));
+                    // To where the cut begins, which may be half a turn away, and along with it once it does.
+                    out.turned(out.turn().mul(new Quaternionf(back).conjugate()).mul(new Quaternionf(from).slerp(back, t)));
                     start.lerp(out.grip, t, out.grip);
                 }
             } else {
-                // It lingers where the cut ended, for the next one to leave from there.
-                float t = soft((float) Math.pow(Math.min(1, (age - stops) / HOME), 1.4));
+                // It lingers where the cut ended, for the next one to leave from there, and is raised in an arc from below.
+                float t = soft((float) Math.pow(Math.min(1, (age - stops) / raise), 1.4));
                 out.turned(new Quaternionf(done).slerp(rest, t));
-                end.lerp(home, t, out.grip);
+                end.lerp(home, t, out.grip).y -= sink * 4 * t * (1 - t);
             }
         }
 
@@ -176,20 +181,6 @@ public final class FirstPersonCut {
 
     private FirstPersonCut() {}
 
-    /** From the side, from above or with the point, as an attack of Better Combat goes; null for one unknown. */
-    public static @Nullable Move like(String name) {
-        boolean both = name.contains("two_handed");
-        if (name.contains("spin")) return Move.SWEEP;
-        if (name.contains("stab")) return both ? Move.LUNGE : Move.THRUST;
-        if (name.contains("uppercut")) return Move.CUT_RISING;
-        if (name.contains("slam")) return both ? Move.CLEAVE : Move.CHOP;
-        if (name.contains("vertical_right")) return Move.CLEAVE;
-        if (name.contains("vertical_left")) return Move.UPSWING;
-        if (name.contains("left") || name.contains("uncross")) return Move.CUT_BACK;
-        if (name.contains("right") || name.contains("cross")) return both ? Move.SWEEP : Move.CUT_FLAT;
-        return null;
-    }
-
     /** Whether the blows of what is held are seen this way; the tools and the rest swing as the game has them. */
     public static boolean cuts(ItemStack stack) {
         return switch (Actors.hold(stack)) {
@@ -214,8 +205,7 @@ public final class FirstPersonCut {
         hand.age += dt;
         if (hand.blows != state.blows) {
             hand.blows = state.blows;
-            boolean block = !state.lentBlow && minecraft.hitResult != null && minecraft.hitResult.getType() == HitResult.Type.BLOCK;
-            if (state.strike != null && !state.working && state.strikeOff == off && !block) {
+            if (state.strike != null && state.aimed && state.strikeOff == off) {
                 var shown = minecraft.getItemRenderer().getModel(stack, player.level(), player, player.getId()).getTransforms().firstPersonRightHand;
                 rest(shown, along(stack), hand.rest);
                 var kind = Armed.kind(stack);
@@ -223,7 +213,7 @@ public final class FirstPersonCut {
                 // The other hand goes lower on the handle.
                 hand.reach = (Actors.hold(stack) == Actor.Hold.BLADE ? -.10F : -.24F) * shown.scale.x() * Mth.SQRT_OF_TWO;
                 if (hand.swing == null) hand.now.set(hand.rest);
-                hand.swing = new Swing(Cut.of(state.strike), Math.max(2.2F, state.lands()), hand.now, hand.rest);
+                hand.swing = new Swing(Cut.of(state.strike), Math.max(2.2F, state.lands()), state.heft, hand.now, hand.rest);
                 hand.age = 0;
             }
         }

@@ -62,10 +62,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     private boolean gameMotion;
     /** Where the game leaves the bones of a person at rest, in the order of {@link #parts}. */
     static final float[][] PERSON = {{0, 0, 0}, {0, 0, 0}, {-5, 2, 0}, {5, 2, 0}, {-1.9F, 12, 0}, {1.9F, 12, 0}};
-    /** What another mod moves the game's own figure with, or null; and whether it moves the one being posed. */
-    private static Borrowed borrowed;
-    private boolean lending;
-    private final Lent lent = new Lent();
     private final Helper helper = new Helper();
     /** The place of every outfit among this model's own. */
     private final int[] wardrobe;
@@ -214,19 +210,12 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), (BakedParts.Solid) null);
     }
 
-    /**
-     * The next blow of {@code who} hurts in {@code ticks} and not on the click. With a {@code name} it is that attack of Better
-     * Combat, {@code length} ticks long, and its movement is the one the body makes.
-     */
-    public static void lands(LivingEntity who, float ticks, @org.jetbrains.annotations.Nullable String name, float length) {
+    /** The next swing of {@code who} is a blow of a weapon that goes {@code way} and lands in {@code ticks}. {@code heft}: how heavy, from 0 to 1. */
+    public static void strikes(LivingEntity who, rpg.medievalrpg.arsenal.Style.Way way, boolean other, float ticks, float heft) {
         var state = Actors.state(who);
         state.landing = ticks;
-        if (name != null) state.lend(FirstPersonCut.like(name), length);
-    }
-
-    /** From now on the characters of players also move as {@code other} says. */
-    public static void borrow(Borrowed other) {
-        borrowed = other;
+        state.heft = heft;
+        state.given = Move.of(way, other ? who.getOffhandItem() : who.getMainHandItem());
     }
 
     /** From now on, drawn in the world without the sides nobody can see. For models that wear their race's skins. */
@@ -285,10 +274,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     /** Whether to move with the animations of the game instead of those of the race. */
     public void moveLikeGame(boolean value) {
         gameMotion = value;
-    }
-
-    Lent lent() {
-        return lent;
     }
 
     RaceMotion motion() {
@@ -428,7 +413,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         riding = false;
         attackTime = 0;
         motion.resetDetails();
-        lent.items = false;
         for (int i = 0; i < parts.length; i++) {
             parts[i].resetPose();
             parts[i].setPos(pivots[i][0], pivots[i][1], pivots[i][2]);
@@ -501,15 +485,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
     }
 
-    /** What a borrowed movement does with what is held, once the game has put it in the hand. */
-    public void turnHeld(HumanoidArm side, PoseStack pose) {
-        if (!lent.items) return;
-        int which = side == HumanoidArm.RIGHT ? 0 : 1;
-        var at = lent.itemAt[which];
-        pose.translate(at.x / 16, at.y / 16, at.z / 16);
-        pose.mulPose(lent.itemTurn[which]);
-    }
-
     /** To where the hand of a person would be if their forearm were that of this race. */
     public void translateToForearm(HumanoidArm side, PoseStack pose) {
         super.translateToHand(side, pose);
@@ -566,9 +541,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
         attackTime = 0;
         Actors.read(actor, entity, swing, intensity, age, yaw, pitch, swimAmount, riding);
-        lending = borrowed != null && borrowed.ready(entity, age - entity.tickCount);
         pose(actor, Actors.state(entity));
-        lending = false;
         // Items of other mods may bring a pose of their own for the arm that holds them.
         for (var hand : InteractionHand.values()) {
             var stack = entity.getItemInHand(hand);
@@ -593,11 +566,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         }
         for (var joint : new ModelPart[]{rightElbow, leftElbow, rightKnee, leftKnee}) joint.setRotation(0, 0, 0);
         applyBuild();
-        lent.items = false;
-        if (borrowed != null && borrowed.ready(entity, age - entity.tickCount)) {
-            for (int i = 0; i < parts.length; i++) lent.rest[i].set(pivots[i][0], pivots[i][1], pivots[i][2]);
-            lent.apply(this, parts, borrowed, 1, riding ? 0 : 1, boxes[4], boxes[10], motion);
-        }
         hat.copyFrom(head);
     }
 
@@ -605,10 +573,7 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     void pose(Actor who, MotionState state) {
         for (int i = 0; i < parts.length; i++) parts[i].setPos(pivots[i][0], pivots[i][1], pivots[i][2]);
         applyBuild();
-        for (int i = 0; i < parts.length; i++) lent.rest[i].set(parts[i].x, parts[i].y, parts[i].z);
         motion.animate(who, state);
-        lent.items = false;
-        if (lending) lent.apply(this, parts, borrowed, state.lending(), state.firm(who), boxes[4], boxes[10], motion);
         helper.help(this, who, state);
         hat.copyFrom(head);
     }

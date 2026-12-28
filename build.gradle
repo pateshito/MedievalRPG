@@ -21,7 +21,7 @@ repositories {
         url = "https://chocolateminecraft.com/maven/"
         content { includeGroupByRegex "xaero\\..*" }
     }
-    // Towns and Towers (required), CTOV and Better Combat (optional) and their libraries, loaded in dev runs only, never bundled.
+    // Towns and Towers (required), CTOV (optional) and their libraries, loaded in dev runs only, never bundled.
     maven {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
@@ -219,14 +219,6 @@ dependencies {
     runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     testCompileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     compileOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
-    // Better Combat is optional: with it the weapons use its attacks. Its licence forbids bundling it.
-    compileOnly "maven.modrinth:better-combat:${better_combat_version}"
-    // It plays them with this library: the races make its attacks with their own bodies.
-    compileOnly "maven.modrinth:playeranimator:${player_animator_version}"
-    testCompileOnly "maven.modrinth:better-combat:${better_combat_version}"
-    testCompileOnly "maven.modrinth:playeranimator:${player_animator_version}"
-    // Its settings, that say how much the size of somebody counts, are of this one.
-    compileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
     // It is told what the table of the weapons makes.
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }
     devMods "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
@@ -237,9 +229,6 @@ dependencies {
         devMods "maven.modrinth:lithostitched:${lithostitched_version}"
         runtimeOnly "xaero.minimap:xaerominimap-neoforge-${minecraft_version}:${xaero_minimap_version}"
         runtimeOnly "xaero.map:xaeroworldmap-neoforge-${minecraft_version}:${xaero_worldmap_version}"
-        runtimeOnly "maven.modrinth:better-combat:${better_combat_version}"
-        runtimeOnly "maven.modrinth:cloth-config:${cloth_config_version}"
-        runtimeOnly "maven.modrinth:playeranimator:${player_animator_version}"
         runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }
         runtimeOnly("net.mezzdev.config:mezz_config-${minecraft_version}-neoforge:${mezz_config_version}") { transitive = false }
     }

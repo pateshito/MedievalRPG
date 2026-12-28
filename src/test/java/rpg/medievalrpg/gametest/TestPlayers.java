@@ -40,6 +40,17 @@ public final class TestPlayers {
         player.getServer().getPlayerList().remove(player);
     }
 
+    /** As if a while had gone by since the last blow of {@code player}. */
+    public static void rest(ServerPlayer player) {
+        try {
+            var field = net.minecraft.world.entity.LivingEntity.class.getDeclaredField("attackStrengthTicker");
+            field.setAccessible(true);
+            field.setInt(player, 200);
+        } catch (ReflectiveOperationException wrong) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException(wrong.toString());
+        }
+    }
+
     public static void moveTo(GameTestHelper helper, ServerPlayer player, int x, int y, int z) {
         var target = helper.absoluteVec(new Vec3(x + 0.5, y, z + 0.5));
         player.teleportTo(helper.getLevel(), target.x, target.y, target.z, 0, 0);

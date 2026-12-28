@@ -229,7 +229,7 @@ final class MotionChecks {
         return at.z < -.1F && Math.abs(at.y) < -at.z * .70F && Math.abs(at.x) < -at.z * 1.24F;
     }
 
-    /** In first person a weapon crosses the picture without jumps or leaving it, with the edge ahead, also when a blow follows another. */
+    /** In first person a weapon crosses the picture without jumps and with the edge ahead, also when a blow follows another; then its weight takes it out. */
     private static void cuts() {
         if (cut) return;
         cut = true;
@@ -240,11 +240,11 @@ final class MotionChecks {
         var now = new FirstPersonCut.Held();
         var before = new FirstPersonCut.Held();
         var tip = new org.joml.Vector3f();
-        for (var first : FirstPersonCut.Cut.values()) for (var cut : FirstPersonCut.Cut.values()) for (float hit : new float[] {2.2F, 3.8F, 6, 14}) for (float left : new float[] {4, 7, 20}) {
+        for (var first : FirstPersonCut.Cut.values()) for (var cut : FirstPersonCut.Cut.values()) for (float hit : new float[] {2.2F, 3.8F, 6, 14}) for (float left : new float[] {4, 7, 20}) for (float weight : new float[] {0, 1}) {
             // The one before, left halfway.
             now.set(rest);
-            if (left < 20) new FirstPersonCut.Swing(first, 2.4F, rest, rest).at(left, now);
-            var swing = new FirstPersonCut.Swing(cut, hit, now, rest);
+            if (left < 20) new FirstPersonCut.Swing(first, 2.4F, weight, rest, rest).at(left, now);
+            var swing = new FirstPersonCut.Swing(cut, hit, weight, now, rest);
             before.set(now);
             String what = first + " left at " + left + " and then " + cut + " in " + hit;
             boolean across = cut == FirstPersonCut.Cut.GOING || cut == FirstPersonCut.Cut.BACK;
@@ -255,7 +255,8 @@ final class MotionChecks {
                 float moved = now.grip.distance(before.grip), turned = now.blade.angle(before.blade), rolled = now.edge.angle(before.edge);
                 if (moved > .12F || turned > .30F || rolled > .30F) throw new AssertionError(what + " jumps at " + age + ": " + moved + " " + turned + " " + rolled);
                 tip.set(now.blade).mul(.35F).add(now.grip);
-                if (!seen(tip) && !seen(now.grip)) throw new AssertionError(what + " leaves the picture at " + age + ": " + tip);
+                boolean lands = Math.abs(age - hit) < .3F;
+                if (lands && !seen(tip) && !seen(now.grip)) throw new AssertionError(what + " lands out of the picture at " + age + ": " + tip);
                 if (age > hit - .3F && age < hit + 1.3F && cut != FirstPersonCut.Cut.POINT && now.edge.dot(new org.joml.Vector3f(now.blade).sub(before.blade).normalize()) < .9F) {
                     throw new AssertionError(what + " hits with the flat at " + age);
                 }

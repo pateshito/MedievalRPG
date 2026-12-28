@@ -129,7 +129,7 @@ final class RaceMotion {
         elsewhere(a, s, clock);
         carry(a, s);
         if (a.use != Actor.Use.NONE || a.main == Actor.Hold.CROSSBOW) use(a, s);
-        if (s.strike != null && !s.lentBlow && !a.sleeping && !a.spinning) strike(a, s, lying);
+        if (s.strike != null && !a.sleeping && !a.spinning) strike(a, s, lying);
         if (a.leftHanded) mirror(p);
         if (a.hurt > 0) {
             p[LEAN] -= .20F * a.hurt / style.weight;

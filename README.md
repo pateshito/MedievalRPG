@@ -19,11 +19,10 @@ El juego funciona sin ellos, pero mejora si los pones.
 | [Xaero's Minimap](https://modrinth.com/mod/xaeros-minimap) | 26.6.0 o posterior | Cliente | Marca encargos, misiones y el siguiente paso de la historia en el minimapa |
 | [Xaero's World Map](https://modrinth.com/mod/xaeros-world-map) | 1.47.0 o posterior | Cliente | Junto con el minimapa, marca los edificios de las aldeas en el mapa del mundo |
 | [CTOV (ChoiceTheorem's Overhauled Village)](https://modrinth.com/mod/ct-overhaul-village) | Probado con [3.6.3](https://modrinth.com/mod/ct-overhaul-village/version/ztzRUnQ7) | Servidor, o cliente si juegas solo | Sus farolas, pozos y jardines en las aldeas humanas, en lugar de los del mod. Necesita [Lithostitched](https://modrinth.com/mod/lithostitched) |
-| [Better Combat](https://modrinth.com/mod/better-combat) | 2.4.0 o posterior | Cliente y servidor | Cada arma golpea en su propio arco, con varios golpes seguidos, y el danzante lunar alterna las dos manos. Necesita [Cloth Config](https://modrinth.com/mod/cloth-config) y [playerAnimator](https://modrinth.com/mod/playeranimator) |
 | [JEI (Just Enough Items)](https://modrinth.com/mod/jei) | Probado con 19.76.1.484 | Cliente y servidor | Consultar las recetas dentro del juego, también las de la mesa de armero. Necesita [MezzConfig](https://modrinth.com/mod/mezzconfig) |
 
 - **Sin Xaero,** el diario, el tablero de misiones y la historia dicen a cuántos bloques y hacia dónde está cada destino. Si lo instalas, tiene que ser la versión indicada o una posterior: con una más antigua el juego no arranca.
-- **Sin Better Combat,** las armas usan los golpes del mod: el mandoble, la alabarda y la guadaña también alcanzan a varios enemigos, y la segunda mano del danzante lunar sigue a cada golpe de la primera.
+- **Better Combat no es compatible.** El mod trae su propia forma de pelear, y con los dos a la vez el juego avisa y no arranca. Si lo tenías, quítalo.
 - **Sin CTOV,** el mod construye sus propias farolas, pozos y jardines.
 
 Ninguno de estos mods viene dentro del JAR: cada jugador los descarga de su página.
@@ -49,7 +48,7 @@ Mod RPG medieval para Minecraft Java Edition. Los fundamentos están probados y 
 
 En Windows, usa `gradlew.bat`. Para arrancar el servidor de desarrollo por primera vez, revisa la EULA de Minecraft y, si la aceptas, establece `eula=true` en `run/eula.txt`. Tras una compilación con Gradle, el JAR se genera en `build/libs/`. Copia el JAR a la carpeta `mods/` del cliente y del servidor NeoForge. Usa la misma versión en ambos extremos.
 
-`./gradlew runClient` abre el juego con todos los mods obligatorios y recomendados de las listas de arriba: Gradle los descarga la primera vez, sin copiar nada a mano. Curios, los mapas de Xaero, Better Combat (con Cloth Config y playerAnimator) y JEI (con MezzConfig) se cargan directamente. Towns and Towers, Cristel Lib, CTOV y Lithostitched se copian en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`). Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. Las versiones están en `gradle.properties`.
+`./gradlew runClient` abre el juego con todos los mods obligatorios y recomendados de las listas de arriba: Gradle los descarga la primera vez, sin copiar nada a mano. Curios, los mapas de Xaero y JEI (con MezzConfig) se cargan directamente. Towns and Towers, Cristel Lib, CTOV y Lithostitched se copian en la carpeta `mods` de esa ejecución (`run/mods` o `run-trial/mods`). Si esa carpeta ya tiene un jar del mismo mod puesto a mano, lo deja como está y no añade una segunda copia. Si la copia es una que puso Gradle y es de otra versión, la sustituye. Las versiones están en `gradle.properties`.
 
 Lo mismo vale para `runServer`, `runTrialServer` y los tests. Con `-PonlyRequired`, el cliente y los tests arrancan solo con los mods obligatorios, en carpetas aparte (`run-required` y `build/gametest/required-*`).
 

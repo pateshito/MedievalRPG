@@ -1,5 +1,9 @@
 package rpg.medievalrpg.client.model;
 
+import rpg.medievalrpg.arsenal.Armed;
+import rpg.medievalrpg.arsenal.Kind;
+import rpg.medievalrpg.arsenal.Style;
+
 import static rpg.medievalrpg.client.model.Joints.*;
 
 /**
@@ -77,6 +81,18 @@ enum Move {
             k(.40F, HIT,  -1.42F,-.38F, .00F, -.12F, 0, .90F,  -1.42F, .50F, .00F, -.25F, 0,    .10F,-.15F, .02F,  0, -.6F,-1.6F, .34F, .30F,-.46F, .50F,  0),
             k(.56F, EASE, -2.55F,-.50F, .00F, -.30F, 0, .40F,  -2.45F, .30F, .00F, -.55F, 0,   -.24F,-.52F, .08F,  0,-1.8F,-1.4F, .44F, .10F,-.32F, .10F, -.10F),
             k(.74F, SOFT, -2.20F,-.44F, .00F, -.60F, 0, .20F,  -2.10F, .32F, .00F, -.80F, 0,   -.12F,-.36F, .05F,  0,   0,-1.0F, .32F, .16F,-.26F, .20F, -.05F)),
+    /** {@link #CUT_FLAT} on its way back. */
+    CUT_HOME(11, false,
+            k(.16F, SOFT, -1.25F,-1.10F,.00F, -.95F, 0, 1.10F,  -.60F, .25F,-.20F,-1.05F, .5F,   .10F,-.90F, .08F,  0,   0, .5F,  .36F, .45F,-.30F, .45F,  0),
+            k(.35F, HIT,  -1.50F, .10F, .00F, -.06F, 0, 1.20F,   .15F,-.25F,-.45F,-.80F, .3F,   .12F, .10F,-.02F,  0,   0,-1.1F, .44F, .45F,-.46F, .52F,  0),
+            k(.52F, EASE, -1.42F,1.10F, .12F, -.24F, 0, 1.15F,   .40F,-.30F,-.50F,-.70F, .3F,   .12F, .82F,-.08F,  0,   0,-1.4F, .48F, .45F,-.50F, .55F,  0),
+            k(.70F, SOFT, -1.15F,1.00F, .14F, -.50F, 0, .95F,    .30F,-.28F,-.45F,-.75F, .3F,   .08F, .64F,-.06F,  0,   0,-1.0F, .38F, .42F,-.40F, .48F,  0)),
+    /** {@link #SWEEP} on its way back. */
+    SWEEP_BACK(13, true,
+            k(.23F, SOFT, -1.15F,-1.15F,.00F, -.60F, 0, 1.05F, -1.15F,-.30F,.00F, -.95F, 0,    .16F,-1.02F,.10F,  0,   0, .6F,  .40F, .62F,-.30F, .60F,  0),
+            k(.40F, HIT,  -1.38F,-.10F, .00F, -.10F, 0, 1.15F, -1.38F, .62F, .00F, -.35F, 0,    .24F, .10F,-.03F,  0,   0,-1.4F, .44F, .60F,-.50F, .70F, -.05F),
+            k(.56F, EASE, -1.20F,1.00F, .08F, -.30F, 0, 1.10F, -1.22F,1.18F, .00F, -.50F, 0,    .26F,1.00F,-.12F,  0,   0,-1.6F, .48F, .60F,-.54F, .74F, -.05F),
+            k(.76F, SOFT, -1.00F, .88F, .08F, -.50F, 0, .95F,  -1.05F,1.05F, .00F, -.60F, 0,    .22F, .82F,-.10F,  0,   0,-1.2F, .40F, .56F,-.46F, .66F, -.05F)),
     /** An axe in one hand: over the shoulder and straight down. */
     CHOP(11, false,
             k(.18F, SOFT, -2.95F, .10F, .15F,-1.20F, 0,-.55F,   -.95F, .15F,-.20F, -.75F, .3F, -.18F, .36F,-.04F,  0,-.4F, .8F,  .30F, .25F,-.28F, .25F,  0),
@@ -277,7 +293,19 @@ enum Move {
         for (int i = keys.length - 1; i >= 0; i--) if (keys[i].ease == HIT) first = keys[i].at;
         this.lands = first;
         // Up to the axe: from there on, claws, fists and work.
-        stroke = ordinal() > 11 ? null : new Curve(times(keys), java.util.Arrays.stream(keys).map(Key::pose).toArray(float[][]::new), false);
+        stroke = ordinal() > 13 ? null : new Curve(times(keys), java.util.Arrays.stream(keys).map(Key::pose).toArray(float[][]::new), false);
+    }
+
+    /** The one that goes that way with {@code stack} in the hand. */
+    static Move of(Style.Way way, net.minecraft.world.item.ItemStack stack) {
+        var kind = Armed.kind(stack);
+        boolean two = kind != null && kind.twoHanded;
+        return switch (way) {
+            case ACROSS -> kind == Kind.SCYTHE ? REAP : two ? SWEEP : CUT_FLAT;
+            case BACK -> two ? SWEEP_BACK : CUT_HOME;
+            case DOWN -> two ? CLEAVE : CHOP;
+            case POINT -> two || Actors.hold(stack) == Actor.Hold.POLE ? LUNGE : THRUST;
+        };
     }
 
     /** Of those of a fist, the one that is not the strong hand's as it is written. */

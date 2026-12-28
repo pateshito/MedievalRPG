@@ -149,7 +149,7 @@ public final class HunterPowers {
     @Nullable
     private static ItemStack weapon(ServerPlayer hunter, DamageSource source) {
         if (source.getDirectEntity() == hunter && source.is(DamageTypes.PLAYER_ATTACK)) {
-            var held = rpg.medievalrpg.special.Dance.striking(hunter);
+            var held = hunter.getMainHandItem();
             return held.getItem() instanceof HunterGear.Sword ? held : null;
         }
         return source.getDirectEntity() instanceof AbstractArrow arrow && arrow.getWeaponItem() != null
@@ -393,7 +393,7 @@ public final class HunterPowers {
     /** The ailments of whoever dies to a weapon with the plague go on to the enemies around. */
     static void spread(LivingDeathEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer hunter) || hunter instanceof FakePlayer || hunter == event.getEntity()) return;
-        var weapon = event.getSource().getDirectEntity() instanceof AbstractArrow arrow ? arrow.getWeaponItem() : rpg.medievalrpg.special.Dance.striking(hunter);
+        var weapon = event.getSource().getDirectEntity() instanceof AbstractArrow arrow ? arrow.getWeaponItem() : hunter.getMainHandItem();
         if (weapon == null) return;
         var dead = event.getEntity();
         var mixes = Hunter.loadout(hunter, weapon).weaponMixes();
