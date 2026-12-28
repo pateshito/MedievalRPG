@@ -49,6 +49,34 @@ final class MotionState {
     float fade;
     private float fadeTicks = 1;
 
+    /** Ticks left of a blow of another mod, the one that goes with it before the eyes, and whether that is the one being given. */
+    private float lentFor, lending;
+    private Move lent;
+    boolean lentBlow;
+
+    /** From the next swing on, the arms are those of another mod for {@code ticks}; {@code like} is how it looks from inside, or null for one of the race. */
+    void lend(Move like, float ticks) {
+        lent = like;
+        lentFor = ticks;
+    }
+
+    /** How much to show of what another mod does with the body: whole in its blows and standing, nothing on the way. */
+    float lending() {
+        return lending;
+    }
+
+    /** And how much of what it does with the legs, that keep walking, jumping and swimming as the race does. */
+    float firm(Actor a) {
+        return a.riding ? 0 : (1 - Math.min(1, 1.5F * move)) * (1 - crouch) * (1 - Math.max(air, Math.max(climb, wet)));
+    }
+
+    private void lendUp(Actor a, float dt) {
+        lentFor = Math.max(0, lentFor - dt);
+        boolean busy = a.sleeping || a.gliding || a.spinning || a.swim > 0 || a.use != Actor.Use.NONE;
+        float wanted = busy ? 0 : lentFor > 0 ? 1 : (1 - Math.min(1, 1.5F * move)) * (1 - Math.max(air, Math.max(climb, wet)));
+        lending += (wanted - lending) * ease(wanted < lending ? .30F : lentFor > 0 ? .9F : .35F, dt);
+    }
+
     /** Whether the hand moved in the last {@code within} ticks. */
     boolean struck(float now, float within) {
         return now - lastSwing < within;
@@ -100,6 +128,9 @@ final class MotionState {
             swingTime = a.swingTime;
             use = a.use;
             phase = a.seed * 1.7F + a.swing * .6662F * style.walk.cadence();
+            lentFor = 0;
+            lentBlow = false;
+            lending = firm(a);
             return;
         }
         float heavy = Mth.sqrt(style.weight);
@@ -141,6 +172,7 @@ final class MotionState {
         if (a.use != use) leave(4);
         use = a.use;
         fight(a, style, dt);
+        lendUp(a, dt);
         fade = Math.max(0, fade - dt / fadeTicks);
     }
 
@@ -155,7 +187,15 @@ final class MotionState {
             lastSwing = a.ticks;
             var held = a.swingOff ? a.off : a.main;
             boolean weapon = held == Actor.Hold.BLADE || held == Actor.Hold.MACE || held == Actor.Hold.POLE;
-            if (since < REPEATED && !a.placing && !weapon) {
+            if (lentFor > 0) {
+                combo = since < COMBO ? combo + 1 : 0;
+                var moves = moves(a, held, style);
+                working = false;
+                begin(lent != null ? lent : moves[combo % moves.length], a, 2.2F);
+                lentBlow = true;
+                hurts = Math.min(landing, 14);
+                strikeTicks = Math.max(strikeTicks * style.tempo, hurts + 5);
+            } else if (since < REPEATED && !a.placing && !weapon) {
                 if (!working) {
                     working = true;
                     begin(work(held), a, 3);
@@ -186,9 +226,21 @@ final class MotionState {
     private void begin(Move move, Actor a, float blend) {
         strike = move;
         strikeOff = a.swingOff;
+        lentBlow = false;
         strikeAge = 0;
         strikeTicks = move.ticks;
         leave(blend);
+    }
+
+    /** Gives a certain blow at its own pace, {@code slow} times slower. For the photographs. */
+    void stage(Move move, float slow) {
+        strike = move;
+        strikeOff = working = lentBlow = false;
+        strikeAge = 0;
+        strikeTicks = move.ticks * slow;
+        hurts = Math.min(move.lands * move.ticks, LANDING) * slow;
+        lastSwing = ticks;
+        leave(2.2F * slow);
     }
 
     private static final Move[] POLE = {Move.THRUST, Move.SWEEP}, TOOL = {Move.CHOP}, PLACE = {Move.PLACE}, CRAFT = {Move.TINKER};

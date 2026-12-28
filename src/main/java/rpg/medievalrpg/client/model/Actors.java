@@ -68,8 +68,8 @@ final class Actors {
         if (entity.hurtTime > 0 && entity.isAlive()) {
             a.hurt = Mth.sin(Mth.clamp((entity.hurtTime - partial) / Math.max(1, entity.hurtDuration), 0, 1) * Mth.PI);
         }
-        a.main = hold(entity, InteractionHand.MAIN_HAND);
-        a.off = hold(entity, InteractionHand.OFF_HAND);
+        a.main = hold(entity.getMainHandItem());
+        a.off = hold(entity.getOffhandItem());
         a.mainKind = Armed.kind(entity.getMainHandItem());
         a.offKind = Armed.kind(entity.getOffhandItem());
         if (a.main == Actor.Hold.CROSSBOW && (entity.swinging || !CrossbowItem.isCharged(entity.getMainHandItem()))) a.main = Actor.Hold.ITEM;
@@ -100,8 +100,7 @@ final class Actors {
         a.placing = entity == minecraft.player && minecraft.options.keyUse.isDown() && !minecraft.options.keyAttack.isDown();
     }
 
-    private static Actor.Hold hold(LivingEntity entity, InteractionHand hand) {
-        ItemStack stack = entity.getItemInHand(hand);
+    static Actor.Hold hold(ItemStack stack) {
         if (stack.isEmpty()) return Actor.Hold.NONE;
         var item = stack.getItem();
         if (item instanceof BlockItem) return Actor.Hold.BLOCK;

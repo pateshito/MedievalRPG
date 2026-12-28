@@ -42,7 +42,10 @@ public final class ArsenalClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            if (Fighting.betterCombat()) BetterCombatReach.register();
+            if (Fighting.betterCombat()) {
+                BetterCombatReach.register();
+                BetterCombatMotion.register();
+            }
             for (var item : Arsenal.weapons()) {
                 boolean cross = item instanceof ArsenalCrossbow;
                 if (!cross && !(item instanceof ArsenalBow)) continue;
