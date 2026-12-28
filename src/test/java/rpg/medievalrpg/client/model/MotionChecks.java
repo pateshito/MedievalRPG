@@ -62,6 +62,7 @@ final class MotionChecks {
         model.setLook(base, 0);
         gaits(model);
         blows(model);
+        turns(model.key());
         hands(model, base);
         inside(key);
         elsewhere(model);
@@ -185,41 +186,66 @@ final class MotionChecks {
         if (state.strike != null || state.working) throw new AssertionError(key + " keeps mining");
     }
 
-    /** In first person every blow moves the hand, smoothly, and keeps it in the picture. */
+    /** In first person the fists go left and right, each reaches the middle of the picture without jumps, and both go back where they were. */
     private static void inside(String key) {
-        for (var held : new Actor.Hold[]{Actor.Hold.NONE, Actor.Hold.BLADE, Actor.Hold.AXE, Actor.Hold.POLE}) {
+        var actor = new Actor();
+        actor.main = Actor.Hold.NONE;
+        actor.player = true;
+        var state = new MotionState();
+        var style = MotionStyle.of(key);
+        state.update(actor, style);
+        FirstPersonFists.see(state, 0, true, false, true);
+        var fists = new FirstPersonFists.Fist[] {FirstPersonFists.OTHER, FirstPersonFists.STRONG};
+        var before = new org.joml.Vector3f[] {new org.joml.Vector3f(), new org.joml.Vector3f()};
+        var rest = new org.joml.Vector3f();
+        var order = new StringBuilder();
+        boolean[] out = new boolean[2];
+        for (int tick = 0; tick < 1000; tick++) {
+            actor.ticks += .25F;
+            boolean striking = tick >= 160 && tick < 640;
+            actor.swinging = striking && tick % 80 < 24;
+            actor.swingTime = tick % 80 / 4;
+            state.update(actor, style);
+            FirstPersonFists.see(state, actor.ticks, true, false, false);
+            for (int i = 0; i < 2; i++) {
+                var at = fists[i].at;
+                if (tick >= 100 && (!at.isFinite() || at.z > -.5F || at.distance(before[i]) > .30F)) throw new AssertionError(key + " " + state.strike + " jumps from inside: " + before[i] + " " + at);
+                boolean there = Math.abs(at.x) < .12F && at.y > -.25F;
+                if (there && !out[i]) order.append(i == 0 ? 'L' : 'R');
+                out[i] = there;
+                before[i].set(at);
+            }
+            if (tick == 99) rest.set(fists[1].at);
+        }
+        if (!order.toString().equals("LRLRLR")) throw new AssertionError(key + " fists do not take turns: " + order);
+        if (before[1].distance(rest) > .06F) throw new AssertionError(key + " hand does not go back to rest: " + before[1]);
+    }
+
+    /** A player has no finishing blow that is not one: two that take turns, one from each side. */
+    private static void turns(String key) {
+        for (var hold : new Actor.Hold[] {Actor.Hold.NONE, Actor.Hold.BLADE, Actor.Hold.AXE}) {
             var actor = new Actor();
-            actor.main = held;
+            actor.main = hold;
+            actor.player = true;
             var state = new MotionState();
             var style = MotionStyle.of(key);
             state.update(actor, style);
-            FirstPersonArms.see(state, held, null, 0, true);
-            float reached = 0;
-            var rest = new org.joml.Vector3f();
-            var before = new org.joml.Vector3f();
-            for (int tick = 0; tick < 1000; tick++) {
-                actor.ticks += .25F;
-                boolean striking = tick >= 100 && tick < 640;
-                actor.swinging = striking && tick % 80 < 24;
-                actor.swingTime = tick % 80 / 4;
+            Move[] given = new Move[6];
+            boolean[] side = new boolean[6];
+            for (int blow = 0; blow < 6; blow++) for (int i = 0; i < 20; i++) {
+                actor.ticks++;
+                actor.swinging = i < 6;
+                actor.swingTime = Math.min(i, 5);
                 state.update(actor, style);
-                var seen = FirstPersonArms.see(state, held, null, actor.ticks, false);
-                if (tick == 99) rest.set(seen.fist);
-                if (tick >= 100) {
-                    if (!seen.fist.isFinite() || seen.fist.z > -.3F || seen.fist.distance(before) > .34F) throw new AssertionError(key + " " + state.strike + " jumps from inside: " + before + " " + seen.fist);
-                    float near = -seen.fist.z;
-                    // Half the height and half the width of what is seen at that distance, and a little more.
-                    if (Math.abs(seen.fist.y) > near * 1.25F || Math.abs(seen.fist.x) > near * 1.7F) throw new AssertionError(key + " blow out of sight from inside: " + state.strike + " " + seen.fist);
-                    reached = Math.max(reached, Math.max(seen.fist.distance(rest), seen.helped ? seen.helper.distance(rest) : 0));
+                if (i == 1) {
+                    given[blow] = state.strike;
+                    side[blow] = state.otherFist;
                 }
-                before.set(seen.fist);
             }
-            if (reached < .35F) throw new AssertionError(key + " blow with " + held + " not seen from inside");
-            if (before.distance(rest) > .06F) throw new AssertionError(key + " hand does not go back to rest: " + before);
-        }
-        // Each blow is drawn for the eyes, and none is left without.
-        for (var move : Move.values()) for (var curve : new Curve[]{InsideMove.blade(move), InsideMove.fists(move)}) {
-            if (curve == null) throw new AssertionError(move + " not seen from inside");
+            for (int blow = 0; blow < 6; blow++) {
+                if (given[blow] != given[blow % 2] || side[blow] != (hold == Actor.Hold.NONE && blow % 2 == 0)) throw new AssertionError(key + " with " + hold + " does not take turns: " + java.util.Arrays.toString(given));
+            }
+            if (hold != Actor.Hold.NONE && given[0] == given[1]) throw new AssertionError(key + " cuts always alike with " + hold);
         }
     }
 

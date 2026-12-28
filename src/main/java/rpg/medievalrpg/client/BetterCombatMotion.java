@@ -2,11 +2,9 @@ package rpg.medievalrpg.client;
 
 import dev.kosmx.playerAnim.api.TransformType;
 import dev.kosmx.playerAnim.api.firstPerson.FirstPersonMode;
-import dev.kosmx.playerAnim.api.layered.IAnimation;
 import dev.kosmx.playerAnim.core.util.Vec3f;
 import dev.kosmx.playerAnim.impl.IAnimatedPlayer;
 import dev.kosmx.playerAnim.impl.animation.AnimationApplier;
-import dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,8 +19,6 @@ final class BetterCombatMotion implements Borrowed {
     /** Only with Better Combat installed. */
     static void register() {
         RaceModel.borrow(new BetterCombatMotion());
-        // Above all the others: see Inside.
-        PlayerAnimationAccess.REGISTER_ANIMATION_EVENT.register((player, stack) -> stack.addAnimLayer(1_000_000, new Inside(player)));
     }
 
     @Override
@@ -48,24 +44,8 @@ final class BetterCombatMotion implements Borrowed {
         value.set(now.getX(), now.getY(), now.getZ());
     }
 
-    /** Moves nothing. While one looks through the eyes of a race it keeps the library from drawing the whole body there: those have their own arms. */
-    private record Inside(AbstractClientPlayer player) implements IAnimation {
-        @Override
-        public boolean isActive() {
-            return player == Minecraft.getInstance().player && NpcClient.modelKey(player) != null;
-        }
-
-        @Override
-        public Vec3f get3DTransform(String bone, TransformType type, float tickDelta, Vec3f value) {
-            return value;
-        }
-
-        @Override
-        public void setupAnim(float tickDelta) {}
-
-        @Override
-        public FirstPersonMode getFirstPersonMode(float tickDelta) {
-            return FirstPersonMode.VANILLA;
-        }
+    /** Whether {@code player} is being drawn for whoever looks through their eyes. */
+    static boolean throughOwnEyes(AbstractClientPlayer player) {
+        return FirstPersonMode.isFirstPersonPass() && player == Minecraft.getInstance().getCameraEntity();
     }
 }

@@ -402,6 +402,15 @@ public final class ArsenalTests {
         end(helper, player, husk, beside);
     }
 
+    /** With Better Combat too, a sword goes one way and back: its third blow was no stronger. */
+    @GameTest(template = PLATFORM)
+    public static void swordsTakeTurns(GameTestHelper helper) {
+        if (Fighting.betterCombat()) for (var stack : List.of(new ItemStack(Items.IRON_SWORD), of(Kind.SCIMITAR, Make.IRON))) {
+            check(BetterCombatTurns.count(stack) == 2, stack + " has " + BetterCombatTurns.count(stack) + " blows");
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = PLATFORM)
     public static void weaponsOfPole(GameTestHelper helper) {
         var player = player(helper, "rpg-pole");

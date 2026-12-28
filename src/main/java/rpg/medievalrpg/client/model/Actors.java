@@ -64,6 +64,7 @@ final class Actors {
         a.leftHanded = entity.getMainArm() == HumanoidArm.LEFT;
         a.child = entity.isBaby();
         a.worker = !(entity instanceof Player || entity instanceof Enemy);
+        a.player = entity instanceof Player;
         a.swim = swim;
         if (entity.hurtTime > 0 && entity.isAlive()) {
             a.hurt = Mth.sin(Mth.clamp((entity.hurtTime - partial) / Math.max(1, entity.hurtDuration), 0, 1) * Mth.PI);

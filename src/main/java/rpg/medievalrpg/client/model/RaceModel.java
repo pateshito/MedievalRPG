@@ -214,6 +214,16 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         this.baked = new BakedParts(java.util.List.of(head, body, rightArm, leftArm, rightLeg, leftLeg, hat), (BakedParts.Solid) null);
     }
 
+    /**
+     * The next blow of {@code who} hurts in {@code ticks} and not on the click. With a {@code length} it is one of Better Combat that
+     * lasts so many, and its movement is the one the body makes.
+     */
+    public static void lands(LivingEntity who, float ticks, float length) {
+        var state = Actors.state(who);
+        state.landing = ticks;
+        if (length > 0) state.lend(length);
+    }
+
     /** From now on the characters of players also move as {@code other} says. */
     public static void borrow(Borrowed other) {
         borrowed = other;
@@ -511,16 +521,15 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         pose.translate(offset / 16, extraReach - elbow.y / 16, -elbow.z / 16);
     }
 
-    /** Bends an arm so that its fist is at {@code to}, out of the body's pose and at its natural thickness: see {@link FirstPersonArms}. */
-    void bendArm(boolean right, Reach reach, Vector3f from, Vector3f to, Vector3f pole, float turn, float fold) {
+    /** Stretches an arm whole along {@code turn}, with the middle of its fist at the origin: see {@link FirstPersonFists}. */
+    void straightArm(boolean right, Quaternionf turn) {
         var arm = arm(right);
-        var elbow = right ? rightElbow : leftElbow;
-        reach.solve(from, to, pole, new Vector3f(elbow.x, elbow.y, elbow.z), palm(right), true, fold);
+        var fist = palm(right).rotate(turn);
+        var angles = Reach.angles(turn, new Vector3f());
         arm.xScale = arm.yScale = arm.zScale = 1;
-        lay(right, reach);
-        // The forearm turns about itself.
-        var angles = Reach.angles(new Quaternionf().rotationX(reach.bend).rotateY(turn), new Vector3f());
-        elbow.setRotation(angles.x, angles.y, angles.z);
+        arm.setPos(-fist.x, -fist.y, -fist.z);
+        arm.setRotation(angles.x, angles.y, angles.z);
+        (right ? rightElbow : leftElbow).setRotation(0, 0, 0);
         (right ? rightHand : leftHand).setRotation(0, 0, 0);
     }
 
@@ -531,22 +540,6 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         arm.setPos(reach.shoulder.x, reach.shoulder.y, reach.shoulder.z);
         arm.setRotation(angles.x, angles.y, angles.z);
         (right ? rightElbow : leftElbow).setRotation(reach.bend, 0, 0);
-    }
-
-    /** The same with a leg and its foot, whose knee folds the other way. */
-    void bendLeg(boolean right, Reach reach, Vector3f from, Vector3f to, Vector3f pole) {
-        var leg = right ? rightLeg : leftLeg;
-        var knee = right ? rightKnee : leftKnee;
-        reach.solve(from, to, pole, new Vector3f(knee.x, knee.y, knee.z), new Vector3f(0, boxes[10] - 1, 0), true, .1F);
-        var angles = Reach.angles(new Quaternionf(reach.turn).rotateY(net.minecraft.util.Mth.PI), new Vector3f());
-        leg.xScale = leg.yScale = leg.zScale = 1;
-        leg.setPos(reach.shoulder.x, reach.shoulder.y, reach.shoulder.z);
-        leg.setRotation(angles.x, angles.y, angles.z);
-        knee.setRotation(-reach.bend, 0, 0);
-    }
-
-    public ModelPart leg(boolean right) {
-        return right ? rightLeg : leftLeg;
     }
 
     public ModelPart arm(boolean right) {

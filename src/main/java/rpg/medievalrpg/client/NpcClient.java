@@ -134,7 +134,7 @@ public final class NpcClient {
      * A blow of Better Combat, {@code length} ticks long, that lands in {@code ticks}. With bare hands it is given the way of the
      * race, and it answers true for that mod to leave the body alone; with a weapon the body of the race makes its movement.
      */
-    public static boolean strike(AbstractClientPlayer player, String name, boolean other, float length, float ticks) {
+    public static boolean strike(AbstractClientPlayer player, boolean other, float length, float ticks) {
         if (modelKey(player) == null) return false;
         var hand = other ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
         player.swinging = true;
@@ -142,20 +142,15 @@ public final class NpcClient {
         player.swingingArm = hand;
         if (motionKey(player) == null) return false;
         boolean bare = player.getItemInHand(hand).isEmpty();
-        rpg.medievalrpg.client.model.FirstPersonArms.lands(player, bare ? null : name, length, ticks);
+        rpg.medievalrpg.client.model.RaceModel.lands(player, ticks, bare ? 0 : length);
         return bare;
     }
 
-    /** Draws a hand of the player, with what is in it, before their own eyes; false to let the game do it. */
-    public static boolean renderArms(AbstractClientPlayer player, float partialTick, net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack,
-                                     com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
-        String key = motionKey(player);
-        var renderer = key == null ? null : PLAYERS.get(key);
-        if (renderer == null) return false;
-        boolean main = hand == net.minecraft.world.InteractionHand.MAIN_HAND;
-        var seen = rpg.medievalrpg.client.model.FirstPersonArms.see(player, key, hand, stack, partialTick);
-        renderer.renderArms(pose, buffers, light, player, seen, stack, main == (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT));
-        return true;
+    /** Draws the bare hands of the player before their own eyes. {@code key}: their {@link #motionKey}. */
+    public static void renderFists(AbstractClientPlayer player, String key, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose,
+                                   net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        rpg.medievalrpg.client.model.FirstPersonFists.see(player, key, partialTick);
+        PLAYERS.get(key).renderFists(pose, buffers, light, player);
     }
 
     private static RacePlayerRenderer playerRenderer(AbstractClientPlayer player) {
@@ -190,7 +185,8 @@ public final class NpcClient {
             return;
         }
         var renderer = playerRenderer(player);
-        if (renderer == null) {
+        // Through one's own eyes Better Combat shows only the weapon, in the hands of the game's figure.
+        if (renderer == null || rpg.medievalrpg.arsenal.Fighting.betterCombat() && BetterCombatMotion.throughOwnEyes(player)) {
             return;
         }
         event.setCanceled(true);
