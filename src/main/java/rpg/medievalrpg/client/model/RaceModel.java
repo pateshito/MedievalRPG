@@ -476,13 +476,15 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
         return false;
     }
 
+    /** To where what the hand holds goes, turned for its edge to go first. */
     @Override
     public void translateToHand(HumanoidArm side, PoseStack pose) {
         translateToForearm(side, pose);
         float grip = side == HumanoidArm.RIGHT ? motion.rightGrip : motion.leftGrip;
-        if (grip != 0) {
-            pose.rotateAround(com.mojang.math.Axis.XP.rotation(grip), 0, .56F, 0);
-        }
+        if (grip != 0) pose.rotateAround(com.mojang.math.Axis.XP.rotation(grip), 0, .56F, 0);
+        boolean right = side == HumanoidArm.RIGHT;
+        float edge = right ? motion.rightEdge : motion.leftEdge;
+        if (edge != 0) pose.rotateAround(new Quaternionf().rotationAxis(edge, 0, Grip.SLOPE, -.985F), right ? -1 / 16F : 1 / 16F, .625F, 0);
     }
 
     /** To where the hand of a person would be if their forearm were that of this race. */

@@ -15,6 +15,7 @@
 - **Todas las armas golpean en área, cada una a su manera.** Las espadas, dagas, mandobles, guadañas y bastones cortan de lado a lado; las hachas, los martillos y la maza caen en vertical; las lanzas, el tridente y el estoque atraviesan a los que están en fila. La alabarda alterna un golpe desde arriba y una estocada. Quien está en el centro recibe el golpe entero, y los demás enemigos de la zona, entre la mitad y tres cuartos. El encantamiento Filo arrasador les sube esa parte.
 - **El daño llega cuando el arma cae,** no al hacer clic. Las pesadas tardan más. Se puede golpear al aire, y si dejas pulsado el botón los golpes se siguen.
 - **Los golpes pesan.** En primera persona el arma toma impulso, cruza la pantalla, sale de ella por su propio peso y vuelve a subir desde abajo; cuanto más pesa, más tarda. Con las manos vacías, los brazos de tu raza golpean izquierda y derecha.
+- **Las armas cortan con el filo** también vistas desde fuera: la muñeca gira en cada tajo, a la ida y a la vuelta. Antes las espadas y las guadañas daban con la cara plana.
 - **El danzante lunar alterna las dos manos,** y cualquiera con un arma de una mano en cada una también. La segunda del danzante pega más fuerte.
 - **Pegar saltando ya no es un crítico.** Solo cuentan los que salen de tus estadísticas.
 - **Better Combat ya no se usa y no es compatible:** hay que quitarlo. El protocolo de red pasa a la versión 39: cliente y servidor deben actualizarse a la vez.

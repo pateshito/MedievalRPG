@@ -1,6 +1,7 @@
 package rpg.medievalrpg.client.model;
 
 import net.minecraft.client.model.geom.ModelPart;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.LivingEntity;
 import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
@@ -62,6 +63,7 @@ final class MotionChecks {
         model.setLook(base, 0);
         gaits(model);
         blows(model);
+        edges(model);
         turns(model.key());
         cuts();
         hands(model, base);
@@ -138,6 +140,42 @@ final class MotionChecks {
         float sum = 0;
         for (int i = 0; i < a.length; i++) sum += (a[i] - b[i]) * (a[i] - b[i]);
         return (float) Math.sqrt(sum);
+    }
+
+    /** A weapon cuts with its edge and does not slap with its flat, with either hand. */
+    private static void edges(RaceModel<?> model) {
+        for (boolean left : new boolean[] {false, true}) for (var move : new Move[] {Move.CUT_DOWN, Move.CUT_BACK, Move.CUT_FLAT, Move.CUT_HOME, Move.CUT_RISING, Move.SWEEP, Move.SWEEP_BACK, Move.UPSWING, Move.CLEAVE, Move.CHOP, Move.REAP}) {
+            var actor = new Actor();
+            actor.main = Actor.Hold.BLADE;
+            actor.leftHanded = left;
+            var state = new MotionState();
+            advance(model, actor, state, 20);
+            state.given = move;
+            state.landing = 5;
+            actor.swinging = true;
+            var before = new org.joml.Vector3f();
+            int seen = 0;
+            for (int i = 0; i < 60 && (i == 0 || state.strike != null); i++) {
+                actor.ticks += .25F;
+                model.pose(actor, state);
+                var pose = new PoseStack();
+                model.translateToHand(left ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT, pose);
+                var held = pose.last().pose();
+                var blade = held.transformDirection(new org.joml.Vector3f(0, Grip.SLOPE, -.985F)).normalize();
+                var edge = held.transformDirection(new org.joml.Vector3f(0, .985F, Grip.SLOPE)).normalize();
+                var tip = held.transformPosition(new org.joml.Vector3f(left ? 1 / 16F : -1 / 16F, .625F, 0)).fma(.8F, blade);
+                var way = new org.joml.Vector3f(tip).sub(before);
+                before.set(tip);
+                way.fma(-way.dot(blade), blade);
+                float at = state.strike == null ? 1 : state.progress();
+                // While it cuts: neither being drawn back nor once it has stopped.
+                if (at < .28F || at > .50F || way.length() < .1F) continue;
+                seen++;
+                float off = way.angle(edge) * net.minecraft.util.Mth.RAD_TO_DEG;
+                if (off > 30) throw new AssertionError(model.key() + " " + move + (left ? " of the left hand" : "") + " slaps at " + at + ": the edge is " + off + " degrees off");
+            }
+            if (seen < 3) throw new AssertionError(model.key() + " " + move + " does not cut");
+        }
     }
 
     private static void blows(RaceModel<?> model) {

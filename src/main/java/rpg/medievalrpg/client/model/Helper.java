@@ -59,13 +59,6 @@ final class Helper {
         float in = right ? 1 / 16F : -1 / 16F;
         var pose = new PoseStack();
         model.translateToHand(side, pose);
-        // As the game puts things in the hand, and back.
-        pose.mulPose(Axis.XP.rotationDegrees(-90));
-        pose.mulPose(Axis.YP.rotationDegrees(180));
-        pose.translate(in, .125F, -.625F);
-        pose.translate(-in, -.125F, .625F);
-        pose.mulPose(Axis.YP.rotationDegrees(-180));
-        pose.mulPose(Axis.XP.rotationDegrees(90));
         var matrix = pose.last().pose();
         matrix.transformPosition(start.set(-in, .625F, 0));
         matrix.transformPosition(end.set(-in, .625F + Grip.SLOPE, -.985F));

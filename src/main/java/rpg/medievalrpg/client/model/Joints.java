@@ -19,7 +19,9 @@ final class Joints {
     /** A leg: x, y, z, knee. */
     static final int RIGHT_LEG = 22, LEFT_LEG = 26;
     static final int KNEE = 3;
-    static final int SIZE = 30;
+    /** How far what each hand holds is turned about its own length, for the edge to go first: positive, towards the other hand. */
+    static final int RIGHT_EDGE = 30, LEFT_EDGE = 31;
+    static final int SIZE = 32;
     /** How a key pose is reached: gently, speeding up into the blow, or slowing down after it. */
     static final int SOFT = 0, HIT = 1, EASE = 2;
 
@@ -41,6 +43,9 @@ final class Joints {
             pose[RIGHT_ARM + i] = sign * pose[LEFT_ARM + i];
             pose[LEFT_ARM + i] = sign * right;
         }
+        float edge = pose[RIGHT_EDGE];
+        pose[RIGHT_EDGE] = -pose[LEFT_EDGE];
+        pose[LEFT_EDGE] = -edge;
         for (int i = 0; i < 4; i++) {
             float sign = i == 1 || i == 2 ? -1 : 1, right = pose[RIGHT_LEG + i];
             pose[RIGHT_LEG + i] = sign * pose[LEFT_LEG + i];
