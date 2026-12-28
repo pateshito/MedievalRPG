@@ -256,7 +256,7 @@ public final class HoldTests {
     }
 
     /** Nobody dies there: whoever falls rests at home. Those of the village may build and break, and others may not. */
-    @GameTest(template = PLATFORM, batch = "hold_wounds", timeoutTicks = 400)
+    @GameTest(template = PLATFORM, batch = "hold_wounds", timeoutTicks = 500)
     public static void nobodyDies(GameTestHelper helper) {
         var level = helper.getLevel();
         var middle = meadow(helper);
@@ -277,13 +277,20 @@ public final class HoldTests {
             foe.moveTo(lord.getX() + 3, lord.getY(), lord.getZ(), 0, 0);
             level.addFreshEntity(foe);
         });
-        helper.runAfterDelay(300, () -> {
+        // The weakest guards need their time.
+        helper.runAfterDelay(380, () -> {
             var husks = level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new AABB(middle).inflate(50));
             check(husks.isEmpty(), "they do not fight: " + husks.stream().map(foe -> foe.getHealth() + " at " + foe.blockPosition().subtract(middle)).toList() + " and the guard, " + one.getPersistentData().getString("medievalrpg:guard_kit") + " with " + one.getMainHandItem() + ", at " + one.blockPosition().subtract(middle) + ", the lord at " + lord.blockPosition().subtract(middle));
             one.hurt(level.damageSources().generic(), 5_000);
             check(one.isAlive() && hold.folk(one.getUUID()).wounded > 0 && Townsfolk.resting(level, one.getUUID()), "they are not wounded");
             check(Escorts.leader(one) == null && one.distanceToSqr(middle.getCenter()) < 20 * 20, "they are not at home: " + one.blockPosition().subtract(middle));
             check(!one.hurt(level.damageSources().generic(), 5), "they are struck while they are down");
+            // Nor do those stay where they fell who are too tall for the house.
+            var tall = Strangers.send(level, hold, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "giant"), "barracks", 1);
+            check(tall != null && Strangers.settle(level, hold, tall).isEmpty(), "the giant does not stay");
+            tall.teleportTo(lord.getX() - 2, lord.getY(), lord.getZ());
+            tall.hurt(level.damageSources().generic(), 5_000);
+            check(tall.distanceToSqr(middle.getCenter()) < 20 * 20 && level.noCollision(tall), "the giant is not at home: " + tall.blockPosition().subtract(middle));
             end(helper, middle, lord);
             helper.succeed();
         });

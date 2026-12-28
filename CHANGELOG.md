@@ -91,6 +91,7 @@
 - **Quien construye levanta el edificio que le digas,** en el estilo de cualquiera de los nueve pueblos. Eliges en la mesa, llevas el plano al sitio, ves dibujado en el suelo dónde quedaría y lo encargas con madera, piedra y un jornal.
 - **Guardias que van contigo.** Hablas con ellos y te acompañan a pelear hasta que los mandes de vuelta.
 - **Ataques con aviso:** ejércitos del otro bando, dragones y, junto al mar, piratas. Solo mientras juega quien la fundó. Nadie muere, lo roto se arregla solo y perder cuesta un par de días.
+- **Los gigantes heridos también vuelven a casa.** Como no caben bajo un techo bajo, se quedaban donde habían caído; ahora descansan fuera, junto a su casa.
 - **Fiestas en la plaza** cuando tú quieras, con sus puestos y juegos.
 - El timón de barco ya se puede fabricar: antes no tenía receta.
 - **Arreglado un cierre del juego:** un guardia elfo que enseñaba sus tratos se quedaba sin arco, y al disparar se cerraba la partida. Ya nadie suelta lo que lleva en la mano para enseñar lo que vende.
