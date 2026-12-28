@@ -14,7 +14,7 @@ final class DevAttacks {
         var weapon = WeaponRegistry.getAttributes(player.getMainHandItem());
         if (weapon == null || weapon.attacks() == null || weapon.attacks().length == 0) return false;
         var attack = weapon.attacks()[before % weapon.attacks().length];
-        ((PlayerAttackAnimatable) player).playAttackAnimation(attack.animation(), AnimatedHand.from(false, weapon.isTwoHanded()), length, (float) attack.upswing());
+        ((PlayerAttackAnimatable) player).playAttackAnimation(attack.animation(), AnimatedHand.from(before % 2 == 1 && !player.getOffhandItem().isEmpty(), weapon.isTwoHanded()), length, (float) attack.upswing());
         return true;
     }
 }

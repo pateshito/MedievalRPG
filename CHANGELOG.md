@@ -12,10 +12,10 @@
 
 ## Animaciones de combate
 
-- **Pelear en primera persona es más limpio.** Con las manos vacías, los brazos de tu raza golpean izquierda y derecha, cada uno a su ritmo. Las armas se ven y se mueven como con el modelo normal de Minecraft.
+- **Pelear en primera persona es más limpio.** Con las manos vacías, los brazos de tu raza golpean izquierda y derecha, cada uno a su ritmo. Las armas las empuña el brazo de tu raza: toman impulso, cruzan la pantalla en arco con el filo por delante, frenan y vuelven, siempre a la vista, y cada tajo sale de donde acabó el anterior. Es igual con Better Combat y sin él.
 - **Sin remates de adorno.** Los puños y las espadas alternan dos golpes. Con Better Combat, solo cierran el combo de otra manera las armas cuyo último golpe hace más daño, como el mandoble.
 - **Las razas hacen los ataques de Better Combat con su propio cuerpo,** si está instalado. Antes el arma giraba y los brazos no la seguían. Doblan codos y rodillas, y al correr no pierden el paso. Con las manos vacías conservan los golpes de su raza.
-- **Sin Better Combat,** los golpes con arma son más fluidos, y en primera persona el segundo corte vuelve de izquierda a derecha y las armas de punta pinchan.
+- **Sin Better Combat,** los golpes con arma son más fluidos.
 - La segunda mano se cierra sobre el asta o la empuñadura de las armas a dos manos.
 
 ## Armas

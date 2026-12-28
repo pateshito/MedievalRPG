@@ -63,6 +63,7 @@ final class MotionChecks {
         gaits(model);
         blows(model);
         turns(model.key());
+        cuts();
         hands(model, base);
         inside(key);
         elsewhere(model);
@@ -219,6 +220,54 @@ final class MotionChecks {
         }
         if (!order.toString().equals("LRLRLR")) throw new AssertionError(key + " fists do not take turns: " + order);
         if (before[1].distance(rest) > .06F) throw new AssertionError(key + " hand does not go back to rest: " + before[1]);
+    }
+
+    private static boolean cut;
+
+    /** The hands are seen seventy degrees high, on a screen of 16 by 9. */
+    private static boolean seen(org.joml.Vector3f at) {
+        return at.z < -.1F && Math.abs(at.y) < -at.z * .70F && Math.abs(at.x) < -at.z * 1.24F;
+    }
+
+    /** In first person a weapon crosses the picture without jumps or leaving it, with the edge ahead, also when a blow follows another. */
+    private static void cuts() {
+        if (cut) return;
+        cut = true;
+        var rest = new FirstPersonCut.Held();
+        rest.grip.set(.63F, -.573F, -.742F);
+        rest.blade.set(0, .94F, .34F).normalize();
+        rest.edge.set(0, .34F, -.94F).normalize();
+        var now = new FirstPersonCut.Held();
+        var before = new FirstPersonCut.Held();
+        var tip = new org.joml.Vector3f();
+        for (var first : FirstPersonCut.Cut.values()) for (var cut : FirstPersonCut.Cut.values()) for (float hit : new float[] {2.2F, 3.8F, 6, 14}) for (float left : new float[] {4, 7, 20}) {
+            // The one before, left halfway.
+            now.set(rest);
+            if (left < 20) new FirstPersonCut.Swing(first, 2.4F, rest, rest).at(left, now);
+            var swing = new FirstPersonCut.Swing(cut, hit, now, rest);
+            before.set(now);
+            String what = first + " left at " + left + " and then " + cut + " in " + hit;
+            boolean across = cut == FirstPersonCut.Cut.GOING || cut == FirstPersonCut.Cut.BACK;
+            float from = 9, to = -9;
+            for (float age = 0; age <= swing.length; age += .05F) {
+                swing.at(age, now);
+                if (!now.edge.isFinite() || !now.grip.isFinite() || Math.abs(now.edge.dot(now.blade)) > .01F) throw new AssertionError(what + " is not held: " + now.blade + " " + now.edge);
+                float moved = now.grip.distance(before.grip), turned = now.blade.angle(before.blade), rolled = now.edge.angle(before.edge);
+                if (moved > .12F || turned > .30F || rolled > .30F) throw new AssertionError(what + " jumps at " + age + ": " + moved + " " + turned + " " + rolled);
+                tip.set(now.blade).mul(.35F).add(now.grip);
+                if (!seen(tip) && !seen(now.grip)) throw new AssertionError(what + " leaves the picture at " + age + ": " + tip);
+                if (age > hit - .3F && age < hit + 1.3F && cut != FirstPersonCut.Cut.POINT && now.edge.dot(new org.joml.Vector3f(now.blade).sub(before.blade).normalize()) < .9F) {
+                    throw new AssertionError(what + " hits with the flat at " + age);
+                }
+                if (age <= hit + 1.6F) {
+                    from = Math.min(from, tip.x / -tip.z);
+                    to = Math.max(to, tip.x / -tip.z);
+                }
+                before.set(now);
+            }
+            if (across && to - from < 1) throw new AssertionError(what + " is a small one: " + from + " to " + to);
+            if (now.grip.distance(rest.grip) > .02F || now.blade.angle(rest.blade) > .05F) throw new AssertionError(what + " does not go back");
+        }
     }
 
     /** A player has no finishing blow that is not one: two that take turns, one from each side. */

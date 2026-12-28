@@ -81,16 +81,21 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
 
     /** The bare hands, where {@link FirstPersonFists} has them. */
     void renderFists(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player) {
+        arms(pose, buffers, light, player, FirstPersonFists.STRONG, FirstPersonFists.OTHER, player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT);
+    }
+
+    /** The arm that strikes and the other, those that are seen. {@code left}: the one that strikes is the left. */
+    void arms(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, FirstPersonFists.Fist strong, FirstPersonFists.Fist other, boolean left) {
         if (player.isInvisible()) return;
         var model = getModel();
         model.setLook(look(player), outfit(player));
         model.standStill();
-        boolean left = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
-        for (var fist : new FirstPersonFists.Fist[] {FirstPersonFists.STRONG, FirstPersonFists.OTHER}) {
-            if (!fist.seen) continue;
+        for (var fist : new FirstPersonFists.Fist[] {strong, other}) {
+            if (fist == null || !fist.seen) continue;
+            boolean right = (fist == strong) != left;
             pose.pushPose();
-            FirstPersonFists.pose(pose, model, fist, left);
-            arm(pose, buffers, light, player, (fist == FirstPersonFists.STRONG) != left);
+            FirstPersonFists.pose(pose, model, fist, right, left);
+            arm(pose, buffers, light, player, right);
             pose.popPose();
         }
     }
