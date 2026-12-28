@@ -55,10 +55,12 @@ final class MotionState {
 
     /** Ticks left of a blow of another mod, and whether that is the one being given. */
     private float lentFor, lending;
+    private Move lent;
     boolean lentBlow;
 
-    /** From the next swing on, the arms are those of another mod for {@code ticks}. */
-    void lend(float ticks) {
+    /** From the next swing on, the arms are those of another mod for {@code ticks}; {@code like} is the blow of ours that goes the same way, or null. */
+    void lend(Move like, float ticks) {
+        lent = like;
         lentFor = ticks;
     }
 
@@ -197,7 +199,8 @@ final class MotionState {
             if (lentFor > 0) {
                 combo = since < COMBO ? combo + 1 : 0;
                 working = false;
-                begin(next(a, held, style), a, 2.2F);
+                var own = next(a, held, style);
+                begin(lent != null ? lent : own, a, 2.2F);
                 lentBlow = true;
                 hurts = Math.min(landing, 14);
                 strikeTicks = Math.max(strikeTicks * style.tempo, hurts + 5);

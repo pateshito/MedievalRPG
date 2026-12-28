@@ -215,13 +215,13 @@ public class RaceModel<T extends LivingEntity> extends HumanoidModel<T> {
     }
 
     /**
-     * The next blow of {@code who} hurts in {@code ticks} and not on the click. With a {@code length} it is one of Better Combat that
-     * lasts so many, and its movement is the one the body makes.
+     * The next blow of {@code who} hurts in {@code ticks} and not on the click. With a {@code name} it is that attack of Better
+     * Combat, {@code length} ticks long, and its movement is the one the body makes.
      */
-    public static void lands(LivingEntity who, float ticks, float length) {
+    public static void lands(LivingEntity who, float ticks, @org.jetbrains.annotations.Nullable String name, float length) {
         var state = Actors.state(who);
         state.landing = ticks;
-        if (length > 0) state.lend(length);
+        if (name != null) state.lend(FirstPersonCut.like(name), length);
     }
 
     /** From now on the characters of players also move as {@code other} says. */

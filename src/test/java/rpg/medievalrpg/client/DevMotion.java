@@ -159,6 +159,7 @@ final class DevMotion {
             scenes.add(new Scene("film_sword_" + who, false, 0, Items.IRON_SWORD, false, false, who, 2, 39, 74));
             scenes.add(new Scene("film_fists_" + who, false, 0, null, false, false, who, 3, 39, 74));
         }
+        scenes.add(new Scene("film_combo", false, 0, Items.IRON_SWORD, false, false, "human", 4, 39, 98));
         scenes.add(new Scene("film_guard", false, 0, Arsenal.item(Kind.QUARTERSTAFF, Make.IRON), false, false, "human", 0, 39, 50));
         scenes.add(new Scene("film_left", false, 0, null, false, false, "orc", 2, 39, 64));
         String only = System.getenv("MEDIEVALRPG_DEVMOTION");
@@ -261,9 +262,10 @@ final class DevMotion {
         boolean attack = now.name.startsWith("bc") || film && now.item != null;
         game.options.keyUse.setDown(now.name.equals("film_guard") && age > 40);
         if (attack || film) player.setMainArm(now.name.startsWith("bc_left") || now.name.equals("film_left") ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT);
-        int every = attack ? 20 : 12, first = attack ? 40 : 39;
+        boolean combo = now.name.equals("film_combo");
+        int every = combo ? 13 : attack ? 20 : 12, first = attack ? 40 : 39;
         if (age >= first && (age - first) % every == 0 && (age - first) / every < now.strikes
-                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, 16))) player.swing(InteractionHand.MAIN_HAND);
+                && (!attack || !rpg.medievalrpg.arsenal.Fighting.betterCombat() || !DevAttacks.strike(player, (age - first) / every, combo ? 12 : 16))) player.swing(InteractionHand.MAIN_HAND);
         game.gui.getChat().clearMessages(true);
         game.getToasts().clear();
         if (now.speed > 0 && age == 40) {
