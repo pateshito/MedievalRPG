@@ -17,6 +17,7 @@ import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.player.training.ProfessionPerks;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 
 /**
@@ -125,6 +126,13 @@ public final class Forging {
         if (make == Make.MITHRIL) all.add(Need.of(Items.GHAST_TEAR, 1));
         works.add(new Work(new ItemStack(weapon, made(kind)), all, false));
         return works;
+    }
+
+    /** All there is to make, each once: some parts serve for several weapons. */
+    public static List<Work> all() {
+        var found = new LinkedHashMap<Item, Work>();
+        for (var kind : Kind.values()) for (var make : Make.values()) for (var work : works(kind, make)) found.putIfAbsent(work.result.getItem(), work);
+        return List.copyOf(found.values());
     }
 
     /** Makes one with what the player carries. */

@@ -26,7 +26,7 @@ repositories {
         url = "https://api.modrinth.com/maven"
         content { includeGroup "maven.modrinth" }
     }
-    // JEI and its library Mezz Config, to look up recipes in dev runs. The mod does not need them.
+    // JEI (optional) and its library Mezz Config, to look up recipes. Loaded in dev runs only, never bundled.
     maven {
         url = "https://maven.blamejared.com/"
         content {
@@ -227,6 +227,8 @@ dependencies {
     testCompileOnly "maven.modrinth:playeranimator:${player_animator_version}"
     // Its settings, that say how much the size of somebody counts, are of this one.
     compileOnly "maven.modrinth:cloth-config:${cloth_config_version}"
+    // It is told what the table of the weapons makes.
+    compileOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}") { transitive = false }
     devMods "maven.modrinth:towns-and-towers:${towns_and_towers_version}"
     devMods "maven.modrinth:cristel-lib:${cristel_lib_version}"
     // Only for dev runs: neither required nor bundled. The JEI jars already hold the modules they list as dependencies.

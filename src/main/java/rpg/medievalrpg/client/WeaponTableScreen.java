@@ -3,9 +3,11 @@ package rpg.medievalrpg.client;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.arsenal.Arsenal;
 import rpg.medievalrpg.arsenal.Forging;
 import rpg.medievalrpg.arsenal.Kind;
@@ -19,7 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /** The table of the weapons: the sorts and the metals on the left and, for the chosen one, a row for each part and another for the weapon. */
-final class WeaponTableScreen extends AbstractContainerScreen<WeaponTableMenu> {
+public final class WeaponTableScreen extends AbstractContainerScreen<WeaponTableMenu> {
     private static final int LEFT = 14, KINDS_Y = 21, MAKES_Y = 97, CELL = 18, COLUMNS = 5;
     private static final int ROWS_X = 112, ROWS_Y = 34, ROW = 20, BUTTON = 40;
     private static final int CHOSEN = 0x90D5A85E, HAVE = 0xFFFFFFFF, LACK = 0xFFFF6B5E;
@@ -124,6 +126,29 @@ final class WeaponTableScreen extends AbstractContainerScreen<WeaponTableMenu> {
         if (x < 0 || y < 0 || x >= COLUMNS * CELL) return -1;
         int at = (int) (y / CELL) * COLUMNS + (int) (x / CELL);
         return at < cells ? at : -1;
+    }
+
+    /** A thing the table shows, apart from what the player carries, and where on the screen. */
+    public record Seen(ItemStack stack, Rect2i area) {}
+
+    /** What is under the mouse, or null. */
+    @Nullable
+    public Seen seen(double mouseX, double mouseY) {
+        int sort = cell(mouseX, mouseY, KINDS_Y, Kind.values().length), metal = cell(mouseX, mouseY, MAKES_Y, MAKES.size());
+        if (sort >= 0) return seen(new ItemStack(Arsenal.item(Kind.values()[sort], make)), LEFT + 1 + sort % COLUMNS * CELL, KINDS_Y + 1 + sort / COLUMNS * CELL);
+        if (metal >= 0) return seen(icon(MAKES.get(metal)), LEFT + 1 + metal % COLUMNS * CELL, MAKES_Y + 1 + metal / COLUMNS * CELL);
+        for (int i = 0; i < works.size(); i++) {
+            int top = ROWS_Y + i * ROW + 1;
+            if (isHovering(ROWS_X + 1, top, 16, 16, mouseX, mouseY)) return seen(works.get(i).result(), ROWS_X + 1, top);
+            for (int n = 0; n < works.get(i).needs().size(); n++) {
+                if (isHovering(needX(n), top, 16, 16, mouseX, mouseY)) return seen(shown(works.get(i).needs().get(n)), needX(n), top);
+            }
+        }
+        return null;
+    }
+
+    private Seen seen(ItemStack stack, int x, int y) {
+        return new Seen(stack, new Rect2i(leftPos + x, topPos + y, 16, 16));
     }
 
     @Override

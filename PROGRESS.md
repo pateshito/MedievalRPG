@@ -354,7 +354,7 @@ Los resultados y los comandos de prueba están en [TESTING.md](TESTING.md).
 - [x] Better Combat opcional, con el danzante lunar alternando las manos.
 - [x] Las razas hacen los ataques de Better Combat con su cuerpo, y la primera persona tiene brazos y golpes propios. `MotionChecks` y `LentChecks`.
 - [x] Mesa de armero: las armas se hacen por piezas y las fuertes cuestan más. GameTests `weaponsAreMadeFromParts` y `netheriteKeepsWhatWasOnTheWeapon`.
-- [ ] Enseñar las recetas de la mesa de armero en JEI.
+- [x] Recetas de la mesa de armero en JEI, que sigue siendo opcional.
 - [ ] Ajustar jugando la fuerza, los precios y lo raras que son las menas y las armas con nombre.
 - [ ] Verlas con varios jugadores a la vez.
 

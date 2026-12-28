@@ -228,6 +228,10 @@ public final class ArsenalTests {
             check(bag.countItem(Arsenal.item(kind, make)) == last.result().getCount(), what + " is not made");
             check(bag.items.stream().allMatch(stack -> stack.isEmpty() || stack.is(Arsenal.item(kind, make))), what + " leaves something over");
         }
+        // What is told to JEI: every thing that is made there, once.
+        var all = Forging.all().stream().map(work -> work.result().getItem()).toList();
+        check(new HashSet<>(all).size() == all.size() && all.containsAll(List.of(Arsenal.GRIP.get(), Arsenal.SHAFT.get(), Arsenal.BOWSTRING.get())), "a work is told twice or not at all");
+        check(all.size() == 3 + 8 + Kind.values().length * (8 + 9), "there are " + all.size() + " works");
         check(!menu.clickMenuButton(player, -1) && !menu.clickMenuButton(player, 1_000_000), "a button that is not there");
         helper.succeed();
     }

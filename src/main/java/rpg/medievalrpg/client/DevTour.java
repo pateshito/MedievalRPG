@@ -2278,6 +2278,13 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
                     if (game.screen instanceof WeaponTableScreen screen) screen.choose((rpg.medievalrpg.arsenal.Kind) look[0], (rpg.medievalrpg.arsenal.Make) look[1]);
                 });
                 shot("arms_table_" + ((rpg.medievalrpg.arsenal.Kind) look[0]).id());
+                // With JEI: how to make what is under the mouse, in the middle of the window, and what it is for.
+                if (look[0] != rpg.medievalrpg.arsenal.Kind.GREATSWORD || !net.neoforged.fml.ModList.get().isLoaded("jei")) continue;
+                for (int key : new int[]{org.lwjgl.glfw.GLFW.GLFW_KEY_R, org.lwjgl.glfw.GLFW.GLFW_KEY_U}) {
+                    then(10, () -> game.keyboardHandler.keyPress(game.getWindow().getWindow(), key, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+                    shot("arms_table_jei_" + (char) key);
+                    then(6, () -> game.keyboardHandler.keyPress(game.getWindow().getWindow(), org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, org.lwjgl.glfw.GLFW.GLFW_PRESS, 0));
+                }
             }
             then(4, () -> game.player.closeContainer());
             there(4, player -> player.serverLevel().setBlockAndUpdate(BlockPos.containing(X, Y, Z), Blocks.AIR.defaultBlockState()));
