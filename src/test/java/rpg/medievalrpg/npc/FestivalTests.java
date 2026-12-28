@@ -75,6 +75,10 @@ public final class FestivalTests {
         for (var player : players) TestPlayers.leave(player);
     }
 
+    private static java.util.List<net.minecraft.world.entity.item.ItemEntity> dropped(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(4, 2, 4))).inflate(18));
+    }
+
     private static int tokens(ServerPlayer player) {
         return player.getInventory().countItem(FestivalGoods.token());
     }
@@ -103,6 +107,8 @@ public final class FestivalTests {
     @GameTest(template = PLATFORM, batch = "festival_square")
     public static void theSquareIsDressedAndLeftAsItWas(GameTestHelper helper) {
         var level = helper.getLevel();
+        // What the tests next to this one left on the ground is not of the feast.
+        var others = java.util.Set.copyOf(dropped(helper));
         for (var custom : new String[]{"human", "orc"}) {
             var center = village(helper, custom);
             var before = square(level, center);
@@ -135,7 +141,7 @@ public final class FestivalTests {
             level.setBlockAndUpdate(own, Blocks.AIR.defaultBlockState());
         }
         helper.runAfterDelay(3, () -> {
-            var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(4, 2, 4))).inflate(40)).stream().map(one -> one.getItem() + " at " + helper.relativePos(one.blockPosition())).toList();
+            var left = dropped(helper).stream().filter(one -> !others.contains(one)).map(one -> one.getItem() + " at " + helper.relativePos(one.blockPosition())).toList();
             check(left.isEmpty(), "the feast leaves " + left);
             helper.succeed();
         });

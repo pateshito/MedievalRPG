@@ -23,6 +23,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.economy.Wallet;
+import rpg.medievalrpg.gametest.TestChunks;
 import rpg.medievalrpg.gametest.TestPlayers;
 import rpg.medievalrpg.networking.MountPackets;
 import rpg.medievalrpg.player.character.CharacterAppearance;
@@ -345,6 +346,7 @@ public final class MountTests {
         // A stall may be put in a chunk that nothing else keeps awake.
         level.getChunkSource().addRegionTicket(net.minecraft.server.level.TicketType.create("medievalrpg_stalls", (net.minecraft.util.Unit a, net.minecraft.util.Unit b) -> 0, 200),
                 new net.minecraft.world.level.ChunkPos(center), 4, net.minecraft.util.Unit.INSTANCE);
+        TestChunks.awake(level, center.offset(-20, 0, -20), center.offset(20, 0, 20));
         var player = join(helper, "giant", 4, 4);
         helper.runAfterDelay(20, () -> {
             StableYards.keep(level, village);
