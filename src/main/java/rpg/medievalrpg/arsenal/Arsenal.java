@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -77,7 +78,7 @@ public final class Arsenal {
         for (var make : Make.values()) if (Forging.parts(make)) FITTINGS.put(make, ITEMS.registerSimpleItem(make.id() + "_fitting"));
         for (var kind : Kind.values()) {
             var heads = new EnumMap<Make, DeferredItem<Item>>(Make.class);
-            for (var make : FITTINGS.keySet()) heads.put(make, ITEMS.registerSimpleItem(make.id() + "_" + kind.id() + "_head"));
+            for (var make : FITTINGS.keySet()) if (kind.comesIn(make)) heads.put(make, ITEMS.registerSimpleItem(make.id() + "_" + kind.id() + "_head"));
             HEADS.put(kind, heads);
         }
         for (var ore : List.of(SILVER_ORE, DEEPSLATE_SILVER_ORE, MITHRIL_ORE)) ITEMS.registerSimpleBlockItem(ore);
@@ -95,15 +96,24 @@ public final class Arsenal {
         for (var kind : Kind.values()) {
             var made = new EnumMap<Make, DeferredItem<Item>>(Make.class);
             for (var make : Make.values()) {
-                if (make != Make.RELIC) made.put(make, ITEMS.registerItem(make.id() + "_" + kind.id(), properties -> create(make == Make.NETHERITE ? properties.fireResistant() : properties, kind, make, null)));
+                if (kind.comesIn(make)) made.put(make, ITEMS.registerItem(make.id() + "_" + kind.id(), properties -> create(make == Make.NETHERITE ? properties.fireResistant() : properties, kind, make, null)));
             }
             WEAPONS.put(kind, made);
+        }
+        // Those that once were made of less: who has one finds it of the least they are made of now.
+        for (var kind : Kind.values()) for (var make : Make.values()) {
+            if (make == Make.RELIC || kind.comesIn(make)) continue;
+            for (String part : List.of("", "_head")) ITEMS.addAlias(id(make.id() + "_" + kind.id() + part), id(Kind.LEAST.id() + "_" + kind.id() + part));
         }
         for (var relic : Relic.values()) RELICS.put(relic, ITEMS.registerItem(relic.id(), properties -> create(properties, relic.kind, Make.RELIC, relic)));
         LOOT.register("arsenal", () -> ArsenalLoot.CODEC);
     }
 
     private Arsenal() {}
+
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, path);
+    }
 
     private static DeferredBlock<Block> ore(String id, Block like) {
         return BLOCKS.registerBlock(id, properties -> new DropExperienceBlock(ConstantInt.of(0), properties), BlockBehaviour.Properties.ofFullCopy(like));
@@ -115,11 +125,12 @@ public final class Arsenal {
         return kind == Kind.HEAVY_CROSSBOW ? new ArsenalCrossbow(properties, make, relic) : new ArsenalBow(properties, kind, make, relic);
     }
 
+    /** Only of what {@link Kind#comesIn} says. */
     public static Item item(Kind kind, Make make) {
         return WEAPONS.get(kind).get(make).get();
     }
 
-    /** The blade, head or limbs of a weapon. Only of what {@link Forging#parts} says. */
+    /** The blade, head or limbs of a weapon. Only of what {@link Forging#parts} and {@link Kind#comesIn} say. */
     public static Item head(Kind kind, Make make) {
         return HEADS.get(kind).get(make).get();
     }

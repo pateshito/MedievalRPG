@@ -70,14 +70,20 @@ public final class Forging {
     /** What the head of each sort takes, in ingots. The fitting takes one more. */
     static int metal(Kind kind) {
         return switch (kind) {
-            case DAGGER -> 2;
-            case SPEAR, QUARTERSTAFF, SHORTBOW, THROWING_KNIFE -> 3;
-            case RAPIER, SCIMITAR -> 4;
-            case KATANA, LONGBOW, THROWING_AXE -> 5;
-            case HALBERD, SCYTHE, HEAVY_CROSSBOW -> 7;
-            case GREATSWORD, BATTLEAXE -> 9;
-            case WARHAMMER -> 11;
+            case DAGGER -> 3;
+            case THROWING_KNIFE -> 4;
+            case SPEAR, QUARTERSTAFF, SHORTBOW -> 5;
+            case RAPIER, SCIMITAR -> 7;
+            case KATANA, LONGBOW, THROWING_AXE -> 9;
+            case HALBERD, SCYTHE, HEAVY_CROSSBOW -> 13;
+            case GREATSWORD, BATTLEAXE -> 17;
+            case WARHAMMER -> 20;
         };
+    }
+
+    /** How much of that is steel under the edge, for what is too scarce to make all of it. */
+    static int core(Kind kind, Make make) {
+        return make == Make.DIAMOND || make == Make.MITHRIL ? metal(kind) / 2 : 0;
     }
 
     /** How many come out at once. */
@@ -91,19 +97,21 @@ public final class Forging {
 
     /** What there is to make for a weapon, in order: the last is the weapon itself. */
     public static List<Work> works(Kind kind, Make make) {
-        if (!here(make)) return List.of();
+        if (!here(make) || !kind.comesIn(make)) return List.of();
         var weapon = Arsenal.item(kind, make);
         if (make == Make.NETHERITE) {
             // Thrown ones are dipped a good handful at a time.
             int many = kind.thrown() ? 8 : 1;
-            return List.of(new Work(new ItemStack(weapon, many), List.of(Need.of(Arsenal.item(kind, Make.DIAMOND), many), Need.of(Items.NETHERITE_INGOT, metal(kind) >= 7 ? 2 : 1),
+            return List.of(new Work(new ItemStack(weapon, many), List.of(Need.of(Arsenal.item(kind, Make.DIAMOND), many), Need.of(Items.NETHERITE_INGOT, metal(kind) >= 13 ? 2 : 1),
                     Need.of(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE, 1), new Need(Ingredient.of(SCALES), 1)), true));
         }
         var metal = make.tier.getRepairIngredient();
         var works = new ArrayList<Work>();
         var all = new ArrayList<Need>();
         var head = Arsenal.head(kind, make);
-        works.add(new Work(new ItemStack(head), new Need(metal, metal(kind))));
+        int core = core(kind, make);
+        works.add(core == 0 ? new Work(new ItemStack(head), new Need(metal, metal(kind)))
+                : new Work(new ItemStack(head), new Need(metal, metal(kind) - core), new Need(Make.STEEL.tier.getRepairIngredient(), core)));
         all.add(Need.of(head, 1));
         if (!kind.thrown()) {
             var fitting = Arsenal.fitting(make);
@@ -111,7 +119,7 @@ public final class Forging {
             all.add(Need.of(fitting, 1));
         }
         if (onShaft(kind)) {
-            works.add(new Work(new ItemStack(Arsenal.SHAFT.get()), Need.of(Items.STICK, 4), Need.of(Items.LEATHER, 1)));
+            works.add(new Work(new ItemStack(Arsenal.SHAFT.get()), Need.of(Items.STICK, 4), Need.of(Items.LEATHER, 2)));
             all.add(Need.of(Arsenal.SHAFT.get(), 1));
         } else {
             works.add(new Work(new ItemStack(Arsenal.GRIP.get()), Need.of(Items.STICK, 2), Need.of(Items.LEATHER, 1), Need.of(Items.STRING, 1)));

@@ -1,6 +1,0 @@
-{
-  "parent": "medievalrpg:item/held/longbow",
-  "textures": {
-    "layer0": "medievalrpg:item/wooden_longbow_pulling_2"
-  }
-}

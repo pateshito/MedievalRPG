@@ -2272,7 +2272,7 @@ if (gull[0] == null) gull[0] = new net.minecraft.world.entity.decoration.ArmorSt
             then(6, () -> game.player.setXRot(38));
             shot("arms_table_block");
             for (var look : new Object[][]{{rpg.medievalrpg.arsenal.Kind.GREATSWORD, rpg.medievalrpg.arsenal.Make.STEEL}, {rpg.medievalrpg.arsenal.Kind.HEAVY_CROSSBOW, rpg.medievalrpg.arsenal.Make.DIAMOND},
-                    {rpg.medievalrpg.arsenal.Kind.WARHAMMER, rpg.medievalrpg.arsenal.Make.NETHERITE}}) {
+                    {rpg.medievalrpg.arsenal.Kind.WARHAMMER, rpg.medievalrpg.arsenal.Make.NETHERITE}, {rpg.medievalrpg.arsenal.Kind.SPEAR, rpg.medievalrpg.arsenal.Make.COPPER}}) {
                 there(4, player -> player.openMenu(rpg.medievalrpg.arsenal.Arsenal.TABLE.get().defaultBlockState().getMenuProvider(player.level(), BlockPos.containing(X, Y, Z + 2))));
                 then(6, () -> {
                     if (game.screen instanceof WeaponTableScreen screen) screen.choose((rpg.medievalrpg.arsenal.Kind) look[0], (rpg.medievalrpg.arsenal.Make) look[1]);

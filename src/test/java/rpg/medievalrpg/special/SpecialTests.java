@@ -235,6 +235,8 @@ public final class SpecialTests {
         target.setNoAi(true);
         target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
         target.setHealth(500);
+        // In the shade: a burn just before a blow would swallow it, as the sword adds nothing to a player nobody ticks.
+        target.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
         check(Dance.weapon(player.getOffhandItem()) == 5, "an iron sword adds " + Dance.weapon(player.getOffhandItem()));
         // Each hand strikes with what it holds, and so with its runes, its edge and its essences.
         var right = player.getMainHandItem();
@@ -242,7 +244,6 @@ public final class SpecialTests {
         var struck = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
         var hard = new double[2];
         java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> listener = event -> {
-            // Zombies also burn in the sun.
             if (event.getEntity() != target || event.getSource().getEntity() != player) return;
             if (struck.size() < 2) hard[struck.size()] = Dance.other(player);
             struck.add(player.getMainHandItem());

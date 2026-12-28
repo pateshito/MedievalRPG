@@ -48,6 +48,9 @@ public enum Kind {
 
     public enum Family { LIGHT, HEAVY, POLE, RANGED }
 
+    /** What those that are not {@link #simple} are made of at the least. */
+    public static final Make LEAST = Make.BRONZE;
+
     public final Family family;
     public final float damage;
     public final double speed, reach;
@@ -70,6 +73,19 @@ public enum Kind {
 
     public boolean melee() {
         return family != Family.RANGED;
+    }
+
+    /** Whether anyone can make it, of anything. The others hit too hard for a plank and a stick, and want {@link #LEAST} or better. */
+    public boolean simple() {
+        return switch (this) {
+            case DAGGER, SPEAR, QUARTERSTAFF, SHORTBOW, THROWING_KNIFE -> true;
+            default -> false;
+        };
+    }
+
+    /** Whether there is one made of {@code make}. */
+    public boolean comesIn(Make make) {
+        return make != Make.RELIC && (simple() || make.ordinal() >= LEAST.ordinal());
     }
 
     public boolean thrown() {
