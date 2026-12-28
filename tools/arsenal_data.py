@@ -27,6 +27,8 @@ def names(file, pattern):
 KINDS = [name.lower() for name in names("Kind.java", r"^    ([A-Z_]+)\(Family")]
 MAKES = [{"WOOD": "wooden"}.get(name, name.lower()) for name in names("Make.java", r"^    ([A-Z]+)\((?:Tiers|BlockTags)") if name != "RELIC"]
 RELICS = {name.lower(): kind.lower() for name, kind in names("Relic.java", r"^    ([A-Z_]+)\(([A-Z_]+), [A-Z]+")}
+SIMPLE = [name.lower() for name in re.search(r"boolean simple\(\) \{.*?case ([A-Z_, ]+) ->", (JAVA / "Kind.java").read_text(), re.S).group(1).split(", ")]
+LEAST = names("Kind.java", r"Make LEAST = Make\.([A-Z]+);")[0].lower()
 OWN = ["copper", "bronze", "silver", "steel", "mithril"]
 SWORDS = ["dagger", "rapier", "katana", "scimitar", "greatsword"]
 THROWN = ["throwing_knife", "throwing_axe"]
@@ -35,15 +37,19 @@ BOWS = ["longbow", "shortbow"]
 MATERIAL = {"wooden": "#minecraft:planks", "stone": "#minecraft:stone_tool_materials", "copper": "#c:ingots/copper", "bronze": "#c:ingots/bronze", "silver": "#c:ingots/silver",
             "steel": "#c:ingots/steel", "mithril": "#c:ingots/mithril"}
 AT_HAND = ["wooden", "stone"]
-# x is the metal, s a stick, t string and h a tripwire hook. No two alike, nor like anything of Minecraft made of the same.
+
+
+def comes(kind):
+    """The materials a sort is made of, as Kind.comesIn."""
+    return MAKES if kind in SIMPLE else MAKES[MAKES.index(LEAST):]
+
+
+# x is the material, s a stick and t string. No two alike, nor like anything of Minecraft made of the same.
 PATTERNS = {
-    "dagger": (" x", "s "), "rapier": ("  x", " x ", "s  "), "katana": ("  x", " x ", "st "), "scimitar": (" xx", " x ", "s  "),
-    "greatsword": (" x ", "xxx", " s "), "battleaxe": ("xxx", "xsx", " s "), "warhammer": ("xx ", "xxs", "xx "),
-    "spear": ("  x", " s ", "s  "), "halberd": (" xx", " sx", "s  "), "scythe": ("xxx", " s ", "s  "), "quarterstaff": ("  x", " s ", "x  "),
-    "longbow": (" st", "x t", " st"), "shortbow": ("st", "xt"), "heavy_crossbow": ("xxx", "tht", " s "), "throwing_knife": ("xs", "x "), "throwing_axe": ("xx", "xs"),
+    "dagger": (" x", "st"), "spear": (" xx", " sx", "st "), "quarterstaff": (" tx", " s ", "x  "), "shortbow": (" st", "x t", " st"), "throwing_knife": ("xs", "x "),
     "sword": ("x", "x", "s"), "axe": ("xx", "xs", " s")}
-MANY = {"throwing_knife": 4, "throwing_axe": 3}
-WITH = {"s": "minecraft:stick", "t": "minecraft:string", "h": "minecraft:tripwire_hook"}
+MANY = {"throwing_knife": 2}
+WITH = {"s": "minecraft:stick", "t": "minecraft:string"}
 
 CRAFTED = {
     "steam_halberd": ((" gx", " wb", "g  "), {"x": "#c:ingots/steel", "g": f"{MOD}:gear", "b": f"{MOD}:boiler", "w": f"{MOD}:steel_halberd"}),
@@ -104,19 +110,19 @@ def add(path, values):
     """Puts ours in a tag that others may also have written in, once each and in the same place."""
     path = DATA / path
     kept = json.loads(path.read_text())["values"] if path.exists() else []
-    mine = set(everything())
+    mine = {f"{MOD}:{make}_{kind}" for kind in KINDS for make in MAKES} | set(everything())
     write(path, {"values": [value for value in kept if value not in mine and value not in values] + values})
 
 
 def everything():
-    return [f"{MOD}:{make}_{kind}" for kind in KINDS + ["sword", "axe"] for make in MAKES] + [f"{MOD}:{relic}" for relic in RELICS]
+    return [f"{MOD}:{make}_{kind}" for kind in KINDS + ["sword", "axe"] for make in (comes(kind) if kind in KINDS else MAKES)] + [f"{MOD}:{relic}" for relic in RELICS]
 
 
 def of(*kinds, relics=True):
     """The weapons of some sorts."""
     found = []
     for kind in kinds:
-        found += [f"{MOD}:{make}_{kind}" for make in (OWN if kind in ("sword", "axe") else MAKES)]
+        found += [f"{MOD}:{make}_{kind}" for make in (OWN if kind in ("sword", "axe") else comes(kind))]
         if relics:
             found += [f"{MOD}:{relic}" for relic, of_kind in RELICS.items() if of_kind == kind]
     return found
@@ -144,10 +150,10 @@ def cooked(name, what, result, xp, time, *ways):
 
 def recipes():
     for make, what in MATERIAL.items():
-        for kind in KINDS if make in AT_HAND else ["sword", "axe"]:
+        for kind in SIMPLE if make in AT_HAND else ["sword", "axe"]:
             shaped(f"{make}_{kind}", PATTERNS[kind], {"x": what, **WITH}, f"{MOD}:{make}_{kind}", MANY.get(kind, 1))
     for make in MAKES:
-        for kind in KINDS if make not in AT_HAND else []:
+        for kind in KINDS if make not in AT_HAND else set(KINDS) - set(SIMPLE):
             (OURS / "recipe" / f"{make}_{kind}.json").unlink(missing_ok=True)
     shaped("weapon_table", ("iii", "psp", "p p"), {"i": "minecraft:iron_ingot", "p": "#minecraft:planks", "s": "minecraft:smithing_table"}, f"{MOD}:weapon_table", 1, "building")
     for what, (pattern, key) in CRAFTED.items():
@@ -254,15 +260,15 @@ def loot():
 
 
 def main():
-    assert len(KINDS) == 16 and len(MAKES) == 11 and set(PATTERNS) == set(KINDS) | {"sword", "axe"}, (KINDS, MAKES)
+    assert len(KINDS) == 16 and len(MAKES) == 11 and len(SIMPLE) == 5 and set(PATTERNS) == set(SIMPLE) | {"sword", "axe"}, (KINDS, MAKES)
     assert not (set(FOUND) | set(CRAFTED)) - set(RELICS)
     recipes()
     metals()
     tags()
     loot()
-    arsenal_words.write(KINDS, MAKES, [make for make in MAKES if make not in AT_HAND + ["netherite"]], OWN, RELICS)
+    arsenal_words.write(comes, KINDS, MAKES, [make for make in MAKES if make not in AT_HAND + ["netherite"]], OWN, RELICS)
     elsewhere = set(RELICS) - set(FOUND) - set(CRAFTED)
-    print(len(KINDS) * len(MAKES) + 2 * len(OWN), "weapons and", len(RELICS), "with a name; of these come from RelicSources:", ", ".join(sorted(elsewhere)))
+    print(sum(len(comes(kind)) for kind in KINDS) + 2 * len(OWN), "weapons and", len(RELICS), "with a name; of these come from RelicSources:", ", ".join(sorted(elsewhere)))
 
 
 if __name__ == "__main__":

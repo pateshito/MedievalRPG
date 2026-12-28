@@ -36,20 +36,25 @@ public final class RelicSources {
     public static final List<Ware> WARES = List.of(
             new Ware("steel_ingot", List.of("smithy", "dwarf_smithy"), 45, Map.of("iron_ingot", 1, "coal", 1)),
             new Ware("iron_throwing_knife", List.of("smithy"), 35, Map.of("iron_ingot", 1)),
-            new Ware("iron_spear", List.of("smithy"), 120, Map.of("iron_ingot", 1, "flint", 1)),
-            new Ware("iron_battleaxe", List.of("smithy"), 250, Map.of("iron_ingot", 2, "coal", 1)),
-            new Ware("steel_warhammer", List.of("dwarf_smithy"), 650, Map.of("iron_ingot", 2, "coal", 1)),
-            new Ware("copper_heavy_crossbow", List.of("gnome_smithy"), 170, Map.of("copper_ingot", 6, "iron_ingot", 1)),
-            new Ware("iron_halberd", List.of("barracks"), 260, Map.of("iron_ingot", 2, "stick", 1)),
-            new Ware("iron_heavy_crossbow", List.of("barracks"), 230, Map.of("iron_ingot", 2, "stick", 1)),
-            new Ware("iron_longbow", List.of("elf_market"), 190, Map.of("string", 2, "leather", 1)),
-            new Ware("silver_rapier", List.of("elf_market"), 420, Map.of("string", 1, "leather", 1)),
+            new Ware("iron_spear", List.of("smithy"), 180, Map.of("iron_ingot", 1, "flint", 1)),
+            new Ware("iron_battleaxe", List.of("smithy"), 550, Map.of("iron_ingot", 2, "coal", 1)),
+            new Ware("steel_warhammer", List.of("dwarf_smithy"), 1_400, Map.of("iron_ingot", 2, "coal", 1)),
+            new Ware("bronze_heavy_crossbow", List.of("gnome_smithy"), 320, Map.of("copper_ingot", 6, "iron_ingot", 1)),
+            new Ware("iron_halberd", List.of("barracks"), 430, Map.of("iron_ingot", 2, "stick", 1)),
+            new Ware("iron_heavy_crossbow", List.of("barracks"), 430, Map.of("iron_ingot", 2, "stick", 1)),
+            new Ware("iron_longbow", List.of("elf_market"), 300, Map.of("string", 2, "leather", 1)),
+            new Ware("silver_rapier", List.of("elf_market"), 560, Map.of("string", 1, "leather", 1)),
             new Ware("wooden_quarterstaff", List.of("lumber"), 15, Map.of("stick", 2)),
             new Ware("wooden_shortbow", List.of("lumber"), 45, Map.of("string", 3, "stick", 2)),
             new Ware(Relic.LEAFBLADE, List.of("elf_market"), 900, Map.of("string", 2, "leather", 1)),
             new Ware(Relic.OATHKEEPER, List.of("barracks"), 1_500, Map.of("iron_ingot", 2, "stick", 1)),
             new Ware(Relic.MOUNTAIN_HEART, List.of("dwarf_smithy"), 1_800, Map.of("iron_ingot", 2, "coal", 1)),
             new Ware(Relic.HARPOON, List.of("harbour"), 800, Map.of("string", 2, "stick", 3)));
+
+    /** What some of those cost before, which a {@code trade.json} may still say, and the name of what is no longer made. */
+    public static final Map<String, List<Long>> BEFORE = Map.of("iron_spear", List.of(120L), "iron_battleaxe", List.of(250L), "steel_warhammer", List.of(480L, 650L), "bronze_heavy_crossbow", List.of(170L),
+            "iron_halberd", List.of(260L), "iron_heavy_crossbow", List.of(230L), "iron_longbow", List.of(190L), "silver_rapier", List.of(420L));
+    public static final Map<String, String> RENAMED = Map.of("copper_heavy_crossbow", "bronze_heavy_crossbow");
 
     /** Those given once, for a deed: the advancement that tells it was done. */
     public static final Map<String, Relic> DEEDS = Map.of(

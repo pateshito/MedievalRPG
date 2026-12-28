@@ -250,21 +250,23 @@ Las armas a dos manos solo dan su golpe especial con la otra mano libre. Ninguna
 | Plata | En menas entre las capas -48 y 40, más cerca de la 0. Pide un pico de hierro. Un 35 % más de daño a los no muertos. |
 | Mithril | En menas de pizarra profunda, por debajo de la capa -16. Pide un pico de diamante. Ligero: se maneja más rápido. |
 
+La daga, la lanza, el bastón, el arco corto y el cuchillo arrojadizo se hacen de cualquier material. Las demás pegan demasiado para salir de unas tablas: empiezan en el bronce.
+
 Las armas de madera y de piedra, y las espadas y hachas de cada metal, se hacen en la mesa de trabajo. Las demás se hacen por piezas en la **mesa de armero** (tres lingotes de hierro, una mesa de herrería y cuatro tablones): se eligen el arma y el metal, y la mesa enseña cada pieza y lo que pide. Usa lo que llevas encima.
 
 | Arma | Lingotes en total |
 |---|---|
-| Daga | 3 |
-| Lanza, bastón, arco corto | 4 |
-| Estoque, cimitarra | 5 |
-| Katana, arco largo | 6 |
-| Alabarda, guadaña, ballesta pesada | 8 |
-| Mandoble, hacha de guerra | 10 |
-| Martillo de guerra | 12 |
-| 4 cuchillos arrojadizos | 3 |
-| 3 hachas arrojadizas | 5 |
+| Daga | 4 |
+| Lanza, bastón, arco corto | 6 |
+| Estoque, cimitarra | 8 |
+| Katana, arco largo | 10 |
+| Alabarda, guadaña, ballesta pesada | 14 |
+| Mandoble, hacha de guerra | 18 |
+| Martillo de guerra | 21 |
+| 4 cuchillos arrojadizos | 4 |
+| 3 hachas arrojadizas | 9 |
 
-Aparte van el mango o el asta, de palos, cuero e hilo. Las de diamante piden una vara de blaze y las de mithril, una lágrima de ghast. Las de netherita se hacen ahí mismo mejorando una de diamante con una plantilla de mejora, una escama de dragón y uno o dos lingotes de netherita, y conservan los encantamientos.
+Aparte van el mango o el asta, de palos, cuero e hilo. En las de diamante y mithril casi la mitad de la hoja es acero (un mandoble de diamante lleva 10 diamantes y 8 lingotes de acero), y piden además una vara de blaze o una lágrima de ghast. Las de netherita se hacen ahí mismo mejorando una de diamante con una plantilla de mejora, una escama de dragón y uno o dos lingotes de netherita, y conservan los encantamientos.
 
 <details>
 <summary>Las 44 armas con nombre, con lo que hace cada una y de dónde sale</summary>

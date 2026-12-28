@@ -164,7 +164,7 @@ public final class ArsenalTests {
             String id = BuiltInRegistries.ITEM.getKey(item).getPath();
             if (!exists("assets/medievalrpg/textures/item/" + id + ".png")) wrong.add("picture of " + id);
         }
-        check(Arsenal.weapons().size() == Kind.values().length * (Make.values().length - 1) + Relic.values().length, "there are " + Arsenal.weapons().size());
+        check(Arsenal.weapons().size() == 5 * 11 + 11 * 8 + Relic.values().length, "there are " + Arsenal.weapons().size());
         check(wrong.isEmpty(), "missing: " + wrong);
         helper.succeed();
     }
@@ -178,13 +178,13 @@ public final class ArsenalTests {
         for (var recipe : manager.getRecipes()) made.add(recipe.value().getResultItem(level.registryAccess()).getItem());
         var wrong = new ArrayList<String>();
         for (var kind : Kind.values()) for (var make : Make.values()) {
-            if (!Forging.here(make)) continue;
+            if (!Forging.here(make) || !kind.comesIn(make)) continue;
             // There is one way to make each, and it is not the cheap one.
             if (made.contains(Arsenal.item(kind, make))) wrong.add("a recipe besides the table for " + make.id() + "_" + kind.id());
         }
         for (var kind : Kind.values()) for (var make : Make.values()) for (var work : Forging.works(kind, make)) made.add(work.result().getItem());
         for (var kind : Kind.values()) for (var make : Make.values()) {
-            if (make != Make.RELIC && !made.contains(Arsenal.item(kind, make))) wrong.add("nobody makes " + make.id() + "_" + kind.id());
+            if (kind.comesIn(make) && !made.contains(Arsenal.item(kind, make))) wrong.add("nobody makes " + make.id() + "_" + kind.id());
         }
         var ours = new HashSet<>(Arsenal.items());
         for (var holder : manager.getAllRecipesFor(RecipeType.CRAFTING)) {
@@ -211,7 +211,7 @@ public final class ArsenalTests {
         for (var kind : Kind.values()) for (var make : Make.values()) {
             var works = Forging.works(kind, make);
             String what = make.id() + "_" + kind.id();
-            check(works.isEmpty() != Forging.here(make) && works.size() <= Forging.STEPS, what + " in " + works.size() + " steps");
+            check(works.isEmpty() != (Forging.here(make) && kind.comesIn(make)) && works.size() <= Forging.STEPS, what + " in " + works.size() + " steps");
             if (works.isEmpty()) continue;
             bag.clearContent();
             for (int step = 0; step < works.size(); step++) check(!menu.clickMenuButton(player, WeaponTableMenu.button(kind, make, step)), what + " out of nothing");
@@ -233,8 +233,40 @@ public final class ArsenalTests {
         // What is told to JEI: every thing that is made there, once.
         var all = Forging.all().stream().map(work -> work.result().getItem()).toList();
         check(new HashSet<>(all).size() == all.size() && all.containsAll(List.of(Arsenal.GRIP.get(), Arsenal.SHAFT.get(), Arsenal.BOWSTRING.get())), "a work is told twice or not at all");
-        check(all.size() == 3 + 8 + Kind.values().length * (8 + 9), "there are " + all.size() + " works");
+        check(all.size() == 3 + 8 + (5 * 8 + 11 * 7) + (5 * 9 + 11 * 8), "there are " + all.size() + " works");
         check(!menu.clickMenuButton(player, -1) && !menu.clickMenuButton(player, 1_000_000), "a button that is not there");
+        helper.succeed();
+    }
+
+    /** What hits hard is not made of a plank and a stick, and those that were are now of bronze. */
+    @GameTest(template = PLATFORM)
+    public static void strongWeaponsTakeGoodMetal(GameTestHelper helper) {
+        var wrong = new ArrayList<String>();
+        for (var kind : Kind.values()) for (var make : Make.values()) {
+            if (make == Make.RELIC) continue;
+            var id = ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, make.id() + "_" + kind.id());
+            check(BuiltInRegistries.ITEM.get(id) == Arsenal.item(kind, kind.comesIn(make) ? make : Make.BRONZE), id + " is lost");
+            if (make.ordinal() < Make.BRONZE.ordinal() && kind.comesIn(make) && 1 + kind.damage + make.tier.getAttackDamageBonus() > 5) wrong.add(id + " hits too hard");
+            if (Forging.works(kind, make).isEmpty() || make == Make.NETHERITE) continue;
+            int metal = Forging.works(kind, make).getFirst().needs().stream().mapToInt(Forging.Need::count).sum();
+            if (metal != Forging.metal(kind) || kind.melee() && metal < kind.damage * 2) wrong.add(id + " takes " + metal);
+        }
+        check(wrong.isEmpty(), String.join("; ", wrong));
+        helper.succeed();
+    }
+
+    /** A trade.json with the weapons at what they cost before gets the prices of now, but for those somebody wrote. */
+    @GameTest(template = PLATFORM)
+    public static void oldPricesAreBroughtUpToDate(GameTestHelper helper) {
+        java.util.function.BiFunction<String, Long, TradeCatalog.Offer> offer = (what, price) -> new TradeCatalog.Offer(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, what), price, 0);
+        var stock = List.of(new TradeCatalog.Stock(ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "copper_heavy_crossbow"), 1));
+        var made = List.of(new TradeCatalog.Recipe(List.of(new TradeCatalog.Stock(ResourceLocation.withDefaultNamespace("copper_ingot"), 6)), stock.getFirst(), 6_000, 1));
+        var shop = new TradeCatalog.Shop(55, List.of(offer.apply("copper_heavy_crossbow", 170L), offer.apply("iron_battleaxe", 250L), offer.apply("iron_spear", 33L)), List.of(), stock, made);
+        var catalog = new TradeCatalog(TradeCatalog.SCHEMA_VERSION, 3, Map.of("gnome_smithy", shop)).withMissingShops();
+        check(catalog.validateItems().isSuccess(), "it sells something that does not exist");
+        var now = catalog.shops().get("gnome_smithy");
+        check(now.sells().equals(List.of(offer.apply("bronze_heavy_crossbow", 320L), offer.apply("iron_battleaxe", 550L), offer.apply("iron_spear", 33L))), "it sells " + now.sells());
+        check(now.startingStock().getFirst().item().getPath().equals("bronze_heavy_crossbow") && now.production().getFirst().output().item().getPath().equals("bronze_heavy_crossbow"), "it still makes the old one");
         helper.succeed();
     }
 

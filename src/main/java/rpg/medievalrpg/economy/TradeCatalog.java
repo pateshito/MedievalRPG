@@ -16,8 +16,8 @@ import java.util.Map;
  * to {@code limit} units, while it has capital and space.
  */
 public record TradeCatalog(int schemaVersion, int goodsVersion, Map<String, Shop> shops) {
-    /** The accessories came to the shops with the second. A file from before gets them too; one that says it has them is left as it is. */
-    private static final int GOODS_VERSION = 3;
+    /** The accessories came to the shops with the second, the weapons with the third and what they cost now with the fourth. A file from before gets them too; one that says it has them is left as it is. */
+    private static final int GOODS_VERSION = 4;
 
     public TradeCatalog(int schemaVersion, Map<String, Shop> shops) {
         this(schemaVersion, GOODS_VERSION, shops);
@@ -249,6 +249,23 @@ public record TradeCatalog(int schemaVersion, int goodsVersion, Map<String, Shop
         return Map.copyOf(all);
     }
 
+    /** A shop that sold the weapons for what they cost before. A price that somebody else wrote stays. */
+    private static Shop repriced(Shop shop) {
+        var sells = shop.sells.stream().map(offer -> {
+            var item = renamed(offer.item);
+            boolean old = item.getNamespace().equals("medievalrpg") && rpg.medievalrpg.arsenal.RelicSources.BEFORE.getOrDefault(item.getPath(), List.of()).contains(offer.price);
+            long price = !old ? offer.price : rpg.medievalrpg.arsenal.RelicSources.WARES.stream().filter(ware -> ware.item().equals(item.getPath())).findFirst().orElseThrow().price();
+            return new Offer(item, price, offer.limit);
+        }).toList();
+        return new Shop(shop.startingCapital, sells, shop.buys, shop.startingStock.stream().map(stock -> new Stock(renamed(stock.item), stock.count)).toList(),
+                shop.production.stream().map(made -> new Recipe(made.inputs, new Stock(renamed(made.output.item), made.output.count), made.ticks, made.maxStock)).toList(), shop.services);
+    }
+
+    private static ResourceLocation renamed(ResourceLocation item) {
+        var now = item.getNamespace().equals("medievalrpg") ? rpg.medievalrpg.arsenal.RelicSources.RENAMED.get(item.getPath()) : null;
+        return now == null ? item : item.withPath(now);
+    }
+
     private static void sell(Map<String, Shop> all, String what, List<String> roles, long price, Map<String, Integer> needs) {
         var item = ResourceLocation.fromNamespaceAndPath("medievalrpg", what);
         var made = needs.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(each -> stock(each.getKey(), each.getValue())).toList();
@@ -338,6 +355,7 @@ public record TradeCatalog(int schemaVersion, int goodsVersion, Map<String, Shop
         // The market of the elves is that of the file, if it has one.
         if (goodsVersion < 2) merged.remove("elf_market");
         merged.putAll(shops);
+        if (goodsVersion == 3) merged.replaceAll((role, shop) -> repriced(shop));
         return new TradeCatalog(schemaVersion, goodsVersion >= GOODS_VERSION ? merged : withWares(goodsVersion, merged));
     }
 

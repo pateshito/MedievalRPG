@@ -1,8 +1,5 @@
 {
   "values": [
-    "medievalrpg:wooden_longbow",
-    "medievalrpg:stone_longbow",
-    "medievalrpg:copper_longbow",
     "medievalrpg:bronze_longbow",
     "medievalrpg:iron_longbow",
     "medievalrpg:silver_longbow",
@@ -26,9 +23,6 @@
     "medievalrpg:netherite_shortbow",
     "medievalrpg:tide_bow",
     "medievalrpg:fair_bow",
-    "medievalrpg:wooden_heavy_crossbow",
-    "medievalrpg:stone_heavy_crossbow",
-    "medievalrpg:copper_heavy_crossbow",
     "medievalrpg:bronze_heavy_crossbow",
     "medievalrpg:iron_heavy_crossbow",
     "medievalrpg:silver_heavy_crossbow",
@@ -52,9 +46,6 @@
     "medievalrpg:netherite_throwing_knife",
     "medievalrpg:venom_fang",
     "medievalrpg:star_knives",
-    "medievalrpg:wooden_throwing_axe",
-    "medievalrpg:stone_throwing_axe",
-    "medievalrpg:copper_throwing_axe",
     "medievalrpg:bronze_throwing_axe",
     "medievalrpg:iron_throwing_axe",
     "medievalrpg:silver_throwing_axe",

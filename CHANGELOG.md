@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## Armas más caras
+
+- **Las armas fuertes ya no se hacen de madera, piedra ni cobre.** Estoque, katana, cimitarra, mandoble, hacha y martillo de guerra, alabarda, guadaña, arco largo, ballesta pesada y hacha arrojadiza empiezan en el bronce. La daga, la lanza, el bastón, el arco corto y el cuchillo arrojadizo siguen en todos los materiales.
+- **Todas cuestan más:** una daga, 4 lingotes; una katana, 10; un mandoble, 18; un martillo de guerra, 21. Las de diamante y mithril piden lo mismo que antes de su material y, además, casi otro tanto de acero.
+- Las sencillas de madera y piedra también piden algo más, y los cuchillos arrojadizos salen de dos en dos.
+- **Las tiendas suben sus precios** para no salir más baratas que hacerlas, también en los mundos que ya tenías. Los precios que hayas cambiado en `trade.json` se quedan.
+- Las armas que ya no existen se convierten en su versión de bronce, y conservan encantamientos y desgaste.
+
 ## Mesa de armero
 
 - **Las armas de metal y diamante se hacen por piezas** en una mesa nueva: la hoja o la cabeza, la guarnición y el mango, y al final el arma. La mesa enseña lo que pide cada paso y lo que te falta, y usa lo que llevas encima.
@@ -24,7 +32,7 @@
 
 ## Armas
 
-- **176 armas nuevas de 16 tipos:** daga, estoque, katana, cimitarra, mandoble, hacha de guerra, martillo de guerra, lanza, alabarda, guadaña, bastón, arco largo, arco corto, ballesta pesada, cuchillo y hacha arrojadizos. Cada tipo hace algo propio: la daga apuñala por la espalda, el martillo aturde, la alabarda derriba jinetes.
+- **143 armas nuevas de 16 tipos:** daga, estoque, katana, cimitarra, mandoble, hacha de guerra, martillo de guerra, lanza, alabarda, guadaña, bastón, arco largo, arco corto, ballesta pesada, cuchillo y hacha arrojadizos. Cada tipo hace algo propio: la daga apuñala por la espalda, el martillo aturde, la alabarda derriba jinetes.
 - **Metales nuevos:** bronce, acero, plata y mithril, con sus lingotes, bloques, espadas y hachas. La plata y el mithril tienen menas propias, que solo aparecen en terreno sin explorar. La plata hace más daño a los no muertos y el mithril es más rápido.
 - **44 armas con nombre propio,** cada una con un poder y una sola manera de conseguirla. La descripción dice dónde buscarla.
 - **Las armas largas son grandes de verdad:** lanzas, alabardas y guadañas se ven mucho mayores que una espada. Cada tipo tiene sus propios movimientos y se sujeta con una o dos manos.

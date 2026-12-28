@@ -136,7 +136,7 @@ MORE = {
     "item.medievalrpg.bronze_blend": ("Mezcla de bronce", "Bronze Blend"), "item.medievalrpg.bronze_ingot": ("Lingote de bronce", "Bronze Ingot"),
     "item.medievalrpg.steel_ingot": ("Lingote de acero", "Steel Ingot"),
     "block.medievalrpg.weapon_table": ("Mesa de armero", "Weaponsmith's Table"), "item.medievalrpg.weapon_grip": ("Empuñadura", "Weapon Grip"), "item.medievalrpg.weapon_shaft": ("Asta", "Weapon Shaft"),
-    "item.medievalrpg.bowstring": ("Cuerda de arco", "Bowstring"), "arsenal.medievalrpg.table.make": ("Hacer", "Make"), "arsenal.medievalrpg.table.carried": ("Llevas %s de %s", "You carry %s of %s"),
+    "item.medievalrpg.bowstring": ("Cuerda de arco", "Bowstring"), "arsenal.medievalrpg.table.make": ("Hacer", "Make"), "arsenal.medievalrpg.table.at_least": ("Solo de bronce o mejor", "Only of bronze or better"), "arsenal.medievalrpg.table.carried": ("Llevas %s de %s", "You carry %s of %s"),
     "block.medievalrpg.silver_ore": ("Mena de plata", "Silver Ore"), "block.medievalrpg.deepslate_silver_ore": ("Mena de plata de pizarra profunda", "Deepslate Silver Ore"),
     "block.medievalrpg.mithril_ore": ("Mena de mithril", "Mithril Ore"), "block.medievalrpg.silver_block": ("Bloque de plata", "Block of Silver"),
     "block.medievalrpg.bronze_block": ("Bloque de bronce", "Block of Bronze"), "block.medievalrpg.steel_block": ("Bloque de acero", "Block of Steel"),
@@ -157,7 +157,7 @@ MORE = {
 }
 
 
-def words(kinds, makes, forged, own, relics, language):
+def words(comes, kinds, makes, forged, own, relics, language):
     """All of them in one language: 0 is Spanish and 1 English."""
     assert set(relics) == set(RELIC), set(relics) ^ set(RELIC)
     found = {key: value[language] for key, value in MORE.items()}
@@ -166,11 +166,13 @@ def words(kinds, makes, forged, own, relics, language):
         if kind not in ("longbow", "shortbow", "heavy_crossbow", "throwing_knife", "throwing_axe"):
             found[f"wardrobe.medievalrpg.slot.{kind}"] = KIND[kind][language]
     for kind in kinds + ["sword", "axe"]:
-        for make in own if kind in ("sword", "axe") else makes:
+        for make in own if kind in ("sword", "axe") else comes(kind):
             found[f"item.medievalrpg.{make}_{kind}"] = f"{KIND[kind][0]} de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} {KIND[kind][1]}"
     for make in forged:
         found[f"item.medievalrpg.{make}_fitting"] = f"Guarnición de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} Fitting"
         for kind in kinds:
+            if make not in comes(kind):
+                continue
             found[f"item.medievalrpg.{make}_{kind}_head"] = f"{HEAD[kind][0]} de {MAKE[make][0]}" if language == 0 else f"{MAKE[make][1]} {HEAD[kind][1]}"
     for relic, told in RELIC.items():
         name, does, source = told[language]
@@ -178,9 +180,11 @@ def words(kinds, makes, forged, own, relics, language):
     return found
 
 
-def write(kinds, makes, forged, own, relics):
+def write(comes, kinds, makes, forged, own, relics):
     for language, file in enumerate(("es_es.json", "en_us.json")):
         path = LANG / file
         known = json.loads(path.read_text(encoding="utf-8"))
-        known.update(words(kinds, makes, forged, own, relics, language))
+        for gone in [f"item.medievalrpg.{make}_{kind}{part}" for kind in kinds for make in makes if make not in comes(kind) for part in ("", "_head")]:
+            known.pop(gone, None)
+        known.update(words(comes, kinds, makes, forged, own, relics, language))
         path.write_text(json.dumps(known, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

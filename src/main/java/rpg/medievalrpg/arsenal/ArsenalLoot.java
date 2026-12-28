@@ -28,7 +28,9 @@ final class ArsenalLoot extends LootModifier {
     protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> loot, LootContext context) {
         var random = context.getRandom();
         var kind = Kind.values()[random.nextInt(Kind.values().length)];
-        var stack = new ItemStack(Arsenal.item(kind, makes.get(random.nextInt(makes.size()))));
+        var fit = makes.stream().filter(kind::comesIn).toList();
+        if (fit.isEmpty()) return loot;
+        var stack = new ItemStack(Arsenal.item(kind, fit.get(random.nextInt(fit.size()))));
         if (kind.thrown()) stack.setCount(3 + random.nextInt(6));
         else if (stack.isDamageableItem()) stack.setDamageValue(random.nextInt(Math.max(1, stack.getMaxDamage() / 2)));
         loot.add(stack);
