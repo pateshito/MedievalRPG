@@ -29,7 +29,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -39,12 +38,13 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.SweepAttackEvent;
 import org.jetbrains.annotations.Nullable;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.item.Unusable;
 import rpg.medievalrpg.player.skill.SkillService;
-import rpg.medievalrpg.special.Dance;
 
 import java.util.List;
 import java.util.Map;
@@ -55,7 +55,7 @@ public final class Fighting {
     static final double SILVER = 1.35, BACKSTAB = 2, RESTED = 1.5, CHARGE = 1.4;
     /** Ticks without striking after which the katana is ready, and those a stunned one cannot be stunned again. */
     static final int READY = 60, STEADY = 100;
-    private static final double SWEEP = 0.6, REAP = 0.5, FULL = 0.9, BLOCKED = 0.4;
+    private static final double FULL = 0.9, BLOCKED = 0.4;
     static final ResourceKey<DamageType> BLEEDING = ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(Medievalrpg.MODID, "bleeding"));
 
     /** A blow of a player on its way. */
@@ -84,8 +84,6 @@ public final class Fighting {
     private static final Map<LivingEntity, ServerPlayer> CUT_BY = new WeakHashMap<>();
     /** While a weapon does more than its blow: that sets off nothing else. */
     private static boolean nested;
-    @Nullable
-    private static Boolean betterCombat;
 
     private Fighting() {}
 
@@ -96,16 +94,16 @@ public final class Fighting {
         // Before what the accessories do with the same blow, that would be taken for it.
         game.addListener(EventPriority.HIGH, Fighting::onHurt);
         game.addListener(EventPriority.LOW, Fighting::onKill);
+        // To fall on somebody is no critical blow: those come from what the character is good at.
+        game.addListener(EventPriority.HIGHEST, (CriticalHitEvent event) -> {
+            if (event.isVanillaCritical()) event.setCriticalHit(false);
+        });
+        // Each weapon already reaches several in its own way.
+        game.addListener((SweepAttackEvent event) -> event.setSweeping(false));
         game.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             SWINGS.remove(event.getEntity());
             STRUCK.remove(event.getEntity());
         });
-    }
-
-    /** Better Combat gives each weapon an arc of its own, and then ours would count twice. */
-    public static boolean betterCombat() {
-        if (betterCombat == null) betterCombat = ModList.get().isLoaded("bettercombat");
-        return betterCombat;
     }
 
     // ---- the blow
@@ -126,7 +124,7 @@ public final class Fighting {
             return weapon == null ? ItemStack.EMPTY : weapon;
         }
         if (source.getEntity() == null || source.getEntity() != source.getDirectEntity() || !source.is(DamageTypes.PLAYER_ATTACK) && !source.is(DamageTypes.MOB_ATTACK)) return ItemStack.EMPTY;
-        var weapon = source.getEntity() instanceof Player player ? Dance.striking(player) : source.getEntity() instanceof LivingEntity holder ? holder.getMainHandItem() : ItemStack.EMPTY;
+        var weapon = source.getEntity() instanceof Player player ? player.getMainHandItem() : source.getEntity() instanceof LivingEntity holder ? holder.getMainHandItem() : ItemStack.EMPTY;
         return Unusable.is(weapon) ? ItemStack.EMPTY : weapon;
     }
 
@@ -156,6 +154,7 @@ public final class Fighting {
             event.setAmount((float) ((event.getAmount() + RelicPowers.more(relic, weapon)) * RelicPowers.times(player, relic, target)));
         }
         var swing = swing(source, target);
+        if (swing != null) event.setAmount((float) (event.getAmount() * Strikes.share((ServerPlayer) source.getEntity())));
         var kind = Armed.kind(weapon);
         if (swing != null && kind != null) {
             var player = (ServerPlayer) source.getEntity();
@@ -210,7 +209,7 @@ public final class Fighting {
         nested = true;
         try {
             if (free(player, kind)) special(player, kind, target, swing);
-            if (relic != null) RelicPowers.landed(player, relic, target, swing, event.getNewDamage());
+            if (relic != null && !Strikes.passing(player)) RelicPowers.landed(player, relic, target, swing, event.getNewDamage());
         } finally {
             nested = false;
         }
@@ -229,18 +228,6 @@ public final class Fighting {
             case HALBERD -> dismount(target);
             default -> {}
         }
-        if (!kind.wide() || betterCombat() || !swing.full()) return;
-        // An arc in front of whoever strikes; the scythe goes all the way round.
-        double reach = player.entityInteractionRange() + 0.5, damage = blow(player) * (kind == Kind.SCYTHE ? REAP : SWEEP);
-        var look = Vec3.directionFromRotation(0, player.getYRot());
-        for (var other : enemies(player, player.position(), reach + 0.5)) {
-            var way = other.position().subtract(player.position()).multiply(1, 0, 1);
-            if (other == target || kind != Kind.SCYTHE && way.normalize().dot(look) < 0.35 || !player.hasLineOfSight(other)) continue;
-            strike(player, other, damage, 0.3);
-            if (kind == Kind.HALBERD) dismount(other);
-        }
-        player.sweepAttack();
-        sound(player, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, kind == Kind.SCYTHE ? 0.8F : 0.6F);
     }
 
     /** What a full blow of the hand is worth. */

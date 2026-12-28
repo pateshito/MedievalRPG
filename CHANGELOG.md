@@ -12,10 +12,14 @@
 
 ## Animaciones de combate
 
-- **Pelear en primera persona es más limpio.** Con las manos vacías, los brazos de tu raza golpean izquierda y derecha, cada uno a su ritmo. Las armas las empuña el brazo de tu raza: toman impulso, cruzan la pantalla en arco con el filo por delante, frenan y vuelven, siempre a la vista, y cada tajo sale de donde acabó el anterior. Es igual con Better Combat y sin él.
-- **Sin remates de adorno.** Los puños y las espadas alternan dos golpes. Con Better Combat, solo cierran el combo de otra manera las armas cuyo último golpe hace más daño, como el mandoble.
-- **Las razas hacen los ataques de Better Combat con su propio cuerpo,** si está instalado. Antes el arma giraba y los brazos no la seguían. Doblan codos y rodillas, y al correr no pierden el paso. Con las manos vacías conservan los golpes de su raza.
-- **Sin Better Combat,** los golpes con arma son más fluidos.
+- **Todas las armas golpean en área, cada una a su manera.** Las espadas, dagas, mandobles, guadañas y bastones cortan de lado a lado; las hachas, los martillos y la maza caen en vertical; las lanzas, el tridente y el estoque atraviesan a los que están en fila. La alabarda alterna un golpe desde arriba y una estocada. Quien está en el centro recibe el golpe entero, y los demás enemigos de la zona, entre la mitad y tres cuartos. El encantamiento Filo arrasador les sube esa parte.
+- **El daño llega cuando el arma cae,** no al hacer clic. Las pesadas tardan más. Se puede golpear al aire, y si dejas pulsado el botón los golpes se siguen.
+- **Los golpes pesan.** En primera persona el arma toma impulso, cruza la pantalla, sale de ella por su propio peso y vuelve a subir desde abajo; cuanto más pesa, más tarda. Con las manos vacías, los brazos de tu raza golpean izquierda y derecha.
+- **Las armas cortan con el filo** también vistas desde fuera: la muñeca gira en cada tajo, a la ida y a la vuelta. Antes las espadas y las guadañas daban con la cara plana.
+- **El danzante lunar alterna las dos manos,** y cualquiera con un arma de una mano en cada una también. La segunda del danzante pega más fuerte.
+- **Pegar saltando ya no es un crítico.** Solo cuentan los que salen de tus estadísticas.
+- **Better Combat ya no se usa y no es compatible:** hay que quitarlo. El protocolo de red pasa a la versión 39: cliente y servidor deben actualizarse a la vez.
+- **Sin remates de adorno.** Los puños y las espadas alternan dos golpes.
 - La segunda mano se cierra sobre el asta o la empuñadura de las armas a dos manos.
 
 ## Armas
@@ -24,7 +28,6 @@
 - **Metales nuevos:** bronce, acero, plata y mithril, con sus lingotes, bloques, espadas y hachas. La plata y el mithril tienen menas propias, que solo aparecen en terreno sin explorar. La plata hace más daño a los no muertos y el mithril es más rápido.
 - **44 armas con nombre propio,** cada una con un poder y una sola manera de conseguirla. La descripción dice dónde buscarla.
 - **Las armas largas son grandes de verdad:** lanzas, alabardas y guadañas se ven mucho mayores que una espada. Cada tipo tiene sus propios movimientos y se sujeta con una o dos manos.
-- **Better Combat es opcional.** Con él, cada arma golpea en su arco y **el danzante lunar alterna las dos manos**; la segunda pega más fuerte. Las razas pequeñas no pierden alcance. Sin él, el mod usa sus propios golpes.
 - **Maestrías nuevas** de armas de asta y de martillos.
 - Los guardias, los soldados y los enemigos llevan armas de su pueblo. Los herreros, el cuartel, el leñador, el puerto y el mercado de los elfos venden algunas, también en mundos que ya existen.
 - El armario deja lucir el aspecto de otra arma del mismo tipo.

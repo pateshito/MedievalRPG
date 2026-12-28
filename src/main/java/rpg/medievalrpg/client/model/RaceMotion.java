@@ -72,7 +72,7 @@ final class RaceMotion {
     private Stance stance = Stance.COMMONER;
     private float reach = 1, wide = 1, armSpace;
     /** Held items turn this much in the fist, right and left. */
-    float rightGrip, leftGrip;
+    float rightGrip, leftGrip, rightEdge, leftEdge;
     private final float[] p = new float[SIZE], q = new float[SIZE];
     private float inhale;
     /** Set only to look at a gesture on its own. */
@@ -103,7 +103,7 @@ final class RaceMotion {
 
     /** Ears and tail back to rest, and the fists closed as usual. */
     void resetDetails() {
-        rightGrip = leftGrip = 0;
+        rightGrip = leftGrip = rightEdge = leftEdge = 0;
         model.rightHand.xRot = model.leftHand.xRot = 0;
         model.rightElbow.yRot = model.leftElbow.yRot = 0;
         if (tail != null) {
@@ -129,7 +129,7 @@ final class RaceMotion {
         elsewhere(a, s, clock);
         carry(a, s);
         if (a.use != Actor.Use.NONE || a.main == Actor.Hold.CROSSBOW) use(a, s);
-        if (s.strike != null && !s.lentBlow && !a.sleeping && !a.spinning) strike(a, s, lying);
+        if (s.strike != null && !a.sleeping && !a.spinning) strike(a, s, lying);
         if (a.leftHanded) mirror(p);
         if (a.hurt > 0) {
             p[LEAN] -= .20F * a.hurt / style.weight;
@@ -694,6 +694,7 @@ final class RaceMotion {
         q[LEAN] += .22F * Math.max(0, a.lookPitch) + .5F * p[LEAN];
         boolean otherFree = (off ? a.main : a.off) == Actor.Hold.NONE;
         blend(p, q, RIGHT_ARM, 6, w);
+        blend(p, q, RIGHT_EDGE, 1, w);
         if (otherFree || !s.strike.both) blend(p, q, LEFT_ARM, 6, otherFree ? w : .35F * w);
         if (!lying) {
             blend(p, q, LEAN, 3, w);
@@ -752,6 +753,8 @@ final class RaceMotion {
         model.head.setRotation(pitch + p[HEAD_X], a.lookYaw + p[HEAD_Y], p[HEAD_Z] + .3F * p[ROLL]);
         rightGrip = limb(model.rightArm, model.rightElbow, model.rightHand, RIGHT_ARM);
         leftGrip = limb(model.leftArm, model.leftElbow, model.leftHand, LEFT_ARM);
+        rightEdge = p[RIGHT_EDGE];
+        leftEdge = p[LEFT_EDGE];
     }
 
     private float limb(ModelPart arm, ModelPart elbow, ModelPart hand, int at) {

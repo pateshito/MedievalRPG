@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the data of the weapons: the metals and their ores, the recipes, the tags, the loot and the arcs of Better Combat.
+"""Writes the data of the weapons: the metals and their ores, the recipes, the tags and the loot.
 
 Run from the project root: python3 tools/arsenal_data.py   (and then tools/advancements.py, for the recipe book)
 Only the weapons of wood and stone come out of the crafting table: the rest are made from parts at a table of their own, by arsenal/Forging.java.
@@ -93,12 +93,6 @@ SCATTERED = {
     "depths": (["mithril", "diamond", "silver"], 0.3, ["minecraft:chests/ancient_city", "minecraft:chests/end_city_treasure", "minecraft:chests/bastion_treasure"]),
     "hoards": (["mithril", "diamond", "golden"], 0.6, [table for kind in ("fire", "ice", "venom", "storm") for table in LAIR(kind)]),
 }
-
-# How each sort is held and swung with Better Combat, that has these ready.
-ARCS = {"dagger": "dagger", "rapier": "rapier", "katana": "katana", "scimitar": "cutlass", "greatsword": "claymore", "battleaxe": "heavy_axe", "warhammer": "hammer", "spear": "trident",
-        "halberd": "halberd", "scythe": "scythe", "quarterstaff": "battlestaff", "longbow": "bow_two_handed_heavy", "shortbow": "bow_two_handed_light",
-        "heavy_crossbow": "crossbow_two_handed_heavy", "throwing_knife": "dagger", "throwing_axe": "axe", "sword": "sword", "axe": "axe"}
-OLDER = {"cutlass": "cutlass", "captain_sabre": "cutlass", "hunter_sword": "sword", "hunter_staff": "staff", "hunter_bow": "bow_two_handed_light"}
 
 
 def write(path, value):
@@ -259,19 +253,6 @@ def loot():
     print(loot_index.write(), "loot modifiers")
 
 
-def arcs():
-    folder = OURS / "weapon_attributes"
-    shutil.rmtree(folder, ignore_errors=True)
-    for what in everything():
-        name = what.split(":")[1]
-        kind = RELICS.get(name) or next(kind for kind in sorted(ARCS, key=len, reverse=True) if name.endswith("_" + kind))
-        if kind in ("sword", "axe") and name.rsplit("_", 1)[0] not in OWN:
-            continue
-        write(folder / f"{name}.json", {"parent": f"bettercombat:{ARCS[kind]}"})
-    for name, arc in OLDER.items():
-        write(folder / f"{name}.json", {"parent": f"bettercombat:{arc}"})
-
-
 def main():
     assert len(KINDS) == 16 and len(MAKES) == 11 and set(PATTERNS) == set(KINDS) | {"sword", "axe"}, (KINDS, MAKES)
     assert not (set(FOUND) | set(CRAFTED)) - set(RELICS)
@@ -279,7 +260,6 @@ def main():
     metals()
     tags()
     loot()
-    arcs()
     arsenal_words.write(KINDS, MAKES, [make for make in MAKES if make not in AT_HAND + ["netherite"]], OWN, RELICS)
     elsewhere = set(RELICS) - set(FOUND) - set(CRAFTED)
     print(len(KINDS) * len(MAKES) + 2 * len(OWN), "weapons and", len(RELICS), "with a name; of these come from RelicSources:", ", ".join(sorted(elsewhere)))

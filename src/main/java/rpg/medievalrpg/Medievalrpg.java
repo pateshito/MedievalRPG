@@ -115,6 +115,7 @@ public final class Medievalrpg {
         modBus.addListener(rpg.medievalrpg.accessory.Accessories::onCommonSetup);
         modBus.addListener(TradePackets::register);
         modBus.addListener(rpg.medievalrpg.networking.VitalsPackets::register);
+        modBus.addListener(rpg.medievalrpg.arsenal.Strikes::register);
         modBus.addListener(rpg.medievalrpg.networking.MapPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.BreedPackets::register);
         modBus.addListener(rpg.medievalrpg.networking.WarPackets::register);

@@ -130,22 +130,6 @@ public final class NpcClient {
         return RaceLooks.look(player.getId()).filter(rpg.medievalrpg.networking.RaceLooks.PlayerLook::gameMotion).isPresent() ? null : modelKey(player);
     }
 
-    /**
-     * A blow of Better Combat, {@code length} ticks long, that lands in {@code ticks}. With bare hands it is given the way of the
-     * race, and it answers true for that mod to leave the body alone; with a weapon the body of the race makes its movement.
-     */
-    public static boolean strike(AbstractClientPlayer player, String name, boolean other, float length, float ticks) {
-        if (modelKey(player) == null) return false;
-        var hand = other ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
-        player.swinging = true;
-        player.swingTime = -1;
-        player.swingingArm = hand;
-        if (motionKey(player) == null) return false;
-        boolean bare = player.getItemInHand(hand).isEmpty();
-        rpg.medievalrpg.client.model.RaceModel.lands(player, ticks, bare ? null : name, length);
-        return bare;
-    }
-
     /** Draws the bare hands of the player before their own eyes. {@code key}: their {@link #motionKey}. */
     public static void renderFists(AbstractClientPlayer player, String key, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose,
                                    net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
@@ -192,8 +176,7 @@ public final class NpcClient {
             return;
         }
         var renderer = playerRenderer(player);
-        // Who moves as the game does sees the attacks of Better Combat through their own eyes as that mod has them.
-        if (renderer == null || rpg.medievalrpg.arsenal.Fighting.betterCombat() && BetterCombatMotion.throughOwnEyes(player)) {
+        if (renderer == null) {
             return;
         }
         event.setCanceled(true);

@@ -25,9 +25,9 @@ import rpg.medievalrpg.arsenal.Armed;
 import rpg.medievalrpg.arsenal.Arsenal;
 import rpg.medievalrpg.arsenal.ArsenalBow;
 import rpg.medievalrpg.arsenal.ArsenalCrossbow;
-import rpg.medievalrpg.arsenal.Fighting;
 import rpg.medievalrpg.arsenal.Kind;
 import rpg.medievalrpg.arsenal.Relic;
+import rpg.medievalrpg.arsenal.Strikes;
 import rpg.medievalrpg.arsenal.Thrown;
 
 /** The bows that bend as they are drawn, and the knives and axes that turn in the air. */
@@ -42,10 +42,7 @@ public final class ArsenalClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            if (Fighting.betterCombat()) {
-                BetterCombatReach.register();
-                BetterCombatMotion.register();
-            }
+            Strikes.show = StrikeClient::show;
             for (var item : Arsenal.weapons()) {
                 boolean cross = item instanceof ArsenalCrossbow;
                 if (!cross && !(item instanceof ArsenalBow)) continue;

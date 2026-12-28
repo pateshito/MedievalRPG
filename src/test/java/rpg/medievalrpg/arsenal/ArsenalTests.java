@@ -91,17 +91,20 @@ public final class ArsenalTests {
         who.setYBodyRot(yaw);
     }
 
+    private static void hold(ServerPlayer player, ItemStack with) {
+        if (player.getMainHandItem() == with) return;
+        player.getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (player.getAttribute(attribute) != null) player.getAttribute(attribute).removeModifier(modifier.id());
+        });
+        player.setItemInHand(InteractionHand.MAIN_HAND, with);
+        with.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
+            if (player.getAttribute(attribute) != null) player.getAttribute(attribute).addOrUpdateTransientModifier(modifier);
+        });
+    }
+
     /** A blow with the whole arm, as from the client: what it takes from {@code target}. */
     private static float blow(ServerPlayer player, LivingEntity target, ItemStack with) {
-        if (player.getMainHandItem() != with) {
-            player.getMainHandItem().forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-                if (player.getAttribute(attribute) != null) player.getAttribute(attribute).removeModifier(modifier.id());
-            });
-            player.setItemInHand(InteractionHand.MAIN_HAND, with);
-            with.forEachModifier(EquipmentSlot.MAINHAND, (attribute, modifier) -> {
-                if (player.getAttribute(attribute) != null) player.getAttribute(attribute).addOrUpdateTransientModifier(modifier);
-            });
-        }
+        hold(player, with);
         rested(player);
         // Not one of the lucky blows a character gives now and then.
         player.getRandom().setSeed(42);
@@ -112,7 +115,7 @@ public final class ArsenalTests {
     }
 
     private static void rested(ServerPlayer player) {
-        set(LivingEntity.class, player, "attackStrengthTicker", 200);
+        TestPlayers.rest(player);
     }
 
     private static void set(Class<?> of, ServerPlayer player, String name, int value) {
@@ -160,7 +163,6 @@ public final class ArsenalTests {
         for (var item : Arsenal.weapons()) {
             String id = BuiltInRegistries.ITEM.getKey(item).getPath();
             if (!exists("assets/medievalrpg/textures/item/" + id + ".png")) wrong.add("picture of " + id);
-            if (!exists("data/medievalrpg/weapon_attributes/" + id + ".json")) wrong.add("Better Combat knows nothing of " + id);
         }
         check(Arsenal.weapons().size() == Kind.values().length * (Make.values().length - 1) + Relic.values().length, "there are " + Arsenal.weapons().size());
         check(wrong.isEmpty(), "missing: " + wrong);
@@ -392,23 +394,90 @@ public final class ArsenalTests {
         husk.removeAllEffects();
         player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SHIELD));
         blow(player, husk, of(Kind.BATTLEAXE, Make.STEEL));
-        // Better Combat puts away what the other hand holds instead.
-        check(husk.hasEffect(Arsenal.CRACKED) == Fighting.betterCombat(), "one hand is enough for a battleaxe");
+        check(!husk.hasEffect(Arsenal.CRACKED), "one hand is enough for a battleaxe");
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
 
-        var beside = enemy(helper, EntityType.HUSK, 4, 5);
-        blow(player, husk, of(Kind.GREATSWORD, Make.IRON));
-        check(beside.getHealth() < 1_000 != Fighting.betterCombat(), "the greatsword leaves the one beside with " + beside.getHealth());
-        end(helper, player, husk, beside);
+        end(helper, player, husk);
     }
 
-    /** With Better Combat too, a sword goes one way and back: its third blow was no stronger. */
-    @GameTest(template = PLATFORM)
-    public static void swordsTakeTurns(GameTestHelper helper) {
-        if (Fighting.betterCombat()) for (var stack : List.of(new ItemStack(Items.IRON_SWORD), of(Kind.SCIMITAR, Make.IRON))) {
-            check(BetterCombatTurns.count(stack) == 2, stack + " has " + BetterCombatTurns.count(stack) + " blows");
+    /** Whom the blow of a weapon reaches: one ahead, one beside that one, one behind it and one over it. */
+    @GameTest(template = PLATFORM, batch = "blows", timeoutTicks = 400)
+    public static void eachWeaponReachesInItsWay(GameTestHelper helper) {
+        var player = player(helper, "rpg-blows");
+        var ahead = enemy(helper, EntityType.HUSK, 3, 5);
+        var beside = enemy(helper, EntityType.HUSK, 4, 5);
+        var behind = enemy(helper, EntityType.HUSK, 3, 6);
+        var over = enemy(helper, EntityType.HUSK, 3, 5);
+        var calm = helper.spawnWithNoFreeWill(EntityType.COW, new BlockPos(2, 2, 5));
+        over.setNoGravity(true);
+        over.setPos(ahead.position().add(0, 2.6, 0));
+        var all = List.of(ahead, beside, behind, over);
+        var places = all.stream().map(LivingEntity::position).toList();
+        for (var each : all) each.setNoAi(true);
+        var way = new java.util.LinkedHashMap<ItemStack, String>();
+        way.put(new ItemStack(Items.IRON_SWORD), "beside");
+        way.put(new ItemStack(Items.IRON_AXE), "over");
+        way.put(new ItemStack(Items.TRIDENT), "behind");
+        for (var kind : Kind.values()) if (kind.melee() && kind != Kind.SCIMITAR) way.put(of(kind, kind == Kind.QUARTERSTAFF ? Make.WOOD : Make.IRON), switch (kind) {
+            case BATTLEAXE, WARHAMMER, HALBERD -> "over";
+            case SPEAR, RAPIER -> "behind";
+            default -> "beside";
+        });
+        // The last, because they go on bleeding.
+        way.put(of(Kind.SCIMITAR, Make.IRON), "beside");
+        int at = 5;
+        for (var entry : way.entrySet()) {
+            var weapon = entry.getKey();
+            float[] cow = {calm.getHealth()};
+            helper.runAfterDelay(at, () -> {
+                hold(player, weapon);
+                TestPlayers.moveTo(helper, player, 3, 2, 3);
+                player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, ahead.getEyePosition());
+                rested(player);
+                for (int i = 0; i < all.size(); i++) {
+                    all.get(i).setHealth(1_000);
+                    all.get(i).invulnerableTime = 0;
+                    // The blow before this one pushed them.
+                    all.get(i).setPos(places.get(i));
+                }
+                check(Strikes.begin(player, 0), weapon + " does not strike");
+                check(ahead.getHealth() == 1_000, weapon + " hurts before it lands");
+                check(!Strikes.begin(player, 1), weapon + " strikes twice at once");
+            });
+            helper.runAfterDelay(at + 12, () -> {
+                float whole = 1_000 - ahead.getHealth(), aside = 1_000 - beside.getHealth(), far = 1_000 - behind.getHealth(), high = 1_000 - over.getHealth();
+                String said = weapon + " does " + whole + ", beside " + aside + ", behind " + far + " and over " + high;
+                check(whole > 0 && calm.getHealth() == cow[0], said);
+                float its = switch (entry.getValue()) {
+                    case "beside" -> aside;
+                    case "over" -> high;
+                    default -> far;
+                };
+                check(its > 0 && its < whole, said);
+                if (!entry.getValue().equals("beside")) check(aside == 0, said);
+                if (!entry.getValue().equals("over")) check(high == 0, said);
+            });
+            at += 16;
         }
-        helper.succeed();
+        helper.runAfterDelay(at, () -> {
+            calm.discard();
+            end(helper, player, ahead, beside, behind, over);
+        });
+    }
+
+    /** To fall on somebody does no more than to strike them standing. */
+    @GameTest(template = PLATFORM)
+    public static void jumpingIsNoCriticalBlow(GameTestHelper helper) {
+        var player = player(helper, "rpg-jumper");
+        var husk = enemy(helper, EntityType.HUSK, 3, 5);
+        var sword = new ItemStack(Items.IRON_SWORD);
+        player.setOnGround(true);
+        float standing = blow(player, husk, sword);
+        player.setOnGround(false);
+        player.fallDistance = 1;
+        float falling = blow(player, husk, sword);
+        check(standing > 0 && Math.abs(falling - standing) < .01, "falling it does " + falling + " and standing " + standing);
+        end(helper, player, husk);
     }
 
     @GameTest(template = PLATFORM)

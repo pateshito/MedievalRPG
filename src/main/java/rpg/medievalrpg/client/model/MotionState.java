@@ -53,33 +53,11 @@ final class MotionState {
     float fade;
     private float fadeTicks = 1;
 
-    /** Ticks left of a blow of another mod, and whether that is the one being given. */
-    private float lentFor, lending;
-    private Move lent;
-    boolean lentBlow;
-
-    /** From the next swing on, the arms are those of another mod for {@code ticks}; {@code like} is the blow of ours that goes the same way, or null. */
-    void lend(Move like, float ticks) {
-        lent = like;
-        lentFor = ticks;
-    }
-
-    /** How much to show of what another mod does with the body: whole in its blows and standing, nothing on the way. */
-    float lending() {
-        return lending;
-    }
-
-    /** And how much of what it does with the legs, that keep walking, jumping and swimming as the race does. */
-    float firm(Actor a) {
-        return a.riding ? 0 : (1 - Math.min(1, 1.5F * move)) * (1 - crouch) * (1 - Math.max(air, Math.max(climb, wet)));
-    }
-
-    private void lendUp(Actor a, float dt) {
-        lentFor = Math.max(0, lentFor - dt);
-        boolean busy = a.sleeping || a.gliding || a.spinning || a.swim > 0 || a.use != Actor.Use.NONE;
-        float wanted = busy ? 0 : lentFor > 0 ? 1 : (1 - Math.min(1, 1.5F * move)) * (1 - Math.max(air, Math.max(climb, wet)));
-        lending += (wanted - lending) * ease(wanted < lending ? .30F : lentFor > 0 ? .9F : .35F, dt);
-    }
+    /** The blow of a weapon that comes with the next swing, or null; and whether the one being given is of those. */
+    Move given;
+    boolean aimed;
+    /** How heavy it is, from 0 to 1: the heavier, the longer it takes to raise the weapon again. */
+    float heft;
 
     /** Whether the hand moved in the last {@code within} ticks. */
     boolean struck(float now, float within) {
@@ -137,9 +115,8 @@ final class MotionState {
             swingTime = a.swingTime;
             use = a.use;
             phase = a.seed * 1.7F + a.swing * .6662F * style.walk.cadence();
-            lentFor = 0;
-            lentBlow = false;
-            lending = firm(a);
+            given = null;
+            aimed = false;
             return;
         }
         float heavy = Mth.sqrt(style.weight);
@@ -181,7 +158,6 @@ final class MotionState {
         if (a.use != use) leave(4);
         use = a.use;
         fight(a, style, dt);
-        lendUp(a, dt);
         fade = Math.max(0, fade - dt / fadeTicks);
     }
 
@@ -196,14 +172,12 @@ final class MotionState {
             lastSwing = a.ticks;
             var held = a.swingOff ? a.off : a.main;
             boolean weapon = held == Actor.Hold.BLADE || held == Actor.Hold.MACE || held == Actor.Hold.POLE;
-            if (lentFor > 0) {
-                combo = since < COMBO ? combo + 1 : 0;
-                working = false;
-                var own = next(a, held, style);
-                begin(lent != null ? lent : own, a, 2.2F);
-                lentBlow = true;
+            if (given != null) {
+                working = flipped = otherFist = false;
+                begin(given, a, 2.2F);
+                aimed = true;
                 hurts = Math.min(landing, 14);
-                strikeTicks = Math.max(strikeTicks * style.tempo, hurts + 5);
+                strikeTicks = Math.max(strikeTicks * style.tempo, hurts + 6 + 5 * heft);
             } else if (since < REPEATED && !a.placing && !weapon) {
                 if (!working) {
                     working = true;
@@ -220,6 +194,7 @@ final class MotionState {
             }
         }
         landing = 0;
+        given = null;
         if (working) {
             if (strike != null && strikeAge >= strikeTicks) strikeAge %= strikeTicks;
             if (a.ticks - lastSwing > 6.5F) {
@@ -250,7 +225,7 @@ final class MotionState {
     private void begin(Move move, Actor a, float blend) {
         strike = move;
         strikeOff = a.swingOff;
-        lentBlow = false;
+        aimed = false;
         blows++;
         strikeAge = 0;
         strikeTicks = move.ticks;
@@ -260,8 +235,8 @@ final class MotionState {
     private static final Move[] POLE = {Move.THRUST, Move.SWEEP}, TOOL = {Move.CHOP}, PLACE = {Move.PLACE}, CRAFT = {Move.TINKER};
 
     private static final Move[] DAGGER = {Move.STAB_OVER, Move.CUT_BACK, Move.STAB_LOW}, RAPIER = {Move.THRUST, Move.CUT_BACK, Move.FLURRY}, KATANA = {Move.CUT_DOWN, Move.CUT_RISING, Move.CUT_FLAT},
-            GREATSWORD = {Move.SWEEP, Move.UPSWING, Move.CLEAVE}, HEAVY = {Move.CLEAVE, Move.UPSWING, Move.SWEEP}, HAMMER = {Move.CLEAVE, Move.UPSWING}, SPEAR = {Move.LUNGE, Move.THRUST},
-            HALBERD = {Move.SWEEP, Move.LUNGE, Move.CLEAVE}, SCYTHE = {Move.REAP, Move.UPSWING}, STAFF = {Move.TWIRL, Move.SWEEP, Move.LUNGE}, THROW = {Move.CHOP};
+            GREATSWORD = {Move.SWEEP, Move.UPSWING, Move.CLEAVE}, HEAVY = {Move.CLEAVE}, SPEAR = {Move.LUNGE, Move.THRUST},
+            HALBERD = {Move.CLEAVE, Move.LUNGE}, SCYTHE = {Move.REAP, Move.UPSWING}, STAFF = {Move.TWIRL, Move.SWEEP, Move.LUNGE}, THROW = {Move.CHOP};
 
     /** The blows of a weapon of the mod, or null for those of the race. */
     private static Move[] own(Kind kind) {
@@ -270,8 +245,7 @@ final class MotionState {
             case RAPIER -> RAPIER;
             case KATANA -> KATANA;
             case GREATSWORD -> GREATSWORD;
-            case BATTLEAXE -> HEAVY;
-            case WARHAMMER -> HAMMER;
+            case BATTLEAXE, WARHAMMER -> HEAVY;
             case SPEAR -> SPEAR;
             case HALBERD -> HALBERD;
             case SCYTHE -> SCYTHE;

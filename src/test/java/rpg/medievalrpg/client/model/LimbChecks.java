@@ -15,7 +15,6 @@ public final class LimbChecks {
     private LimbChecks() {}
 
     public static void check() {
-        LentChecks.angles();
         for (String key : RaceModelLayers.PIVOTS.keySet()) {
             var root = RaceModelLayers.create(key).bakeRoot();
             var model = new RaceModel<LivingEntity>(root, key);
@@ -23,7 +22,6 @@ public final class LimbChecks {
             var outer = armour(model, false);
             var look = CharacterAppearance.DEFAULT.withFemale(key.endsWith("_female"));
             MotionChecks.check(model, look, outer);
-            LentChecks.check(model);
             ArmorLookChecks.check(model);
             BakedPartsChecks.check(model);
             BakedPartsChecks.checkFarSides(model.withSolid((u0, v0, u1, v1) -> true));

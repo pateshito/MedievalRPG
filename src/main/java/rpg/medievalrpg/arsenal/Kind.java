@@ -75,9 +75,4 @@ public enum Kind {
     public boolean thrown() {
         return this == THROWING_KNIFE || this == THROWING_AXE;
     }
-
-    /** Blows that reach more than one when the game deals them; Better Combat has its own way. */
-    boolean wide() {
-        return this == GREATSWORD || this == HALBERD || this == SCYTHE;
-    }
 }

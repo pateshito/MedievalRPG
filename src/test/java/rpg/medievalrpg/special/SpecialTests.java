@@ -226,15 +226,6 @@ public final class SpecialTests {
         });
     }
 
-    /** Which blow of Better Combat it is the turn of; only with it installed. */
-    private static void turn(ServerPlayer player, int blow) {
-        try {
-            player.getClass().getMethod("setComboCount", int.class).invoke(player, blow);
-        } catch (ReflectiveOperationException wrong) {
-            throw new net.minecraft.gametest.framework.GameTestAssertException(wrong.toString());
-        }
-    }
-
     @GameTest(template = PLATFORM, batch = "special", timeoutTicks = 200)
     public static void dancersCountTheirSteps(GameTestHelper helper) {
         var player = join(helper, "elf", "moon_dancer", "twin_cuts", "waning_cut");
@@ -246,30 +237,37 @@ public final class SpecialTests {
         target.setHealth(500);
         check(Dance.weapon(player.getOffhandItem()) == 5, "an iron sword adds " + Dance.weapon(player.getOffhandItem()));
         // Each hand strikes with what it holds, and so with its runes, its edge and its essences.
+        var right = player.getMainHandItem();
+        var left = player.getOffhandItem();
         var struck = new java.util.ArrayList<net.minecraft.world.item.ItemStack>();
+        var hard = new double[2];
         java.util.function.Consumer<net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent> listener = event -> {
             // Zombies also burn in the sun.
-            if (event.getEntity() == target && event.getSource().getEntity() == player) struck.add(Dance.striking(player));
+            if (event.getEntity() != target || event.getSource().getEntity() != player) return;
+            if (struck.size() < 2) hard[struck.size()] = Dance.other(player);
+            struck.add(player.getMainHandItem());
         };
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, listener);
-        target.hurt(player.damageSources().playerAttack(player), 4);
-        float after = target.getHealth();
-        check(Dance.steps(player) == 1, "a blow is a step");
-        helper.runAfterDelay(8, () -> {
-            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
-            if (rpg.medievalrpg.arsenal.BothHands.takeTurns(player)) {
-                // Better Combat strikes with one hand and then with the other: nothing follows a blow by itself.
-                check(struck.size() == 1 && Dance.other(player) == 1, "two blows for one: " + struck);
-                turn(player, 1);
-                check(Dance.other(player) >= 1.35, "the other hand hits " + Dance.other(player) + " times as hard");
-                turn(player, 0);
-            } else check(struck.size() == 2 && struck.get(0) == player.getMainHandItem() && struck.get(1) == player.getOffhandItem(), "a blow with the weapon of the wrong hand: " + struck);
-            if (!rpg.medievalrpg.arsenal.BothHands.takeTurns(player)) check(target.getHealth() < after && Dance.steps(player) == 2, "the other hand did not strike");
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent.class, listener);
+        player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getBoundingBox().getCenter());
+        for (int i = 0; i < 2; i++) {
+            int step = i;
+            helper.runAfterDelay(20 + 25 * i, () -> {
+                // Nothing ticks these players, and with them their rest between blows.
+                TestPlayers.rest(player);
+                check(rpg.medievalrpg.arsenal.Strikes.begin(player, step), "no blow " + step);
+            });
+        }
+        helper.runAfterDelay(60, () -> {
+            bus.unregister(listener);
+            check(struck.size() == 2 && struck.get(0) == right && struck.get(1) == left, "a blow with the weapon of the wrong hand: " + struck);
+            check(hard[0] == 1 && hard[1] >= 1.35, "the other hand hits " + hard[1] + " times as hard");
+            check(player.getMainHandItem() == right && player.getOffhandItem() == left, "the weapons changed hands");
+            check(Dance.steps(player) == 2, "a blow is a step: " + Dance.steps(player));
             target.invulnerableTime = 0;
-            target.hurt(player.damageSources().playerAttack(player), 4);
         });
-        helper.runAfterDelay(12, () -> check(use(player, "twin_cuts"), "no cuts"));
-        helper.runAfterDelay(30, () -> {
+        helper.runAfterDelay(62, () -> check(use(player, "twin_cuts"), "no cuts"));
+        helper.runAfterDelay(80, () -> {
             check(Dance.steps(player) == Dance.most(player), "the dance should be full: " + Dance.steps(player));
             check(Dance.harder(player) > 1.19, "steps do not make blows harder");
             float before = target.getHealth();

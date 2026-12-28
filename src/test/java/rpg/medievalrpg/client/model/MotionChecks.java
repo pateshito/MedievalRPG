@@ -1,6 +1,7 @@
 package rpg.medievalrpg.client.model;
 
 import net.minecraft.client.model.geom.ModelPart;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.entity.LivingEntity;
 import rpg.medievalrpg.player.character.BodyShape;
 import rpg.medievalrpg.player.character.CharacterAppearance;
@@ -62,6 +63,7 @@ final class MotionChecks {
         model.setLook(base, 0);
         gaits(model);
         blows(model);
+        edges(model);
         turns(model.key());
         cuts();
         hands(model, base);
@@ -138,6 +140,42 @@ final class MotionChecks {
         float sum = 0;
         for (int i = 0; i < a.length; i++) sum += (a[i] - b[i]) * (a[i] - b[i]);
         return (float) Math.sqrt(sum);
+    }
+
+    /** A weapon cuts with its edge and does not slap with its flat, with either hand. */
+    private static void edges(RaceModel<?> model) {
+        for (boolean left : new boolean[] {false, true}) for (var move : new Move[] {Move.CUT_DOWN, Move.CUT_BACK, Move.CUT_FLAT, Move.CUT_HOME, Move.CUT_RISING, Move.SWEEP, Move.SWEEP_BACK, Move.UPSWING, Move.CLEAVE, Move.CHOP, Move.REAP}) {
+            var actor = new Actor();
+            actor.main = Actor.Hold.BLADE;
+            actor.leftHanded = left;
+            var state = new MotionState();
+            advance(model, actor, state, 20);
+            state.given = move;
+            state.landing = 5;
+            actor.swinging = true;
+            var before = new org.joml.Vector3f();
+            int seen = 0;
+            for (int i = 0; i < 60 && (i == 0 || state.strike != null); i++) {
+                actor.ticks += .25F;
+                model.pose(actor, state);
+                var pose = new PoseStack();
+                model.translateToHand(left ? net.minecraft.world.entity.HumanoidArm.LEFT : net.minecraft.world.entity.HumanoidArm.RIGHT, pose);
+                var held = pose.last().pose();
+                var blade = held.transformDirection(new org.joml.Vector3f(0, Grip.SLOPE, -.985F)).normalize();
+                var edge = held.transformDirection(new org.joml.Vector3f(0, .985F, Grip.SLOPE)).normalize();
+                var tip = held.transformPosition(new org.joml.Vector3f(left ? 1 / 16F : -1 / 16F, .625F, 0)).fma(.8F, blade);
+                var way = new org.joml.Vector3f(tip).sub(before);
+                before.set(tip);
+                way.fma(-way.dot(blade), blade);
+                float at = state.strike == null ? 1 : state.progress();
+                // While it cuts: neither being drawn back nor once it has stopped.
+                if (at < .28F || at > .50F || way.length() < .1F) continue;
+                seen++;
+                float off = way.angle(edge) * net.minecraft.util.Mth.RAD_TO_DEG;
+                if (off > 30) throw new AssertionError(model.key() + " " + move + (left ? " of the left hand" : "") + " slaps at " + at + ": the edge is " + off + " degrees off");
+            }
+            if (seen < 3) throw new AssertionError(model.key() + " " + move + " does not cut");
+        }
     }
 
     private static void blows(RaceModel<?> model) {
@@ -229,7 +267,7 @@ final class MotionChecks {
         return at.z < -.1F && Math.abs(at.y) < -at.z * .70F && Math.abs(at.x) < -at.z * 1.24F;
     }
 
-    /** In first person a weapon crosses the picture without jumps or leaving it, with the edge ahead, also when a blow follows another. */
+    /** In first person a weapon crosses the picture without jumps and with the edge ahead, also when a blow follows another; then its weight takes it out. */
     private static void cuts() {
         if (cut) return;
         cut = true;
@@ -240,11 +278,11 @@ final class MotionChecks {
         var now = new FirstPersonCut.Held();
         var before = new FirstPersonCut.Held();
         var tip = new org.joml.Vector3f();
-        for (var first : FirstPersonCut.Cut.values()) for (var cut : FirstPersonCut.Cut.values()) for (float hit : new float[] {2.2F, 3.8F, 6, 14}) for (float left : new float[] {4, 7, 20}) {
+        for (var first : FirstPersonCut.Cut.values()) for (var cut : FirstPersonCut.Cut.values()) for (float hit : new float[] {2.2F, 3.8F, 6, 14}) for (float left : new float[] {4, 7, 20}) for (float weight : new float[] {0, 1}) {
             // The one before, left halfway.
             now.set(rest);
-            if (left < 20) new FirstPersonCut.Swing(first, 2.4F, rest, rest).at(left, now);
-            var swing = new FirstPersonCut.Swing(cut, hit, now, rest);
+            if (left < 20) new FirstPersonCut.Swing(first, 2.4F, weight, rest, rest).at(left, now);
+            var swing = new FirstPersonCut.Swing(cut, hit, weight, now, rest);
             before.set(now);
             String what = first + " left at " + left + " and then " + cut + " in " + hit;
             boolean across = cut == FirstPersonCut.Cut.GOING || cut == FirstPersonCut.Cut.BACK;
@@ -255,7 +293,8 @@ final class MotionChecks {
                 float moved = now.grip.distance(before.grip), turned = now.blade.angle(before.blade), rolled = now.edge.angle(before.edge);
                 if (moved > .12F || turned > .30F || rolled > .30F) throw new AssertionError(what + " jumps at " + age + ": " + moved + " " + turned + " " + rolled);
                 tip.set(now.blade).mul(.35F).add(now.grip);
-                if (!seen(tip) && !seen(now.grip)) throw new AssertionError(what + " leaves the picture at " + age + ": " + tip);
+                boolean lands = Math.abs(age - hit) < .3F;
+                if (lands && !seen(tip) && !seen(now.grip)) throw new AssertionError(what + " lands out of the picture at " + age + ": " + tip);
                 if (age > hit - .3F && age < hit + 1.3F && cut != FirstPersonCut.Cut.POINT && now.edge.dot(new org.joml.Vector3f(now.blade).sub(before.blade).normalize()) < .9F) {
                     throw new AssertionError(what + " hits with the flat at " + age);
                 }
