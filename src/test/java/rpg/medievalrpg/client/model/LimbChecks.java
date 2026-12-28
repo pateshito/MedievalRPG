@@ -66,11 +66,11 @@ public final class LimbChecks {
                     throw new AssertionError(key + " stale joints");
                 }
                 model.standStill();
-                // Seen from inside, the fist has to be where it is asked for, and the other arm is left alone.
-                var reach = new Reach();
-                var to = new org.joml.Vector3f(-1, 2, -15);
-                model.bendArm(true, reach, new org.joml.Vector3f(-7, 9, 0), to, new org.joml.Vector3f(-.5F, 1, .2F), .4F, 0);
-                if (reach.missed > .3F || right.xRot > 0 || left.xRot != rest) throw new AssertionError(key + " first-person arm " + reach.missed);
+                // Seen from inside, the fist has to be at the origin, and the other arm is left alone.
+                model.straightArm(true, new org.joml.Quaternionf().rotationX(-1.2F).rotateY(.4F));
+                var end = model.palm(true).rotate(new org.joml.Quaternionf().rotationZYX(model.rightArm.zRot, model.rightArm.yRot, model.rightArm.xRot))
+                        .add(model.rightArm.x, model.rightArm.y, model.rightArm.z);
+                if (end.length() > .05F || right.xRot != 0 || left.xRot != rest) throw new AssertionError(key + " first-person arm " + end);
             }
         }
     }

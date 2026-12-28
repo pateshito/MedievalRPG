@@ -580,7 +580,7 @@ Los fps de la ruta por la capital no cambian de forma medible en este equipo. La
 
 ## Animaciones de las razas
 
-- `./gradlew foundationChecks` (`MotionChecks`): en los 20 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto y golpes en primera persona suaves, a la vista y de vuelta al reposo. `LentChecks` comprueba en todos los modelos que un movimiento de otro mod conserva adónde apunta el arma, dobla codos y rodillas hacia su lado y deja los pies en el suelo.
+- `./gradlew foundationChecks` (`MotionChecks`): en los 20 modelos, pies alternos, codos y rodillas que doblan hacia su lado, suelas que no se hunden, caminar y correr distintos, golpes que mueven el codo, combos, paso a la faena continua y vuelta, manos que siguen el objeto, jugadores que alternan dos golpes y puños en primera persona que van izquierda y derecha, sin saltos y de vuelta al reposo. `LentChecks` comprueba en todos los modelos que un movimiento de otro mod conserva adónde apunta el arma, dobla codos y rodillas hacia su lado y deja los pies en el suelo.
 - `./gradlew motionPreview` dibuja las posturas sin abrir el juego en `build/motion-preview/*.png`. Con `-Ponly=gaits` (`front`, `moves`, `idles`, `other`, `close:<modelo>`) hace solo una hoja y con `-PpreviewScale=2` la agranda.
 - `DevMotion` (código de prueba, no va en el JAR) crea un mundo plano, pone en fila a un jugador de cada raza y saca capturas `motion_*.png` caminando, corriendo, con espada, con hacha y con los puños, y luego los golpes en primera persona y al jugador real andando y corriendo:
 
@@ -589,7 +589,7 @@ MEDIEVALRPG_DEVSHOTS=human MEDIEVALRPG_DEVCONFIRM=1 MEDIEVALRPG_DEVANGLES=0 MEDI
 ```
 
   Las tres primeras variables aceptan solas la pantalla de creación. En vez de `1`, `MEDIEVALRPG_DEVMOTION` admite el principio del nombre de las escenas (`walk`, `sword`, `in_`), varios separados por comas. Los mundos `motion*` que deja en `run-shots/saves` se pueden borrar.
-- Para las armas: `arms` (ocho armas a la vez, de lado, de frente y corriendo), `armsgame` (lo mismo con el muñeco de Minecraft, para comparar), `each` (la misma arma en ocho razas), `bc_` (el jugador real con los ataques de Better Combat, por fuera, por dentro y zurdo), `blade_` y `fist_` (cada golpe por dentro, tres veces más lento) y `rest_` (cómo se sujeta cada arma). Con `-PonlyRequired` salen los golpes del mod.
+- Para las armas: `arms` (ocho armas a la vez, de lado, de frente y corriendo), `armsgame` (lo mismo con el muñeco de Minecraft, para comparar), `each` (la misma arma en ocho razas), `bc_` (el jugador real con los ataques de Better Combat, por fuera, por dentro y zurdo) y `film_` (la primera persona como película, tres fotos por tick, con la raza o con `game`, el modelo de Minecraft). Con `-PonlyRequired` salen los golpes del mod.
 - La escena `sizes` pone tres enanos (el más bajo, el medio y el más alto) con otras razas ante una pared con una franja por bloque.
 - Revisado así en el cliente: marcha, carrera y golpes de las ocho razas en ambos sexos, con armadura de hierro, y los golpes en primera persona de humano, orco, duende y gigante. Sin revisar en el cliente, solo en `motionPreview`: nadar, montar, trepar, planear, arco, ballesta y escudo. Tampoco se ha probado con dos clientes conectados.
 - Las tropas de los fortines y sus trolls usan el mismo sistema, y corren cuando van a por alguien (`Actors`). Revisadas quietas en el cliente con `MEDIEVALRPG_DEVSTRONGHOLDS=troops`; sus carreras y golpes, solo en `motionPreview`.
@@ -839,7 +839,7 @@ No probado: un combate completo jugado por una persona, para ajustar la dificult
 - Las ejecuciones de desarrollo cargan Better Combat, Cloth Config y playerAnimator. Con `-PonlyRequired` arrancan sin ellos: hay que pasar la batería de las dos maneras.
 - `MEDIEVALRPG_DEVTOUR=arms ./gradlew runClient -PgameDir=run-shots -PquickPlay=shots0` fotografía las armas en reposo, golpeando, los arcos, las menas y el armario. Con `armstable`, solo la mesa de armero y, si está JEI, sus recetas. Con `dancer`, un danzante lunar golpea a un enemigo y el registro dice qué mano usa y la vida que le queda.
 
-Visto el 27 de diciembre de 2026 con `DevMotion`: los ataques de Better Combat en ocho razas, quietas y corriendo, iguales a los del muñeco de Minecraft; los golpes propios sin él; y todos los golpes en primera persona. Sin revisar así: el danzante con un arma en cada mano, montado y varios clientes conectados.
+Visto el 27 de diciembre de 2026 con `DevMotion`: los ataques de Better Combat en ocho razas, quietas y corriendo, iguales a los del muñeco de Minecraft; los golpes propios sin él. Visto el 28 con las películas `film_`: puños de humano, duende, gigante y orco zurdo, mandoble y espada iguales a los del modelo de Minecraft, y los cortes sin Better Combat. Sin revisar así: el danzante con un arma en cada mano, montado y varios clientes conectados.
 
 Visto el 27 de diciembre de 2026: con Better Combat, el danzante alterna las manos y la guadaña alcanza a los tres enemigos que tiene delante; sin él, las fotos de `arms`.
 

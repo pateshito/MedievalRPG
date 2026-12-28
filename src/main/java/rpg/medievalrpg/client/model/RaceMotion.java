@@ -680,18 +680,19 @@ final class RaceMotion {
 
     private void strike(Actor a, MotionState s, boolean lying) {
         float at = s.progress();
+        boolean off = s.strikeOff != s.flipped;
         s.strike.pose(at, q);
-        if (s.strikeOff) mirror(p);
+        if (off) mirror(p);
         float w = s.weight();
         // Blows go where the eyes are.
-        float yaw = (s.strikeOff != a.leftHanded ? -1 : 1) * a.lookYaw;
+        float yaw = (off != a.leftHanded ? -1 : 1) * a.lookYaw;
         for (int arm : new int[]{RIGHT_ARM, LEFT_ARM}) {
             float raised = Mth.clamp(-q[arm] / 1.2F, 0, 1);
             q[arm] += .75F * a.lookPitch * raised;
             q[arm + 1] += .55F * yaw * raised;
         }
         q[LEAN] += .22F * Math.max(0, a.lookPitch) + .5F * p[LEAN];
-        boolean otherFree = (s.strikeOff ? a.main : a.off) == Actor.Hold.NONE;
+        boolean otherFree = (off ? a.main : a.off) == Actor.Hold.NONE;
         blend(p, q, RIGHT_ARM, 6, w);
         if (otherFree || !s.strike.both) blend(p, q, LEFT_ARM, 6, otherFree ? w : .35F * w);
         if (!lying) {
@@ -710,7 +711,7 @@ final class RaceMotion {
                 p[leg + KNEE] += (Math.max(q[leg + KNEE], .5F * style.stand.crouch()) - p[leg + KNEE]) * planted;
             }
         }
-        if (s.strikeOff) mirror(p);
+        if (off) mirror(p);
     }
 
     // ---- Bones ---------------------------------------------------------------------------------------------------

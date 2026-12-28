@@ -280,6 +280,49 @@ enum Move {
         stroke = ordinal() > 11 ? null : new Curve(times(keys), java.util.Arrays.stream(keys).map(Key::pose).toArray(float[][]::new), false);
     }
 
+    /** Of those of a fist, the one that is not the strong hand's as it is written. */
+    boolean other() {
+        return this == JAB || this == CLAW_OFF;
+    }
+
+    private boolean fist() {
+        return switch (this) {
+            case JAB, CROSS, HOOK, UPPERCUT, PALM, KNIFE_HAND, HAYMAKER, BACKFIST, CLAW, CLAW_OFF -> true;
+            default -> false;
+        };
+    }
+
+    private boolean back() {
+        return this == CUT_BACK || this == CUT_RISING || this == UPSWING;
+    }
+
+    private boolean point() {
+        return this == THRUST || this == STAB_LOW || this == FLURRY || this == POUNCE;
+    }
+
+    /** The first cut of {@code moves} that crosses from the strong side to the other. */
+    static Move going(Move[] moves) {
+        for (var move : moves) if (!move.back() && !move.point()) return move;
+        return CUT_FLAT;
+    }
+
+    /** And the first that comes back. */
+    static Move returning(Move[] moves) {
+        for (var move : moves) if (move.back()) return move;
+        return going(moves).both ? UPSWING : CUT_BACK;
+    }
+
+    /** Of the ways a race hits, one that is of a single fist, and better if it is of the one asked for; given with the other it has to be turned round. */
+    static Move fist(Move[] moves, boolean other) {
+        Move own = null, last = null;
+        for (var move : moves) if (move.fist()) {
+            if (own == null && move.other() == other) own = move;
+            last = move;
+        }
+        if (last == null) return other ? CLAW_OFF : CLAW;
+        return own != null ? own : last;
+    }
+
     private static float[] times(Key[] keys) {
         var times = new float[keys.length];
         for (int i = 0; i < times.length; i++) times[i] = keys[i].at;

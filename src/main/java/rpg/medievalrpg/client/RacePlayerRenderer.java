@@ -2,7 +2,6 @@ package rpg.medievalrpg.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,7 +15,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import rpg.medievalrpg.client.model.ArmorLooks;
-import rpg.medievalrpg.client.model.FirstPersonArms;
+import rpg.medievalrpg.client.model.FirstPersonFists;
 import rpg.medievalrpg.client.model.RaceModel;
 import rpg.medievalrpg.client.model.RaceModels;
 import rpg.medievalrpg.client.model.Looks;
@@ -80,40 +79,20 @@ public final class RacePlayerRenderer extends LivingEntityRenderer<AbstractClien
         arm(pose, buffers, light, player, right);
     }
 
-    /** The hand and what it holds, as {@link FirstPersonArms} has them. */
-    void renderArms(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, FirstPersonArms.Seen seen, ItemStack stack, boolean left) {
+    /** The bare hands, where {@link FirstPersonFists} has them. */
+    void renderFists(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player) {
+        if (player.isInvisible()) return;
         var model = getModel();
-        if (!player.isInvisible()) {
-            model.setLook(look(player), outfit(player));
-            model.standStill();
+        model.setLook(look(player), outfit(player));
+        model.standStill();
+        boolean left = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
+        for (var fist : new FirstPersonFists.Fist[] {FirstPersonFists.STRONG, FirstPersonFists.OTHER}) {
+            if (!fist.seen) continue;
             pose.pushPose();
-            FirstPersonArms.enter(pose, model);
-            FirstPersonArms.bend(model, seen, false);
-            arm(pose, buffers, light, player, !left);
-            if (seen.helped) {
-                FirstPersonArms.bend(model, seen, true);
-                arm(pose, buffers, light, player, left);
-            }
-            if (FirstPersonArms.kick(model, seen)) {
-                model.leg(!left).render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(player))), light, OverlayTexture.NO_OVERLAY);
-            }
+            FirstPersonFists.pose(pose, model, fist, left);
+            arm(pose, buffers, light, player, (fist == FirstPersonFists.STRONG) != left);
             pose.popPose();
         }
-        if (stack.isEmpty()) return;
-        pose.pushPose();
-        pose.translate(seen.fist.x, seen.fist.y, seen.fist.z);
-        pose.mulPose(seen.held);
-        // As big as the game shows it before the eyes, but in the hand.
-        var minecraft = Minecraft.getInstance();
-        var shown = minecraft.getItemRenderer().getModel(stack, player.level(), player, player.getId()).getTransforms();
-        float close = shown.firstPersonRightHand.scale.x() / Math.max(.01F, shown.thirdPersonRightHand.scale.x());
-        close = Mth.clamp(close, .45F, 1);
-        pose.scale(close, close, close);
-        pose.mulPose(Axis.XP.rotationDegrees(-90));
-        pose.mulPose(Axis.YP.rotationDegrees(180));
-        minecraft.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(player, stack,
-                left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left, pose, buffers, light);
-        pose.popPose();
     }
 
     private void arm(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player, boolean right) {

@@ -22,6 +22,8 @@ final class Actor {
     boolean sprinting, grounded, crouching, riding, climbing, wet, hovering, gliding, sleeping, spinning, leftHanded, child;
     /** Works for a living: bare hands mean a craft and not a fight. */
     boolean worker;
+    /** Strikes click by click: the blows take turns from one side and the other. */
+    boolean player;
     /** 0 to 1: lying in the water, and recoiling from a blow. */
     float swim, hurt;
     Hold main, off;
@@ -43,7 +45,7 @@ final class Actor {
         seed = swingTime = 0;
         grounded = true;
         sprinting = crouching = riding = climbing = wet = hovering = gliding = sleeping = spinning = leftHanded = child = false;
-        worker = useOff = swinging = swingOff = placing = false;
+        worker = player = useOff = swinging = swingOff = placing = false;
         main = off = Hold.NONE;
         mainKind = offKind = null;
         use = Use.NONE;

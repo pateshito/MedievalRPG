@@ -18,6 +18,6 @@ abstract class AttackAnimationMixin {
     @Dynamic("Added by Better Combat")
     @Inject(method = "playAttackAnimation(Ljava/lang/String;Lnet/bettercombat/logic/AnimatedHand;FF)V", at = @At("HEAD"), cancellable = true, remap = false)
     private void medievalrpg$raceBlows(String name, AnimatedHand hand, float length, float upswing, CallbackInfo info) {
-        if (NpcClient.strike((AbstractClientPlayer) (Object) this, name, hand.isOffHand(), length, length * upswing)) info.cancel();
+        if (NpcClient.strike((AbstractClientPlayer) (Object) this, hand.isOffHand(), length, length * upswing)) info.cancel();
     }
 }
