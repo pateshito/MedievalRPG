@@ -336,13 +336,15 @@ public final class RacePowerTests {
 
     @GameTest(template = PLATFORM, batch = "power_ratman", timeoutTicks = 400)
     public static void ratsBiteAndGo(GameTestHelper helper) {
-        var player = join(helper, "ratman", 2, 4);
+        // In the middle: off the platform the ground may not be alive, and a rat that is put there never goes.
+        var player = join(helper, "ratman", 4, 4);
         var husk = husk(helper, 6, 4);
         check(BreedPowers.use(player), "no rats");
         check(helper.getLevel().getEntitiesOfClass(Minion.class, area(helper), rat -> rat.kind() == Minion.Kind.RAT).size() == 8, "not all the rats came");
         helper.runAfterDelay(80, () -> check(hurt(husk), "they do not bite"));
         helper.runAfterDelay(240, () -> {
-            check(helper.getLevel().getEntitiesOfClass(Minion.class, area(helper)).isEmpty(), "the rats stay");
+            // One the husk killed takes a second to fall.
+            check(helper.getLevel().getEntitiesOfClass(Minion.class, area(helper), Minion::isAlive).isEmpty(), "the rats stay");
             end(helper, player, husk);
         });
     }
@@ -424,10 +426,11 @@ public final class RacePowerTests {
         player.setHealth(player.getMaxHealth());
     }
 
-    /** One that does not walk, burn nor die. */
+    /** One that does not walk, burn nor die. It is not spawned, as some then hold a sword, ride a chicken or are small. */
     private static Husk husk(GameTestHelper helper, int x, int z) {
-        var husk = EntityType.HUSK.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(x, 2, z)), MobSpawnType.COMMAND);
-        husk.setBaby(false);
+        var husk = EntityType.HUSK.create(helper.getLevel());
+        husk.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(x + 0.5, 2, z + 0.5)));
+        helper.getLevel().addFreshEntity(husk);
         husk.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         husk.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0);
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200);

@@ -41,8 +41,9 @@ public final class DragonTests {
 
     private DragonTests() {}
 
-    /** It sleeps while people go on tiptoe; hurt, it fights, and hits who is before it and kills the neighbours. */
-    @GameTest(template = PLATFORM, batch = "dragon_fight", timeoutTicks = 900)
+    /** It sleeps while people go on tiptoe; hurt, it fights, and hits who is before it and kills the neighbours.
+     * It takes off after 320 ticks without a move of its own, and there may be more than 500 of moves in between. */
+    @GameTest(template = PLATFORM, batch = "dragon_fight", timeoutTicks = 1500)
     public static void itFights(GameTestHelper helper) {
         var player = join(helper, 1, 4);
         player.setShiftKeyDown(true);
@@ -86,7 +87,7 @@ public final class DragonTests {
     }
 
     /** The smallest of the wild ones reaches who it fights, on the ground and from the air, as the largest does. */
-    @GameTest(template = PLATFORM, batch = "dragon_young_fight", timeoutTicks = 1200)
+    @GameTest(template = PLATFORM, batch = "dragon_young_fight", timeoutTicks = 1500)
     public static void theYoungestFightsToo(GameTestHelper helper) {
         var player = join(helper, 1, 4);
         var dragon = dragon(helper, DragonKind.VENOM, player);

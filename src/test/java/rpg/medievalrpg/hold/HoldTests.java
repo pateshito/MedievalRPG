@@ -27,6 +27,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import rpg.medievalrpg.Medievalrpg;
 import rpg.medievalrpg.dragon.Scorch;
+import rpg.medievalrpg.gametest.TestChunks;
 import rpg.medievalrpg.gametest.TestPlayers;
 import rpg.medievalrpg.npc.Escorts;
 import rpg.medievalrpg.npc.Siege;
@@ -64,7 +65,7 @@ public final class HoldTests {
         fill(helper.getLevel(), at, true);
         // All of it has to be alive before anybody walks on it.
         var level = helper.getLevel();
-        level.getServer().managedBlock(() -> level.isPositionEntityTicking(at.offset(-WIDE, 0, -WIDE)) && level.isPositionEntityTicking(at.offset(WIDE, 0, WIDE)) && level.isPositionEntityTicking(at.offset(-WIDE, 0, WIDE)) && level.isPositionEntityTicking(at.offset(WIDE, 0, -WIDE)));
+        TestChunks.awake(level, at.offset(-WIDE, 0, -WIDE), at.offset(WIDE, 0, WIDE));
         level.setDayTime(1_000);
         return at.above();
     }
