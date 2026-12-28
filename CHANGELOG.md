@@ -1,5 +1,14 @@
 # Historial de cambios
 
+## Mesa de armero
+
+- **Las armas de metal y diamante se hacen por piezas** en una mesa nueva: la hoja o la cabeza, la guarnición y el mango, y al final el arma. La mesa enseña lo que pide cada paso y lo que te falta, y usa lo que llevas encima.
+- **Las armas fuertes cuestan más:** una daga, 3 lingotes; una katana, 6; un mandoble, 10; un martillo de guerra, 12. Las de diamante piden además una vara de blaze y las de mithril, una lágrima de ghast.
+- **La netherita también se pone en esa mesa,** con una plantilla de mejora y una escama de dragón. El arma conserva sus encantamientos.
+- Las armas de madera y de piedra, y las espadas y hachas corrientes de cada metal, siguen en la mesa de trabajo.
+- La alabarda de vapor y el bastón de espinas se hacen a partir de una alabarda de acero y de un bastón de plata.
+- Las armas que ya tenías no cambian. El martillo de acero sube a 650 monedas de cobre en los mundos nuevos.
+
 ## Animaciones de combate
 
 - **Pelear en primera persona es otra cosa.** Se ven los brazos de tu raza, que se doblan por el codo, vuelven a la guardia y siguen cada golpe. La patada enseña la pierna, y las armas largas se llevan con las dos manos.

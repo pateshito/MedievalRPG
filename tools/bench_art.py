@@ -3,6 +3,7 @@
   models/block/race_bench.json                     the table; that of each race only changes the textures
   textures/block/race_bench_wood.png               the wood they all have
   textures/block/<bench>_{top,trim,front,props}.png
+  models/block/weapon_table.json, textures/block/weapon_table*.png    that of the weapons, which belongs to nobody
   textures/gui/sprites/bench/<race>_*.png          corners of the window and what is behind the player
   textures/item/empty_slot_*.png                   what goes in each empty slot
   art/blockbench/previews/benches.png
@@ -167,6 +168,34 @@ def bench(race, planks):
     return {'top': tile(top), 'trim': tile(trim), 'front': tile(front), 'props': tile(props)}
 
 
+def weapon_table():
+    """An iron slab on thick legs, scarred by the work. {metal} is what the things on it are cut from."""
+    rng = dice('weapon table')
+    scars = {(3, 4), (4, 5), (5, 6), (10, 3), (11, 2), (9, 11), (10, 12), (11, 13), (4, 12), (5, 11)}
+
+    def top(x, y):
+        depth = min(x, y, 15 - x, 15 - y)
+        if depth == 0:
+            return R['wood'][4 if 0 in (x, y) else 2]
+        if (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
+            return R['iron'][4]
+        if (x, y) in scars:
+            return R['iron'][1]
+        return R['iron'][3 if depth == 1 and 1 in (x, y) else 2 if rng.random() > 0.12 else 1]
+
+    def side(x, y):
+        return R['wood'][4 if y == 3 else 3 if y == 4 else 1] if y < 6 else R['iron'][3 if y % 5 == 1 else 2]
+
+    def metal(x, y):
+        # Blades and heads, the red leather of a grip, wood, and coals.
+        if x < 8 and y < 8:
+            return R['iron'][4 if x < 3 else 3 if x < 6 else 2]
+        if y < 8:
+            return R['red'][3 if (x + y) % 3 else 1]
+        return R['wood'][3 if x % 4 else 2] if x < 8 else R['dark'][3 if y < 10 else 2 if x < 12 else 1]
+    return {'': tile(top), '_side': tile(side), '_things': tile(metal)}
+
+
 def dump(path, value):
     path = os.path.join(ra.ASSETS, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -196,6 +225,22 @@ def models():
         dump('models/block/%s.json' % name, {'parent': 'medievalrpg:block/race_bench', 'textures': {part: 'medievalrpg:block/%s_%s' % (name, part) for part in ('top', 'trim', 'front', 'props')}})
         dump('models/item/%s.json' % name, {'parent': 'medievalrpg:block/' + name})
         dump('blockstates/%s.json' % name, {'variants': {'facing=' + way: dict({'model': 'medievalrpg:block/' + name}, **({'y': turn} if turn else {}))
+                                                        for way, turn in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+
+    def cut(x0, y0, z0, x1, y1, z1, u, v, turn=None):
+        piece = {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': {n: {'texture': '#things', 'uv': [u, v, u + 7, v + 7]} for n in sides}}
+        return dict(piece, rotation={'origin': [8, 13, 8], 'axis': 'y', 'angle': turn}) if turn else piece
+
+    dump('models/block/weapon_table.json', {'parent': 'minecraft:block/block', 'textures': {'top': 'medievalrpg:block/weapon_table', 'side': 'medievalrpg:block/weapon_table_side',
+        'things': 'medievalrpg:block/weapon_table_things', 'wood': 'medievalrpg:block/race_bench_wood', 'particle': '#wood'}, 'elements':
+        [box(0, 10, 0, 16, 13, 16, '#wood', up='#top', **{n: '#side' for n in ('north', 'south', 'east', 'west')})] + [box(x, 0, z, x + 4, 10, z + 4, '#wood') for x in (1, 11) for z in (1, 11)]
+        + [box(2, 2, 2, 14, 4, 14, '#wood')]
+        # A sword half done, with its guard and grip; a small anvil, and the hammer on it.
+        + [cut(2, 13, 4, 11, 13.6, 5.6, 0, 0, 22.5), cut(11, 13, 2.8, 12, 14, 6.8, 0, 0, 22.5), cut(12, 13, 4.3, 15, 13.8, 5.3, 8, 0, 22.5)]
+        + [cut(3, 13, 10, 7, 14, 14, 8, 8), cut(4, 14, 11, 6, 15.5, 13, 8, 8), cut(2, 15.5, 10.5, 9, 17.5, 13.5, 8, 8)]
+        + [cut(11, 13, 9.5, 14, 15, 11.5, 0, 0), cut(12, 13.5, 11.5, 13, 14.5, 15.5, 0, 8)]})
+    dump('models/item/weapon_table.json', {'parent': 'medievalrpg:block/weapon_table'})
+    dump('blockstates/weapon_table.json', {'variants': {'facing=' + way: dict({'model': 'medievalrpg:block/weapon_table'}, **({'y': turn} if turn else {}))
                                                         for way, turn in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
 
 
@@ -335,6 +380,9 @@ def main():
     for name, rows in GHOSTS.items():
         save('item/empty_slot_' + name, ghost(rows))
         shown.append(ghost(rows))
+    for part, image in weapon_table().items():
+        save('block/weapon_table' + part, image)
+        shown.append(image)
     models()
     page = Image.new('RGBA', (9 * 120, (len(shown) + 8) // 9 * 120), (139, 139, 139, 255))
     for i, image in enumerate(shown):

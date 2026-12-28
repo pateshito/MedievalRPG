@@ -2,16 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "  r",
-    " wb",
-    "r  "
+    " br",
+    "bwb",
+    "rb "
   ],
   "key": {
     "r": {
       "item": "minecraft:rose_bush"
     },
     "w": {
-      "tag": "c:ingots/silver"
+      "item": "medievalrpg:silver_quarterstaff"
     },
     "b": {
       "item": "minecraft:sweet_berries"

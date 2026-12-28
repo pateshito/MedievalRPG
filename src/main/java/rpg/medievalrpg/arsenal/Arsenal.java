@@ -9,11 +9,16 @@ import net.minecraft.util.valueproviders.ConstantInt;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -35,6 +40,7 @@ public final class Arsenal {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Medievalrpg.MODID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Medievalrpg.MODID);
     private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, Medievalrpg.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, Medievalrpg.MODID);
     private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Medievalrpg.MODID);
     private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT = DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Medievalrpg.MODID);
 
@@ -58,7 +64,22 @@ public final class Arsenal {
     private static final List<DeferredItem<Item>> PLAIN = new ArrayList<>();
     private static final Map<Relic, DeferredItem<Item>> RELICS = new EnumMap<>(Relic.class);
 
+    /** The table where they are made, and their parts: a head for each sort and metal, a fitting for each metal, and what they are held by. */
+    public static final DeferredBlock<WeaponTableBlock> TABLE = BLOCKS.registerBlock("weapon_table", WeaponTableBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD).noOcclusion());
+    private static final DeferredItem<BlockItem> TABLE_ITEM = ITEMS.registerSimpleBlockItem(TABLE);
+    public static final DeferredHolder<MenuType<?>, MenuType<WeaponTableMenu>> TABLE_MENU = MENUS.register("weapon_table", () -> new MenuType<>(WeaponTableMenu::new, FeatureFlags.VANILLA_SET));
+    public static final DeferredItem<Item> GRIP = ITEMS.registerSimpleItem("weapon_grip"), SHAFT = ITEMS.registerSimpleItem("weapon_shaft"), BOWSTRING = ITEMS.registerSimpleItem("bowstring");
+    private static final Map<Make, DeferredItem<Item>> FITTINGS = new EnumMap<>(Make.class);
+    private static final Map<Kind, Map<Make, DeferredItem<Item>>> HEADS = new EnumMap<>(Kind.class);
+
     static {
+        for (var make : Make.values()) if (Forging.parts(make)) FITTINGS.put(make, ITEMS.registerSimpleItem(make.id() + "_fitting"));
+        for (var kind : Kind.values()) {
+            var heads = new EnumMap<Make, DeferredItem<Item>>(Make.class);
+            for (var make : FITTINGS.keySet()) heads.put(make, ITEMS.registerSimpleItem(make.id() + "_" + kind.id() + "_head"));
+            HEADS.put(kind, heads);
+        }
         for (var ore : List.of(SILVER_ORE, DEEPSLATE_SILVER_ORE, MITHRIL_ORE)) ITEMS.registerSimpleBlockItem(ore);
         for (String metal : List.of("raw_silver", "silver_ingot", "bronze_blend", "bronze_ingot", "steel_ingot", "raw_mithril", "mithril_ingot")) METALS.add(ITEMS.registerSimpleItem(metal));
         for (String metal : List.of("silver", "bronze", "steel", "mithril")) {
@@ -98,6 +119,15 @@ public final class Arsenal {
         return WEAPONS.get(kind).get(make).get();
     }
 
+    /** The blade, head or limbs of a weapon. Only of what {@link Forging#parts} says. */
+    public static Item head(Kind kind, Make make) {
+        return HEADS.get(kind).get(make).get();
+    }
+
+    public static Item fitting(Make make) {
+        return FITTINGS.get(make).get();
+    }
+
     public static Item item(Relic relic) {
         return RELICS.get(relic).get();
     }
@@ -117,6 +147,10 @@ public final class Arsenal {
         STORAGE.forEach(block -> all.add(block.asItem()));
         PLAIN.forEach(item -> all.add(item.get()));
         all.addAll(weapons());
+        all.add(TABLE_ITEM.get());
+        for (var part : List.of(GRIP, SHAFT, BOWSTRING)) all.add(part.get());
+        FITTINGS.values().forEach(item -> all.add(item.get()));
+        for (var heads : HEADS.values()) heads.values().forEach(item -> all.add(item.get()));
         return all;
     }
 
@@ -127,6 +161,7 @@ public final class Arsenal {
         EFFECTS.register(bus);
         COMPONENTS.register(bus);
         LOOT.register(bus);
+        MENUS.register(bus);
         Fighting.register();
         RelicPowers.register();
         RelicSources.register();

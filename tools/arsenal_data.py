@@ -2,6 +2,7 @@
 """Writes the data of the weapons: the metals and their ores, the recipes, the tags, the loot and the arcs of Better Combat.
 
 Run from the project root: python3 tools/arsenal_data.py   (and then tools/advancements.py, for the recipe book)
+Only the weapons of wood and stone come out of the crafting table: the rest are made from parts at a table of their own, by arsenal/Forging.java.
 The sorts, the metals and the weapons with a name are those of arsenal/Kind.java, Make.java and Relic.java. The shops and the deeds that give
 some of those with a name are in arsenal/RelicSources.java, and all the words in tools/arsenal_words.py.
 """
@@ -31,8 +32,9 @@ SWORDS = ["dagger", "rapier", "katana", "scimitar", "greatsword"]
 THROWN = ["throwing_knife", "throwing_axe"]
 BOWS = ["longbow", "shortbow"]
 
-MATERIAL = {"wooden": "#minecraft:planks", "stone": "#minecraft:stone_tool_materials", "copper": "#c:ingots/copper", "bronze": "#c:ingots/bronze", "iron": "#c:ingots/iron",
-            "silver": "#c:ingots/silver", "steel": "#c:ingots/steel", "golden": "#c:ingots/gold", "diamond": "#c:gems/diamond", "mithril": "#c:ingots/mithril"}
+MATERIAL = {"wooden": "#minecraft:planks", "stone": "#minecraft:stone_tool_materials", "copper": "#c:ingots/copper", "bronze": "#c:ingots/bronze", "silver": "#c:ingots/silver",
+            "steel": "#c:ingots/steel", "mithril": "#c:ingots/mithril"}
+AT_HAND = ["wooden", "stone"]
 # x is the metal, s a stick, t string and h a tripwire hook. No two alike, nor like anything of Minecraft made of the same.
 PATTERNS = {
     "dagger": (" x", "s "), "rapier": ("  x", " x ", "s  "), "katana": ("  x", " x ", "st "), "scimitar": (" xx", " x ", "s  "),
@@ -44,8 +46,8 @@ MANY = {"throwing_knife": 4, "throwing_axe": 3}
 WITH = {"s": "minecraft:stick", "t": "minecraft:string", "h": "minecraft:tripwire_hook"}
 
 CRAFTED = {
-    "steam_halberd": ((" xg", " bx", "s  "), {"x": "#c:ingots/steel", "g": f"{MOD}:gear", "b": f"{MOD}:boiler", "s": "minecraft:stick"}),
-    "thorn_staff": (("  r", " wb", "r  "), {"r": "minecraft:rose_bush", "w": "#c:ingots/silver", "b": "minecraft:sweet_berries"}),
+    "steam_halberd": ((" gx", " wb", "g  "), {"x": "#c:ingots/steel", "g": f"{MOD}:gear", "b": f"{MOD}:boiler", "w": f"{MOD}:steel_halberd"}),
+    "thorn_staff": ((" br", "bwb", "rb "), {"r": "minecraft:rose_bush", "w": f"{MOD}:silver_quarterstaff", "b": "minecraft:sweet_berries"}),
 }
 
 LAIR = lambda kind: [f"{MOD}:chests/stronghold/lair/hoard_{kind}"]
@@ -148,15 +150,12 @@ def cooked(name, what, result, xp, time, *ways):
 
 def recipes():
     for make, what in MATERIAL.items():
-        for kind in KINDS + (["sword", "axe"] if make in OWN else []):
+        for kind in KINDS if make in AT_HAND else ["sword", "axe"]:
             shaped(f"{make}_{kind}", PATTERNS[kind], {"x": what, **WITH}, f"{MOD}:{make}_{kind}", MANY.get(kind, 1))
-    for kind in KINDS:
-        # A stack of knives would cost an ingot each: they are dipped at the table all at once.
-        if kind in THROWN:
-            shapeless(f"netherite_{kind}", [f"{MOD}:diamond_{kind}"] * 8 + ["minecraft:netherite_ingot"], f"{MOD}:netherite_{kind}", 8, "equipment")
-            continue
-        write(OURS / "recipe" / f"netherite_{kind}.json", {"type": "minecraft:smithing_transform", "template": {"item": "minecraft:netherite_upgrade_smithing_template"},
-                                                         "base": {"item": f"{MOD}:diamond_{kind}"}, "addition": {"item": "minecraft:netherite_ingot"}, "result": {"id": f"{MOD}:netherite_{kind}", "count": 1}})
+    for make in MAKES:
+        for kind in KINDS if make not in AT_HAND else []:
+            (OURS / "recipe" / f"{make}_{kind}.json").unlink(missing_ok=True)
+    shaped("weapon_table", ("iii", "psp", "p p"), {"i": "minecraft:iron_ingot", "p": "#minecraft:planks", "s": "minecraft:smithing_table"}, f"{MOD}:weapon_table", 1, "building")
     for what, (pattern, key) in CRAFTED.items():
         shaped(what, pattern, key, f"{MOD}:{what}")
     for metal in ("silver", "mithril"):
@@ -181,11 +180,13 @@ def metals():
                 {"type": "minecraft:item", "name": f"{MOD}:{raw}", "functions": [{"function": "minecraft:apply_bonus", "enchantment": "minecraft:fortune", "formula": "minecraft:ore_drops"},
                                                                                {"function": "minecraft:explosion_decay"}]}]}]}]})
     blocks = [f"{metal}_block" for metal in ("silver", "bronze", "steel", "mithril")]
-    for block in blocks:
+    for block in blocks + ["weapon_table"]:
         write(OURS / "loot_table/blocks" / f"{block}.json", {"type": "minecraft:block", "random_sequence": f"{MOD}:blocks/{block}", "pools": [
             {"rolls": 1, "bonus_rolls": 0, "entries": [{"type": "minecraft:item", "name": f"{MOD}:{block}"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
     ours = lambda *all_of: [f"{MOD}:{one}" for one in all_of]
     add("minecraft/tags/block/mineable/pickaxe.json", ours(*ores, *blocks))
+    add("minecraft/tags/block/mineable/axe.json", ours("weapon_table"))
+    write(OURS / "tags/item/dragon_scales.json", {"values": ours(*(f"{kind}_dragon_scale" for kind in ("fire", "ice", "venom", "storm")))})
     add("minecraft/tags/block/needs_iron_tool.json", ours("silver_ore", "deepslate_silver_ore", "silver_block", "steel_block"))
     add("minecraft/tags/block/needs_diamond_tool.json", ours("mithril_ore", "mithril_block"))
     add("minecraft/tags/block/needs_stone_tool.json", ours("bronze_block"))
@@ -279,7 +280,7 @@ def main():
     tags()
     loot()
     arcs()
-    arsenal_words.write(KINDS, MAKES, OWN, RELICS)
+    arsenal_words.write(KINDS, MAKES, [make for make in MAKES if make not in AT_HAND + ["netherite"]], OWN, RELICS)
     elsewhere = set(RELICS) - set(FOUND) - set(CRAFTED)
     print(len(KINDS) * len(MAKES) + 2 * len(OWN), "weapons and", len(RELICS), "with a name; of these come from RelicSources:", ", ".join(sorted(elsewhere)))
 

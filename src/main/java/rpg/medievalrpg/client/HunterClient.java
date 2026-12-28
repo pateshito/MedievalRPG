@@ -28,6 +28,7 @@ public final class HunterClient {
     static void screens(RegisterMenuScreensEvent event) {
         event.register(HunterItems.MENU.get(), HunterTableScreen::new);
         event.register(rpg.medievalrpg.rune.RuneItems.MENU.get(), RuneForgeScreen::new);
+        event.register(rpg.medievalrpg.arsenal.Arsenal.TABLE_MENU.get(), WeaponTableScreen::new);
     }
 
     /** What the parts that take the colour of an essence are made of without it: bone, leather and iron. */
